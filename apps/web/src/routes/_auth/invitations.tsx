@@ -61,7 +61,7 @@ function InvitationsScreen() {
           {/* Not a ListGroup: its section would put the Revoke buttons beside Copy in the one
               section the smoke spec presses a button in. */}
           <div className="space-y-2">
-            <h2 className="px-4 text-footnote font-semibold text-ink-2">
+            <h2 className="px-1 text-footnote font-medium text-ink-2">
               {t("invitations.listTitle")}
             </h2>
             {list.isPending ? (
@@ -122,10 +122,10 @@ function CreateForm({
       </Field>
       {roster.rows.length > 0 ? (
         <fieldset data-invited-bots className="min-w-0 space-y-2">
-          <legend className="px-4 text-footnote font-semibold text-ink-2">
+          <legend className="px-1 text-footnote font-medium text-ink-2">
             {t("invitations.bots")}
           </legend>
-          <p className="px-4 text-footnote text-pretty text-ink-2">{t("invitations.botsHint")}</p>
+          <p className="px-1 text-footnote text-pretty text-ink-2">{t("invitations.botsHint")}</p>
           <ul className="card overflow-hidden">
             {roster.rows.map(({ id, bot }) => (
               <RightsCard
@@ -152,7 +152,7 @@ function CreateForm({
       ) : null}
       {form.first ? (
         <div className="space-y-1.5">
-          <label htmlFor={firstId} className="block px-4 text-footnote font-semibold text-ink-2">
+          <label htmlFor={firstId} className="block px-1 text-footnote font-medium text-ink-2">
             {t("invitations.first")}
           </label>
           <Select
@@ -164,7 +164,7 @@ function CreateForm({
           />
         </div>
       ) : null}
-      <Button type="submit" variant="primary" size="lg" busy={creating}>
+      <Button type="submit" variant="primary" size="form" busy={creating}>
         {creating ? t("invitations.creating") : t("invitations.create")}
       </Button>
     </form>

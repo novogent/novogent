@@ -50,7 +50,7 @@ export function MakingBot({ making }: { making: Making<MakingFace, BotMakeStep> 
         id="making-bot-title"
         ref={heading}
         tabIndex={-1}
-        className="mt-6 max-w-96 animate-rise text-large text-balance outline-none"
+        className="mt-6 max-w-96 animate-rise font-heading text-large text-balance outline-none"
       >
         {making.made
           ? t("botEditor.making.ready", { name: subject.name })

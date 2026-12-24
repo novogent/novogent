@@ -214,7 +214,7 @@ function Hero({
         tag={status.running && status.control === "bot" ? t("computer.live.live") : words}
         {...(status.running ? { onOpen: onWatch } : {})}
       />
-      <h2 id="computer-state" className="mt-4 text-title">
+      <h2 id="computer-state" className="mt-4 font-heading text-title">
         {words}
       </h2>
       {since ? <p className="text-footnote text-ink-2">{since}</p> : null}

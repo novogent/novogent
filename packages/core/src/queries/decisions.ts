@@ -735,6 +735,14 @@ export interface DecisionGroup {
 }
 
 /** The list as it is titled: what the search found, or what waits and then what was decided. */
+/** Whether the company has no decision at all yet, so a page says it once in place of its lists. */
+export const noDecisions = (browse: DecisionBrowse): boolean =>
+  browse.status === "ready" &&
+  !browse.searching &&
+  browse.filter === "all" &&
+  browse.waiting.length + browse.decided.length === 0 &&
+  !browse.older.shown;
+
 export function useDecisionGroups(browse: DecisionBrowse): DecisionGroup[] {
   const { t } = useTranslation();
   if (browse.searching)
@@ -751,7 +759,7 @@ export function useDecisionGroups(browse: DecisionBrowse): DecisionGroup[] {
     groups.push({
       key: "waiting",
       title: t("company.decisions.waiting"),
-      count: browse.counts.waiting,
+      ...(browse.counts.waiting ? { count: browse.counts.waiting } : {}),
       empty: t("company.decisions.waitingEmpty"),
       rows: browse.waiting,
     });

@@ -43,10 +43,14 @@ test("the usage history counts a Bot's turn and switches its period in the addre
   await expect(page.locator('[data-usage="30"]')).toBeVisible({ timeout: 60_000 });
   await expect(bars(page)).toHaveCount(30);
 
-  await page.locator('a[data-days="7"]').click();
+  const period = (days: number) => page.locator(`main fieldset input[value="${days}"]`);
+  await page
+    .locator("main fieldset label")
+    .filter({ has: period(7) })
+    .click();
   await expect(page).toHaveURL(/\/company\/usage\?days=7$/);
   await expect(page.locator('[data-usage="7"]')).toBeVisible({ timeout: 60_000 });
-  await expect(page.locator('a[data-days="7"]')).toHaveAttribute("aria-current", "page");
+  await expect(period(7)).toBeChecked();
   await expect(bars(page)).toHaveCount(7);
   await expect(page.locator(`[id="usage-bot-${fixtures.ada}"]`)).toBeVisible();
   await expect(page.locator('[id^="usage-service-"]').first()).toBeVisible();
@@ -55,8 +59,9 @@ test("the usage history counts a Bot's turn and switches its period in the addre
     await expect(each.locator(`[id="usage-bot-${fixtures.ada}"]`)).toBeVisible({ timeout: 60_000 });
   });
 
-  await page.locator('a[data-days="90"]').focus();
-  await page.keyboard.press("Enter");
+  await period(7).focus();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
   await expect(page.locator('[data-usage="90"]')).toBeVisible({ timeout: 60_000 });
   await expect(bars(page)).toHaveCount(90);
 });

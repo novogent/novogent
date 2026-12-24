@@ -139,7 +139,7 @@ export function ChannelOwner({
           />
         )}
       </Field>
-      <Button type="submit" size="lg" busy={form.adding} disabled={!form.ready}>
+      <Button type="submit" size="form" busy={form.adding} disabled={!form.ready}>
         {t("messaging.owner.add")}
       </Button>
     </form>

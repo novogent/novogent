@@ -57,7 +57,7 @@ export function StepFrame({
         <h1
           ref={heading}
           tabIndex={-1}
-          className="ng-onboarding-rise text-large text-balance outline-none"
+          className="ng-onboarding-rise font-heading text-large text-balance outline-none"
         >
           {title}
         </h1>

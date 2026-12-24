@@ -35,7 +35,7 @@ export function TextField({
     .join(" ");
   return (
     <div className="space-y-2">
-      <label htmlFor={id} className="block px-4 text-footnote font-semibold text-ink-2">
+      <label htmlFor={id} className="block px-1 text-footnote font-medium text-ink-2">
         {label}
       </label>
       <div className="relative">
@@ -53,12 +53,12 @@ export function TextField({
         ) : null}
       </div>
       {error ? (
-        <p id={`${id}-error`} className="px-4 text-footnote text-danger">
+        <p id={`${id}-error`} className="px-1 text-footnote text-danger">
           {error}
         </p>
       ) : null}
       {hint ? (
-        <p id={`${id}-hint`} className="px-4 text-footnote text-pretty text-ink-2">
+        <p id={`${id}-hint`} className="px-1 text-footnote text-pretty text-ink-2">
           {hint}
         </p>
       ) : null}
@@ -112,7 +112,7 @@ export function Segmented<T extends string>({
 }) {
   return (
     <fieldset className="space-y-2">
-      <legend className="mb-2 block px-4 text-footnote font-semibold text-ink-2">{label}</legend>
+      <legend className="mb-2 block px-1 text-footnote font-medium text-ink-2">{label}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map((option) => (
           <label

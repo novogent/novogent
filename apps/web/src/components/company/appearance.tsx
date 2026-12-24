@@ -83,7 +83,7 @@ function NameForm({ saved }: { saved: string }) {
           />
         )}
       </Field>
-      <Button variant="primary" size="lg" type="submit" disabled={!changed} busy={busy}>
+      <Button variant="primary" size="form" type="submit" disabled={!changed} busy={busy}>
         {t("settings.company.saveName")}
       </Button>
     </form>
@@ -99,7 +99,7 @@ export function CompanyColour() {
 
   return (
     <div className="space-y-2">
-      <p id={`${id}-label`} className="px-4 text-footnote font-semibold text-ink-2">
+      <p id={`${id}-label`} className="px-1 text-footnote font-medium text-ink-2">
         {t("settings.appearance.companyColour")}
       </p>
       <div data-company-colour-picker className="card p-2">
@@ -132,11 +132,11 @@ export function CompanyColour() {
         />
       </div>
       {failed ? (
-        <p role="alert" className="px-4 text-footnote text-danger">
+        <p role="alert" className="px-1 text-footnote text-danger">
           {t("settings.appearance.companyColourFailed")}
         </p>
       ) : (
-        <p className="px-4 text-footnote text-ink-2">
+        <p className="px-1 text-footnote text-ink-2">
           {t("settings.appearance.companyColourNote")}
         </p>
       )}

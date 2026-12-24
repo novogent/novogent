@@ -51,7 +51,7 @@ export function BotHero({
       </div>
       <h1
         ref={titleRef}
-        className="mt-5 max-w-full text-large text-balance [overflow-wrap:anywhere]"
+        className="mt-5 max-w-full font-heading text-large text-balance [overflow-wrap:anywhere]"
       >
         {bot.name}
       </h1>

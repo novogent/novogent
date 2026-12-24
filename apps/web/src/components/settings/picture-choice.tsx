@@ -55,7 +55,7 @@ export function PictureChoice({
       data-picture-choice={action}
       className="space-y-2"
     >
-      <p id={`${id}-label`} className="px-4 text-footnote font-semibold text-ink-2">
+      <p id={`${id}-label`} className="px-1 text-footnote font-medium text-ink-2">
         {label}
       </p>
       <div className="flex items-center gap-4 card p-4">
@@ -96,7 +96,7 @@ export function PictureChoice({
       </div>
       <p
         role={error ? "alert" : undefined}
-        className={cn("px-4 text-footnote text-pretty", error ? "text-danger" : "text-ink-2")}
+        className={cn("px-1 text-footnote text-pretty", error ? "text-danger" : "text-ink-2")}
       >
         {error ?? note}
       </p>

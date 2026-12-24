@@ -23,7 +23,7 @@ export function BotKeys({ botId, name }: { botId: string; name: string }) {
   return (
     // ListGroup's look, with the fixed ids the connections check reads the list and its states by.
     <section aria-labelledby="bot-keys" id="bot-keys-section" className="space-y-2">
-      <h2 id="bot-keys" className="px-4 text-footnote font-semibold text-ink-2">
+      <h2 id="bot-keys" className="px-1 text-footnote font-medium text-ink-2">
         {t("passwords.keys.title")}
       </h2>
       {keys.isPending ? (
@@ -58,7 +58,7 @@ export function BotKeys({ botId, name }: { botId: string; name: string }) {
           ))}
         </ul>
       )}
-      <p className="px-4 text-footnote text-pretty text-ink-2">
+      <p className="px-1 text-footnote text-pretty text-ink-2">
         {t("passwords.keys.note", { name })}
       </p>
       <AddKey botId={botId} name={name} />
@@ -81,7 +81,7 @@ function AddKey({ botId, name }: { botId: string; name: string }) {
 
   if (!form.open)
     return (
-      <div className="px-4">
+      <div className="px-1">
         <Button
           id="bot-key-add"
           ref={refocus}

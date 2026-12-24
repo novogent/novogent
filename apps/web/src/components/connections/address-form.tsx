@@ -50,7 +50,7 @@ export function AddressForm({
         });
       }}
     >
-      <h2 className="text-title">{t("connections.address.title")}</h2>
+      <h2 className="font-heading text-title">{t("connections.address.title")}</h2>
       <p className="text-subhead text-ink-2">{t("connections.address.note")}</p>
       <TextField
         id="connection-address"

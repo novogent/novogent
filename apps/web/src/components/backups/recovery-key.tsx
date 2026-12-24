@@ -78,7 +78,7 @@ export function RecoveryKey({
           }
         />
       </ListGroup>
-      <Button variant="primary" size="lg" disabled={!saved || busy} onClick={onConfirm}>
+      <Button variant="primary" size="form" disabled={!saved || busy} onClick={onConfirm}>
         {replacing ? t("settings.backups.key.useNew") : t("settings.backups.key.turnOn")}
       </Button>
     </section>

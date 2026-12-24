@@ -67,7 +67,7 @@ export function EmbeddingPicker({
       </Field>
 
       {problem ? (
-        <p role="alert" className="px-4 text-footnote text-pretty text-danger">
+        <p role="alert" className="px-1 text-footnote text-pretty text-danger">
           {problem}
         </p>
       ) : null}
@@ -85,7 +85,7 @@ export function EmbeddingPicker({
         />
       )}
 
-      <p className="px-4 text-footnote text-pretty text-ink-2">
+      <p className="px-1 text-footnote text-pretty text-ink-2">
         {t("memory.models.embeddingNote")}
       </p>
     </div>
@@ -117,13 +117,13 @@ function Choices({
 
   if (catalog && !catalog.embeds)
     return (
-      <p className="px-4 text-footnote text-pretty text-ink-2">{t("memory.models.noEmbeddings")}</p>
+      <p className="px-1 text-footnote text-pretty text-ink-2">{t("memory.models.noEmbeddings")}</p>
     );
 
   if (models.length === 0)
     return (
       <div className="space-y-3">
-        <p className="px-4 text-footnote text-pretty text-ink-2">
+        <p className="px-1 text-footnote text-pretty text-ink-2">
           {t(catalog ? "memory.models.noList" : "memory.models.listFailed")}
         </p>
         <TypedModel initial={current ?? catalog?.recommended ?? ""} busy={busy} onSave={onPick} />
@@ -166,7 +166,7 @@ function Choices({
       )}
 
       <details className="space-y-3" open={typedFirst || undefined}>
-        <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-4 text-footnote font-semibold text-ink-2 select-none hover:text-ink">
+        <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-1 text-footnote font-medium text-ink-2 select-none hover:text-ink">
           {t("memory.models.typeOne")}
         </summary>
         <TypedModel initial={typedFirst ? current : ""} busy={busy} onSave={onPick} />
@@ -188,13 +188,13 @@ function Group({
 }) {
   return (
     <section className="space-y-2">
-      <h3 id={id} className="px-4 text-footnote font-semibold text-ink-2">
+      <h3 id={id} className="px-1 text-footnote font-medium text-ink-2">
         {title}
       </h3>
       <div role="radiogroup" aria-labelledby={id} className="card overflow-hidden">
         {children}
       </div>
-      {note ? <p className="px-4 text-footnote text-pretty text-ink-2">{note}</p> : null}
+      {note ? <p className="px-1 text-footnote text-pretty text-ink-2">{note}</p> : null}
     </section>
   );
 }
@@ -281,7 +281,7 @@ function TypedModel({
           />
         )}
       </Field>
-      <Button variant="secondary" size="lg" type="submit" disabled={!ready} busy={busy}>
+      <Button variant="secondary" size="form" type="submit" disabled={!ready} busy={busy}>
         {busy ? t("memory.models.saving") : t("memory.models.save")}
       </Button>
     </form>

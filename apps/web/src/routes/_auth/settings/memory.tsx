@@ -94,7 +94,7 @@ function OwnHoncho({ saved }: { saved: MemoryServiceStatus }) {
   const { ownFirst: open } = useMemoryHostState(saved);
   return (
     <details className="space-y-5" id="memory-own-honcho" open={open || undefined}>
-      <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-4 text-footnote font-semibold text-ink-2 select-none hover:text-ink">
+      <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-1 text-footnote font-medium text-ink-2 select-none hover:text-ink">
         {t("memory.setup.ownHoncho")}
       </summary>
       <div className="space-y-6 pt-2">
@@ -160,7 +160,7 @@ function MemoryOn({ data, admin }: { data: MemoryServiceStatus; admin: boolean }
       <Holdings />
       {admin ? (
         <section aria-labelledby="memory-recall" className="space-y-2">
-          <h2 id="memory-recall" className="px-4 text-footnote font-semibold text-ink-2">
+          <h2 id="memory-recall" className="px-1 text-footnote font-medium text-ink-2">
             {t("memory.setup.recall")}
           </h2>
           <Segmented
@@ -169,7 +169,7 @@ function MemoryOn({ data, admin }: { data: MemoryServiceStatus; admin: boolean }
             onChange={recall.set}
             options={recall.options.map((each) => ({ ...each, name: each.label }))}
           />
-          <p className="px-4 text-footnote text-pretty text-ink-2">
+          <p className="px-1 text-footnote text-pretty text-ink-2">
             {t("memory.setup.recallNote")}
           </p>
         </section>
@@ -182,17 +182,17 @@ function MemoryOn({ data, admin }: { data: MemoryServiceStatus; admin: boolean }
             onChange={teamLearning.set}
             options={teamLearning.options}
           />
-          <p className="px-4 text-footnote text-pretty text-ink-2">
+          <p className="px-1 text-footnote text-pretty text-ink-2">
             {t("memory.setup.teamLearningNote")}
           </p>
         </div>
       ) : null}
       {admin ? (
         <div id="memory-turn-off" className="space-y-2">
-          <Button variant="quietDanger" size="lg" busy={turningOff} onClick={settings.turnOff}>
+          <Button variant="quietDanger" size="form" busy={turningOff} onClick={settings.turnOff}>
             {turningOff ? t("memory.setup.turningOff") : t("memory.setup.turnOff")}
           </Button>
-          <p className="px-4 text-footnote text-pretty text-ink-2">
+          <p className="px-1 text-footnote text-pretty text-ink-2">
             {t("memory.setup.turnOffNote")}
           </p>
         </div>
@@ -278,7 +278,7 @@ function TurnOn({ saved }: { saved: MemoryServiceStatus }) {
         form.submit();
       }}
     >
-      <h2 className="px-4 text-footnote font-semibold text-ink-2">{t("memory.setup.connect")}</h2>
+      <h2 className="px-1 text-footnote font-medium text-ink-2">{t("memory.setup.connect")}</h2>
       <Field
         label={t("memory.setup.address")}
         hint={t("memory.setup.addressHint")}
@@ -349,11 +349,11 @@ function TurnOn({ saved }: { saved: MemoryServiceStatus }) {
         onChange={(key) => set("privateKey", key)}
       />
       {form.failure ? (
-        <p role="alert" className="px-4 text-footnote text-danger">
+        <p role="alert" className="px-1 text-footnote text-danger">
           {form.failure}
         </p>
       ) : null}
-      <Button variant="primary" size="lg" type="submit" disabled={!form.ready} busy={busy}>
+      <Button variant="primary" size="form" type="submit" disabled={!form.ready} busy={busy}>
         {busy ? t("memory.setup.turningOn") : t("memory.setup.turnOn")}
       </Button>
     </form>

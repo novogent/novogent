@@ -156,7 +156,7 @@ export function ArrivedScene({
         <h1
           ref={heading}
           tabIndex={-1}
-          className="ng-onboarding-rise mt-10 w-full max-w-88 text-large text-balance outline-none"
+          className="ng-onboarding-rise mt-10 w-full max-w-88 font-heading text-large text-balance outline-none"
           style={delay(words + 200)}
         >
           {said.title}

@@ -221,10 +221,10 @@ export function TerminalSignIns({ rows }: { rows: TerminalSignIn[] }) {
 
   return (
     <section aria-labelledby="terminal-sign-in" className="space-y-2 pt-2">
-      <h3 id="terminal-sign-in" className="px-4 text-footnote font-semibold text-ink-2">
+      <h3 id="terminal-sign-in" className="px-1 text-footnote font-medium text-ink-2">
         {t("accounts.signIn.terminalTitle")}
       </h3>
-      <p className="px-4 text-footnote text-pretty text-ink-2">
+      <p className="px-1 text-footnote text-pretty text-ink-2">
         {t("accounts.signIn.terminalBody")}
       </p>
       <ul className="card overflow-hidden">

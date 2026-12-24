@@ -47,7 +47,7 @@ export function PairPhoneSection({ devices }: { devices: readonly { token: strin
         {done ? t("security.pairing.done") : ""}
       </p>
       {problem ? (
-        <p role="alert" className="px-4 text-footnote text-pretty text-danger">
+        <p role="alert" className="px-1 text-footnote text-pretty text-danger">
           {t(`security.pairing.${problem}`)}
         </p>
       ) : null}

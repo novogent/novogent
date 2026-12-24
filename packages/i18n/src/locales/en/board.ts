@@ -12,7 +12,6 @@ export const board = {
   tasksUnavailable: "Tasks unavailable",
   unknownBot: "Unknown Bot",
   botsMissing: "Couldn't read the Bots, so tasks show without their faces.",
-  live: "Updates by itself",
   count_one: "One task",
   count_other: "{{count}} tasks",
   running: "{{count}} in progress",

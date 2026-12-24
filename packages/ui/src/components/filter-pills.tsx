@@ -13,7 +13,7 @@ const DOT = {
  * Filters over a list as a row of pills, one chosen: the chosen pill is the ink, the others white
  * on the grey ground, or the faint grey inside a white card (`surface="card"`), each in 13 px
  * medium words at either density. Each may carry a count and a status dot, which breathes with
- * `pulse`. Pressing the chosen pill again chooses `reset`: by default the first option, which by
+ * `pulse`; a count of nothing shows neither, so only what is there draws the eye. Pressing the chosen pill again chooses `reset`: by default the first option, which by
  * convention shows everything. Toggle buttons in a labelled group, so a screen reader announces
  * which one is pressed; `data-filter` names each for tests.
  */
@@ -57,6 +57,7 @@ export function FilterPills<T extends string>({
     >
       {options.map((option) => {
         const chosen = option.value === value;
+        const none = option.count === 0;
         return (
           <button
             key={option.value}
@@ -73,7 +74,7 @@ export function FilterPills<T extends string>({
                   : "bg-elevated text-ink hover:bg-elevated-hover",
             )}
           >
-            {option.dot ? (
+            {option.dot && !none ? (
               <span
                 aria-hidden
                 className={cn(
@@ -84,7 +85,7 @@ export function FilterPills<T extends string>({
               />
             ) : null}
             {option.label}
-            {option.count !== undefined ? (
+            {option.count !== undefined && !none ? (
               <span className="tabular-nums opacity-62">{option.count}</span>
             ) : null}
           </button>

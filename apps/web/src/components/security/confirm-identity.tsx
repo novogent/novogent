@@ -98,7 +98,7 @@ export function ConfirmIdentity({
       {passkeys && !askCode ? (
         <Button
           variant="primary"
-          size="lg"
+          size="form"
           disabled={busy}
           onClick={() => void run(() => authClient.signIn.passkey())}
           icon={<KeyRound aria-hidden />}
@@ -134,7 +134,7 @@ export function ConfirmIdentity({
             />
           )}
         </Field>
-        <Button size="lg" type="submit" disabled={busy || !password}>
+        <Button size="form" type="submit" disabled={busy || !password}>
           {busy ? t("security.confirm.working") : t("security.confirm.submit")}
         </Button>
       </form>

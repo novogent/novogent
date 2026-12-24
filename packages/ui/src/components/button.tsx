@@ -9,7 +9,8 @@ import { Spinner } from "./spinner";
  * like one (`className={buttonVariants({ variant, size })}`). Every size is a pill and follows the
  * density (design system 4.1): `sm` 32 px inside rows under a finger and 28 px for a mouse (its
  * target reaches 44 px), `md` 44 or 32 px, `lg` 50 or 36 px for a screen's one main action, full
- * width.
+ * width, and `form` the same under a finger and only as wide as its words for a mouse, for a form
+ * that is one part of a page.
  */
 export const buttonVariants = cva(
   "pressable inline-flex shrink-0 items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap select-none disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:shrink-0",
@@ -33,6 +34,7 @@ export const buttonVariants = cva(
         sm: "relative h-control-sm px-3 text-footnote before:absolute before:-inset-y-2 before:inset-x-0 [&_svg]:size-4",
         md: "h-control-md px-4 text-subhead [&_svg]:size-4",
         lg: "h-control-lg w-full px-5 text-body [&_svg]:size-4.5",
+        form: "h-control-lg w-full px-5 text-body compact:h-control-md compact:w-auto compact:min-w-24 compact:text-subhead not-first-of-type:compact:ms-2 [&_svg]:size-4.5",
       },
     },
     defaultVariants: { variant: "secondary", size: "md" },

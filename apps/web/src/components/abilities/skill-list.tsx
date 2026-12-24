@@ -30,7 +30,7 @@ export function SkillList({ botId, name }: { botId: string; name: string }) {
   return (
     <section aria-labelledby="skills-title" className="space-y-3">
       <div className="flex items-baseline justify-between gap-3 px-1">
-        <h2 id="skills-title" className="text-title">
+        <h2 id="skills-title" className="font-heading text-title">
           {t("abilities.skills.title")}
         </h2>
         {skills.data && skills.data.length > 0 ? (

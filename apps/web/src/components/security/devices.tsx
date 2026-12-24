@@ -71,7 +71,7 @@ export function DevicesSection({
         ) : null}
       </ListGroup>
       {failure ? (
-        <p role="alert" className="px-4 text-footnote text-danger">
+        <p role="alert" className="px-1 text-footnote text-danger">
           {t(failure)}
         </p>
       ) : null}

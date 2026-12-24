@@ -1,8 +1,8 @@
 import { USAGE_WINDOWS, type UsageHistory, type UsageWindow } from "@novogent/api/schemas/budget";
 import { useUsage, useUsageDays, useUsageWords, type UsageRow } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import { Link, createFileRoute } from "@tanstack/react-router";
-import { cn } from "@novogent/ui/lib/utils";
+import { Segmented } from "@novogent/ui/components/segmented";
+import { createFileRoute } from "@tanstack/react-router";
 
 import { SpendBars } from "@/components/company/budget";
 import { Page } from "@/components/page";
@@ -27,6 +27,7 @@ export const Route = createFileRoute("/_auth/company/usage")({
 function UsageScreen() {
   const { t } = useTranslation();
   const { days = 30 } = Route.useSearch();
+  const navigate = Route.useNavigate();
   const usage = useUsage(days);
 
   return (
@@ -34,27 +35,26 @@ function UsageScreen() {
       title={t("company.usage.title")}
       intro={t("company.usage.intro")}
       back={{ to: "/company/budget" }}
+      together
     >
       {/* What is left now, which the period below does not change. */}
       <PlanLimits />
-      <nav aria-label={t("company.usage.period")} className="flex gap-1 rounded-lg bg-fill-1 p-1">
-        {USAGE_WINDOWS.map((window) => (
-          <Link
-            key={window}
-            to="/company/usage"
-            search={window === 30 ? {} : { days: window }}
-            replace
-            data-days={window}
-            aria-current={window === days ? "page" : undefined}
-            className={cn(
-              "pressable flex h-11 flex-1 items-center justify-center rounded-md text-subhead font-medium",
-              window === days ? "bg-elevated text-ink shadow-float" : "text-ink-2",
-            )}
-          >
-            {t("company.usage.days", { count: window })}
-          </Link>
-        ))}
-      </nav>
+      <Segmented<`${UsageWindow}`>
+        legend={t("company.usage.period")}
+        value={`${days}`}
+        onChange={(next) =>
+          void navigate({
+            search: next === "30" ? {} : { days: next === "7" ? 7 : 90 },
+            replace: true,
+          })
+        }
+        surface="ground"
+        options={USAGE_WINDOWS.map((window) => ({
+          value: `${window}` as const,
+          label: t("company.usage.days", { count: window }),
+          name: t("company.usage.days", { count: window }),
+        }))}
+      />
       {usage.isPending ? (
         <ListSkeleton label={t("common.loading")} rows={4} />
       ) : usage.isError ? (

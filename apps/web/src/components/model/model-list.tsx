@@ -294,7 +294,7 @@ export function ModelList({
 
       {list.pinned.length > 0 ? (
         <section>
-          <h3 id="models-pinned" className="mb-2 px-4 text-footnote font-semibold text-ink-2">
+          <h3 id="models-pinned" className="mb-2 px-1 text-footnote font-medium text-ink-2">
             {t("models.pinned")}
           </h3>
           <div role="radiogroup" aria-labelledby="models-pinned" className="card overflow-hidden">
@@ -312,7 +312,7 @@ export function ModelList({
           <section key={group.service}>
             <h3
               id={headingId}
-              className="mb-2 flex items-baseline gap-2 px-4 text-footnote font-semibold text-ink-2"
+              className="mb-2 flex items-baseline gap-2 px-1 text-footnote font-medium text-ink-2"
             >
               <span className="min-w-0 truncate">{group.name}</span>
               {group.signInExpired ? (
@@ -367,7 +367,7 @@ export function ModelList({
         );
       })}
 
-      {priced ? <p className="px-4 text-footnote text-ink-3">{t("models.priceNote")}</p> : null}
+      {priced ? <p className="px-1 text-footnote text-ink-3">{t("models.priceNote")}</p> : null}
     </div>
   );
 }

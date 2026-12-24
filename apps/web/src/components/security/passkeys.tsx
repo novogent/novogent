@@ -98,7 +98,7 @@ export function PasskeysSection() {
         )}
       </ListGroup>
       {failure ? (
-        <p role="alert" data-error={failure} className="px-4 text-footnote text-danger">
+        <p role="alert" data-error={failure} className="px-1 text-footnote text-danger">
           {t(failure)}
         </p>
       ) : null}

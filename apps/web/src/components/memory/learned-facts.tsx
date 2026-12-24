@@ -68,7 +68,7 @@ export function LearnedFacts({
       data-learned={memory}
     >
       {heading ? (
-        <h2 id={headingId} className="px-4 text-footnote font-semibold text-ink-2">
+        <h2 id={headingId} className="px-1 text-footnote font-medium text-ink-2">
           {heading}
         </h2>
       ) : null}

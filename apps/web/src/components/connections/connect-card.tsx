@@ -233,7 +233,7 @@ function Row({
               />
             ),
           )}
-          <p className="px-4 text-footnote text-ink-2">
+          <p className="px-1 text-footnote text-ink-2">
             {t("connections.card.valuesNote", { name })}
           </p>
           <div className="flex justify-end gap-2">

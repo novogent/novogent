@@ -161,7 +161,7 @@ function SetupForm({
             />
           ))}
           {service.fields.some((field) => field.secret) ? (
-            <p className="px-4 text-footnote text-pretty text-ink-2">
+            <p className="px-1 text-footnote text-pretty text-ink-2">
               {t("abilities.setup.privacy", { name })}
             </p>
           ) : null}
@@ -169,7 +169,7 @@ function SetupForm({
       ) : null}
 
       {elsewhere.length > 0 ? (
-        <p className="px-4 text-footnote text-pretty text-ink-3">
+        <p className="px-1 text-footnote text-pretty text-ink-3">
           {t("abilities.setup.elsewhere", { services: list(elsewhere) })}
         </p>
       ) : null}
@@ -238,7 +238,7 @@ function ServiceChoice({
     );
   return (
     <div className="space-y-2">
-      <label htmlFor={id} className="block px-4 text-footnote font-semibold text-ink-2">
+      <label htmlFor={id} className="block px-1 text-footnote font-medium text-ink-2">
         {t("abilities.setup.service")}
       </label>
       <Select

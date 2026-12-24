@@ -38,7 +38,7 @@ export function FolderPlace({ status }: { status: BackupStatus }) {
   const { folder, setFolder, problem, busy, canSave, save, remove } = useBackupFolder(status);
   return (
     <section aria-labelledby="backup-folder-title" className="space-y-3">
-      <h2 id="backup-folder-title" className="px-4 text-footnote font-semibold text-ink-2">
+      <h2 id="backup-folder-title" className="px-1 text-footnote font-medium text-ink-2">
         {t("settings.backups.folder.title")}
       </h2>
       <form
@@ -68,7 +68,7 @@ export function FolderPlace({ status }: { status: BackupStatus }) {
           ) : null}
         </div>
       </form>
-      <p className="px-4 text-footnote text-pretty text-ink-2">
+      <p className="px-1 text-footnote text-pretty text-ink-2">
         {t("settings.backups.folder.footer")}
       </p>
     </section>
@@ -85,7 +85,7 @@ export function S3Place({ status }: { status: BackupStatus }) {
 
   return (
     <section aria-labelledby="backup-s3-title" className="space-y-3">
-      <h2 id="backup-s3-title" className="px-4 text-footnote font-semibold text-ink-2">
+      <h2 id="backup-s3-title" className="px-1 text-footnote font-medium text-ink-2">
         {t("settings.backups.s3.title")}
       </h2>
       <form
@@ -153,7 +153,7 @@ export function S3Place({ status }: { status: BackupStatus }) {
           ) : null}
         </div>
       </form>
-      <p className="px-4 text-footnote text-pretty text-ink-2">{t("settings.backups.s3.footer")}</p>
+      <p className="px-1 text-footnote text-pretty text-ink-2">{t("settings.backups.s3.footer")}</p>
     </section>
   );
 }

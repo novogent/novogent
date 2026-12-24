@@ -59,7 +59,7 @@ export function NotificationSettings() {
         </>
       )}
       {choices.failed ? (
-        <p role="alert" className="px-4 text-footnote text-danger">
+        <p role="alert" className="px-1 text-footnote text-danger">
           {t("notifications.settings.failed")}
         </p>
       ) : null}
@@ -94,7 +94,6 @@ function ThisDevice({ local, serverOn }: { local: DeviceState; serverOn: boolean
             : t("notifications.settings.unsupported");
     return (
       <ListGroup
-        title={t("notifications.settings.title")}
         footer={support === "home-screen" ? t("notifications.settings.homeScreenSteps") : undefined}
       >
         <NoteRow title={t("notifications.settings.toggle")}>
@@ -130,7 +129,6 @@ function ThisDevice({ local, serverOn }: { local: DeviceState; serverOn: boolean
 
   return (
     <ListGroup
-      title={t("notifications.settings.title")}
       footer={
         <span
           id="notifications-note"

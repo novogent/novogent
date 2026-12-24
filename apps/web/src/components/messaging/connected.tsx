@@ -53,7 +53,7 @@ export function Connected({
         platform={channelId}
         state={channel.state === "problem" ? "offline" : "idle"}
       />
-      <h2 className="mt-5 text-title">
+      <h2 className="mt-5 font-heading text-title">
         {t("messaging.onChannel", { name, channel: channelName })}
       </h2>
       <StatusPill channel={channel} />

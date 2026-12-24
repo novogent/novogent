@@ -49,10 +49,11 @@ function FromLinkScreen() {
         title={t("botEditor.fromLink.title")}
         scrolled={scrolled}
         under={under}
+        narrow
         leading={<BackButton fallback={{ to: "/bots/new", search: {} }} />}
       />
       <main className="relative mx-auto w-full max-w-140 px-5 pb-[max(env(safe-area-inset-bottom),24px)]">
-        <h1 ref={title} className="pt-1 text-large text-balance">
+        <h1 ref={title} className="pt-1 font-heading text-large text-balance">
           {t("botEditor.fromLink.title")}
         </h1>
         <p className="mt-1 mb-6 text-subhead text-pretty text-ink-2">
@@ -237,7 +238,7 @@ function Review({ link, template }: { link: string; template: TemplatePreview })
       ) : null}
 
       {template.leftOut.length > 0 ? (
-        <p data-template-left-out className="px-4 text-footnote text-pretty text-ink-2">
+        <p data-template-left-out className="px-1 text-footnote text-pretty text-ink-2">
           {t("botEditor.fromLink.leftOut", { items: joinList(template.leftOut, i18n.language) })}
         </p>
       ) : null}

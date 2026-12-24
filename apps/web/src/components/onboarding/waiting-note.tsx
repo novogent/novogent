@@ -34,7 +34,7 @@ export function WaitingNote({
         <h1
           ref={heading}
           tabIndex={-1}
-          className="ng-onboarding-rise mt-10 max-w-96 text-large text-balance outline-none"
+          className="ng-onboarding-rise mt-10 max-w-96 font-heading text-large text-balance outline-none"
         >
           {t("onboarding.waiting.title")}
         </h1>

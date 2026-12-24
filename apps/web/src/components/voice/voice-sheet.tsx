@@ -138,7 +138,7 @@ function VoiceChoices({ botId, name }: { botId: string; name: string }) {
           </li>
         ) : null}
       </ul>
-      <p className="px-4 text-footnote text-pretty text-ink-2">
+      <p className="px-1 text-footnote text-pretty text-ink-2">
         {t("voice.sheet.details", {
           name,
           hearing: voice.hearing ?? t("voice.sheet.nothing"),
@@ -148,7 +148,7 @@ function VoiceChoices({ botId, name }: { botId: string; name: string }) {
         {!voice.speaks ? ` · ${t("voice.sheet.cantSpeak")}` : ""}
       </p>
       {choices.member ? (
-        <p className="px-4 text-footnote text-pretty text-ink-2">{t("voice.sheet.member")}</p>
+        <p className="px-1 text-footnote text-pretty text-ink-2">{t("voice.sheet.member")}</p>
       ) : null}
       <CallModes
         botId={botId}

@@ -76,7 +76,7 @@ export function WelcomeScene({ onStart }: { onStart: () => void }) {
           </span>
         </div>
 
-        <h1 className="ng-onboarding-rise mt-6 text-large" style={delay(WORDS_MS)}>
+        <h1 className="ng-onboarding-rise mt-6 font-heading text-large" style={delay(WORDS_MS)}>
           {t("onboarding.welcome.title")}
         </h1>
         <p

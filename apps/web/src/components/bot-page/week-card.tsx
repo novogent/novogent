@@ -16,7 +16,7 @@ export function WeekCard({ botId, name }: { botId: string; name: string }) {
   const { month } = week;
   return (
     <section aria-labelledby="bot-week" className="animate-rise">
-      <h2 id="bot-week" className="mb-2 px-4 text-footnote font-semibold text-ink-2">
+      <h2 id="bot-week" className="mb-2 px-1 text-footnote font-medium text-ink-2">
         {t("botPage.week.title")}
       </h2>
       <div className="card px-4 pt-3.5 pb-4">

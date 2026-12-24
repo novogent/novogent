@@ -172,17 +172,17 @@ function MemoryList({
             ))}
           </ul>
           {tight ? (
-            <p className="flex gap-1.5 px-4 text-footnote text-pretty text-ink-2">
+            <p className="flex gap-1.5 px-1 text-footnote text-pretty text-ink-2">
               <TriangleAlert className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
               {t("memory.nearlyFull", { name })}
             </p>
           ) : null}
           {!on ? (
-            <p className="px-4 text-footnote text-ink-2">{t("memory.kindOff", { name })}</p>
+            <p className="px-1 text-footnote text-ink-2">{t("memory.kindOff", { name })}</p>
           ) : null}
         </section>
       ))}
-      <p className="px-4 text-footnote text-pretty text-ink-2">
+      <p className="px-1 text-footnote text-pretty text-ink-2">
         {finePointer ? t("memory.hintPointer") : t("memory.hintTouch")}
       </p>
       <ForgetEverything name={name} count={count} onConfirm={onForgetAll} />

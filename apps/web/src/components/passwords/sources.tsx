@@ -28,7 +28,7 @@ export function PasswordSources({
   return (
     // ListGroup's look with a fixed heading id, which the passwords check finds the section by.
     <section aria-labelledby="password-sources" className="space-y-2">
-      <h2 id="password-sources" className="px-4 text-footnote font-semibold text-ink-2">
+      <h2 id="password-sources" className="px-1 text-footnote font-medium text-ink-2">
         {t("passwords.sources.title")}
       </h2>
       <ul className="card overflow-hidden">
@@ -43,7 +43,7 @@ export function PasswordSources({
           />
         ))}
       </ul>
-      <p className="px-4 text-footnote text-pretty text-ink-2">
+      <p className="px-1 text-footnote text-pretty text-ink-2">
         {t("passwords.sources.note", { name })}
       </p>
     </section>

@@ -41,10 +41,7 @@ export function KeyPanel({
     >
       {ways.length > 1 ? (
         <div className="space-y-2">
-          <label
-            htmlFor="key-service"
-            className="block px-4 text-footnote font-semibold text-ink-2"
-          >
+          <label htmlFor="key-service" className="block px-1 text-footnote font-medium text-ink-2">
             {t("accounts.key.service")}
           </label>
           <Select
@@ -101,13 +98,13 @@ export function KeyPanel({
         )}
       </Field>
       {way?.keysUrl ? (
-        <p className="px-4 text-footnote text-ink-2">{t("accounts.key.privacy")}</p>
+        <p className="px-1 text-footnote text-ink-2">{t("accounts.key.privacy")}</p>
       ) : null}
       <Button variant="primary" size="lg" type="submit" disabled={!value.trim()} busy={form.busy}>
         {form.submitLabel}
       </Button>
       {notHere.length > 0 ? (
-        <p className="px-4 text-footnote text-pretty text-ink-2">
+        <p className="px-1 text-footnote text-pretty text-ink-2">
           {t("accounts.ways.notHere", { names: joinList(notHere, i18n.language) })}
         </p>
       ) : null}

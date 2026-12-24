@@ -16,7 +16,7 @@ export function SkillChanges({ botId, name }: { botId: string; name: string }) {
   if (changes.isPending) return null;
   if (changes.isError) {
     return (
-      <p role="status" className="px-4 text-footnote text-ink-2">
+      <p role="status" className="px-1 text-footnote text-ink-2">
         {t("abilities.changes.loadFailed")}
       </p>
     );

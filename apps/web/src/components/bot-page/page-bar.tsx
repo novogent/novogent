@@ -1,3 +1,4 @@
+import { cn } from "@novogent/ui/lib/utils";
 import type { ReactNode } from "react";
 
 /**
@@ -11,19 +12,27 @@ export function PageBar({
   under,
   leading,
   trailing,
+  narrow = false,
 }: {
   title: string;
   scrolled: boolean;
   under: boolean;
   leading: ReactNode;
   trailing?: ReactNode;
+  /** The page under it is the 35rem column, so Back stands at that column's edge. */
+  narrow?: boolean;
 }) {
   return (
     <header
       data-scrolled={scrolled || undefined}
       className="island-top:title-bar sticky top-(--ng-page-top) z-20 scroll-edge pt-[env(safe-area-inset-top)]"
     >
-      <div className="relative mx-auto flex h-(--ng-bar-h) max-w-184 items-center justify-between px-1.5">
+      <div
+        className={cn(
+          "relative mx-auto flex h-(--ng-bar-h) items-center justify-between",
+          narrow ? "max-w-140 px-4 min-[900px]:px-5" : "max-w-184 px-1.5",
+        )}
+      >
         <div className="relative z-10 flex min-w-11 items-center">{leading}</div>
         <span
           aria-hidden

@@ -206,7 +206,7 @@ function Waiting({
 
   return (
     <div className="pt-2 text-center">
-      <h2 className="text-title text-balance">
+      <h2 className="font-heading text-title text-balance">
         {expired
           ? t("messaging.code.expired")
           : phone

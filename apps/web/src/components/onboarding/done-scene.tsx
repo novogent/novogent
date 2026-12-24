@@ -53,7 +53,7 @@ export function DoneScene({
         <h1
           ref={heading}
           tabIndex={-1}
-          className="ng-onboarding-rise mt-10 w-full max-w-88 text-large text-balance break-words outline-none"
+          className="ng-onboarding-rise mt-10 w-full max-w-88 font-heading text-large text-balance break-words outline-none"
           style={delay(260)}
         >
           {t(needsModel ? "onboarding.done.meet" : "onboarding.done.title", { name: bot.name })}

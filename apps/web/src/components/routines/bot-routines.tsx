@@ -101,7 +101,7 @@ export function BotRoutines({
           {offline ? null : routines.length === 0 ? (
             <section className="flex flex-col items-center gap-3 px-2 pt-10 pb-6 text-center">
               <BotFace botId={botId} hue={bot.hue} size={96} />
-              <h2 className="mt-2 text-title">{t("routines.emptyTitle")}</h2>
+              <h2 className="mt-2 font-heading text-title">{t("routines.emptyTitle")}</h2>
               <p className="max-w-90 text-subhead text-ink-2">
                 {t("routines.emptyBody", { name: bot.name })}
               </p>

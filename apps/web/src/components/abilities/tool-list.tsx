@@ -31,7 +31,7 @@ export function ToolList({ botId, name }: { botId: string; name: string }) {
   return (
     <section aria-labelledby="tools-title" className="space-y-3">
       <div className="flex items-baseline justify-between gap-3 px-1">
-        <h2 id="tools-title" className="text-title">
+        <h2 id="tools-title" className="font-heading text-title">
           {t("abilities.tools.title")}
         </h2>
         {tools.data && tools.data.length > 0 ? (

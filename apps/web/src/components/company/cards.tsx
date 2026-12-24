@@ -51,7 +51,7 @@ export function HubCards({ hideWhenQuiet = false }: { hideWhenQuiet?: boolean })
           </ul>
         )}
         {cards.data && cards.data.later > 0 ? (
-          <p className="px-4 text-footnote text-ink-2">
+          <p className="px-1 text-footnote text-ink-2">
             {t("company.cards.later", { count: cards.data.later })}
           </p>
         ) : null}

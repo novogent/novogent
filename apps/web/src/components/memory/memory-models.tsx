@@ -19,7 +19,7 @@ export function MemoryModels() {
   const model = useMemoryModel();
   return (
     <section aria-labelledby="memory-models" className="space-y-2">
-      <h2 id="memory-models" className="px-4 text-footnote font-semibold text-ink-2">
+      <h2 id="memory-models" className="px-1 text-footnote font-medium text-ink-2">
         {t("memory.models.title")}
       </h2>
       <Loaded query={model} failed={t("memory.models.loadFailed")} rows={2}>
@@ -68,7 +68,7 @@ function Models({ botId, data }: { botId: string; data: MemoryModel }) {
             chevron
           />
         </ListGroup>
-        <p className="px-4 text-footnote text-pretty text-ink-2">{t("memory.models.note")}</p>
+        <p className="px-1 text-footnote text-pretty text-ink-2">{t("memory.models.note")}</p>
       </div>
 
       <ModelPicker
@@ -119,7 +119,7 @@ export function ModelConnection() {
               value={data.key}
             />
           </ListGroup>
-          <p className="px-4 text-footnote text-pretty text-ink-2">
+          <p className="px-1 text-footnote text-pretty text-ink-2">
             {t("memory.models.setupNote")}
           </p>
         </div>

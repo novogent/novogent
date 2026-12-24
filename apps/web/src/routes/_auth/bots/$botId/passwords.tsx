@@ -1,6 +1,6 @@
 import { useBotPasswords } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import { Button } from "@novogent/ui/components/button";
+import { MainAction } from "@novogent/ui/components/button";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Plus, ShieldCheck } from "lucide-react";
 
@@ -86,15 +86,6 @@ function PasswordsScreen() {
 
     return (
       <>
-        <Button
-          variant="primary"
-          size="lg"
-          data-action="add-password"
-          onClick={() => void navigate({ search: { add: true } })}
-          icon={<Plus aria-hidden />}
-        >
-          {t("passwords.add")}
-        </Button>
         {items.length === 0 ? (
           <EmptyState>{t("passwords.empty", { name })}</EmptyState>
         ) : (
@@ -121,6 +112,17 @@ function PasswordsScreen() {
     <BotSubpage
       botId={botId}
       title={t("passwords.title")}
+      aside={
+        overview.data?.available && !add ? (
+          <MainAction
+            data-action="add-password"
+            onClick={() => void navigate({ search: { add: true } })}
+            icon={<Plus aria-hidden />}
+          >
+            {t("passwords.add")}
+          </MainAction>
+        ) : undefined
+      }
       intro={
         <>
           <p>{t("passwords.intro", { name })}</p>

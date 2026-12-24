@@ -61,7 +61,7 @@ export function ConnectionDetail({
       <div className="flex items-center gap-4 pt-2 pb-5">
         <ConnectionMark name={connection} size={64} />
         <div className="min-w-0">
-          <h2 className="text-title">{label}</h2>
+          <h2 className="font-heading text-title">{label}</h2>
           {description ? (
             <p className="mt-0.5 text-subhead text-ink-2">{description}</p>
           ) : own?.host ? (
@@ -284,7 +284,7 @@ function Manage({
           {t("connections.detail.remove", { name })}
         </Button>
       ) : (
-        <p className="px-4 text-footnote text-ink-2">{t("botPage.notGiven.change")}</p>
+        <p className="px-1 text-footnote text-ink-2">{t("botPage.notGiven.change")}</p>
       )}
     </>
   );

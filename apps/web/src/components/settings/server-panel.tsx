@@ -95,7 +95,7 @@ export function ServerPanel({ onConnected }: { onConnected: (name: string) => vo
       ) : null}
 
       {form.saveProblem ? (
-        <p role="alert" className="px-4 text-footnote text-danger">
+        <p role="alert" className="px-1 text-footnote text-danger">
           {form.saveProblem}
         </p>
       ) : null}

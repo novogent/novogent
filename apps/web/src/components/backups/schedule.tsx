@@ -11,7 +11,7 @@ export function SchedulePlace({ status }: { status: BackupStatus }) {
   const { schedule, set, shortcuts, hint, problem, canSave, save } = useBackupSchedule(status);
   return (
     <section aria-labelledby="backup-schedule-title" className="space-y-3">
-      <h2 id="backup-schedule-title" className="px-4 text-footnote font-semibold text-ink-2">
+      <h2 id="backup-schedule-title" className="px-1 text-footnote font-medium text-ink-2">
         {t("settings.backups.schedule.title")}
       </h2>
       <form
@@ -53,7 +53,7 @@ export function SchedulePlace({ status }: { status: BackupStatus }) {
           {t("settings.backups.schedule.save")}
         </Button>
       </form>
-      <p className="px-4 text-footnote text-pretty text-ink-2">
+      <p className="px-1 text-footnote text-pretty text-ink-2">
         {t("settings.backups.schedule.footer")}
       </p>
     </section>
@@ -67,7 +67,7 @@ export function KeepPlace({ status }: { status: BackupStatus }) {
     useBackupKeep(status);
   return (
     <section aria-labelledby="backup-keep-title" className="space-y-3">
-      <h2 id="backup-keep-title" className="px-4 text-footnote font-semibold text-ink-2">
+      <h2 id="backup-keep-title" className="px-1 text-footnote font-medium text-ink-2">
         {t("settings.backups.keep.title")}
       </h2>
       <form

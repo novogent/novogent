@@ -1,5 +1,5 @@
 import type { DecisionView } from "@novogent/api/schemas/company";
-import { useBrowse, useDecisionGroups } from "@novogent/core/queries";
+import { noDecisions, useBrowse, useDecisionGroups } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
 import { createFileRoute, Navigate } from "@tanstack/react-router";
@@ -56,6 +56,18 @@ function PhoneDecisions() {
   const { t } = useTranslation();
   const browse = useBrowse();
   const searching = browse.open || browse.typed !== "";
+  if (noDecisions(browse))
+    return (
+      <Page
+        title={t("company.decisions.title")}
+        intro={t("company.decisions.intro")}
+        back={{ to: "/company" }}
+      >
+        <EmptyState title={t("company.decisions.historyEmpty")}>
+          {t("company.decisions.waitingEmpty")}
+        </EmptyState>
+      </Page>
+    );
   return (
     <Page
       title={t("company.decisions.title")}

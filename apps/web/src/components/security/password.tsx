@@ -21,7 +21,7 @@ export function PasswordSection({ email }: { email: string }) {
 
   return (
     <div className="space-y-3">
-      <ListGroup title={t("security.password.title")} footer={t("security.password.footer")}>
+      <ListGroup footer={t("security.password.footer")}>
         <Row
           icon={
             <Tile>
@@ -41,7 +41,7 @@ export function PasswordSection({ email }: { email: string }) {
         )}
       </ListGroup>
       {form.saved ? (
-        <p role="status" className="px-4 text-footnote text-ink-2">
+        <p role="status" className="px-1 text-footnote text-ink-2">
           {t(form.saved === "changed" ? "security.password.changed" : "security.password.saved")}
         </p>
       ) : null}
@@ -93,14 +93,14 @@ export function PasswordSection({ email }: { email: string }) {
           </Field>
           <Button
             variant="primary"
-            size="lg"
+            size="form"
             type="submit"
             disabled={!form.ready}
             busy={form.saving}
           >
             {form.saving ? t("security.password.saving") : t("security.password.save")}
           </Button>
-          <Button size="lg" onClick={form.close}>
+          <Button size="form" onClick={form.close}>
             {t("security.password.cancel")}
           </Button>
         </form>

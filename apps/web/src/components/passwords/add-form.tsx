@@ -43,7 +43,7 @@ export function AddPasswordForm({
         if (!saving) form.submit();
       }}
     >
-      <h2 className="text-title">{t("passwords.form.title", { name })}</h2>
+      <h2 className="font-heading text-title">{t("passwords.form.title", { name })}</h2>
       <Segmented
         label={t("passwords.form.kind")}
         value={kind}
@@ -128,7 +128,7 @@ export function AddPasswordForm({
             required
           />
           <fieldset className="grid grid-cols-2 gap-3">
-            <legend className="mb-2 px-4 text-footnote font-semibold text-ink-2">
+            <legend className="mb-2 px-1 text-footnote font-medium text-ink-2">
               {t("passwords.form.expiry")}
             </legend>
             <ExpiryChoice
@@ -177,7 +177,7 @@ export function AddPasswordForm({
             autoComplete="off"
             maxLength={20}
           />
-          <p className="px-4 text-footnote text-ink-2">{t("passwords.form.cardNote")}</p>
+          <p className="px-1 text-footnote text-ink-2">{t("passwords.form.cardNote")}</p>
         </>
       ) : (
         <>
@@ -252,7 +252,7 @@ export function AddPasswordForm({
 
       {others.length > 0 ? (
         <fieldset>
-          <legend className="mb-2 px-4 text-footnote font-semibold text-ink-2">
+          <legend className="mb-2 px-1 text-footnote font-medium text-ink-2">
             {t("passwords.form.alsoFor")}
           </legend>
           <div className="flex flex-wrap gap-2">
@@ -321,7 +321,7 @@ function ExpiryChoice({
         className="tabular-nums"
       />
       {error ? (
-        <p id={`${id}-error`} className="px-4 text-footnote text-danger">
+        <p id={`${id}-error`} className="px-1 text-footnote text-danger">
           {error}
         </p>
       ) : null}

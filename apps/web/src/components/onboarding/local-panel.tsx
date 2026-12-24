@@ -68,12 +68,12 @@ export function LocalPanel({
         ))}
       </ul>
       {starting ? (
-        <p role="status" className="px-4 text-footnote text-ink-2">
+        <p role="status" className="px-1 text-footnote text-ink-2">
           {t("onboarding.connect.localStarting")}
         </p>
       ) : null}
       {refusal ? (
-        <p role="alert" className="px-4 text-footnote text-danger">
+        <p role="alert" className="px-1 text-footnote text-danger">
           {t(refusal)}
         </p>
       ) : null}

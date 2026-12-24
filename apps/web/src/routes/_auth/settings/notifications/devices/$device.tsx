@@ -125,7 +125,7 @@ function DeviceNotificationsScreen() {
         }
       </Loaded>
       {choices.failed ? (
-        <p role="alert" className="px-4 text-footnote text-danger">
+        <p role="alert" className="px-1 text-footnote text-danger">
           {t("notifications.settings.failed")}
         </p>
       ) : null}

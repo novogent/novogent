@@ -220,7 +220,7 @@ export function CheckField({
         className="font-mono"
         onChange={(event) => onChange(event.target.value)}
       />
-      <p id={note} className="px-4 text-footnote text-pretty text-ink-2">
+      <p id={note} className="px-1 text-footnote text-pretty text-ink-2">
         {changed
           ? t("routines.form.checkChanged")
           : t("routines.form.checkNote", { name: botName })}

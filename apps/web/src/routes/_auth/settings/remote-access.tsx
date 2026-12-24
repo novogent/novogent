@@ -109,7 +109,7 @@ function Change({ status }: { status: Installed }) {
 
         {kind === "cloudflare-token" ? (
           <>
-            <p className="px-4 text-footnote text-pretty text-ink-2 [overflow-wrap:anywhere]">
+            <p className="px-1 text-footnote text-pretty text-ink-2 [overflow-wrap:anywhere]">
               {form.tokenSteps}
             </p>
             <Field
@@ -239,7 +239,7 @@ function Change({ status }: { status: Installed }) {
           </Notice>
         ) : null}
 
-        <Button variant="primary" size="lg" type="submit" disabled={!form.canApply}>
+        <Button variant="primary" size="form" type="submit" disabled={!form.canApply}>
           {t("settings.remoteAccess.apply")}
         </Button>
       </form>
@@ -293,7 +293,7 @@ function Progress({
             href={phase.signIn}
             target="_blank"
             rel="noopener noreferrer"
-            className={buttonVariants({ variant: "primary", size: "lg" })}
+            className={buttonVariants({ variant: "primary", size: "form" })}
           >
             {t("settings.remoteAccess.signInOpen")}
           </a>
@@ -304,7 +304,7 @@ function Progress({
           ? t(`settings.remoteAccess.steps.${current}`)
           : t("settings.remoteAccess.applying")}
       </p>
-      <Button variant="secondary" size="lg" onClick={onStop}>
+      <Button variant="secondary" size="form" onClick={onStop}>
         {t("settings.remoteAccess.stop")}
       </Button>
     </div>
@@ -347,7 +347,7 @@ function Finished({
 
       {event.proxy ? (
         <section className="space-y-2">
-          <p className="px-4 text-footnote text-pretty text-ink-2">
+          <p className="px-1 text-footnote text-pretty text-ink-2">
             {t("settings.remoteAccess.proxySettings", { folder: event.proxy.folder })}
           </p>
           <div className="rounded-xl bg-sunken ring-[0.5px] ring-line">
@@ -359,11 +359,11 @@ function Finished({
       ) : null}
 
       {state === "elsewhere" ? (
-        <a href={event.url} className={buttonVariants({ variant: "primary", size: "lg" })}>
+        <a href={event.url} className={buttonVariants({ variant: "primary", size: "form" })}>
           {t("settings.remoteAccess.openNew", { address: event.url })}
         </a>
       ) : state !== "restarting" ? (
-        <Button variant="primary" size="lg" onClick={onClose}>
+        <Button variant="primary" size="form" onClick={onClose}>
           {t("settings.remoteAccess.done")}
         </Button>
       ) : null}

@@ -1,9 +1,8 @@
 import { useAllBots } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import { buttonVariants } from "@novogent/ui/components/button";
+import { mainActionClass, MainActionIcon } from "@novogent/ui/components/button";
 import { SearchField } from "@novogent/ui/components/search-field";
 import { SkeletonGroup } from "@novogent/ui/components/skeleton";
-import { cn } from "@novogent/ui/lib/utils";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { useState } from "react";
@@ -92,16 +91,11 @@ function AllBotsScreen() {
           }
           actions={
             wide && roster.canMake ? (
-              <Link
-                to="/bots/new"
-                className={cn(
-                  // The boards draw it at the search pill's 40 px rather than a control height.
-                  buttonVariants({ variant: "primary", size: null }),
-                  "h-10 gap-1.5 ps-3 pe-4 text-body [&_svg]:size-4.5",
-                )}
-              >
-                <Plus strokeWidth={2} aria-hidden />
+              <Link to="/bots/new" className={mainActionClass}>
                 {t("bots.newBot")}
+                <MainActionIcon>
+                  <Plus aria-hidden />
+                </MainActionIcon>
               </Link>
             ) : undefined
           }

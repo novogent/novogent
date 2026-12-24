@@ -140,7 +140,8 @@ function Row({
   }
   if (split && !failing) tone = "text-ink-2";
 
-  const face = (
+  // On a list of one Bot's routines its face on every row says nothing.
+  const face = !showBot ? null : (
     <span className={cn("shrink-0 transition-opacity duration-200", on ? null : "opacity-45")}>
       <BotFace botId={routine.botId} hue={bot.hue} size={split ? 36 : 44} />
     </span>
@@ -194,7 +195,8 @@ function Row({
         "relative flex items-center",
         split
           ? "gap-0.5 rounded-xl pe-0.5 transition-colors duration-150 hover:bg-fill-1 data-current:bg-fill-1"
-          : "gap-1 ps-4 pe-1.5 not-first:before:absolute not-first:before:start-18 not-first:before:end-4 not-first:before:top-0 not-first:before:h-px not-first:before:bg-line",
+          : "gap-1 ps-4 pe-1.5 not-first:before:absolute not-first:before:end-4 not-first:before:top-0 not-first:before:h-px not-first:before:bg-line",
+        !split && (showBot ? "not-first:before:start-18" : "not-first:before:start-4"),
       )}
     >
       {link === "all" ? (

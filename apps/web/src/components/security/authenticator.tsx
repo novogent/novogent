@@ -37,10 +37,7 @@ export function AuthenticatorSection({ email }: { email: string }) {
 
   return (
     <div className="space-y-3">
-      <ListGroup
-        title={t("security.authenticator.title")}
-        footer={t("security.authenticator.footer")}
-      >
+      <ListGroup footer={t("security.authenticator.footer")}>
         <Row
           id="authenticator"
           icon={
@@ -80,7 +77,7 @@ export function AuthenticatorSection({ email }: { email: string }) {
           </>
         )}
       </ListGroup>
-      <p role="status" className="px-4 text-footnote text-ink-2 empty:hidden">
+      <p role="status" className="px-1 text-footnote text-ink-2 empty:hidden">
         {app.done
           ? t(
               app.done === "on"
@@ -134,12 +131,12 @@ function PasswordStep({ app, email }: { app: Authenticator; email: string }) {
           />
         )}
       </Field>
-      <Button variant="primary" size="lg" type="submit" disabled={!app.password} busy={app.busy}>
+      <Button variant="primary" size="form" type="submit" disabled={!app.password} busy={app.busy}>
         {t(
           app.task === "off" ? "security.authenticator.turnOff" : "security.authenticator.continue",
         )}
       </Button>
-      <Button size="lg" onClick={app.close}>
+      <Button size="form" onClick={app.close}>
         {t("security.authenticator.cancel")}
       </Button>
     </form>
@@ -171,7 +168,7 @@ function StepCard({
           id="authenticator-step"
           ref={heading}
           tabIndex={-1}
-          className="text-headline outline-none"
+          className="font-heading text-headline outline-none"
         >
           {title}
         </h2>
@@ -221,7 +218,7 @@ function BackupCodesStep({ app }: { app: Authenticator }) {
           {t("security.authenticator.download")}
         </Button>
       </div>
-      <Button variant="primary" size="lg" name="codes-saved" onClick={app.codesSaved}>
+      <Button variant="primary" size="form" name="codes-saved" onClick={app.codesSaved}>
         {t("security.authenticator.saved")}
       </Button>
     </StepCard>
@@ -257,7 +254,7 @@ function AppStep({ app }: { app: Authenticator }) {
         </Button>
       </div>
       <CodeForm step={step} />
-      <Button size="lg" disabled={step.busy} onClick={app.close}>
+      <Button size="form" disabled={step.busy} onClick={app.close}>
         {t("security.authenticator.cancel")}
       </Button>
     </StepCard>

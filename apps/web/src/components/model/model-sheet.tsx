@@ -7,6 +7,7 @@ import {
   usePickerOptions,
 } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
+import { Segmented } from "@novogent/ui/components/segmented";
 import { useState } from "react";
 
 import { useBotRights } from "@/components/bot-page/rights";
@@ -101,31 +102,20 @@ function ModelPicker({
     <div className="space-y-6 pt-1">
       {modelCount(data.groups) > 0 && canThink(data.groups, current ?? data.current) ? (
         <section aria-labelledby="model-thinking">
-          <h3 id="model-thinking" className="mb-2 px-4 text-footnote font-semibold text-ink-2">
+          <h3 id="model-thinking" className="mb-2 px-1 text-footnote font-medium text-ink-2">
             {t("models.thinking")}
           </h3>
-          <div
-            role="radiogroup"
-            aria-labelledby="model-thinking"
-            className="grid grid-cols-4 gap-1 rounded-lg bg-fill-1 p-1"
-          >
-            {THINKING_LEVELS.map((level) => {
-              const on = thinking === level;
-              return (
-                <button
-                  key={level}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  onClick={() => void think(level)}
-                  className={`pressable h-9 rounded-md text-footnote font-medium ${on ? "bg-elevated text-ink shadow-float" : "text-ink-2 hover:text-ink"}`}
-                >
-                  {t(`models.levels.${level}`)}
-                </button>
-              );
-            })}
-          </div>
-          <p className="mt-2 px-4 text-footnote text-ink-2">
+          <Segmented
+            legend={t("models.thinking")}
+            value={thinking}
+            onChange={(level) => void think(level)}
+            options={THINKING_LEVELS.map((level) => ({
+              value: level,
+              label: t(`models.levels.${level}`),
+              name: t(`models.levels.${level}`),
+            }))}
+          />
+          <p className="mt-2 px-1 text-footnote text-ink-2">
             {t(`models.hints.${thinking}`, { name: bot.name })}
           </p>
         </section>

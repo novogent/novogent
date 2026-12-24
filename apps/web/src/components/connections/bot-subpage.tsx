@@ -18,6 +18,7 @@ export function BotSubpage({
   title,
   intro,
   back,
+  aside,
   children,
 }: {
   botId: string;
@@ -25,6 +26,8 @@ export function BotSubpage({
   intro: ReactNode;
   /** Where Back goes when the app opened this page first; the Bot's page unless given. */
   back?: LinkProps;
+  /** The page's labelled action beside its title. */
+  aside?: ReactNode;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -46,6 +49,7 @@ export function BotSubpage({
       title={title}
       intro={intro}
       back={back ?? { to: "/bots/$botId/about", params: { botId } }}
+      aside={aside}
       together
     >
       {children}

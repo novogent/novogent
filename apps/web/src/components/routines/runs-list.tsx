@@ -97,7 +97,7 @@ export function RunsList({ bots }: { bots: Bot[] }) {
       ) : (
         rowsByDay(shown).map((group) => (
           <section key={group.day} aria-labelledby={`runs-${group.day}`} className="space-y-2">
-            <h2 id={`runs-${group.day}`} className="px-4 text-footnote font-semibold text-ink-2">
+            <h2 id={`runs-${group.day}`} className="px-1 text-footnote font-medium text-ink-2">
               {
                 timeHeader(group.at, now, i18n.language, {
                   today: t("chat.today"),

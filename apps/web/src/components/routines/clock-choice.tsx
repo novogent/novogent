@@ -75,7 +75,7 @@ export function ClockChoice({
         }))}
       />
       {note ? (
-        <p aria-live="polite" className="px-4 text-footnote text-pretty text-ink-2">
+        <p aria-live="polite" className="px-1 text-footnote text-pretty text-ink-2">
           {note}
         </p>
       ) : null}

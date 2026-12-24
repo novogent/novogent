@@ -99,7 +99,7 @@ function HelpersPicker({ bot, onDone }: { bot: HelpersBot; onDone: () => void })
           onPick: () => choose(null),
         }}
       />
-      <p className="px-4 text-footnote text-pretty text-ink-2">{t("models.helpers.note")}</p>
+      <p className="px-1 text-footnote text-pretty text-ink-2">{t("models.helpers.note")}</p>
     </div>
   );
 }

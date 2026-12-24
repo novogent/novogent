@@ -619,21 +619,13 @@ export function BoardScreen({
       search={cardSearch.search}
       aside={
         wide && showActions ? (
-          <div className="flex items-center gap-4">
-            {partial ? null : (
-              <span className="flex h-11 items-center gap-1.75 text-caption text-ink-3 compact:text-footnote">
-                <span aria-hidden className="size-1.75 animate-pulse rounded-full bg-success" />
-                {t("board.live")}
-              </span>
-            )}
-            <MainAction
-              data-action="add-card"
-              icon={<Plus aria-hidden />}
-              onClick={() => setAdding(true)}
-            >
-              {t("board.add")}
-            </MainAction>
-          </div>
+          <MainAction
+            data-action="add-card"
+            icon={<Plus aria-hidden />}
+            onClick={() => setAdding(true)}
+          >
+            {t("board.add")}
+          </MainAction>
         ) : undefined
       }
       actions={

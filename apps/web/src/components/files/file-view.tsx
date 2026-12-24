@@ -145,7 +145,7 @@ function FileHistory({ path }: { path: string }) {
   });
   return (
     <section id="file-history" aria-labelledby="file-history-title">
-      <h2 id="file-history-title" className="mb-2 px-4 text-footnote font-semibold text-ink-2">
+      <h2 id="file-history-title" className="mb-2 px-1 text-footnote font-medium text-ink-2">
         {t("files.view.history")}
       </h2>
       {history.isPending ? (
@@ -518,7 +518,9 @@ export function FilePane({
       <div className="flex flex-none items-center gap-2.5 pt-3.5 pe-3 pb-3 ps-4">
         <FileTile name={entry.name} folder={false} size="md" />
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-subhead font-semibold compact:text-title">{entry.name}</h2>
+          <h2 className="truncate text-subhead font-semibold compact:font-heading text-title">
+            {entry.name}
+          </h2>
           <p className="truncate text-caption text-ink-3 tabular-nums compact:text-footnote">
             {meta}
           </p>

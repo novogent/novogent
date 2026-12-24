@@ -76,7 +76,7 @@ export function AnswerStyleFields({
   return (
     <>
       <div>
-        <p id={`${id}-tone`} className="mb-2 px-4 text-footnote font-semibold text-ink-2">
+        <p id={`${id}-tone`} className="mb-2 px-1 text-footnote font-medium text-ink-2">
           {t("botEditor.tone")}
         </p>
         <RadioGrid
@@ -110,7 +110,7 @@ export function AnswerStyleFields({
       </div>
 
       <div>
-        <p aria-hidden className="mb-2 px-4 text-footnote font-semibold text-ink-2">
+        <p aria-hidden className="mb-2 px-1 text-footnote font-medium text-ink-2">
           {t("botEditor.length")}
         </p>
         <Segmented

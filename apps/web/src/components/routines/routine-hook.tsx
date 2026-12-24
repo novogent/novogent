@@ -357,7 +357,7 @@ function TrialSheet({
             className="max-h-80 font-mono text-footnote"
           />
           {bad ? (
-            <p role="alert" className="px-4 text-footnote text-danger">
+            <p role="alert" className="px-1 text-footnote text-danger">
               {t("routines.hook.trial.sampleBad")}
             </p>
           ) : null}
@@ -437,7 +437,7 @@ function HookSheet({
             }))}
             onChange={form.setSigner}
           />
-          <p className="px-4 text-footnote text-pretty text-ink-2">
+          <p className="px-1 text-footnote text-pretty text-ink-2">
             {t(`routines.hook.signerHints.${signer}`)}
           </p>
         </Field>
@@ -472,7 +472,7 @@ function HookSheet({
             className="font-mono"
           />
           {badSecret ? (
-            <p role="alert" className="px-4 text-footnote text-danger">
+            <p role="alert" className="px-1 text-footnote text-danger">
               {t("routines.hook.sheet.secretBad")}
             </p>
           ) : null}

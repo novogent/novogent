@@ -61,6 +61,7 @@ function NewBotScreen() {
         title={t("botEditor.newTitle")}
         scrolled={scrolled}
         under={under}
+        narrow
         leading={
           editing ? (
             <Button
@@ -82,7 +83,7 @@ function NewBotScreen() {
       />
 
       <main className="relative mx-auto w-full max-w-140 px-5 pb-[max(env(safe-area-inset-bottom),24px)]">
-        <h1 ref={title} className="pt-1 text-large text-balance">
+        <h1 ref={title} className="pt-1 font-heading text-large text-balance">
           {t("botEditor.newTitle")}
         </h1>
 

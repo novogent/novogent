@@ -45,7 +45,7 @@ export function People({
       {unavailable ? <RequestsUnavailable name={name} /> : null}
       {pending.length > 0 ? (
         <section aria-labelledby={waitingTitle} className="space-y-2">
-          <h2 id={waitingTitle} className="px-4 text-footnote font-semibold text-ink-2">
+          <h2 id={waitingTitle} className="px-1 text-footnote font-medium text-ink-2">
             {t("messaging.people.waiting")}
           </h2>
           <ul className="space-y-2">

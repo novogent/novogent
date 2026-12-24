@@ -49,7 +49,11 @@ function GettingReady({
             state={failed ? "error" : "working"}
           />
         </div>
-        <h1 ref={heading} tabIndex={-1} className="mt-10 text-large text-balance outline-none">
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          className="mt-10 font-heading text-large text-balance outline-none"
+        >
           {failed ? t("onboarding.ready.failedTitle") : t("onboarding.ready.title")}
         </h1>
         <p

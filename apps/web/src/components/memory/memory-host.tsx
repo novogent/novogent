@@ -22,7 +22,7 @@ export function MemoryHost() {
   const host = useMemoryHost();
   return (
     <section aria-labelledby="memory-host" className="space-y-2">
-      <h2 id="memory-host" className="px-4 text-footnote font-semibold text-ink-2">
+      <h2 id="memory-host" className="px-1 text-footnote font-medium text-ink-2">
         {t("memory.host.title")}
       </h2>
       <Loaded query={host} failed={t("memory.host.loadFailed")} rows={1}>
@@ -105,7 +105,7 @@ function SetUp({ running }: { running: boolean }) {
       <Button
         id="memory-set-up"
         variant="primary"
-        size="lg"
+        size="form"
         disabled={!ready}
         busy={step !== null}
         onClick={start}

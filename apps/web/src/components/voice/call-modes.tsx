@@ -24,7 +24,7 @@ export function CallModes({
 
   return (
     <section aria-labelledby="call-modes" className="space-y-2 pt-3">
-      <h3 id="call-modes" className="px-4 text-footnote font-semibold text-ink-2">
+      <h3 id="call-modes" className="px-1 text-footnote font-medium text-ink-2">
         {t("voice.calls.title")}
       </h3>
       <ul className="card overflow-hidden">
@@ -62,7 +62,7 @@ export function CallModes({
           );
         })}
       </ul>
-      <p className="px-4 text-footnote text-pretty text-ink-2">
+      <p className="px-1 text-footnote text-pretty text-ink-2">
         {t("voice.calls.now", { name, mode: t(`voice.calls.modes.${live.mode}`) })}
       </p>
     </section>

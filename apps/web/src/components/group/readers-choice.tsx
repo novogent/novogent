@@ -43,7 +43,7 @@ export function ReadersChoice({
     <fieldset disabled={disabled} data-readers={value} className="flex min-w-0 flex-col gap-3">
       {/* In a sheet its title asks this already. */}
       {surface === "ground" ? (
-        <p aria-hidden className="-mb-1 px-4 text-footnote font-semibold text-ink-2">
+        <p aria-hidden className="-mb-1 px-1 text-footnote font-medium text-ink-2">
           {t("groups.readers.legend")}
         </p>
       ) : null}
@@ -68,7 +68,7 @@ export function ReadersChoice({
           disabled={disabled}
         />
       ) : (
-        <p className="px-4 text-footnote text-pretty text-ink-2">
+        <p className="px-1 text-footnote text-pretty text-ink-2">
           {t(`groups.readers.note.${value}`)}
         </p>
       )}

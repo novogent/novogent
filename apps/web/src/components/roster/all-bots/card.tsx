@@ -73,7 +73,14 @@ export function BotCard({
           state={row.face}
           className="flex-none"
         />
-        <span className="inline-flex h-6 min-w-0 items-center gap-1.5 rounded-full bg-fill-1 ps-2 pe-2.25 text-caption font-medium compact:text-footnote">
+        {/* A Bot with nothing to do says so only to a screen reader: the pill marks what goes on. */}
+        <span
+          className={
+            row.face === "idle"
+              ? "sr-only"
+              : "inline-flex h-6 min-w-0 items-center gap-1.5 rounded-full bg-fill-1 ps-2 pe-2.25 text-caption font-medium compact:text-footnote"
+          }
+        >
           <span
             aria-hidden
             className={cn("size-1.75 flex-none rounded-full", STATE_DOT[row.face])}

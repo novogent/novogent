@@ -60,7 +60,11 @@ export function SignInFrame({
           <span className="grid size-16 place-items-center rounded-2xl bg-elevated shadow-card">
             <NovogentMark className="size-10 text-ink" />
           </span>
-          <h1 ref={heading} tabIndex={-1} className="mt-5 text-large text-balance outline-none">
+          <h1
+            ref={heading}
+            tabIndex={-1}
+            className="mt-5 font-heading text-large text-balance outline-none"
+          >
             {title}
           </h1>
           {intro ? (

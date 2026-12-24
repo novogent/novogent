@@ -168,7 +168,7 @@ function Linking({
   const slow = useSlowCode(!ready && !expired);
   return (
     <div className="pt-2 text-center">
-      <h2 className="text-title text-balance">
+      <h2 className="font-heading text-title text-balance">
         {expired ? t("messaging.code.expired") : t("messaging.whatsapp.scanTitle")}
       </h2>
       <p className="mx-auto mt-1 max-w-80 text-subhead text-balance text-ink-2">

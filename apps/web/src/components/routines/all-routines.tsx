@@ -173,7 +173,7 @@ export function AllRoutines({
           <RoutinesHeld list={all.data} />
           {!any && offline.size ? null : !any ? (
             <section className="pt-6 text-center">
-              <h2 className="text-title">{t("routines.allEmptyTitle")}</h2>
+              <h2 className="font-heading text-title">{t("routines.allEmptyTitle")}</h2>
               <p className="mx-auto mt-1 max-w-90 text-subhead text-ink-2">
                 {t(
                   available.length || roster.canMake

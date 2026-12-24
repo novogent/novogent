@@ -33,7 +33,7 @@ export function PluginList({ botId, name }: { botId: string; name: string }) {
   return (
     <section aria-labelledby="plugins-title" className="space-y-3">
       <div className="flex items-baseline justify-between gap-3 px-1">
-        <h2 id="plugins-title" className="text-title">
+        <h2 id="plugins-title" className="font-heading text-title">
           {t("abilities.plugins.title")}
         </h2>
         {plugins.data && plugins.data.length > 0 ? (
@@ -59,7 +59,7 @@ export function PluginList({ botId, name }: { botId: string; name: string }) {
       ) : (
         <>
           {page.ownerOnly ? (
-            <p className="px-4 text-footnote text-pretty text-ink-2">
+            <p className="px-1 text-footnote text-pretty text-ink-2">
               {t("abilities.plugins.ownerOnly")}
             </p>
           ) : null}
@@ -112,7 +112,7 @@ export function PluginList({ botId, name }: { botId: string; name: string }) {
             </ListGroup>
           ) : null}
           {page.updateFailed ? (
-            <p role="alert" className="px-4 text-footnote text-danger">
+            <p role="alert" className="px-1 text-footnote text-danger">
               {t("abilities.plugins.updateAllFailed")}
             </p>
           ) : page.updated ? (

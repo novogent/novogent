@@ -51,7 +51,7 @@ export function RunDetail({
     >
       <header className="space-y-1">
         {heading ? (
-          <h2 id="run-detail-title" className="text-title font-semibold text-balance">
+          <h2 id="run-detail-title" className="font-heading text-title font-semibold text-balance">
             {name}
           </h2>
         ) : null}

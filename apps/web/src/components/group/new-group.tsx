@@ -58,7 +58,7 @@ export function NewGroup({
   const { choices, chosen, memberNames, name, busy } = form;
 
   return (
-    <Page title={t("groups.newTitle")} intro={t("groups.newIntro")} back={{ to: "/" }}>
+    <Page title={t("groups.newTitle")} intro={t("groups.newIntro")} back={{ to: "/" }} together>
       <div className="flex flex-col items-center gap-3" aria-live="polite">
         <div className="grid size-24 place-items-center">
           {chosen.length === 0 ? (
@@ -151,7 +151,7 @@ export function NewGroup({
         <div className="space-y-2">
           <label
             htmlFor="group-name"
-            className="flex items-baseline justify-between gap-3 px-4 text-footnote font-semibold text-ink-2"
+            className="flex items-baseline justify-between gap-3 px-1 text-footnote font-medium text-ink-2"
           >
             <span>{t("groups.nameLabel")}</span>
             <span className="font-normal">{t("groups.optional")}</span>

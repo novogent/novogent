@@ -546,7 +546,6 @@ function PolicyForm({
             <RecentChanges
               id="policy-history"
               title={t("company.policy.history")}
-              link={t("company.policy.all")}
               subjects={POLICY_PAGE_CHANGES}
               lead={
                 reach ? (

@@ -102,7 +102,7 @@ function RulesForm({
         form.save();
       }}
     >
-      <h3 id={title} className="px-4 text-footnote font-semibold text-ink-2">
+      <h3 id={title} className="px-1 text-footnote font-medium text-ink-2">
         {t("messaging.rules.title", { name })}
       </h3>
       <div className="card space-y-6 p-4">
@@ -176,16 +176,16 @@ function RulesForm({
         ) : null}
       </div>
       {form.restarts ? (
-        <p role="status" className="px-4 text-footnote text-pretty text-ink-2">
+        <p role="status" className="px-1 text-footnote text-pretty text-ink-2">
           {t("messaging.rules.restarts")}
         </p>
       ) : null}
       {form.problem ? (
-        <p role="alert" className="px-4 text-footnote text-pretty text-danger">
+        <p role="alert" className="px-1 text-footnote text-pretty text-danger">
           {form.problem}
         </p>
       ) : null}
-      <Button type="submit" size="lg" busy={form.saving} disabled={!form.dirty || form.saving}>
+      <Button type="submit" size="form" busy={form.saving} disabled={!form.dirty || form.saving}>
         {form.saving ? t("messaging.platform.saving") : t("messaging.platform.save")}
       </Button>
     </form>

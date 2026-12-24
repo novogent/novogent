@@ -168,7 +168,7 @@ function CreatedLink({ link }: { link: string }) {
   };
   return (
     <div className="space-y-2">
-      <label htmlFor={id} className="block px-4 text-footnote font-semibold text-ink-2">
+      <label htmlFor={id} className="block px-1 text-footnote font-medium text-ink-2">
         {t("botEditor.share.link")}
       </label>
       <div className="flex items-center gap-2">
@@ -184,7 +184,7 @@ function CreatedLink({ link }: { link: string }) {
           {t("botEditor.share.copy")}
         </Button>
       </div>
-      <p className="px-4 text-footnote text-pretty text-ink-2">{t("botEditor.share.linkHint")}</p>
+      <p className="px-1 text-footnote text-pretty text-ink-2">{t("botEditor.share.linkHint")}</p>
     </div>
   );
 }

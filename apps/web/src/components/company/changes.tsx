@@ -89,10 +89,10 @@ export function RecentChanges({
   id: string;
   title: string;
   /** The words of the heading's link to the change log. */
-  link: string;
+  link?: string;
   subjects: readonly AuditSubject[];
   lead?: ReactNode;
-  /** Whether the card ends with a second, wider way to the change log under its list. */
+  /** Whether the way to the change log stands under the list, in full words, not in the heading. */
   footLink?: boolean;
 }) {
   const { t } = useTranslation();
@@ -112,12 +112,14 @@ export function RecentChanges({
         <h2 id={id} className="font-heading text-body compact:text-title">
           {title}
         </h2>
-        <Link
-          to="/settings/changes"
-          className="text-footnote text-ink-2 hover:text-ink compact:text-subhead"
-        >
-          {link}
-        </Link>
+        {footLink ? null : (
+          <Link
+            to="/settings/changes"
+            className="text-footnote text-ink-2 hover:text-ink compact:text-subhead"
+          >
+            {link}
+          </Link>
+        )}
       </div>
       {lead ? (
         <p className="mx-3 mt-2 flex items-center gap-1.75 text-caption text-ink-2 compact:text-footnote">

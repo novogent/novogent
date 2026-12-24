@@ -414,7 +414,7 @@ function OrderSection({
         options={options}
         onChange={choose}
       />
-      <p className="px-4 text-footnote text-pretty text-ink-2">
+      <p className="px-1 text-footnote text-pretty text-ink-2">
         {t("accounts.service.orderFooter")}
       </p>
     </section>
@@ -447,7 +447,7 @@ function OverageSection({ overage, canChange }: { overage: PlanOverage; canChang
         options={options}
         onChange={choose}
       />
-      <p className="px-4 text-footnote text-pretty text-ink-2">
+      <p className="px-1 text-footnote text-pretty text-ink-2">
         {t("accounts.service.overageFooter")}
       </p>
     </section>

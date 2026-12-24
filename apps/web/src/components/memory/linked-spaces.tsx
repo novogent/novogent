@@ -73,9 +73,7 @@ function AddLinkedSpace() {
         form.submit();
       }}
     >
-      <h2 className="px-4 text-footnote font-semibold text-ink-2">
-        {t("memory.setup.linked.add")}
-      </h2>
+      <h2 className="px-1 text-footnote font-medium text-ink-2">{t("memory.setup.linked.add")}</h2>
       <Field label={t("memory.setup.linked.label")} hint={t("memory.setup.linked.labelHint")}>
         {({ id, describedBy, invalid }) => (
           <Input
@@ -116,11 +114,11 @@ function AddLinkedSpace() {
         onChange={(key) => set("key", key)}
       />
       {form.failure ? (
-        <p role="alert" className="px-4 text-footnote text-danger">
+        <p role="alert" className="px-1 text-footnote text-danger">
           {form.failure}
         </p>
       ) : null}
-      <Button variant="primary" size="lg" type="submit" disabled={!ready} busy={busy}>
+      <Button variant="primary" size="form" type="submit" disabled={!ready} busy={busy}>
         {busy ? t("memory.setup.linked.submitting") : t("memory.setup.linked.submit")}
       </Button>
     </form>

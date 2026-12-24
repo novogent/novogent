@@ -14,7 +14,6 @@ export const board: Catalog["board"] = {
   tasksUnavailable: "Görevlere ulaşılamıyor",
   unknownBot: "Bilinmeyen Bot",
   botsMissing: "Bot’lar okunamadı; görevler yüzleri olmadan görünüyor.",
-  live: "Kendiliğinden güncellenir",
   count_one: "Bir görev",
   count_other: "{{count}} görev",
   running: "{{count}} tanesi sürüyor",

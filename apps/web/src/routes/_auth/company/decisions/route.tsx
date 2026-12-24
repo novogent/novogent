@@ -1,5 +1,6 @@
 import {
   DecisionBrowseProvider,
+  noDecisions,
   useBrowse,
   useDecisionBrowse,
   useDecisionGroups,
@@ -11,7 +12,7 @@ import { createFileRoute, Outlet, useParams } from "@tanstack/react-router";
 import { DecisionFilters, DecisionPaneRow, DecisionSearch } from "@/components/company/decisions";
 import { Page } from "@/components/page";
 import { useWide } from "@/components/shell/browser";
-import { ListSkeleton, LoadError } from "@/components/states";
+import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
 
 export const Route = createFileRoute("/_auth/company/decisions")({
   component: DecisionsLayout,
@@ -35,6 +36,16 @@ function DecisionsLayout() {
 
 function WideDecisions() {
   const { t } = useTranslation();
+  const { decisionId } = useParams({ strict: false });
+  const none = noDecisions(useBrowse());
+  if (none && decisionId === undefined)
+    return (
+      <Page title={t("company.decisions.title")} intro={t("company.decisions.intro")} width="wide">
+        <EmptyState title={t("company.decisions.historyEmpty")}>
+          {t("company.decisions.waitingEmpty")}
+        </EmptyState>
+      </Page>
+    );
   return (
     <Page
       title={t("company.decisions.title")}

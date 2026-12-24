@@ -50,7 +50,7 @@ export function PlatformScreen({
         platform={platform.id}
         state={platform.state === "problem" ? "offline" : "idle"}
       />
-      <h2 className="mt-5 text-title">
+      <h2 className="mt-5 font-heading text-title">
         {t("messaging.onChannel", { name: bot.name, channel: platform.name })}
       </h2>
       <StatusPill channel={platform} />
@@ -200,12 +200,12 @@ function PlatformSettings({ botId, platform }: { botId: string; platform: Platfo
         <p
           role="alert"
           lang={formError.byHermes ? "en" : undefined}
-          className="px-4 text-footnote text-pretty text-danger"
+          className="px-1 text-footnote text-pretty text-danger"
         >
           {formError.message}
         </p>
       ) : null}
-      <Button type="submit" variant="primary" size="lg" busy={busy} disabled={!form.ready}>
+      <Button type="submit" variant="primary" size="form" busy={busy} disabled={!form.ready}>
         {form.submitLabel}
       </Button>
     </form>

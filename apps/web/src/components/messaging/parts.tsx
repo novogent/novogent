@@ -74,7 +74,7 @@ export function SetupHero({
 export function Heading({ title, children }: { title: ReactNode; children?: ReactNode }) {
   return (
     <div className="mt-5 text-center">
-      <h2 className="text-title text-balance">{title}</h2>
+      <h2 className="font-heading text-title text-balance">{title}</h2>
       {children ? (
         <p className="mx-auto mt-1.5 max-w-80 text-subhead text-balance text-ink-2">{children}</p>
       ) : null}

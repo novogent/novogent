@@ -26,7 +26,7 @@ function Note({ id, bad, children }: { id?: string; bad?: boolean; children: Rea
     <p
       id={id}
       aria-live="polite"
-      className={cn("px-4 text-footnote text-pretty", bad ? "text-danger" : "text-ink-2")}
+      className={cn("px-1 text-footnote text-pretty", bad ? "text-danger" : "text-ink-2")}
     >
       {children}
     </p>
