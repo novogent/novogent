@@ -8,7 +8,7 @@ import type {
   RosterWork,
   Section,
 } from "@novogent/api/schemas/roster";
-import { LOOSE_PLACE } from "@novogent/api/schemas/section-id";
+import { LOOSE_PLACE, PINNED_PLACE } from "@novogent/api/schemas/section-id";
 import type { Group } from "@novogent/api/schemas/groups";
 
 import { readableLine } from "./chat/markdown.ts";
@@ -333,14 +333,15 @@ export type RosterLine =
   | { kind: "group"; row: GroupRosterRow }
   | { kind: "empty"; sectionId: string };
 
-export { LOOSE_PLACE } from "@novogent/api/schemas/section-id";
+export { LOOSE_PLACE, PINNED_PLACE } from "@novogent/api/schemas/section-id";
 
 /**
- * A block of the roster: a section, or the Bots on no section with the group chats (`section`
- * null). Every block but the first carries a header that folds it, per device.
+ * A block of the roster: the pinned chats, a section, or the Bots on no section with the group
+ * chats (`section` null for the first and the last). A header folds it; the Bots on no section
+ * have one only under another block.
  */
 export interface RosterBlock {
-  /** The section's id, or `LOOSE_PLACE`. */
+  /** The section's id, `LOOSE_PLACE` or `PINNED_PLACE`. */
   id: string;
   section: Section | null;
   header: boolean;
@@ -348,8 +349,11 @@ export interface RosterBlock {
   members: RosterRow[];
   folded: boolean;
   unread: number;
-  /** Its place in the whole order, where the Bots on no section count as one place. */
-  place: number;
+  /**
+   * Its place in the whole order, where the Bots on no section count as one place; null for the
+   * pinned chats, which stay first.
+   */
+  place: number | null;
   lines: RosterLine[];
 }
 
@@ -359,8 +363,10 @@ export interface RosterBlocksInput {
   sections: Section[];
   /** How many sections come before the Bots on no section. */
   looseAt: number;
-  /** Folded sections, and `LOOSE_PLACE` for the Bots on no section. */
+  /** Folded sections, `LOOSE_PLACE` for the Bots on no section and `PINNED_PLACE` for the pinned. */
   folded: ReadonlySet<string>;
+  /** The Bots and groups the person pinned, in their order; an id no longer here is skipped. */
+  pinned?: readonly string[];
   /** The open Bot and group: a folded block still shows them, so the person never loses their place. */
   selectedId: string | null;
   selectedGroup?: string | null;
@@ -369,9 +375,19 @@ export interface RosterBlocksInput {
 /**
  * The roster in blocks, in the person's order. The Bots on no section take the group chats among
  * them, newest activity first: each group goes above the first such Bot whose chat moved before
- * it. With nothing in it, that block is left out but keeps its place in the order.
+ * it. With nothing in it, that block is left out but keeps its place in the order. A pinned chat
+ * shows in the first block alone, not in its section too.
  */
-export function rosterBlocks(input: RosterBlocksInput): RosterBlock[] {
+export function rosterBlocks(all: RosterBlocksInput): RosterBlock[] {
+  const top = pinnedBlock(all);
+  const held = new Set(all.pinned);
+  const input = top
+    ? {
+        ...all,
+        rows: all.rows.filter((row) => !held.has(row.id)),
+        groups: all.groups.filter((group) => !held.has(group.id)),
+      }
+    : all;
   const listed = new Set(input.sections.map((section) => section.id));
   const placeOf = (row: RosterRow) =>
     row.sectionId && listed.has(row.sectionId) ? row.sectionId : null;
@@ -383,7 +399,9 @@ export function rosterBlocks(input: RosterBlocksInput): RosterBlock[] {
     const lines: RosterLine[] = members
       .filter((row) => !folded || row.id === input.selectedId)
       .map((row) => ({ kind: "row", row, sectionId: section.id }));
-    if (members.length === 0 && !folded) lines.push({ kind: "empty", sectionId: section.id });
+    // A section whose Bots are all pinned is not an empty one.
+    const empty = !all.rows.some((row) => placeOf(row) === section.id);
+    if (empty && !folded) lines.push({ kind: "empty", sectionId: section.id });
     return {
       id: section.id,
       section,
@@ -397,8 +415,9 @@ export function rosterBlocks(input: RosterBlocksInput): RosterBlock[] {
   });
 
   const members = input.rows.filter((row) => placeOf(row) === null);
+  if (top) blocks.unshift(top);
   if (members.length === 0 && input.groups.length === 0) return blocks;
-  const header = looseAt > 0;
+  const header = looseAt > 0 || top !== null;
   const folded = header && input.folded.has(LOOSE_PLACE);
   const lines = looseLines(members, input.groups).filter(
     (line) =>
@@ -406,7 +425,7 @@ export function rosterBlocks(input: RosterBlocksInput): RosterBlock[] {
       (line.kind === "row" && line.row.id === input.selectedId) ||
       (line.kind === "group" && line.row.id === input.selectedGroup),
   );
-  blocks.splice(looseAt, 0, {
+  blocks.splice(looseAt + (top ? 1 : 0), 0, {
     id: LOOSE_PLACE,
     section: null,
     header,
@@ -419,6 +438,33 @@ export function rosterBlocks(input: RosterBlocksInput): RosterBlock[] {
     lines,
   });
   return blocks;
+}
+
+/** The pinned chats in the order they were pinned; null while none of them is here. */
+function pinnedBlock(input: RosterBlocksInput): RosterBlock | null {
+  const lines = (input.pinned ?? []).flatMap((id): RosterLine[] => {
+    const row = input.rows.find((each) => each.id === id);
+    if (row) return [{ kind: "row", row, sectionId: row.sectionId ?? null }];
+    const group = input.groups.find((each) => each.id === id);
+    return group ? [{ kind: "group", row: group }] : [];
+  });
+  if (lines.length === 0) return null;
+  const folded = input.folded.has(PINNED_PLACE);
+  return {
+    id: PINNED_PLACE,
+    section: null,
+    header: true,
+    members: lines.flatMap((line) => (line.kind === "row" ? [line.row] : [])),
+    folded,
+    unread: lines.filter((line) => line.kind !== "empty" && line.row.unread).length,
+    place: null,
+    lines: lines.filter(
+      (line) =>
+        !folded ||
+        (line.kind === "row" && line.row.id === input.selectedId) ||
+        (line.kind === "group" && line.row.id === input.selectedGroup),
+    ),
+  };
 }
 
 function looseLines(rows: RosterRow[], groups: GroupRosterRow[]): RosterLine[] {

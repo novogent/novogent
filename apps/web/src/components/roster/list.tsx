@@ -1,6 +1,7 @@
 import {
   filteredLines,
   groupRosterRow,
+  PINNED_PLACE,
   rosterBlocks,
   type RosterBlock,
   type RosterFilter,
@@ -54,6 +55,7 @@ export function RosterList({ density, faces = false }: { density: Density; faces
       sections: layout.sections,
       looseAt: layout.looseAt,
       folded: layout.folded,
+      pinned: layout.pinned,
       selectedId,
       selectedGroup,
     }),
@@ -106,8 +108,9 @@ export function RosterList({ density, faces = false }: { density: Density; faces
               key={block.id}
               block={block}
               index={index}
-              up={blocks[index - 1]?.place ?? null}
-              down={blocks[index + 1]?.place ?? null}
+              // The pinned chats have no place in the order, so they move nowhere.
+              up={block.place === null ? null : (blocks[index - 1]?.place ?? null)}
+              down={block.place === null ? null : (blocks[index + 1]?.place ?? null)}
               density={density}
             />
           ))
@@ -235,8 +238,9 @@ function BotLine({
   last: boolean;
   movable: boolean;
 }) {
-  const { roster, selectedId } = useShell();
-  const drag = useBotDrag(row, sectionId, movable && roster.canSort);
+  const { roster, layout, selectedId } = useShell();
+  const pinned = layout.pinned.includes(row.id);
+  const drag = useBotDrag(row, pinned ? PINNED_PLACE : sectionId, movable);
   const listId = useId();
   const openTopic = useOpenTopic();
   const here = density === "compact" && row.id === selectedId;

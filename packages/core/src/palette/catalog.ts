@@ -71,6 +71,8 @@ export type PaletteTarget =
   | { kind: "giveTask" }
   | { kind: "newBot" }
   | { kind: "editMenu" }
+  /** Takes the page rail and the list of chats out of sight, or brings them back. */
+  | { kind: "columns"; hidden: boolean }
   /** Stops the reply the Bot is writing in its chat, and declines what it waits on there. */
   | { kind: "stop"; botId: string }
   | { kind: "theme"; theme: Theme }
@@ -114,6 +116,8 @@ export interface PaletteCatalogInput {
   superadmin: boolean;
   /** A device with a keyboard and a fine pointer: keyboard shortcut help is offered. */
   keyboard: boolean;
+  /** Whether the wide frame's columns are hidden; missing where there are none. */
+  columnsHidden?: boolean;
   theme: Theme;
   /** Missing where the text's size is the device's own setting. */
   textSize?: TextSize;
@@ -153,6 +157,12 @@ export function paletteCatalog(input: PaletteCatalogInput): PaletteCommand[] {
       suggested: next(),
     });
   items.push({ id: "edit-menu", section: "commands", target: { kind: "editMenu" } });
+  if (input.columnsHidden !== undefined)
+    items.push({
+      id: "columns",
+      section: "commands",
+      target: { kind: "columns", hidden: !input.columnsHidden },
+    });
   for (const page of PALETTE_PAGES) {
     if ((page === "invitations" || page === "changes") && !input.superadmin) continue;
     items.push({

@@ -1,5 +1,6 @@
 export const sections = {
   name: "Section name",
+  pinned: "Pinned",
   loose: "Other chats",
   placeholder: "Clients, Home…",
   save: "Save",

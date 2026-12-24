@@ -44,6 +44,7 @@ import { chatDisc } from "./disc";
 import { usePaneId } from "./pane";
 import type { PanelTab } from "./panel-state";
 import { ThinkingSub } from "./thinking-sub";
+import { WidthSub } from "./width-sub";
 
 /** A button of the wide header's track; the one whose panel is open is lifted. */
 const TRACK_ITEM =
@@ -211,6 +212,7 @@ export function ChatHeader({
           </MenuItem>
         ) : null}
         <MenuSeparator />
+        {wide ? <WidthSub /> : null}
         <MenuItem data-item="info" onClick={onInfo} icon={<Info aria-hidden />}>
           {t("chat.menu.info")}
         </MenuItem>

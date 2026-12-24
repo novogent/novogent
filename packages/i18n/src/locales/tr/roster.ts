@@ -113,6 +113,8 @@ export const roster: Catalog["roster"] = {
     failed: "Seçimin kaydedilemedi. Tekrar dene.",
   },
   menu: {
+    pin: "Sabitle",
+    unpin: "Sabitlemeyi kaldır",
     home: "Ana sayfamda aç",
     leaveHome: "Ana sayfamda açma",
     edit: "Düzenle",
@@ -135,6 +137,8 @@ export const roster: Catalog["roster"] = {
     giveWork: "Soldan bir Bot seç ya da işi buraya yaz, {{name}} dağıtsın.",
     yours: "{{name}} ne yapsın?",
     writeHere: "Soldan başka bir Bot seç ya da {{name}} için buraya yaz.",
+    giveWorkAlone: "İşi buraya yaz, {{name}} dağıtsın.",
+    writeAlone: "{{name}} için buraya yaz.",
     placeholder: "{{name}} için bir iş yaz ya da sor…",
     waiting: "Seni bekleyenler",
     openForYou: "Sende’de aç",

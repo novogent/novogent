@@ -528,6 +528,12 @@ export const chat: Catalog["chat"] = {
     ownWindow: "Ayrı pencerede aç",
     pins: "Sabitlenen mesajlar",
   },
+  width: {
+    title: "Sohbet genişliği",
+    usual: "Normal",
+    wide: "Geniş",
+    full: "Tam",
+  },
   export: {
     title: "Sohbeti dışa aktar",
     description: "{{name}} ile {{chat}}, saklamak ya da paylaşmak için dosya olarak.",

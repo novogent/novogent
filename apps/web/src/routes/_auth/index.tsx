@@ -102,7 +102,7 @@ function PhoneHome() {
  */
 function WidePane() {
   const { t } = useTranslation();
-  const { roster } = useShell();
+  const { roster, columns } = useShell();
   const main = homeRosterRow(roster.rows, roster.primaryId);
   const open = roster.rows.filter((row) => row.can.message);
   const problem =
@@ -123,7 +123,9 @@ function WidePane() {
           {t(keeps ? "roster.pane.keepsTrack" : "roster.pane.yours", { name })}
         </h1>
         <p className="max-w-100 text-balance text-subhead text-ink-2 compact:text-title">
-          {t(keeps ? "roster.pane.giveWork" : "roster.pane.writeHere", { name })}
+          {columns.hidden
+            ? t(keeps ? "roster.pane.giveWorkAlone" : "roster.pane.writeAlone", { name })
+            : t(keeps ? "roster.pane.giveWork" : "roster.pane.writeHere", { name })}
         </p>
       </div>
       <HomeComposer bot={main.bot} />
@@ -285,7 +287,7 @@ function CalmPane({ problem }: { problem: "offline" | "unreachable" | null }) {
         size={88}
         state={problem ? "offline" : "idle"}
       />
-      <h1 className="mt-9 text-title text-balance">
+      <h1 className="mt-9 font-heading text-title text-balance">
         {t(
           problem === "offline"
             ? "roster.state.offlineTitle"

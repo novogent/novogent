@@ -22,7 +22,8 @@ function ariaKeys(combo: string): string {
 
 /**
  * The button that folds a column of the wide frame (the page rail, the list of Bots) to its icons
- * or faces, and opens it again. Its name says what a press does and its tooltip adds its keys.
+ * or faces, or takes both out of sight, and opens it again. Its name says what a press does and its
+ * tooltip adds its keys.
  */
 export function FoldButton({
   folded,
@@ -37,7 +38,7 @@ export function FoldButton({
   onFold: (folded: boolean) => void;
   /** The id of the column it folds. */
   controls: string;
-  shortcut: "foldList" | "foldRail";
+  shortcut: "foldList" | "foldRail" | "hideColumns";
   labels: { fold: string; unfold: string };
   icons: { fold: LucideIcon; unfold: LucideIcon };
   className: string;
@@ -49,7 +50,7 @@ export function FoldButton({
   return (
     <button
       type="button"
-      data-fold={controls}
+      data-fold={shortcut === "hideColumns" ? "columns" : controls}
       aria-controls={controls}
       aria-label={label}
       aria-keyshortcuts={ariaKeys(combo)}

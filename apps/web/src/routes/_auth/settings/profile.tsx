@@ -1,14 +1,18 @@
+import { CHAT_WIDTHS } from "@novogent/api/schemas/appearance";
+import { keyHint, SHORTCUT_KEYS } from "@novogent/core";
 import { PERSON_NAME_MAX, useProfileName, useProfilePicture } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
+import { Segmented } from "@novogent/ui/components/segmented";
 import { Switch } from "@novogent/ui/components/switch";
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ListFilter, LogOut } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { useState } from "react";
 
 import { leaveSession } from "@/lib/sign-out";
+import { applePlatform } from "@/components/palette/state";
 import { PersonMark } from "@/components/person-mark";
 import { unwrap } from "@/components/security/queries";
 import { ButtonRow, ListGroup, Row, Tile } from "@/components/settings/list";
@@ -33,7 +37,7 @@ export const Route = createFileRoute("/_auth/settings/profile")({
  */
 function ProfileScreen() {
   const { t } = useTranslation();
-  const { editMenu } = useShell();
+  const { editMenu, wide, columns } = useShell();
   const session = authClient.useSession();
   const known = useQueryClient().getQueryData(sessionQuery.queryKey);
   // The page's own check already knows the person while the live session is still being asked.
@@ -63,17 +67,24 @@ function ProfileScreen() {
           wrap
           trailing={<TimeZoneChoice />}
         />
-        <ButtonRow
-          id="edit-menu"
-          icon={
-            <Tile>
-              <ListFilter aria-hidden />
-            </Tile>
-          }
-          title={t("menuEditor.title")}
-          onClick={editMenu}
-          chevron
-        />
+        {wide ? (
+          <Row
+            id="settings-columns"
+            title={t("shell.columns.hide")}
+            subtitle={t("settings.appearance.columnsNote", {
+              keys: keyHint(SHORTCUT_KEYS.hideColumns, applePlatform),
+            })}
+            wrap
+            trailing={
+              <Switch
+                checked={columns.hidden}
+                label={t("shell.columns.hide")}
+                onCheckedChange={columns.set}
+              />
+            }
+          />
+        ) : null}
+        <ButtonRow id="edit-menu" title={t("menuEditor.title")} onClick={editMenu} chevron />
       </ListGroup>
       <ChatChoices />
       <ListGroup title={t("voice.title")} footer={t("voice.language.note")}>
@@ -85,12 +96,31 @@ function ProfileScreen() {
   );
 }
 
-/** How a chat shows a Bot at work: its steps listed open, or folded to the latest one. */
+/** How a chat shows: its width in a wide window, and a Bot's steps while it works. */
 function ChatChoices() {
   const { t } = useTranslation();
-  const { stepsOpen, lookout } = useShell();
+  const { wide, chatWidth, stepsOpen, lookout } = useShell();
   return (
     <ListGroup title={t("settings.chat.title")}>
+      {wide ? (
+        <Row
+          id="settings-chat-width"
+          title={t("chat.width.title")}
+          folds
+          trailing={
+            <Segmented
+              legend={t("chat.width.title")}
+              value={chatWidth.width}
+              options={CHAT_WIDTHS.map((width) => ({
+                value: width,
+                label: t(`chat.width.${width}`),
+                name: t(`chat.width.${width}`),
+              }))}
+              onChange={chatWidth.set}
+            />
+          }
+        />
+      ) : null}
       <Row
         id="settings-steps-open"
         title={t("settings.chat.steps")}
@@ -214,7 +244,7 @@ function ProfileName({ name }: { name: string }) {
           />
         )}
       </Field>
-      <Button variant="primary" size="lg" type="submit" disabled={!form.ready} busy={form.busy}>
+      <Button variant="primary" size="form" type="submit" disabled={!form.ready} busy={form.busy}>
         {t("settings.profile.save")}
       </Button>
     </form>

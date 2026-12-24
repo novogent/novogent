@@ -12,7 +12,7 @@ import { Field, Input, Textarea } from "@novogent/ui/components/field";
 import { Select } from "@novogent/ui/components/select";
 import { cn } from "@novogent/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, Trash2, Users } from "lucide-react";
+import { ChevronRight, Pin, PinOff, Trash2, Users } from "lucide-react";
 import { useState } from "react";
 
 import { BotFace } from "@/components/bot-face";
@@ -23,6 +23,7 @@ import { LearnedFacts } from "@/components/memory/learned-facts";
 import { useMemoryService } from "@/components/memory/use-memory-service";
 import { MachineLabel, MachineStatus } from "@/components/roster/machines";
 import { ListGroup } from "@/components/settings/list";
+import { useShell } from "@/components/shell/shell-context";
 import { authClient } from "@/lib/auth-client";
 
 import { AudienceList } from "./audience";
@@ -99,6 +100,8 @@ function SheetBody({
   onClose,
 }: RoomProps & { onClose: () => void }) {
   const { t } = useTranslation();
+  const { layout } = useShell();
+  const pinned = layout.pinned.includes(groupId);
   const [changing, setChanging] = useState(false);
   const botOption = useBotOption();
   const setup = useGroupSetup({ name, members, settings, onRename, onSetup });
@@ -183,14 +186,22 @@ function SheetBody({
               </li>
             ))}
           </ListGroup>
-          <Button
-            id="group-change-bots"
-            className="self-start"
-            icon={<Users aria-hidden />}
-            onClick={() => setChanging(true)}
-          >
-            {t("groups.sheet.changeBots")}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              id="group-change-bots"
+              icon={<Users aria-hidden />}
+              onClick={() => setChanging(true)}
+            >
+              {t("groups.sheet.changeBots")}
+            </Button>
+            <Button
+              id="group-pin"
+              icon={pinned ? <PinOff aria-hidden /> : <Pin aria-hidden />}
+              onClick={() => layout.setPinned(groupId, !pinned)}
+            >
+              {t(pinned ? "roster.menu.unpin" : "roster.menu.pin")}
+            </Button>
+          </div>
         </div>
       )}
 

@@ -151,5 +151,9 @@ export const shell: Catalog["shell"] = {
     fold: "Bot listesini daralt",
     unfold: "Bot listesini genişlet",
   },
+  columns: {
+    hide: "Kenar çubuklarını gizle",
+    show: "Kenar çubuklarını göster",
+  },
   withKeys: "{{label}} ({{keys}})",
 };

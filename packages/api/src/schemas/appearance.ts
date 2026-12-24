@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { placeIdSchema } from "./section-id.ts";
+import { foldIdSchema, placeIdSchema } from "./section-id.ts";
 import { timezoneSchema } from "./time-zone.ts";
 
 // How Novogent looks to one person, on every device they sign in on. Each device also keeps the
@@ -20,6 +20,13 @@ export const LIST_WIDTH = { min: 240, max: 440, usual: 340 } as const;
  * reads fits the width it has. The room beside the thread can hold it narrower than `max`.
  */
 export const PANEL_WIDTH = { min: 280, max: 1200, usual: 440 } as const;
+
+/** How wide a chat's messages and composer run in a wide window: the reading column, more, or all of it. */
+export const CHAT_WIDTHS = ["usual", "wide", "full"] as const;
+export type ChatWidth = (typeof CHAT_WIDTHS)[number];
+
+/** How many chats one person can pin over their list. */
+export const PINS_MAX = 50;
 
 /** A spoken language as a two- or three-letter code (`tr`, `en`). */
 const languageCodeSchema = z.string().regex(/^[a-z]{2,3}$/);
@@ -50,6 +57,9 @@ export const appearanceSchema = z.object({
   listFolded: z.boolean(),
   /** The page rail from 900 px folded to its icons. */
   railFolded: z.boolean(),
+  /** From 900 px the page rail and the list of chats are both out of sight, whatever their folds. */
+  columnsHidden: z.boolean(),
+  chatWidth: z.enum(CHAT_WIDTHS),
   /** A Bot's steps listed open while it works; folded to the latest step otherwise. */
   stepsOpen: z.boolean(),
   /** A side check of a Bot's longer work for them notes what they might miss, beside the chat. */
@@ -61,8 +71,10 @@ export const appearanceSchema = z.object({
    * section missing here follows the others in the order it was made.
    */
   sectionOrder: z.array(placeIdSchema).max(500),
-  /** The sections, and `LOOSE_PLACE`, the person folded. */
-  foldedSections: z.array(placeIdSchema).max(500),
+  /** The sections, `LOOSE_PLACE` and `PINNED_PLACE`, the person folded. */
+  foldedSections: z.array(foldIdSchema).max(500),
+  /** The ids of the Bots and group chats pinned over the list, in the order they were pinned. */
+  pinnedChats: z.array(z.string().min(1).max(200)).max(PINS_MAX),
 });
 export type Appearance = z.infer<typeof appearanceSchema>;
 
@@ -77,11 +89,14 @@ export const DEFAULT_APPEARANCE: Appearance = {
   listWidth: null,
   listFolded: false,
   railFolded: false,
+  columnsHidden: false,
+  chatWidth: "usual",
   stepsOpen: false,
   lookout: false,
   panelWidth: null,
   sectionOrder: [],
   foldedSections: [],
+  pinnedChats: [],
 };
 
 /** A change to some of it; what is left out stays as it is. */

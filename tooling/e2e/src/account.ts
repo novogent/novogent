@@ -406,10 +406,13 @@ export async function resetAppearance(
       listWidth: null,
       listFolded: false,
       railFolded: false,
+      columnsHidden: false,
+      chatWidth: "usual",
       stepsOpen: false,
       panelWidth: null,
       sectionOrder: [],
       foldedSections: [],
+      pinnedChats: [],
     },
     cookies,
   );

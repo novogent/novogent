@@ -1,4 +1,4 @@
-import type { RosterBlock } from "@novogent/core";
+import { PINNED_PLACE, type RosterBlock } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { IconButton, iconButtonVariants } from "@novogent/ui/components/button";
@@ -20,8 +20,8 @@ const Menu = deferPopup("menu", () =>
 );
 
 /**
- * A block's header: a section's name, or "Other chats" over the Bots on no section once a section
- * comes before them. The name folds the block open and closed for the person; folded, it shows who
+ * A block's header: a section's name, "Pinned" over the chats the person pinned, or "Other chats"
+ * over the Bots on no section once a block comes before them. The name folds the block open and closed for the person; folded, it shows who
  * is in it and whether anything there is new. A pointer drags it by the header (`handleRef`); its
  * menu moves it up or down, and renames and deletes a section.
  */
@@ -50,7 +50,7 @@ export function SectionHead({
   const press = useLongPress(() => setMenu(true));
   const roomy = density === "roomy";
   const { section, folded, members, unread } = block;
-  const name = section?.name ?? t("sections.loose");
+  const name = section?.name ?? t(block.id === PINNED_PLACE ? "sections.pinned" : "sections.loose");
   const editable = section !== null && roster.canSort;
   const hasMenu = up !== null || down !== null || editable;
 
@@ -85,8 +85,10 @@ export function SectionHead({
           className={cn(
             "flex w-full items-center gap-2 text-start transition-colors duration-150 select-none [-webkit-touch-callout:none]",
             roomy
-              ? "min-h-11 pe-14 ps-5 active:bg-fill-1"
-              : "min-h-8 rounded-lg pe-11 ps-4 hover:bg-fill-1 focus-visible:-outline-offset-2 active:bg-fill-2",
+              ? "min-h-11 ps-5 active:bg-fill-1"
+              : "min-h-8 rounded-lg ps-4 hover:bg-fill-1 focus-visible:-outline-offset-2 active:bg-fill-2",
+            // Room for the menu's button, where there is one.
+            hasMenu ? (roomy ? "pe-14" : "pe-11") : roomy ? "pe-5" : "pe-4",
             menu && "bg-fill-2",
           )}
         >

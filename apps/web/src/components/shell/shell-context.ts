@@ -1,4 +1,4 @@
-import type { SpeechLanguage } from "@novogent/api/schemas/appearance";
+import type { ChatWidth, SpeechLanguage } from "@novogent/api/schemas/appearance";
 import type {
   AccessRequestsState,
   GroupsState,
@@ -15,6 +15,18 @@ import type { MentionMember } from "@/components/chat/mention";
 export interface PanelWidth {
   width: number | null;
   set: (width: number | null) => void;
+}
+
+/** The page rail and the list of chats, both out of sight or not, kept in the person's appearance. */
+export interface ColumnsChoice {
+  hidden: boolean;
+  set: (hidden: boolean) => void;
+}
+
+/** How wide a chat's messages and composer run in a wide window, kept in the person's appearance. */
+export interface ChatWidthChoice {
+  width: ChatWidth;
+  set: (width: ChatWidth) => void;
 }
 
 /** Whether a working Bot's steps show open, kept in the person's appearance; folded by default. */
@@ -66,6 +78,8 @@ export interface ShellState {
   listFilter: RosterFilter;
   setListFilter: (filter: RosterFilter) => void;
   panelWidth: PanelWidth;
+  columns: ColumnsChoice;
+  chatWidth: ChatWidthChoice;
   stepsOpen: StepsOpen;
   lookout: LookoutChoice;
   speechLanguage: SpeechLanguageState;

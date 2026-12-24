@@ -94,11 +94,14 @@ async function appearance(db: Database, userId: string): Promise<Appearance> {
     listWidth: kept("listWidth", row.listWidth),
     listFolded: row.listFolded,
     railFolded: row.railFolded,
+    columnsHidden: row.columnsHidden,
+    chatWidth: kept("chatWidth", row.chatWidth),
     stepsOpen: row.stepsOpen,
     lookout: row.lookout,
     panelWidth: kept("panelWidth", row.panelWidth),
     sectionOrder: kept("sectionOrder", row.sectionOrder ?? []),
     foldedSections: kept("foldedSections", row.foldedSections ?? []),
+    pinnedChats: kept("pinnedChats", row.pinnedChats ?? []),
   };
 }
 

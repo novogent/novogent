@@ -40,7 +40,7 @@ export function RoomHeader({
       data-scrolled={scrolled || undefined}
       className="island-top:title-bar relative z-10 shrink-0 scroll-edge"
     >
-      <div className="mx-auto flex h-14 max-w-184 min-[900px]:h-(--ng-bar-h) items-center gap-1 px-2 sm:px-4">
+      <div className="mx-auto flex h-14 max-w-184 min-[900px]:h-(--ng-bar-h) min-[900px]:max-w-none items-center gap-1 px-2 sm:px-4">
         {showBack ? <BackButton fallback={{ to: "/" }} /> : null}
         <button
           type="button"

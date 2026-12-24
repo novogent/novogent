@@ -43,7 +43,7 @@ export function FindBar({
   };
   return (
     <div role="search" data-scrolled className="relative z-10 shrink-0 scroll-edge">
-      <div className="mx-auto flex h-14 max-w-184 items-center gap-1 px-2 sm:px-4">
+      <div className="mx-auto flex h-14 max-w-(--ng-chat-w) items-center gap-1 px-2 sm:px-4">
         <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full bg-fill-1 px-3">
           <Search aria-hidden className="size-4 shrink-0 text-ink-2" />
           <span className="sr-only">{t("chat.find.label")}</span>

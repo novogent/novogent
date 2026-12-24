@@ -148,6 +148,11 @@ export const shell = {
     fold: "Collapse the Bot list",
     unfold: "Expand the Bot list",
   },
+  /** The page rail and the list of chats together. */
+  columns: {
+    hide: "Hide sidebars",
+    show: "Show sidebars",
+  },
   /** A fold button's tooltip: what it does, then its keys. */
   withKeys: "{{label}} ({{keys}})",
 } as const;

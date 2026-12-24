@@ -8,10 +8,12 @@ const now = sql`(cast(unixepoch('subsecond') * 1000 as integer))`;
 /**
  * How Novogent looks to one person on every device: theme, text size, language, the language they
  * speak to Bots, the time zone they read times in, the wide frame's list of chats and page rail, the
- * width of the chat's side panel, whether a working Bot's steps show open, whether the lookout's side
- * notes show beside their chats, and their own order and folds of the roster's sections.
+ * width of the chat's side panel and of its messages, the chats they pinned, whether a working Bot's
+ * steps show open, whether the lookout's side notes show beside their chats, and their own order and
+ * folds of the roster's sections.
  * A missing row, or a null column, is a choice not made yet. The order and folds name sections by
- * id, and `:loose` for the Bots on no section; the sections themselves live in Hermes.
+ * id, `:loose` for the Bots on no section, and the folds `:pinned` for the pinned chats; the
+ * sections themselves live in Hermes.
  */
 export const userAppearance = sqliteTable("user_appearance", {
   userId: text("user_id")
@@ -28,6 +30,8 @@ export const userAppearance = sqliteTable("user_appearance", {
   listWidth: integer("list_width"),
   listFolded: integer("list_folded", { mode: "boolean" }).default(false).notNull(),
   railFolded: integer("rail_folded", { mode: "boolean" }).default(false).notNull(),
+  columnsHidden: integer("columns_hidden", { mode: "boolean" }).default(false).notNull(),
+  chatWidth: text("chat_width"),
   /** Private to this account. The last two menu layouts and their revision change together. */
   menu: text("menu", { mode: "json" }).$type<unknown>(),
   stepsOpen: integer("steps_open", { mode: "boolean" }).default(false).notNull(),
@@ -35,6 +39,7 @@ export const userAppearance = sqliteTable("user_appearance", {
   panelWidth: integer("panel_width"),
   sectionOrder: text("section_order", { mode: "json" }).$type<string[]>(),
   foldedSections: text("folded_sections", { mode: "json" }).$type<string[]>(),
+  pinnedChats: text("pinned_chats", { mode: "json" }).$type<string[]>(),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" })
     .default(now)
     .$onUpdate(() => /* @__PURE__ */ new Date())

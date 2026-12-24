@@ -1,4 +1,4 @@
-import { LIST_WIDTH } from "@novogent/api/schemas/appearance";
+import { LIST_WIDTH, type ChatWidth } from "@novogent/api/schemas/appearance";
 import {
   appPage,
   appShortcut,
@@ -85,7 +85,9 @@ import { WindowMenuButton } from "./title-bar";
  * buttons stand at its end (src/lib/title-bar.ts). Where they stand at its start they are on the
  * same line, the island reaches the window's top, and the frame's ground over it and the top rows
  * of its columns (`island-top:title-bar`) are the title bar too; the folded rail is narrower than
- * those buttons, so there the row's black steps out over the island's corner.
+ * those buttons, so there the row's black steps out over the island's corner. The person can take
+ * both columns out of sight: the first row is then a strip over the island, which has the window's
+ * width, with the button that brings them back.
  */
 export function Shell({ children }: { children: ReactNode }) {
   const params = useParams({ strict: false });
@@ -115,10 +117,25 @@ export function Shell({ children }: { children: ReactNode }) {
   useReaderZone(appearance, visible);
   useCompanyZone();
   const layout = useRosterLayout(roster, appearance);
-  const { listFolded: folded, listWidth, railFolded } = appearance.appearance;
+  const {
+    listFolded: folded,
+    listWidth,
+    railFolded,
+    columnsHidden,
+    chatWidth: chatWidthValue,
+  } = appearance.appearance;
   const { update } = appearance;
   const setFolded = useCallback((next: boolean) => update({ listFolded: next }), [update]);
   const setRailFolded = useCallback((next: boolean) => update({ railFolded: next }), [update]);
+  const setHidden = useCallback((next: boolean) => update({ columnsHidden: next }), [update]);
+  const columns = useMemo(
+    () => ({ hidden: columnsHidden, set: setHidden }),
+    [columnsHidden, setHidden],
+  );
+  const chatWidth = useMemo(
+    () => ({ width: chatWidthValue, set: (width: ChatWidth) => update({ chatWidth: width }) }),
+    [chatWidthValue, update],
+  );
   const setListWidth = useCallback(
     (width: number | null) => update({ listWidth: width }),
     [update],
@@ -175,18 +192,22 @@ export function Shell({ children }: { children: ReactNode }) {
   useDesktopShell(roster);
   useAsideWindow();
   useFrameTitleBar(wide);
-  useFoldKey("foldList", wide && chats, folded, setFolded);
-  useFoldKey("foldRail", wide, railFolded, setRailFolded);
+  const hidden = wide && columnsHidden;
+  useFoldKey("foldList", wide && chats && !hidden, folded, setFolded);
+  useFoldKey("foldRail", wide && !hidden, railFolded, setRailFolded);
+  useFoldKey("hideColumns", wide, columnsHidden, setHidden);
   // Window buttons at the end of the row (Windows, most of Linux) need a title bar over the island;
   // at its start (a Mac) they sit in the frame's first row and the island reaches the window's top.
   const { overlay, leading } = useTitleBar();
   const trailing = wide && overlay && !leading;
-  const islandTop = wide && overlay && leading;
+  // With the columns hidden the frame's first row is a strip over the island, on every system.
+  const strip = trailing || hidden;
+  const islandTop = wide && overlay && leading && !hidden;
   // With the rail folded, its width alone holds the fold button; a Mac's window buttons reach past
   // it, and back and forward stay beside them unless the list is folded to its faces too.
   const notched = islandTop && railFolded;
   const faces = chats && folded;
-  const railHistory = railFolded && !trailing && (!notched || faces);
+  const railHistory = railFolded && !hidden && !trailing && (!notched || faces);
 
   // Every face in the frame wears its Bot's look, or its picture, as the roster has it.
   const looks = useMemo(
@@ -223,6 +244,8 @@ export function Shell({ children }: { children: ReactNode }) {
       listFilter,
       setListFilter,
       panelWidth,
+      columns,
+      chatWidth,
       stepsOpen,
       lookout,
       speechLanguage,
@@ -243,6 +266,8 @@ export function Shell({ children }: { children: ReactNode }) {
       side,
       listFilter,
       panelWidth,
+      columns,
+      chatWidth,
       stepsOpen,
       lookout,
       speechLanguage,
@@ -264,17 +289,25 @@ export function Shell({ children }: { children: ReactNode }) {
               "flex pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]",
               wide ? "relative h-dvh overflow-hidden bg-frame" : "min-h-pane bg-bg",
               // The room over the island: its 8 px gap, or the title bar that holds trailing buttons.
-              trailing
-                ? "[--ng-frame-top:var(--ng-titlebar-h)] [--ng-nav-h:max(3.25rem,var(--ng-titlebar-h))]"
-                : islandTop
-                  ? // The first row is the system's title bar: every bar on it is that high, less the
-                    // gaps over it, and its round buttons fit the lowest of them.
-                    "[--ng-frame-top:0.25rem] [--ng-nav-h:var(--ng-titlebar-h)] [--ng-bar-control:min(2.04rem,calc(var(--ng-titlebar-h)_-_1.25rem))]"
-                  : "[--ng-frame-top:0.5rem] [--ng-nav-h:4.25rem]",
-              railFolded ? "[--ng-rail-w:3.5rem]" : "[--ng-rail-w:18rem]",
-              wide && NAV_WIDTH[railHistory ? (notched ? "faces" : "rail") : "full"],
+              hidden
+                ? "[--ng-frame-top:max(2.75rem,var(--ng-titlebar-h))] [--ng-nav-h:var(--ng-frame-top)]"
+                : trailing
+                  ? "[--ng-frame-top:var(--ng-titlebar-h)] [--ng-nav-h:max(3.25rem,var(--ng-titlebar-h))]"
+                  : islandTop
+                    ? // The first row is the system's title bar: every bar on it is that high, less the
+                      // gaps over it, and its round buttons fit the lowest of them.
+                      "[--ng-frame-top:0.25rem] [--ng-nav-h:var(--ng-titlebar-h)] [--ng-bar-control:min(2.04rem,calc(var(--ng-titlebar-h)_-_1.25rem))]"
+                    : "[--ng-frame-top:0.5rem] [--ng-nav-h:4.25rem]",
+              hidden
+                ? "[--ng-rail-w:0px]"
+                : railFolded
+                  ? "[--ng-rail-w:3.5rem]"
+                  : "[--ng-rail-w:18rem]",
+              CHAT_WIDTH[chatWidthValue],
+              wide &&
+                NAV_WIDTH[hidden ? "hidden" : railHistory ? (notched ? "faces" : "rail") : "full"],
               // How far the row's black, or its buttons, reach over the island.
-              railFolded && !railHistory
+              railFolded && !railHistory && !hidden
                 ? "[--ng-notch:calc(var(--ng-nav-w)_-_var(--ng-rail-w))]"
                 : "[--ng-notch:0px]",
               // Folded to faces, the list starts under that black and ends the panel's gap past it.
@@ -288,12 +321,15 @@ export function Shell({ children }: { children: ReactNode }) {
                 folded={railFolded}
                 onFold={setRailFolded}
                 history={!railHistory}
+                hidden={hidden}
+                onHide={setHidden}
                 notch={notched ? (faces ? "faces" : "full") : null}
               />
             ) : null}
-            {wide ? <Rail folded={railFolded} history={railHistory} /> : null}
-            {/* Always the third child, the island the third inside it and the card the second
-                  inside that, so the open page keeps its place when the frame comes and goes. */}
+            {wide && !hidden ? <Rail folded={railFolded} history={railHistory} /> : null}
+            {/* Always the third child (a hidden rail leaves its place), the island the third inside
+                  it and the card the second inside that, so the open page keeps its place when the
+                  frame or its columns come and go. */}
             <div
               className={cn(
                 "flex min-w-0 flex-1 flex-col",
@@ -317,21 +353,22 @@ export function Shell({ children }: { children: ReactNode }) {
                   )}
                 />
               ) : null}
-              {trailing ? (
-                <div className="title-bar scheme-dark ms-(--ng-notch) flex h-(--ng-titlebar-h) flex-none items-center justify-end pe-[max(0.25rem,var(--ng-titlebar-end))] text-ink">
-                  <WindowMenuButton />
+              {strip ? (
+                <div className="title-bar scheme-dark ms-(--ng-notch) flex h-(--ng-frame-top) flex-none items-center justify-end pe-[max(0.25rem,var(--ng-titlebar-end))] text-ink">
+                  {trailing ? <WindowMenuButton /> : null}
                 </div>
               ) : null}
               <div
                 className={cn(
                   wide && "relative m-2 ms-0 flex min-h-0 flex-1 overflow-hidden rounded-3xl bg-bg",
-                  trailing && "mt-0",
+                  strip && "mt-0",
+                  hidden && "ms-2",
                   islandTop && "mt-(--ng-frame-top)",
                 )}
               >
                 {wide ? (
                   <Sidebar
-                    away={!chats}
+                    away={!chats || hidden}
                     folded={folded}
                     onFold={setFolded}
                     width={listWidth ?? LIST_WIDTH.usual}
@@ -359,13 +396,14 @@ export function Shell({ children }: { children: ReactNode }) {
                       !chats &&
                       (notched
                         ? "mt-[calc(var(--ng-nav-h)_-_0.25rem)] [--ng-page-lead:0.5rem] [--ng-pane-h:calc(100dvh_-_var(--ng-nav-h)_-_0.5rem)]"
-                        : !trailing &&
+                        : !strip &&
                           (islandTop
                             ? "[--ng-bar-h:calc(var(--ng-titlebar-h)_-_0.5rem)]"
                             : "[--ng-bar-h:4rem]")),
                     wide &&
                       chats &&
                       "scheme-panel my-2 me-2 rounded-2xl [--ng-bar-h:3rem] min-[1200px]:min-w-100 [--ng-pane-h:calc(100dvh_-_var(--ng-frame-top)_-_1.5rem)]",
+                    hidden && chats && "ms-2",
                     chats &&
                       islandTop &&
                       "mt-1 [--ng-bar-h:calc(var(--ng-titlebar-h)_-_1rem)] [--ng-pane-h:calc(100dvh_-_var(--ng-frame-top)_-_1.25rem)]",
@@ -410,12 +448,21 @@ export function Shell({ children }: { children: ReactNode }) {
 
 /**
  * How far the frame's first row reaches: the window's buttons (or the rail's inset), then the fold
- * button with back and forward, or alone in the rail's width, or alone up to the faces' gap.
+ * button with back and forward, or alone in the rail's width, or alone up to the faces' gap. With
+ * the columns hidden it is as wide as what it holds.
  */
 const NAV_WIDTH = {
+  hidden: "[--ng-nav-w:max-content]",
   full: "[--ng-nav-w:max(var(--ng-rail-w),calc(max(0.8125rem,var(--ng-titlebar-start))_+_7rem))] pointer-coarse:[--ng-nav-w:max(var(--ng-rail-w),calc(max(0.8125rem,var(--ng-titlebar-start))_+_9.625rem))]",
   rail: "[--ng-nav-w:var(--ng-rail-w)]",
   faces: "[--ng-nav-w:max(7.75rem,calc(var(--ng-titlebar-start)_+_2.25rem))]",
+};
+
+/** The column of a chat's messages and composer: the reading measure, half again, or the panel. */
+const CHAT_WIDTH: Record<ChatWidth, string> = {
+  usual: "[--ng-chat-w:46rem]",
+  wide: "[--ng-chat-w:68rem]",
+  full: "[--ng-chat-w:100%]",
 };
 
 const TopicIconSheet = lazy(async () => ({
@@ -447,11 +494,11 @@ function TopicDeleteLayer() {
 const MenuEditor = lazy(async () => ({ default: (await import("./menu-editor")).MenuEditor }));
 
 /**
- * A fold key, while its column is on screen: ⌘/Ctrl+B folds the list of Bots to their faces and
- * ⌘/Ctrl+Shift+B the page rail to its icons, or opens it again.
+ * A fold key, while its column is on screen: ⌘/Ctrl+B folds the list of Bots to their faces,
+ * ⌘/Ctrl+Shift+B the page rail to its icons, and ⌘/Ctrl+. takes both out of sight, or back again.
  */
 function useFoldKey(
-  key: "foldList" | "foldRail",
+  key: "foldList" | "foldRail" | "hideColumns",
   shown: boolean,
   folded: boolean,
   setFolded: (folded: boolean) => void,
@@ -522,6 +569,7 @@ function useBotKeys(roster: RosterState, layout: RosterLayout, selectedId: strin
           sections: layout.sections,
           looseAt: layout.looseAt,
           folded: layout.folded,
+          pinned: layout.pinned,
           selectedId,
         }),
       ),

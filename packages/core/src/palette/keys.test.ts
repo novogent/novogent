@@ -53,6 +53,7 @@ test("the app-wide shortcuts answer to the platform's own modifier only", () => 
   // B folds the Bot list, and with Shift the page rail; Shift turns the letter upper case.
   assert.equal(appShortcut(press("b", { metaKey: true }), true), "foldList");
   assert.equal(appShortcut(press("B", { ctrlKey: true, shiftKey: true }), false), "foldRail");
+  assert.equal(appShortcut(press(".", { metaKey: true }), true), "hideColumns");
 });
 
 test("plain typing, AltGr characters and other combinations are left alone", () => {

@@ -71,8 +71,14 @@ export function usePaletteShortcuts(): void {
         },
         applePlatform,
       );
-      // Folding the Bot list and the rail belongs to the wide frame, which listens for them itself.
-      if (!shortcut || shortcut === "foldList" || shortcut === "foldRail" || otherLayerOpen())
+      // The columns' own keys belong to the wide frame, which listens for them itself.
+      if (
+        !shortcut ||
+        shortcut === "foldList" ||
+        shortcut === "foldRail" ||
+        shortcut === "hideColumns" ||
+        otherLayerOpen()
+      )
         return;
       event.preventDefault();
       if (event.repeat) return;

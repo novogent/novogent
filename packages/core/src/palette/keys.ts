@@ -13,6 +13,7 @@ export type ShortcutAction =
   | "shortcuts"
   | "foldList"
   | "foldRail"
+  | "hideColumns"
   | "close"
   | "send"
   | "newLine"
@@ -45,6 +46,7 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
       { action: "shortcuts", keys: ["mod+/"] },
       { action: "foldList", keys: ["mod+b"] },
       { action: "foldRail", keys: ["mod+shift+b"] },
+      { action: "hideColumns", keys: ["mod+."] },
       { action: "close", keys: ["esc"] },
     ],
   },
@@ -80,6 +82,7 @@ export const SHORTCUT_KEYS = {
   shortcuts: "mod+/",
   foldList: "mod+b",
   foldRail: "mod+shift+b",
+  hideColumns: "mod+.",
 } as const;
 
 /** Whether the platform string a browser or phone reports is an Apple one, which uses ⌘. */
@@ -173,6 +176,7 @@ export function appShortcut(press: KeyPress, apple: boolean): keyof typeof SHORT
   if (key === "k" && !press.shiftKey) return "palette";
   if (key === "n" && !press.shiftKey) return "newBot";
   if (key === "b") return press.shiftKey ? "foldRail" : "foldList";
+  if (key === "." && !press.shiftKey) return "hideColumns";
   // Some layouts type "/" with Shift (Shift+7 on a German keyboard).
   if (key === "/") return "shortcuts";
   return null;

@@ -21,6 +21,7 @@ import {
   relativeTime,
   movePlace,
   orderSections,
+  PINNED_PLACE,
   rosterBlocks,
   rosterRows,
   runningReview,
@@ -366,6 +367,38 @@ test("the Bots on no section move among the sections under their own header, and
       ["s2", 2],
     ],
   );
+});
+
+test("pinned chats come first in the order they were pinned, and only there", () => {
+  const ordered = rows([
+    bot("ada", { last: { text: "a", at: 3 * MIN } }),
+    bot("bora", { last: { text: "b", at: 2 * MIN }, sectionId: "ops" }),
+    bot("cem", { last: { text: "c", at: MIN } }),
+  ]).rows;
+  const blocks = (pinned: string[], folded: string[] = []) =>
+    rosterBlocks({
+      rows: ordered,
+      groups: [],
+      sections: [{ id: "ops", name: "Ops" }],
+      looseAt: 0,
+      folded: new Set(folded),
+      selectedId: "bora",
+      pinned,
+    });
+  const seen = (found: RosterBlock[]) =>
+    found.map((block) => [
+      block.id,
+      block.lines.map((line) => (line.kind === "empty" ? "empty" : line.row.id)),
+    ]);
+  assert.deepEqual(seen(blocks(["cem", "gone", "bora"])), [
+    [PINNED_PLACE, ["cem", "bora"]],
+    [LOOSE_PLACE, ["ada"]],
+    ["ops", []],
+  ]);
+  assert.equal(blocks(["cem"])[1]?.header, true);
+  // Folded, the block keeps the chat on screen; pins of nobody here leave no block.
+  assert.deepEqual(seen(blocks(["cem", "bora"], [PINNED_PLACE]))[0], [PINNED_PLACE, ["bora"]]);
+  assert.equal(seen(blocks(["gone"]))[0]?.[0], LOOSE_PLACE);
 });
 
 test("a person's order puts sections and the Bots on no section where they moved them", () => {

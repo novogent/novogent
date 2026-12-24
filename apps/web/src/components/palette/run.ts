@@ -27,7 +27,7 @@ export function useRunTarget(): (target: Exclude<PaletteTarget, { kind: "retry" 
   const { t } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { roster, giveTask, editMenu } = useShell();
+  const { roster, giveTask, editMenu, columns } = useShell();
   const { setTheme, setTextSize, setLanguage } = usePreferences();
   const stop = useStopBot(roster.rows);
 
@@ -99,6 +99,8 @@ export function useRunTarget(): (target: Exclude<PaletteTarget, { kind: "retry" 
           return giveTask();
         case "editMenu":
           return editMenu();
+        case "columns":
+          return columns.set(target.hidden);
         case "newBot":
           return void navigate({ to: "/bots/new" });
         case "stop":
@@ -126,6 +128,17 @@ export function useRunTarget(): (target: Exclude<PaletteTarget, { kind: "retry" 
           return;
       }
     },
-    [navigate, queryClient, stop, giveTask, editMenu, setTheme, setTextSize, setLanguage, t],
+    [
+      navigate,
+      queryClient,
+      stop,
+      giveTask,
+      editMenu,
+      columns,
+      setTheme,
+      setTextSize,
+      setLanguage,
+      t,
+    ],
   );
 }

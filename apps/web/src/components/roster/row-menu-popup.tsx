@@ -1,7 +1,17 @@
 import type { RosterRow } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { useNavigate } from "@tanstack/react-router";
-import { Check, FolderOutput, FolderPlus, House, Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  Check,
+  FolderOutput,
+  FolderPlus,
+  House,
+  Pencil,
+  Pin,
+  PinOff,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import type { DeferredPopupProps } from "@/components/deferred-popup";
@@ -29,7 +39,8 @@ export function RowMenuPopup({
 }: DeferredPopupProps & { row: RosterRow }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { roster } = useShell();
+  const { roster, layout } = useShell();
+  const pinned = layout.pinned.includes(row.id);
   const sections = useSectionActions();
   const startTopic = useStartTopic(row.id);
   const here = roster.sections.find((section) => section.id === row.sectionId);
@@ -44,6 +55,13 @@ export function RowMenuPopup({
     <Menu open={open} onOpenChange={onOpenChange}>
       <MenuTrigger {...trigger} />
       <MenuContent align="end">
+        <MenuItem
+          data-action="pin"
+          icon={pinned ? <PinOff aria-hidden /> : <Pin aria-hidden />}
+          onClick={() => layout.setPinned(row.id, !pinned)}
+        >
+          {t(pinned ? "roster.menu.unpin" : "roster.menu.pin")}
+        </MenuItem>
         {row.can.message ? (
           <>
             <MenuItem data-action="new-topic" icon={<Plus aria-hidden />} onClick={startTopic}>

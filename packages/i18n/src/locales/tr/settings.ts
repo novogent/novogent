@@ -112,6 +112,7 @@ export const settings: Catalog["settings"] = {
     larger: "Daha büyük yazı",
     largest: "En büyük yazı",
     note: "Hesabında saklanır; giriş yaptığın her cihaz aynı görünür.",
+    columnsNote: "Ekranda yalnız sayfa kalır. Geri getirmek için {{keys}}",
     companyColour: "Çalışma alanı rengi",
     companyColourNote:
       "Menünün en üstündeki simge herkes için bu renkte görünür. Çalışma alanlarını ayırt etmene yardımcı olacak bir renk seç.",

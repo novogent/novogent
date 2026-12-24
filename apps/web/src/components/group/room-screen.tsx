@@ -153,7 +153,7 @@ export function RoomScreen({ groupId }: { groupId: string }) {
         onScroll={follow.onScroll}
         className="relative flex-1 overflow-y-auto overscroll-contain focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus-ring"
       >
-        <div className="mx-auto max-w-184 px-4 pt-6 pb-10 sm:px-6">
+        <div className="mx-auto max-w-(--ng-chat-w) px-4 pt-6 pb-10 sm:px-6">
           {!room.loaded ? (
             room.historyFailed ? (
               <RoomCantOpen onRetry={room.retryHistory} />
@@ -212,7 +212,7 @@ export function RoomScreen({ groupId }: { groupId: string }) {
           wide ? "px-8 pt-2 pb-6" : "px-4 pb-[max(env(safe-area-inset-bottom),1.5rem)]",
         )}
       >
-        <div id="group-dock" className="relative mx-auto flex max-w-184 flex-col gap-2">
+        <div id="group-dock" className="relative mx-auto flex max-w-(--ng-chat-w) flex-col gap-2">
           {!follow.atEnd ? <LatestButton onClick={() => follow.toEnd(true)} /> : null}
           {(!room.connected && room.loaded) || !online ? <ConnectionLine online={online} /> : null}
           {audience && audience.people.length > 1 ? (

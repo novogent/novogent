@@ -22,6 +22,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import { AppIcon } from "@/components/apps/app-icon";
 import { BotFace } from "@/components/bot-face";
 import { MachineLabel, MachineStatus } from "@/components/roster/machines";
+import { useShell } from "@/components/shell/shell-context";
 import { EmptyState } from "@/components/states";
 import { useBackdropPress } from "@/lib/backdrop-press";
 
@@ -84,6 +85,7 @@ function PaletteBody() {
   const fine = useFinePointer();
   const preferences = usePreferences();
   const run = useRunTarget();
+  const { wide, columns } = useShell();
   const [query, setQuery] = useState("");
   const [activeId, setActiveId] = useState<string | null>(null);
   const [recents] = useState(storedRecents);
@@ -95,6 +97,7 @@ function PaletteBody() {
     textSize: preferences.textSize,
     language: preferences.language,
     keyboard: fine,
+    ...(wide ? { columnsHidden: columns.hidden } : {}),
   });
   // A listbox holds only what can be chosen; a section that is still loading waits beside it.
   const { typed, loading, choosable, pending, missing, nothing, count } = usePaletteView({

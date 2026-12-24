@@ -13,6 +13,7 @@ import {
   paletteCatalog,
   paletteResults,
 } from "../palette/catalog.ts";
+import { SHORTCUT_KEYS } from "../palette/keys.ts";
 import { type Prepared, prepareRankable, type Ranked } from "../palette/rank.ts";
 import { seekParam } from "../palette/seek.ts";
 import { MESSAGE_SEARCH_MIN, type RosterState } from "../react/use-roster.ts";
@@ -87,6 +88,7 @@ export function usePaletteEntries({
   textSize,
   language,
   keyboard,
+  columnsHidden,
 }: {
   open: boolean;
   query: string;
@@ -99,6 +101,8 @@ export function usePaletteEntries({
   textSize?: TextSize;
   language: string;
   keyboard: boolean;
+  /** Whether the wide frame's columns are hidden; missing where there are none. */
+  columnsHidden?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const { orpc } = useApi();
@@ -143,6 +147,7 @@ export function usePaletteEntries({
       currentBotId: selectedId,
       superadmin: access.data?.superadmin === true,
       keyboard,
+      ...(columnsHidden === undefined ? {} : { columnsHidden }),
       theme,
       ...(textSize ? { textSize } : {}),
       language,
@@ -201,6 +206,13 @@ export function usePaletteEntries({
             ...base,
             title: t("menuEditor.title"),
             keywords: t("palette.commands.editMenuWords"),
+          };
+        case "columns":
+          return {
+            ...base,
+            title: t(target.hidden ? "shell.columns.hide" : "shell.columns.show"),
+            keywords: t("palette.commands.columnsWords"),
+            keys: SHORTCUT_KEYS.hideColumns,
           };
         case "shortcuts":
           return {

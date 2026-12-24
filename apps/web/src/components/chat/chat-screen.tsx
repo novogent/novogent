@@ -634,7 +634,7 @@ export function ChatScreen({
           onScroll={onScroll}
           className="relative flex-1 overflow-x-hidden overflow-y-auto overscroll-contain focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus-ring"
         >
-          <div className="mx-auto max-w-184 px-4 pt-6 pb-10 sm:px-6">
+          <div className="mx-auto max-w-(--ng-chat-w) px-4 pt-6 pb-10 sm:px-6">
             {!chat.loaded || drawing ? (
               chat.historyFailed || offline ? (
                 <CantOpen
@@ -751,7 +751,7 @@ export function ChatScreen({
             aria-hidden
             className="pointer-events-none absolute inset-x-0 -top-8 h-8 bg-gradient-to-t from-bg/30 to-transparent"
           />
-          <div id={dockId} className="relative mx-auto flex max-w-184 flex-col gap-2">
+          <div id={dockId} className="relative mx-auto flex max-w-(--ng-chat-w) flex-col gap-2">
             {!atEnd ? <LatestButton onClick={() => toEnd(true)} /> : null}
             {(!chat.connected && chat.loaded) || !online ? (
               <ConnectionLine online={online} />

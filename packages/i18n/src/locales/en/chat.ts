@@ -528,6 +528,12 @@ export const chat = {
     ownWindow: "Open in its own window",
     pins: "Pinned messages",
   },
+  width: {
+    title: "Chat width",
+    usual: "Normal",
+    wide: "Wide",
+    full: "Full",
+  },
   export: {
     title: "Export chat",
     description: "{{chat}} with {{name}}, saved as a file to keep or share.",

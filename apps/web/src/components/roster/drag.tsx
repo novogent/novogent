@@ -1,4 +1,4 @@
-import { LOOSE_PLACE, type RosterBlock, type RosterRow } from "@novogent/core";
+import { LOOSE_PLACE, PINNED_PLACE, type RosterBlock, type RosterRow } from "@novogent/core";
 import type { ReactNode } from "react";
 
 import { useShell } from "@/components/shell/shell-context";
@@ -7,12 +7,13 @@ import { DragArea, useDragItem, useSortItem, type Dragging } from "@/lib/drag";
 import { useSectionActions } from "./use-section-actions";
 
 // The roster's blocks dragged into the person's order by their headers, and Bots dragged onto a
-// block to file them there. Only a pointer drags: a header's menu moves it up or down and a row's
+// block to file them there, or onto the pinned chats to pin them and off them to let them go. Only a pointer drags: a header's menu moves it up or down and a row's
 // menu files a Bot (WCAG 2.5.7), and a held finger opens those menus, so touch starts no drag.
 
 const BLOCK = "block";
 const BOT = "bot";
 
+/** The block a Bot is shown in, as its drag carries it: a section, no section or the pinned chats. */
 const sectionOf = (blockId: string) => (blockId === LOOSE_PLACE ? null : blockId);
 
 const draggedBot = (item: Pick<Dragging, "type" | "data"> | null) =>
@@ -33,7 +34,7 @@ export function RosterDrag({
   onActive: (active: boolean) => void;
   children: ReactNode;
 }) {
-  const { layout } = useShell();
+  const { layout, roster } = useShell();
   const actions = useSectionActions();
   return (
     <DragArea
@@ -42,13 +43,18 @@ export function RosterDrag({
       onDrop={(drop) => {
         if (drop.type === BLOCK && drop.sorted) {
           const target = blocks[drop.sorted.to];
-          if (drop.sorted.from !== drop.sorted.to && target) layout.move(drop.id, target.place);
+          if (drop.sorted.from !== drop.sorted.to && target)
+            layout.move(drop.id, target.place ?? 0);
           return;
         }
         const bot = draggedBot(drop);
         if (!bot || !drop.target) return;
         const sectionId = sectionOf(drop.target.id);
-        if (bot.sectionId !== sectionId) void actions.file([bot.botId], sectionId);
+        if (bot.sectionId === sectionId) return;
+        if (sectionId === PINNED_PLACE) return layout.setPinned(bot.botId, true);
+        if (bot.sectionId === PINNED_PLACE) layout.setPinned(bot.botId, false);
+        const filed = roster.rows.find((row) => row.id === bot.botId)?.sectionId ?? null;
+        if (filed !== sectionId && roster.canSort) void actions.file([bot.botId], sectionId);
       }}
     >
       {children}
@@ -66,12 +72,15 @@ export function useBlockSort(block: RosterBlock, index: number) {
     index,
     type: BLOCK,
     accept: [BLOCK, BOT],
-    fixed: !block.header,
+    fixed: !block.header || block.id === PINNED_PLACE,
   });
+  const { roster } = useShell();
   const bot = draggedBot(sort.dragging);
+  // Only pinning is everyone's own; the sections are the company's.
+  const allowed = roster.canSort || block.id === PINNED_PLACE || bot?.sectionId === PINNED_PLACE;
   return {
     ...sort,
-    takesBot: sort.over && bot !== null && bot.sectionId !== sectionOf(block.id),
+    takesBot: sort.over && allowed && bot !== null && bot.sectionId !== sectionOf(block.id),
   };
 }
 

@@ -110,6 +110,7 @@ export const settings = {
     larger: "Larger text",
     largest: "Largest text",
     note: "Kept with your account, so every device you sign in on looks the same.",
+    columnsNote: "Only the page stays on screen. Bring them back with {{keys}}",
     companyColour: "Workspace colour",
     companyColourNote:
       "The icon at the top of the menu uses this colour for everyone. Pick a colour that helps you tell your workspaces apart.",

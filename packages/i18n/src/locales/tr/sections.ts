@@ -2,6 +2,7 @@ import type { Catalog } from "../en";
 
 export const sections: Catalog["sections"] = {
   name: "Bölüm adı",
+  pinned: "Sabitlenenler",
   loose: "Diğer sohbetler",
   placeholder: "Müşteriler, Ev…",
   save: "Kaydet",

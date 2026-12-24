@@ -111,6 +111,8 @@ export const roster = {
     failed: "Couldn’t save your choice. Try again.",
   },
   menu: {
+    pin: "Pin",
+    unpin: "Unpin",
     home: "Open on my home",
     leaveHome: "Don’t open on my home",
     edit: "Edit",
@@ -133,6 +135,9 @@ export const roster = {
     giveWork: "Pick a Bot on the left, or write the work here and {{name}} hands it out.",
     yours: "What should {{name}} do?",
     writeHere: "Pick another Bot on the left, or write to {{name}} here.",
+    /** While the list of Bots is out of sight. */
+    giveWorkAlone: "Write the work here and {{name}} hands it out.",
+    writeAlone: "Write to {{name}} here.",
     placeholder: "Give {{name}} a task or ask…",
     waiting: "Waiting for you",
     openForYou: "Open For you",
