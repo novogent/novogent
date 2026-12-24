@@ -52,9 +52,16 @@ const NOTICES = [
   "Hermes restarted before it finished your last",
 ];
 
-/** Whether a stored reply's preview is Hermes's line for a failed turn, not the Bot's words. */
+/** Hermes's line for a turn stopped before it had words of its own; it says what it waited for. */
+const STOPPED = /^Operation interrupted(?:[.:…]| during retry\b)[^\n]*$/;
+
+/** Whether a stored reply is only Hermes's line for a turn that was stopped, not the Bot's words. */
+export const isStopNotice = (text: string | null | undefined): boolean =>
+  !!text && STOPPED.test(text.trim());
+
+/** Whether a stored reply's preview is Hermes's line for an unfinished turn, not the Bot's words. */
 export const isFailureNotice = (text: string | null | undefined): boolean =>
-  !!text && NOTICES.some((notice) => text.trimStart().startsWith(notice));
+  !!text && (isStopNotice(text) || NOTICES.some((notice) => text.trimStart().startsWith(notice)));
 
 const failedRow = z.object({
   error: z.string().nullish().catch(null),

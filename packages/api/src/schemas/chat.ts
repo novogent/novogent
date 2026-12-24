@@ -528,11 +528,12 @@ export const historyItemSchema = z.discriminatedUnion("kind", [
      * person's answer to its request for a secret went (`secret`, by `author`, with no `text`) or
      * how the link a person started on its scan card ended (`scan`, the same way), or what they did
      * with the settings it offered (`settings`, the same way). `failed` closes a turn that did not
-     * finish, with no `text`.
+     * finish and `stopped` one that was stopped before it said anything, both with no `text`.
      */
     via: z
       .enum([
         "failed",
+        "stopped",
         "voice",
         "routine",
         "system",

@@ -81,7 +81,7 @@ export {
   type DeviceRequest,
 } from "./device-connection";
 export { readHelperReports, type HelperReport } from "./delegations";
-export { isFailureNotice, storedFailure } from "./turn-failure";
+export { isFailureNotice, isStopNotice, storedFailure } from "./turn-failure";
 export { profileDirectory } from "./discovery";
 export type { DiscoveredHome, DiscoveredProfile } from "./discovery";
 export { HermesHub, type HermesHubOptions } from "./hub";

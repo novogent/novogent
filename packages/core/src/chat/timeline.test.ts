@@ -5,7 +5,7 @@ import type { ChatEvent, HistoryItem } from "@novogent/api/schemas/chat";
 import type { ListedRun } from "@novogent/api/schemas/routines";
 
 import { chatReducer, initialChatState, type ChatAction, type ChatState } from "../chat.ts";
-import { entryOfRow, lastUserRow, splitFailure, timeline } from "./timeline.ts";
+import { entryOfRow, lastUserRow, splitFailure, tellsStop, timeline } from "./timeline.ts";
 
 const HOUR = 3600;
 const user = (id: string, at: number, text = "hi"): HistoryItem => ({
@@ -1025,4 +1025,19 @@ test("a failed turn no message began offers no message to send again", () => {
   const { failure } = splitFailure(state, timeline(state));
   assert.ok(failure);
   assert.equal(failure.asked, undefined);
+});
+
+test("a reply stopped before it had words is a line in the thread, told of once", () => {
+  const items: HistoryItem[] = [
+    user("1", 1000),
+    { kind: "message", id: "2", rowId: 2, role: "assistant", text: "", at: 1001, via: "stopped" },
+  ];
+  const entries = timeline(withItems(items));
+  assert.deepEqual(
+    entries.map((entry) => entry.kind),
+    ["time", "user", "stopped"],
+  );
+  const now = { ended: { status: "interrupted" as const, at: 1 }, turn: null };
+  assert.equal(tellsStop(now, entries), false);
+  assert.equal(tellsStop(now, entries.slice(0, 2)), true, "until the history holds it");
 });

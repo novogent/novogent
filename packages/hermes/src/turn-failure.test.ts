@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { isFailureNotice, storedFailure, turnFailure } from "./turn-failure";
+import { isFailureNotice, isStopNotice, storedFailure, turnFailure } from "./turn-failure";
 
 test("a failed turn's cause is read from Hermes's descriptor, and its end of a limit in milliseconds", () => {
   assert.deepEqual(
@@ -50,4 +50,8 @@ test("a preview of Hermes's failure line is no reply, and a Bot's words about on
   assert.ok(isFailureNotice("Your request was not processed. Send it again if you st"));
   assert.ok(!isFailureNotice("I saw: Your request was not processed. Send it again"));
   assert.ok(!isFailureNotice(null));
+  const stopped = "Operation interrupted: waiting for model response (10.4s elapsed).";
+  assert.ok(isStopNotice(stopped) && isFailureNotice(stopped));
+  assert.ok(!isStopNotice(`The log says: ${stopped}`));
+  assert.ok(!isStopNotice(`${stopped}\nHere is why.`));
 });

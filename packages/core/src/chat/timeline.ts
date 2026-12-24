@@ -168,6 +168,7 @@ export type TimelineEntry =
   | { kind: "compaction"; id: string; at: number | null; count?: number }
   /** A turn that did not finish, after whatever it did; `error` is Hermes's own words for why. */
   | { kind: "failed"; id: string; at: number | null; error?: string; failure?: TurnFailure }
+  | { kind: "stopped"; id: string; at: number | null }
   /** Hermes's background review saved a memory or changed a skill; `text` is its own summary. */
   | { kind: "learned"; id: string; text: string; at: number }
   /** A person put files back from one of the chat's snapshots. */
@@ -399,6 +400,11 @@ function fromHistory(items: HistoryItem[]): TimelineEntry[] {
             ...(item.author ? { author: item.author } : {}),
             ...(item.note ? { note: item.note } : {}),
           });
+          break;
+        }
+        if (item.via === "stopped") {
+          flush();
+          out.push({ kind: "stopped", id: item.id, at: ms(item.at) });
           break;
         }
         if (item.via === "failed") {
@@ -790,7 +796,10 @@ export function timeline(
   for (const entry of entries) {
     const at = entryAt(entry);
     // A reply belongs with the message before it; only an exchange's start gets a header.
-    const starts = entry.kind !== "failed" && (entry.kind !== "turn" || !opensExchange(previous));
+    const starts =
+      entry.kind !== "failed" &&
+      entry.kind !== "stopped" &&
+      (entry.kind !== "turn" || !opensExchange(previous));
     const quiet =
       entry.kind === "compaction" || entry.kind === "learned" || entry.kind === "restore";
     if (starts && !quiet && at !== null && needsTimeHeader(lastEnd, at)) {
@@ -862,6 +871,13 @@ export function splitFailure(
     },
   };
 }
+
+/** Whether the reply just stopped is still to be told of; the stored thread tells it from then on. */
+export const tellsStop = (
+  { ended, turn }: Pick<ChatState, "ended" | "turn">,
+  entries: readonly TimelineEntry[],
+): boolean =>
+  ended?.status === "interrupted" && !ended.quiet && !turn && entries.at(-1)?.kind !== "stopped";
 
 /** Asks open while no turn is drawn as running (a chat opened mid-wait); the screen draws them after the thread. */
 export function looseAsks(state: ChatState): Ask[] {

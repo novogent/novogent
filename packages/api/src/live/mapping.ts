@@ -18,6 +18,7 @@ import {
   type BotConnection,
   type HermesInstall,
   type TranscriptRow,
+  isStopNotice,
   storedFailure,
 } from "@novogent/hermes";
 import { z } from "zod";
@@ -184,7 +185,7 @@ export function toChatEvent(event: BotEvent, at: number): ChatEvent | null {
       return {
         type: "turn.end",
         status: event.status,
-        text: event.text,
+        text: event.status === "interrupted" && isStopNotice(event.text) ? "" : event.text,
         ...(event.error ? { error: event.error } : {}),
         ...(event.failure ? { failure: event.failure } : {}),
         ...(event.recoverable != null ? { recoverable: event.recoverable } : {}),
@@ -644,6 +645,16 @@ export function toHistoryItem(stored: TranscriptRow, index: number): HistoryItem
     };
   }
   if (row.role !== "user" && row.role !== "assistant") return null;
+  if (row.role === "assistant" && isStopNotice(rowText(row)))
+    return {
+      kind: "message",
+      id,
+      rowId: row.row_id ?? null,
+      role: "assistant",
+      text: "",
+      at,
+      via: "stopped",
+    };
   // Hermes closes a turn that failed with a line of its own, which is not the Bot's.
   const failed = row.role === "assistant" ? storedFailure(row) : null;
   if (failed)
