@@ -71,6 +71,29 @@ const code = async (run: Promise<unknown>) => {
   }
 };
 
+test("a routine or a card uses the working folder as its person may, and carries no other permission", async () => {
+  const owner = await testPerson(store.db, "owner", { owner: true });
+  const member = await testPerson(store.db, "member", { on: [ada] });
+  const forWork = async (userId: string, more: { shared?: true; outside?: true } = {}) => {
+    const context = contextOf(null, {
+      profile: ada,
+      person: null,
+      work: { userId, ...more },
+    } as Context["bot"]);
+    return code(call(appRouter.files.readText, { path: "plan.md" }, { context }));
+  };
+  // Past the access check, this Hermes has no working folder to read from.
+  assert.equal(await forWork(owner.user.id), "SERVICE_UNAVAILABLE");
+  assert.equal(await forWork(member.user.id), "FORBIDDEN");
+  assert.equal(await forWork(owner.user.id, { shared: true }), "FORBIDDEN");
+  assert.equal(await forWork(owner.user.id, { outside: true }), "FORBIDDEN");
+  const own = (await accessFor({ db: store.db }, owner.user.id)).unattended();
+  assert.deepEqual(
+    (["files", "budget", "makeBots", "invite"] as const).map((each) => own.allows(each)),
+    [true, false, false, false],
+  );
+});
+
 test("every registered procedure has a policy, and one without it answers nobody", async () => {
   const all = registered(appRouter, ACCESS_POLICIES);
   assert.ok(all.length > 400);

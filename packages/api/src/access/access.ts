@@ -64,12 +64,12 @@ export class Access {
   }
 
   /**
-   * Whether the person may do `permission` in the company: an owner, or whoever was given it. Like
-   * an owner's own actions it asks for the person's own turn on the company's own computer, so no
-   * routine, shared topic or paired computer carries it.
+   * Whether the call may do `permission` in the company: an owner, or whoever was given it, on the
+   * company's own computer. A routine or a card carries `files` alone (`unattended`), and a shared
+   * topic none.
    */
   allows(permission: Permission): boolean {
-    return this.owner || (this.person !== null && !this.away && this.permissions[permission]);
+    return this.owner || (!this.away && this.permissions[permission]);
   }
 
   may(botId: string, need: BotNeed): boolean {
@@ -105,10 +105,21 @@ export class Access {
 
   /**
    * The person's rights for work they set and are not there for, a routine or a card: an owner's
-   * work reaches every Bot as they do, and is neither an owner nor speaks in their name.
+   * work reaches every Bot as they do, and is neither an owner nor speaks in their name. It uses the
+   * working folder as they may, because a change there is undone; money, Bots and invitations are not
+   * carried.
    */
   unattended(): Access {
-    return new Access(null, this.actingBot, this.grants, false, this.away, this.holdsAll);
+    const permissions = { ...NO_PERMISSIONS, files: this.allows("files") };
+    return new Access(
+      null,
+      this.actingBot,
+      this.grants,
+      false,
+      this.away,
+      this.holdsAll,
+      permissions,
+    );
   }
 
   /** The rights the person was given by name alone, for a turn others put words into or read. */

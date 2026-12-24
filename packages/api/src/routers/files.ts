@@ -167,9 +167,13 @@ function fileProcedure(door: Exclude<FileDoor, "preview">) {
     });
 }
 
+/**
+ * The folder's own procedures ask for the `files` permission in their policy, which a routine or a
+ * card carries for whoever set it; an upload and a path on the server's disk belong to a device.
+ */
 export const filesRouter = {
   /** What a folder of the working folder holds, folders first, each folder with its item count. */
-  list: personProcedure
+  list: protectedProcedure
     .input(z.object({ path: folderPathSchema.default("") }))
     .output(folderListingSchema)
     .handler(async ({ context, input }) => {
@@ -179,7 +183,7 @@ export const filesRouter = {
     }),
 
   /** Makes a folder named `name` inside `parent`. */
-  makeFolder: personProcedure
+  makeFolder: protectedProcedure
     .input(z.object({ parent: folderPathSchema, name: entryNameSchema }))
     .output(folderEntrySchema)
     .handler(async ({ context, input }) => {
@@ -192,7 +196,7 @@ export const filesRouter = {
     }),
 
   /** Moves or renames an entry: `to` is its whole new path. */
-  move: personProcedure
+  move: protectedProcedure
     .input(z.object({ from: folderPathSchema.min(1), to: folderPathSchema.min(1) }))
     .output(folderEntrySchema)
     .handler(async ({ context, input }) => {
@@ -201,7 +205,7 @@ export const filesRouter = {
     }),
 
   /** Deletes an entry without asking; `undo` brings it back for 30 days. */
-  remove: personProcedure
+  remove: protectedProcedure
     .input(z.object({ path: folderPathSchema.min(1) }))
     .output(z.object({ undo: uploadIdSchema }))
     .handler(async ({ context, input }) => {
@@ -210,7 +214,7 @@ export const filesRouter = {
     }),
 
   /** Brings a deleted entry back where it was, under a free name when that place is taken. */
-  restore: personProcedure
+  restore: protectedProcedure
     .input(z.object({ undo: uploadIdSchema }))
     .output(folderEntrySchema)
     .handler(async ({ context, input }) => {
@@ -222,7 +226,7 @@ export const filesRouter = {
    * Entries anywhere under the folder `under` (the whole working folder by default) whose name
    * holds every word, or with `inside`, text files with a line that holds every word.
    */
-  search: personProcedure
+  search: protectedProcedure
     .input(
       z.object({
         query: z.string().trim().min(1).max(200),
@@ -240,7 +244,7 @@ export const filesRouter = {
    * Every file at any depth under a folder, folders left out, of one group, changed since a time
    * or holding every word in its name, newest, by name or largest first.
    */
-  find: personProcedure
+  find: protectedProcedure
     .input(findInputSchema)
     .output(foundFilesSchema)
     .handler(async ({ context, input }) => {
@@ -272,7 +276,7 @@ export const filesRouter = {
     }),
 
   /** A text file whole, to edit in place. */
-  readText: personProcedure
+  readText: protectedProcedure
     .input(z.object({ path: folderPathSchema.min(1) }))
     .output(textFileSchema)
     .handler(async ({ context, input }) => {
@@ -284,7 +288,7 @@ export const filesRouter = {
    * A web page of the working folder as the Files page draws it, with the pictures it names from
    * the folder put in: the frame it is drawn in has no address on the server to load them from.
    */
-  page: personProcedure
+  page: protectedProcedure
     .input(z.object({ path: folderPathSchema.min(1) }))
     .output(pageFileSchema)
     .handler(async ({ context, input }) => {
@@ -297,7 +301,7 @@ export const filesRouter = {
    * Saves a text file's new content without asking; the client keeps the old text for its undo.
    * `version` is what `readText` gave, and a file changed since then is refused with CONFLICT.
    */
-  writeText: personProcedure
+  writeText: protectedProcedure
     .input(
       z.object({
         path: folderPathSchema.min(1),
@@ -321,7 +325,7 @@ export const filesRouter = {
     }),
 
   /** The commits that changed an entry, when the working folder is in a git repository. */
-  history: personProcedure
+  history: protectedProcedure
     .input(z.object({ path: folderPathSchema }))
     .output(folderHistorySchema)
     .handler(async ({ context, input }) => {
