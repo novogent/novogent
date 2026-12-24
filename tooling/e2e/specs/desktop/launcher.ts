@@ -11,6 +11,7 @@ import { repository } from "../../src/paths.ts";
 import { type DesktopSession, openDesktopSession } from "./session.ts";
 
 export const appDir = resolve(repository, "apps/desktop");
+const quiet = resolve(import.meta.dirname, "quiet.cjs");
 const electronBinary: unknown = createRequire(resolve(appDir, "package.json"))("electron");
 
 export function serveCompanyManifest(request: IncomingMessage, response: ServerResponse) {
@@ -42,12 +43,17 @@ export function desktopLauncher(session: DesktopSession, configHome: string) {
     home?: string,
   ): Promise<ElectronApplication> {
     if (typeof electronBinary !== "string") throw new Error("apps/desktop has no Electron binary.");
-    // An empty path opens the app on the person's own data; shell.spec's first run makes this one.
-    if (!userData) throw new Error("No data folder yet: run the first-run test in the same run.");
+    // An empty path would open the app on the person's own data.
+    if (!userData) throw new Error("The app needs a data folder of its own.");
     const locale = language === "tr" ? "tr_TR" : "en_US";
     const app = await _electron.launch({
       executablePath: electronBinary,
-      args: [appDir, `--user-data-dir=${userData}`, ...switches],
+      args: [
+        ...(session.quiet ? ["-r", quiet] : []),
+        appDir,
+        `--user-data-dir=${userData}`,
+        ...switches,
+      ],
       env: {
         ...session.env,
         XDG_CONFIG_HOME: configHome,

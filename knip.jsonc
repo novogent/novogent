@@ -100,8 +100,8 @@
     // the two-home and the installed app's run with `pnpm smoke --config desktop.config.ts`,
     // `--config multi.config.ts` and `--config installed.config.ts`. The smoke script runs src/smoke.ts behind heavy-lock, whose arguments knip does not read as a command.
     "tooling/e2e": {
-      // Maestro and the phone app's compiler run these by path.
-      "ignore": ["native/**"],
+      // Maestro and the phone app's compiler run the first by path, the desktop app the second.
+      "ignore": ["native/**", "specs/desktop/quiet.cjs"],
       "entry": [
         "src/smoke.ts",
         "src/native.ts",

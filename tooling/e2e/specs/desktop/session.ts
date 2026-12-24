@@ -9,13 +9,16 @@ import { join } from "node:path";
  * running the spec, and two stand-in services on that bus record what the app sends to the
  * desktop: the notification server (`org.freedesktop.Notifications`) and the tray host
  * (`org.kde.StatusNotifierWatcher`). `E2E_DESKTOP_DISPLAY=host` uses the real display instead,
- * as macOS and Windows always do; there nothing is recorded.
+ * as macOS and Windows always do; there nothing is recorded. On those two the app runs `quiet`
+ * unless that variable is set: its windows are invisible and never take the focus.
  */
 export interface DesktopSession {
   /** The environment the app starts with. */
   readonly env: NodeJS.ProcessEnv;
   /** True when the stand-in services record notifications and tray items. */
   readonly recording: boolean;
+  /** True when the app's windows stay invisible and leave the focus where it is (quiet.cjs). */
+  readonly quiet: boolean;
   /** Notifications the app showed, in order. */
   notes(): readonly { summary: string; body: string }[];
   /** The same notifications with the id the server gave each and the buttons it asked for. */
@@ -149,6 +152,7 @@ function hostSession(): DesktopSession {
   return {
     env: { ...process.env },
     recording: false,
+    quiet: process.platform !== "linux" && process.env.E2E_DESKTOP_DISPLAY !== "host",
     notes: () => [],
     shown: () => [],
     press: () => {
@@ -270,6 +274,7 @@ export async function openDesktopSession(): Promise<DesktopSession> {
       ELECTRON_OZONE_PLATFORM_HINT: "wayland",
     },
     recording: true,
+    quiet: false,
     notes: () => notes.map(({ summary, body }) => ({ summary, body })),
     shown: () => notes,
     press: (id, key) => {
