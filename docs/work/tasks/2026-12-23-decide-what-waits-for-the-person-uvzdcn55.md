@@ -26,6 +26,12 @@ history:
     from: draft
     to: ready
     reason: null
+  - at: 2026-12-24T15:27:05.545Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: ready
+    to: ready
+    reason: null
 ---
 
 # Decide what waits for the person
@@ -51,7 +57,11 @@ Native specs on both systems with the web as the second client, a decision, an u
 
 ## Evidence
 
-<!-- Actual results go here. -->
+2026-12-24, local runtime on a simulated iPhone, iPad and Android phone against the isolated stack with the fake model. The full `pnpm smoke:native` run from a clean build passed 59 of 63; the four failures were faults of two specs, which passed on all their devices after the correction. The recordings of these runs are not kept.
+
+Proven: `cards`: a decision answered on For you leaves the list, and its record offers the way back.
+
+Not run yet: The count beside the web, a second device and an account without the right.
 
 ## Notes
 

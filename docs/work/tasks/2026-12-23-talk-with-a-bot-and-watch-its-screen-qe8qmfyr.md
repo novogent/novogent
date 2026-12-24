@@ -26,6 +26,12 @@ history:
     from: draft
     to: ready
     reason: null
+  - at: 2026-12-24T15:27:04.388Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: ready
+    to: ready
+    reason: null
 ---
 
 # Talk with a Bot and watch its screen
@@ -54,7 +60,11 @@ Native specs with the fake voice service and a recorded input on both systems. C
 
 ## Evidence
 
-<!-- Actual results go here. -->
+2026-12-24, local runtime on a simulated iPhone, iPad and Android phone against the isolated stack with the fake model. The full `pnpm smoke:native` run from a clean build passed 59 of 63; the four failures were faults of two specs, which passed on all their devices after the correction. The recordings of these runs are not kept.
+
+Proven: `voice`: the voice sheet, a recording cancelled, a call folded and ended, and the computer's page.
+
+Not run yet: Speech in either direction, a refused microphone, an interruption and a recording sent again. The simulators cannot record in a run.
 
 ## Notes
 

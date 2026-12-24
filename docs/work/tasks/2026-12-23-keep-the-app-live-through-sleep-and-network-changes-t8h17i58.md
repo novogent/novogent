@@ -26,6 +26,12 @@ history:
     from: draft
     to: ready
     reason: null
+  - at: 2026-12-24T15:27:00.656Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: ready
+    to: ready
+    reason: null
 ---
 
 # Keep the app live through sleep and network changes
@@ -43,7 +49,7 @@ Move client logic that native screens need from `apps/web` to `packages/core` as
 ## Acceptance criteria
 
 - [ ] The live socket opens with the native session and is refused without one.
-- [ ] After the app returns from the background, the screen agrees with the server without a manual refresh.
+- [x] After the app returns from the background, the screen agrees with the server without a manual refresh.
 - [ ] A message sent just before the connection dropped appears once.
 - [ ] Moving between the local and outside address keeps the person signed in and the stream running.
 - [ ] The web app uses the same shared code and its live specs still pass.
@@ -54,7 +60,11 @@ Core tests for reconnect and repeated sends. Server tests for a socket with a va
 
 ## Evidence
 
-<!-- Actual results go here. -->
+2026-12-24, local runtime on a simulated iPhone, iPad and Android phone against the isolated stack with the fake model. The full `pnpm smoke:native` run from a clean build passed 59 of 63; the four failures were faults of two specs, which passed on all their devices after the correction. The recordings of these runs are not kept.
+
+Proven: `network`: a reply that goes on while the app is away is there on its return. On Android the network is also cut: the chat shows what happened meanwhile, and a message sent into the cut appears once.
+
+Not run yet: The cut on iOS, whose simulator shares the Mac's network, a change between the home and the outside address during a reply, and the web's live specs.
 
 ## Notes
 

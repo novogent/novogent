@@ -26,6 +26,12 @@ history:
     from: draft
     to: ready
     reason: null
+  - at: 2026-12-24T15:27:05.212Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: ready
+    to: ready
+    reason: null
 ---
 
 # Notify a person on their phone
@@ -45,7 +51,7 @@ Both: per-Bot levels, quiet hours, hidden content, badge, grouping, answer butto
 ## Acceptance criteria
 
 - [ ] A closed Android app receives an encrypted notification from the development server with no Firebase project or added relay.
-- [ ] The push service receives no readable content.
+- [x] The push service receives no readable content.
 - [ ] An answer button completes a card without opening the app, once.
 - [ ] Opening a notification reaches the right workspace, Bot and topic, or explains that it is gone.
 - [ ] Quiet hours, hidden content and per-Bot levels hold on the phone.
@@ -58,7 +64,11 @@ First a small proof on an Android emulator with Google Play. If it needs a Fireb
 
 ## Evidence
 
-<!-- Actual results go here. -->
+2026-12-24, local runtime on a simulated iPhone, iPad and Android phone against the isolated stack with the fake model. The full `pnpm smoke:native` run from a clean build passed 59 of 63; the four failures were faults of two specs, which passed on all their devices after the correction. The recordings of these runs are not kept.
+
+Proven: `packages/api/src/push/web-push.test.ts` reads a push back only with the phone's key and matches the example of RFC 8291. One real push from the development server reached the Android emulator with no Firebase project: it was shown, stayed until its chat was read, and opened the reply. `push`: the offer after a first reply and its answer.
+
+Not run yet: An answer button, quiet hours, levels per Bot and the end of notes after a sign-out on a phone.
 
 ## Notes
 

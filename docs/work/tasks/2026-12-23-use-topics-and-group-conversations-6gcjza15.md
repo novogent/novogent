@@ -26,6 +26,12 @@ history:
     from: draft
     to: ready
     reason: null
+  - at: 2026-12-24T15:27:04.809Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: ready
+    to: ready
+    reason: null
 ---
 
 # Use topics and group conversations
@@ -52,7 +58,11 @@ Native specs on both systems with two people and two Bots, a branch, a cross-top
 
 ## Evidence
 
-<!-- Actual results go here. -->
+2026-12-24, local runtime on a simulated iPhone, iPad and Android phone against the isolated stack with the fake model. The full `pnpm smoke:native` run from a clean build passed 59 of 63; the four failures were faults of two specs, which passed on all their devices after the correction. The recordings of these runs are not kept.
+
+Proven: `groups`: a conversation of two Bots started on the phone.
+
+Not run yet: A topic beside the web, a branch, a search into another topic and a person removed from an open group.
 
 ## Notes
 

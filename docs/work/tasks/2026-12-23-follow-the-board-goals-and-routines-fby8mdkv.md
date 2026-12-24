@@ -26,6 +26,12 @@ history:
     from: draft
     to: ready
     reason: null
+  - at: 2026-12-24T15:27:05.800Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: ready
+    to: ready
+    reason: null
 ---
 
 # Follow the board, goals and routines
@@ -40,7 +46,7 @@ Build the board with its columns, cards, comments, blockers and giving a task, g
 
 ## Acceptance criteria
 
-- [ ] A task given on the phone reaches the Bot and shows its result.
+- [x] A task given on the phone reaches the Bot and shows its result.
 - [ ] A card moves with the menu and with a drag, and both can be undone.
 - [ ] A routine made on the phone runs at the time shown, in its own zone.
 - [ ] A goal shows the tasks that serve it and their state.
@@ -52,7 +58,11 @@ Native specs on both systems for a task from start to result, a move and undo, a
 
 ## Evidence
 
-<!-- Actual results go here. -->
+2026-12-24, local runtime on a simulated iPhone, iPad and Android phone against the isolated stack with the fake model. The full `pnpm smoke:native` run from a clean build passed 59 of 63; the four failures were faults of two specs, which passed on all their devices after the correction. The recordings of these runs are not kept.
+
+Proven: `board`: a task given to a Bot with its result, a card moved by its menu and put back, a form without words refused where it is written, a routine made and paused, and the goals.
+
+Not run yet: A move by drag, a routine that runs at its time in another zone, and a move the server refuses.
 
 ## Notes
 

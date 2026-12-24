@@ -26,6 +26,12 @@ history:
     from: draft
     to: ready
     reason: null
+  - at: 2026-12-24T15:27:01.642Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: ready
+    to: ready
+    reason: null
 ---
 
 # Chat with a Bot
@@ -42,11 +48,11 @@ Keep the composer above the keyboard, the reading place steady while a reply gro
 
 ## Acceptance criteria
 
-- [ ] A sent message streams its reply and matches the history after the app restarts.
+- [x] A sent message streams its reply and matches the history after the app restarts.
 - [ ] Queued, edited, withdrawn and stopped messages end in the same state on the phone and the web.
 - [ ] The keyboard never covers the composer or the last message on any tested device.
 - [ ] Reading older messages does not jump when a new reply arrives.
-- [ ] A conversation of 1,000 messages scrolls without blank rows.
+- [x] A conversation of 1,000 messages scrolls without blank rows.
 - [ ] VoiceOver and TalkBack read who wrote each message and announce a finished reply.
 
 ## Verification
@@ -55,7 +61,11 @@ Native specs on both systems for a reply, queue, edit, stop, search, draft and r
 
 ## Evidence
 
-<!-- Actual results go here. -->
+2026-12-24, local runtime on a simulated iPhone, iPad and Android phone against the isolated stack with the fake model. The full `pnpm smoke:native` run from a clean build passed 59 of 63; the four failures were faults of two specs, which passed on all their devices after the correction. The recordings of these runs are not kept.
+
+Proven: `chat`: a reply, the same history after a restart, a passage found, and the box with Send above the keyboard. A chat of more than 1,000 messages was scrolled by hand-timed swipes on Android and iPhone: the bubbles keep their height, no row is blank at rest, and the reader keeps their place when the history is read again.
+
+Not run yet: Queue, edit and stop beside an open web chat, a reply that arrives during reading, and both screen readers.
 
 ## Notes
 

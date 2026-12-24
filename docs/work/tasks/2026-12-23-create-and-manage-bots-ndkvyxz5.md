@@ -26,6 +26,12 @@ history:
     from: draft
     to: ready
     reason: null
+  - at: 2026-12-24T15:27:06.135Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: ready
+    to: ready
+    reason: null
 ---
 
 # Create and manage Bots
@@ -40,10 +46,10 @@ Build the Bot page with about, abilities, connections, messaging, memory, passwo
 
 ## Acceptance criteria
 
-- [ ] A Bot created on the phone answers its first message.
+- [x] A Bot created on the phone answers its first message.
 - [ ] Each Bot page saves the same change the web page saves, with its record and undo.
 - [ ] A connection's sign-in returns to the page that started it.
-- [ ] A person who may only talk with the Bot sees no management page.
+- [x] A person who may only talk with the Bot sees no management page.
 - [ ] A saved password is never shown or sent back to the phone.
 
 ## Verification
@@ -52,7 +58,11 @@ Native specs on both systems for creating a Bot, one change on each page, a conn
 
 ## Evidence
 
-<!-- Actual results go here. -->
+2026-12-24, local runtime on a simulated iPhone, iPad and Android phone against the isolated stack with the fake model. The full `pnpm smoke:native` run from a clean build passed 59 of 63; the four failures were faults of two specs, which passed on all their devices after the correction. The recordings of these runs are not kept.
+
+Proven: `bots`: a Bot made on the phone answers its first message and is deleted. `abilities`: know-how and a login added. `member`: an account that may only write to one Bot sees no page of its management.
+
+Not run yet: A change on every page with its undo, and a connection's sign-in.
 
 ## Notes
 

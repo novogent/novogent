@@ -26,6 +26,12 @@ history:
     from: draft
     to: ready
     reason: null
+  - at: 2026-12-24T15:27:03.727Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: ready
+    to: ready
+    reason: null
 ---
 
 # Send, receive and browse files
@@ -54,7 +60,11 @@ Native specs on both systems with fixture photos and documents, an upload cut ha
 
 ## Evidence
 
-<!-- Actual results go here. -->
+2026-12-24, local runtime on a simulated iPhone, iPad and Android phone against the isolated stack with the fake model. The full `pnpm smoke:native` run from a clean build passed 59 of 63; the four failures were faults of two specs, which passed on all their devices after the correction. The recordings of these runs are not kept.
+
+Proven: `files`: a folder made, renamed, deleted and brought back, and the pages beside it. `member`: a member sees only the files handed to them.
+
+Not run yet: A photo and a document sent from a phone, an upload cut halfway, and a look at the folders after a sign-out.
 
 ## Notes
 

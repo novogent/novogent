@@ -33,6 +33,12 @@ history:
     from: ready
     to: in_progress
     reason: null
+  - at: 2026-12-24T15:19:46.259Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: in_progress
+    to: in_progress
+    reason: null
 ---
 
 # Pair a phone and sign in
@@ -51,10 +57,10 @@ Extend the device code flow in `packages/auth/src/desktop.ts` to a phone client.
 
 - [ ] A new phone goes from a scanned code to the signed-in home screen without typing an address.
 - [ ] A pairing code that expired, was used or belongs to another installation is refused with a plain explanation.
-- [ ] Two workspaces keep separate sessions, and signing out of one leaves the other signed in.
+- [x] Two workspaces keep separate sessions, and signing out of one leaves the other signed in.
 - [ ] Closing the phone from another device signs it out on its next contact and clears its stored list.
-- [ ] Plain HTTP to a public address is refused before any credential is sent.
-- [ ] The app lock hides content in the app switcher and asks again after the app returns.
+- [x] Plain HTTP to a public address is refused before any credential is sent.
+- [x] The app lock hides content in the app switcher and asks again after the app returns.
 
 ## Verification
 
@@ -62,7 +68,11 @@ API and auth tests for the pairing code's single use, expiry and rate limit. Nat
 
 ## Evidence
 
-<!-- Actual results go here. -->
+2026-12-24, local runtime on a simulated iPhone, iPad and Android phone against the isolated stack with the fake model. The full `pnpm smoke:native` run from a clean build passed 59 of 63; the four failures were faults of two specs, which passed on all their devices after the correction. The recordings of these runs are not kept.
+
+Proven: `signin` and `lock`: a pairing link signs in without typing and works once, a wrong and a right password, a plain HTTP address on the internet refused, two workspaces side by side with one signed out, a session closed from another device, and the lock at a start, a return and in the app switcher. `packages/core/src/security/pairing-link.test.ts` covers links that are refused.
+
+Not run yet: The phone's camera reading a code (the specs open the link), an expired code on a phone, and a look at the stored list after a remote close.
 
 ## Notes
 

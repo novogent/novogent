@@ -27,6 +27,12 @@ history:
     from: draft
     to: ready
     reason: null
+  - at: 2026-12-24T15:27:06.448Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: ready
+    to: ready
+    reason: null
 ---
 
 # Run the company from the phone
@@ -43,7 +49,7 @@ Build the company overview, organization, budget, usage, reports and scorecards,
 
 - [ ] Each company page shows the web's figures for the same period.
 - [ ] A changed budget, rule or policy takes effect and can be undone.
-- [ ] The organization can be read and rearranged on a phone without a drag.
+- [x] The organization can be read and rearranged on a phone without a drag.
 - [ ] A template can be read, adapted and applied after the owner's yes.
 - [ ] A member without the right sees neither the change nor the figures reserved for the owner.
 
@@ -53,7 +59,11 @@ Native specs on both systems against a demo company, comparing figures with the 
 
 ## Evidence
 
-<!-- Actual results go here. -->
+2026-12-24, local runtime on a simulated iPhone, iPad and Android phone against the isolated stack with the fake model. The full `pnpm smoke:native` run from a clean build passed 59 of 63; the four failures were faults of two specs, which passed on all their devices after the correction. The recordings of these runs are not kept.
+
+Proven: `company`: a member of the chart moved from a list and put back, the policy changed and undone, and the budget, reports and templates pages opened.
+
+Not run yet: The figures beside the web's, a template applied, and a changed budget or rule.
 
 ## Notes
 

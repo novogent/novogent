@@ -26,6 +26,12 @@ history:
     from: draft
     to: ready
     reason: null
+  - at: 2026-12-24T15:27:02.324Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: ready
+    to: ready
+    reason: null
 ---
 
 # Show rich replies and answer cards
@@ -54,7 +60,11 @@ Native specs on both systems for each card kind and each renderer. A hostile pag
 
 ## Evidence
 
-<!-- Actual results go here. -->
+2026-12-24, local runtime on a simulated iPhone, iPad and Android phone against the isolated stack with the fake model. The full `pnpm smoke:native` run from a clean build passed 59 of 63; the four failures were faults of two specs, which passed on all their devices after the correction. The recordings of these runs are not kept.
+
+Proven: `cards`: a question answered in the chat and a decision answered on For you, then read on the Decisions page.
+
+Not run yet: The other card kinds, an answer from a second device, the hostile page and a secret's path on a phone.
 
 ## Notes
 

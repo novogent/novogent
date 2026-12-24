@@ -26,6 +26,12 @@ history:
     from: draft
     to: ready
     reason: null
+  - at: 2026-12-24T15:27:07.748Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: ready
+    to: ready
+    reason: null
 ---
 
 # Look after the server from the phone
@@ -52,7 +58,11 @@ Native specs on both systems against the isolated stack, including a server rest
 
 ## Evidence
 
-<!-- Actual results go here. -->
+2026-12-24, local runtime on a simulated iPhone, iPad and Android phone against the isolated stack with the fake model. The full `pnpm smoke:native` run from a clean build passed 59 of 63; the four failures were faults of two specs, which passed on all their devices after the correction. The recordings of these runs are not kept.
+
+Proven: `server`: its state, logs, backups, access, memory, local models and moving are read. `updates` and `versions` cover the phone app's own code.
+
+Not run yet: An update, a restart, a restore and a changed outside address; none was run.
 
 ## Notes
 
