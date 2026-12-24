@@ -46,7 +46,7 @@ export function DictationButton({
   const { tell } = useApi();
   const interrupted = useInterrupted();
   const dictation = useDictation({ botId, topic, audience, onText });
-  const { phase, problem, clearProblem, stop, words } = dictation;
+  const { phase, problem, clearProblem, stop, retry, words } = dictation;
   const recording = phase === "recording";
 
   useEffect(() => {
@@ -60,9 +60,17 @@ export function DictationButton({
           onPress: () => void Linking.openSettings(),
         },
       });
-    else tell({ tone: "error", text: t(`voice.problems.${problem}`) });
+    else
+      tell({
+        tone: "error",
+        text: t(`voice.problems.${problem}`),
+        // The recording is still here, so nothing has to be said twice.
+        ...(problem === "notHeard" || problem === "noteNotSent"
+          ? { action: { label: t("common.retry"), onPress: () => void retry() } }
+          : {}),
+      });
     clearProblem();
-  }, [problem, clearProblem, tell, t]);
+  }, [problem, clearProblem, retry, tell, t]);
 
   // A phone call ends the recording; what was said until then is kept as words.
   useEffect(() => {
