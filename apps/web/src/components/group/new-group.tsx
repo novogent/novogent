@@ -97,7 +97,7 @@ export function NewGroup({
         className="flex flex-col gap-7"
       >
         <fieldset aria-describedby={hintId} disabled={busy} className="min-w-0">
-          <legend className="flex w-full items-baseline justify-between px-4 pb-2 text-footnote font-semibold text-ink-2">
+          <legend className="flex w-full items-baseline justify-between px-1 pb-2 text-footnote font-medium text-ink-2">
             <span>{t("groups.members")}</span>
             <span className="font-normal tabular-nums" aria-live="polite">
               {t("groups.picked", { count: form.count, max: GROUP_MAX_MEMBERS })}
@@ -131,7 +131,7 @@ export function NewGroup({
               ))}
             </ul>
           )}
-          <p id={hintId} className="px-4 pt-2 text-footnote text-ink-2">
+          <p id={hintId} className="px-1 pt-2 text-footnote text-ink-2">
             {form.full ? t("groups.full", { max: GROUP_MAX_MEMBERS }) : t("groups.membersHint")}
           </p>
         </fieldset>

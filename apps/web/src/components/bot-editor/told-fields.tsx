@@ -105,7 +105,7 @@ export function AnswerStyleFields({
             </p>
           </div>
         ) : (
-          <p className="mt-3 px-4 text-footnote text-ink-2">{t("botEditor.toneOpen")}</p>
+          <p className="mt-3 px-1 text-footnote text-ink-2">{t("botEditor.toneOpen")}</p>
         )}
       </div>
 

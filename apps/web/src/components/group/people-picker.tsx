@@ -34,7 +34,7 @@ export function PeoplePicker({
   const pictures = usePeoplePictures((people?.length ?? 0) > 0);
   return (
     <fieldset disabled={disabled} className="min-w-0">
-      <legend className="px-4 pb-2 text-footnote font-semibold text-ink-2">
+      <legend className="px-1 pb-2 text-footnote font-medium text-ink-2">
         {t("groups.people.title")}
       </legend>
       {failed ? (
@@ -87,7 +87,7 @@ export function PeoplePicker({
           })}
         </ul>
       )}
-      <p className="px-4 pt-2 text-footnote text-pretty text-ink-2">
+      <p className="px-1 pt-2 text-footnote text-pretty text-ink-2">
         {hint ?? t("groups.people.pickHint")}
       </p>
     </fieldset>

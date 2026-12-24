@@ -163,7 +163,7 @@ function BudgetScreen() {
 /** How far a stop or a resume has reached, over this month's budgets. */
 function BudgetNotes({ state }: { state: BudgetState }) {
   const { authority, missing, notes } = useBudgetNotes(state, useBotNames());
-  const line = "mb-3 px-4 text-footnote text-pretty text-ink-2";
+  const line = "mb-3 px-1 text-footnote text-pretty text-ink-2";
   return (
     <>
       {authority ? <p className="mb-3 text-footnote text-ink-2">{authority}</p> : null}

@@ -204,7 +204,7 @@ function PluginDetail({
         </div>
       ) : null}
       {plugin.knownIssues > 0 ? (
-        <p className="mt-3 flex gap-1.5 px-4 text-footnote text-pretty text-ink-2">
+        <p className="mt-3 flex gap-1.5 px-1 text-footnote text-pretty text-ink-2">
           <TriangleAlert className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
           {t("abilities.plugins.store.knownIssues", { count: plugin.knownIssues })}
         </p>

@@ -112,7 +112,7 @@ function Usage({ usage, busy }: { usage: UsageHistory; busy: boolean }) {
         <EmptyState id="usage-empty">{t("company.usage.empty")}</EmptyState>
       )}
 
-      <div className="space-y-2 px-4 text-footnote text-pretty text-ink-2">
+      <div className="space-y-2 px-1 text-footnote text-pretty text-ink-2">
         <p>{t("company.usage.noteDays")}</p>
         {usage.unpriced ? <p id="usage-unpriced">{t("company.usage.unpriced")}</p> : null}
         {words.missing ? (

@@ -137,7 +137,7 @@ function SetupForm({
       <div className="space-y-2">
         <ServiceChoice choices={choices} picked={picked} onPick={form.pick} />
         {service ? (
-          <div className="space-y-0.5 px-4 text-footnote text-pretty text-ink-2">
+          <div className="space-y-0.5 px-1 text-footnote text-pretty text-ink-2">
             {/* The round track cuts a long name short; here it is whole, with Hermes's line on it. */}
             {choices.length > 1 && choices.length < LIST_FROM ? (
               <p lang="en" className="font-medium text-ink">
@@ -196,7 +196,7 @@ function SetupForm({
         ) : null}
         {problem ? <Notice tone="danger">{problem}</Notice> : null}
         {form.ownerOnly ? (
-          <p className="px-4 text-center text-footnote text-pretty text-ink-2">
+          <p className="px-1 text-center text-footnote text-pretty text-ink-2">
             {t("abilities.setup.ownerOnly")}
           </p>
         ) : null}

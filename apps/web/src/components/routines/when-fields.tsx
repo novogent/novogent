@@ -81,7 +81,7 @@ export function WhenFields({
       ) : null}
 
       {draft.kind === "keep" && keepText ? (
-        <p className="-mt-3 px-4 text-footnote text-ink-2">
+        <p className="-mt-3 px-1 text-footnote text-ink-2">
           {t("routines.form.keepNote", { text: keepText })}
         </p>
       ) : null}

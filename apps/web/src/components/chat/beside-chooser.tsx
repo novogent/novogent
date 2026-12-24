@@ -151,7 +151,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   const titleId = useId();
   return (
     <section aria-labelledby={titleId}>
-      <h3 id={titleId} className="px-4 pb-1.5 text-footnote font-semibold text-ink-2">
+      <h3 id={titleId} className="px-1 pb-1.5 text-footnote font-medium text-ink-2">
         {title}
       </h3>
       <ul className="card overflow-hidden">{children}</ul>

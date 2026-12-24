@@ -32,7 +32,7 @@ export function KeepAwake({ home }: { home: string }) {
         options={options}
         onChange={set}
       />
-      <p className="px-4 pt-2 text-footnote text-ink-2" aria-live="polite">
+      <p className="px-1 pt-2 text-footnote text-ink-2" aria-live="polite">
         {line}
       </p>
     </section>

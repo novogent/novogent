@@ -210,12 +210,12 @@ function Diagnostics({ selection, owner }: { selection: ServerHome; owner: boole
         />
       </ListGroup>
       {!status.data.background.running ? (
-        <p role="status" className="-mt-6 px-4 text-footnote text-pretty text-ink-2">
+        <p role="status" className="-mt-6 px-1 text-footnote text-pretty text-ink-2">
           {t("settings.server.backgroundStopped", { name: mainName })}
         </p>
       ) : null}
       {capabilities.isSuccess && !capabilities.data.plugin ? (
-        <p role="status" className="-mt-6 px-4 text-footnote text-pretty text-ink-2">
+        <p role="status" className="-mt-6 px-1 text-footnote text-pretty text-ink-2">
           {t("settings.server.pluginStopped", { name: mainName })}
         </p>
       ) : null}

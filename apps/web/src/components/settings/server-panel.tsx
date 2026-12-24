@@ -64,7 +64,7 @@ export function ServerPanel({ onConnected }: { onConnected: (name: string) => vo
 
       {found ? (
         <fieldset className="animate-rise">
-          <legend className="px-4 pb-2 text-footnote font-semibold text-ink-2">
+          <legend className="px-1 pb-2 text-footnote font-medium text-ink-2">
             {t("accounts.server.pick")}
           </legend>
           <div className="max-h-64 overflow-y-auto card">
@@ -86,7 +86,7 @@ export function ServerPanel({ onConnected }: { onConnected: (name: string) => vo
             ))}
           </div>
           {found.private ? (
-            <p className="mt-2 flex items-start gap-1.5 px-4 text-footnote text-ink-2">
+            <p className="mt-2 flex items-start gap-1.5 px-1 text-footnote text-ink-2">
               <Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden />
               {t("accounts.server.privateLine")}
             </p>

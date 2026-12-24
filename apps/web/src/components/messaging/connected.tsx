@@ -62,7 +62,7 @@ export function Connected({
       ) : null}
       <div className="mt-8 w-full">
         {open ? <OpenLink href={open.href}>{t(open.label)}</OpenLink> : null}
-        <p className="mt-3 px-4 text-footnote text-balance text-ink-2 first:mt-0">{note}</p>
+        <p className="mt-3 px-1 text-footnote text-balance text-ink-2 first:mt-0">{note}</p>
       </div>
       <CheckChannel botId={botId} channel={channelId} name={name} />
       {overview.canManage && !channel.shared ? (

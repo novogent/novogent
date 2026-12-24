@@ -445,12 +445,12 @@ export function FilesScreen({ search }: { search: FilesSearch }) {
       <div className="flex flex-col gap-2">
         {entriesView(entries, "files-list", true, true)}
         {found.data.entries.length < found.data.total ? (
-          <p className="px-4 pt-1 text-footnote text-ink-2">
+          <p className="px-1 pt-1 text-footnote text-ink-2">
             {t("files.found.partial", { shown: found.data.entries.length })}
           </p>
         ) : null}
         {found.data.truncated ? (
-          <p className="px-4 text-footnote text-ink-2">{t("files.found.truncated")}</p>
+          <p className="px-1 text-footnote text-ink-2">{t("files.found.truncated")}</p>
         ) : null}
       </div>
     )
@@ -521,7 +521,7 @@ export function FilesScreen({ search }: { search: FilesSearch }) {
         <>
           {entriesView(searchResult.data.entries, "files-found", true, false)}
           {searchResult.data.truncated ? (
-            <p className="px-4 pt-2 text-footnote text-ink-2">
+            <p className="px-1 pt-2 text-footnote text-ink-2">
               {t(inside ? "files.searchMoreInside" : "files.searchMore", {
                 count: searchResult.data.entries.length,
               })}

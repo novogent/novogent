@@ -143,7 +143,7 @@ function SharePicker({ bot, sources }: { bot: Bot; sources: TemplateSources }) {
             {busy ? t("botEditor.share.creating") : t("botEditor.share.create")}
           </Button>
           {picked ? null : (
-            <p id={hintId} className="px-4 text-center text-footnote text-ink-2">
+            <p id={hintId} className="px-1 text-center text-footnote text-ink-2">
               {t("botEditor.share.pickOne")}
             </p>
           )}

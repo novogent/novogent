@@ -402,7 +402,7 @@ function RoutineNotify({ botId, routineId }: { botId: string; routineId: string 
         value={muted ? "needs" : "every"}
         onChange={(next) => choices.setRoutine(botId, routineId, next === "needs")}
       />
-      <p className="mt-2 px-4 text-footnote text-ink-2">
+      <p className="mt-2 px-1 text-footnote text-ink-2">
         {choices.failed ? t("notifications.settings.failed") : t("routines.detail.notifyOnlyYou")}
       </p>
     </div>

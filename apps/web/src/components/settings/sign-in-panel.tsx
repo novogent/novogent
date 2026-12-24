@@ -157,7 +157,7 @@ export function SignInPanel({
     >
       {ways.length > 1 ? (
         <fieldset>
-          <legend className="px-4 pb-2 text-footnote font-semibold text-ink-2">
+          <legend className="px-1 pb-2 text-footnote font-medium text-ink-2">
             {t("accounts.signIn.choose")}
           </legend>
           <div className="card overflow-hidden">

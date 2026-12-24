@@ -103,7 +103,7 @@ export function ServiceSheet({
 }
 
 function SectionTitle({ children }: { children: string }) {
-  return <h3 className="px-4 pb-2 text-footnote font-semibold text-ink-2">{children}</h3>;
+  return <h3 className="px-1 pb-2 text-footnote font-medium text-ink-2">{children}</h3>;
 }
 
 /** What is left of the plan: each window, each account's when there are several, and rests. */

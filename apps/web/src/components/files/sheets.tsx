@@ -130,7 +130,7 @@ export function MoveSheet({
         </div>
       }
     >
-      <p className="px-4 pb-2 text-footnote font-semibold text-ink-2" aria-live="polite">
+      <p className="px-1 pb-2 text-footnote font-medium text-ink-2" aria-live="polite">
         {label(at)}
       </p>
       {error ? (

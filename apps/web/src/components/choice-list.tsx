@@ -27,7 +27,7 @@ export function ChoiceList<T extends string>({
   const id = useId();
   return (
     <fieldset className="min-w-0">
-      <legend id={id} className="px-4 pb-2 text-footnote font-semibold text-ink-2">
+      <legend id={id} className="px-1 pb-2 text-footnote font-medium text-ink-2">
         {legend}
       </legend>
       <div role="radiogroup" aria-labelledby={id} className="card overflow-hidden">

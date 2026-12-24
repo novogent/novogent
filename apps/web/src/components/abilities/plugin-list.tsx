@@ -116,7 +116,7 @@ export function PluginList({ botId, name }: { botId: string; name: string }) {
               {t("abilities.plugins.updateAllFailed")}
             </p>
           ) : page.updated ? (
-            <ul role="status" className="space-y-1 px-4 text-footnote text-pretty text-ink-2">
+            <ul role="status" className="space-y-1 px-1 text-footnote text-pretty text-ink-2">
               {page.updated.length === 0 ? (
                 <li>{t("abilities.plugins.allCurrent")}</li>
               ) : (

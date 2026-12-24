@@ -38,7 +38,7 @@ export function CommandPlaces({ botId, name }: { botId: string; name: string }) 
         }))}
         onChange={(place) => change.mutate({ botId, place })}
       />
-      <p className="px-4 pt-2 text-footnote text-ink-2">
+      <p className="px-1 pt-2 text-footnote text-ink-2">
         {owner ? t("computer.commands.footer") : t("computer.commands.ownerOnly")}
       </p>
     </section>
