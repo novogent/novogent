@@ -53,9 +53,11 @@ export function ListGroup({
 }
 
 /** The white surface on the grey ground that holds everything grouped. */
-export function Card({ children, className }: { children: ReactNode; className?: string }) {
+export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
+  // `py-1` is for rows. The stylesheet sorts it after every `p-*`, so it would win over a caller's.
+  const rows = /(?:^|\s)p-/.test(className) ? "" : "py-1";
   return (
-    <View className={`overflow-hidden rounded-3xl bg-elevated py-1 shadow-card ${className ?? ""}`}>
+    <View className={`overflow-hidden rounded-3xl bg-elevated shadow-card ${rows} ${className}`}>
       {children}
     </View>
   );
