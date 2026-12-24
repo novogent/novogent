@@ -22,6 +22,7 @@ export function Page({
   onBack,
   actions,
   action,
+  below = 0,
   children,
 }: {
   title: string;
@@ -31,6 +32,8 @@ export function Page({
   actions?: ReactNode;
   /** The page's main action, beside its title. */
   action?: ReactNode;
+  /** Room under the content for what floats there, such as the tabs. */
+  below?: number;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -39,7 +42,10 @@ export function Page({
     <View className="flex-1 bg-bg">
       <Scroll
         className="flex-1 bg-bg"
-        contentContainerStyle={{ paddingTop: insets.top, paddingBottom: insets.bottom + 24 }}
+        contentContainerStyle={{
+          paddingTop: insets.top,
+          paddingBottom: insets.bottom + 24 + below,
+        }}
         keyboardShouldPersistTaps="handled"
         bottomOffset={24}
       >

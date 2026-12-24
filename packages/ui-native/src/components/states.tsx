@@ -66,6 +66,32 @@ export function LoadError({
   );
 }
 
+/** What `Loaded` needs of a query, which the caller's query library answers. */
+interface Read<T> {
+  isPending: boolean;
+  isError: boolean;
+  data: T | undefined;
+  refetch: () => unknown;
+}
+
+/** A query's three outcomes: loading rows, what failed with a retry, or the data drawn. */
+export function Loaded<T>({
+  query,
+  failed,
+  rows = 3,
+  children,
+}: {
+  query: Read<T>;
+  /** What failed, in the person's words. */
+  failed: string;
+  rows?: number;
+  children: (data: T) => ReactNode;
+}) {
+  if (query.data !== undefined) return children(query.data);
+  if (query.isPending) return <ListSkeleton rows={rows} />;
+  return <LoadError message={failed} onRetry={() => void query.refetch()} />;
+}
+
 /** An empty or settled place: a picture, a title, a line of what to do, and the action that does it. */
 export function EmptyState({
   art,
@@ -100,27 +126,32 @@ const TONE = {
   danger: { box: "bg-danger-soft", icon: "danger" },
 } as const;
 
-/** A short notice in the page's flow. `danger` is announced. */
+/** A short notice in the page's flow, with an optional action under it. `danger` is announced. */
 export function Notice({
   tone = "info",
   icon,
+  action,
   children,
 }: {
   tone?: keyof typeof TONE;
   icon: LucideIcon;
+  action?: ReactNode;
   children: string;
 }) {
   return (
-    <View
-      accessible
-      accessibilityRole={tone === "danger" ? "alert" : undefined}
-      accessibilityLabel={children}
-      className={`flex-row items-start gap-3 rounded-xl px-4 py-3 ${TONE[tone].box}`}
-    >
-      <Icon icon={icon} tone={TONE[tone].icon} />
-      <Text size="subhead" className="flex-1">
-        {children}
-      </Text>
+    <View className={`gap-3 rounded-xl px-4 py-3 ${TONE[tone].box}`}>
+      <View
+        accessible
+        accessibilityRole={tone === "danger" ? "alert" : undefined}
+        accessibilityLabel={children}
+        className="flex-row items-start gap-3"
+      >
+        <Icon icon={icon} tone={TONE[tone].icon} />
+        <Text size="subhead" className="flex-1">
+          {children}
+        </Text>
+      </View>
+      {action ? <View className="ms-8 items-start">{action}</View> : null}
     </View>
   );
 }
