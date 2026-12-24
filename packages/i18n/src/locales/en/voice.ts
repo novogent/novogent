@@ -28,6 +28,7 @@ export const voice = {
   dictate: "Speak instead of typing",
   dictation: {
     listening: "Listening…",
+    allowMic: "Allow the microphone in your browser to start.",
     working: "Turning it into text…",
     done: "Done, turn it into text",
     cancel: "Cancel",

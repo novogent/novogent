@@ -1,7 +1,7 @@
 import { callClock } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { AudioLines, Phone } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { usePaneId } from "@/components/chat/pane";
 
@@ -23,9 +23,18 @@ export function CallButton({
 }) {
   const { t } = useTranslation();
   const id = usePaneId("chat-call");
+  const ref = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(call.open);
+  useEffect(() => {
+    // The call was the page while it lasted; hanging up returns the focus to where it began.
+    if (wasOpen.current && !call.open && document.activeElement === document.body)
+      ref.current?.focus();
+    wasOpen.current = call.open;
+  }, [call.open]);
   if (call.open && call.state.folded) return <LivePill call={call} />;
   return (
     <button
+      ref={ref}
       type="button"
       id={id}
       disabled={call.open}

@@ -502,7 +502,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
           {props.accessory && !editing ? (
             <span
               className={cn(
-                "contents",
+                // The recording panel inside takes the box's corners through it.
+                "contents rounded-[inherit]",
                 !stacked && (showStop || !empty) && "[&>[data-voice=dictate]]:hidden",
               )}
             >

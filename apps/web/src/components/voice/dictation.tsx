@@ -9,6 +9,7 @@ import { toast } from "sonner";
 
 import { composerTool } from "@/components/chat/composer-parts";
 
+import { useAskingMicrophone } from "./audio";
 import { useDictation } from "./use-dictation";
 
 /** The recording panel's round controls, the composer's 40 px tools (44 px under a finger). */
@@ -40,6 +41,7 @@ export function DictationButton({
   const dictation = useDictation({ botId, topic, audience, onText });
   const { problem, clearProblem } = dictation;
   const done = useRef<HTMLButtonElement>(null);
+  const asking = useAskingMicrophone(dictation.phase === "starting");
 
   useEffect(() => {
     if (!problem) return;
@@ -102,10 +104,14 @@ export function DictationButton({
                   : t("voice.dictation.working")}
               </p>
             )
+          ) : asking ? (
+            <p role="status" className="line-clamp-2 min-w-0 flex-1 text-footnote text-ink-2">
+              {t("voice.dictation.allowMic")}
+            </p>
           ) : (
             <>
               <span role="status" className="sr-only">
-                {t("voice.dictation.listening")}
+                {dictation.phase === "recording" ? t("voice.dictation.listening") : null}
               </span>
               {dictation.words ? <Heard words={dictation.words} /> : null}
               <Meter

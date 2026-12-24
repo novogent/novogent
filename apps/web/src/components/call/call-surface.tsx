@@ -13,6 +13,7 @@ import { ChevronDown, Keyboard, Mic, MicOff, PhoneOff } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { BotFace } from "@/components/bot-face";
+import { useAskingMicrophone } from "@/components/voice/audio";
 import { CallLanguage } from "@/components/voice/speech-language";
 import { VoiceSheet } from "@/components/voice/voice-sheet";
 
@@ -72,8 +73,10 @@ export function CallSurface({
   }, [shown]);
 
   const problem = notSetUp ? "notSetUp" : state.problem;
-  const status =
-    working && activity && state.phase === "thinking" && !state.muted
+  const asking = useAskingMicrophone(call.open && state.phase === "connecting" && !problem);
+  const status = asking
+    ? t("voice.dictation.allowMic")
+    : working && activity && state.phase === "thinking" && !state.muted
       ? activity
       : t(callStatusKey(state), { name });
   const { player } = call;
@@ -300,7 +303,7 @@ function Control({
           {children}
         </button>
       </span>
-      <span aria-hidden className="text-caption text-ink-2">
+      <span aria-hidden className="text-center text-caption text-ink-2">
         {label}
       </span>
     </div>

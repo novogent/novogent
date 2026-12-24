@@ -29,6 +29,7 @@ export const voice: Catalog["voice"] = {
   dictate: "Yazmak yerine konuş",
   dictation: {
     listening: "Dinliyor…",
+    allowMic: "Başlamak için tarayıcıda mikrofona izin ver.",
     working: "Yazıya çevriliyor…",
     done: "Bitti, yazıya çevir",
     cancel: "Vazgeç",
