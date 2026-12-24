@@ -73,7 +73,7 @@ function MachineLogs({ home }: { home: string }) {
             {available ? (
               <div className="space-y-6">
                 <div className="card space-y-4 p-4">
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <Field label={t("settings.logs.source")}>
                       {({ id }) => (
                         <Select

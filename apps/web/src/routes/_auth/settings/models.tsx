@@ -165,7 +165,7 @@ function Models() {
                 onOpen={setOpened}
               />
               <PlanLimits home={home} />
-              <div className="grid items-start gap-6 @2xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] @2xl:gap-4">
+              <div className="grid grid-cols-1 items-start gap-6 @2xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] @2xl:gap-4">
                 <div className="space-y-6 @2xl:space-y-4">
                   <ListGroup
                     title={t("accounts.servicesTitle")}
