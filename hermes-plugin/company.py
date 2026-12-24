@@ -69,9 +69,9 @@ RECORD_DECISION = {
         "Record a decision your policy leaves to you, so people see and can reverse it. Use it "
         "for decisions you made yourself, at level 2 of the operating policy: choices other "
         "people or Bots will notice, or that spend money within the limit. People find them under "
-        "Decisions. A decision on the "
-        "operating policy's closed list is never recorded here, even when you know the answer: "
-        "bring it to a person with escalate."
+        "Decisions. A decision on the operating policy's closed list goes to a person with escalate, "
+        "unless find_precedent shows that a person already decided the same kind of case and nobody "
+        "reversed it: then follow it, record it here and name that decision in detail."
     ),
     "parameters": {
         "type": "object",
@@ -320,7 +320,10 @@ FIND_PRECEDENT = {
         "properties": {
             "query": {
                 "type": "string",
-                "description": "A few words the earlier decision would hold, such as 'hosting renewal'.",
+                "description": (
+                    "Two to five words that name the case, such as 'hosting renewal', in the language "
+                    "people decide in here. Any form of a word is found."
+                ),
                 "minLength": 2,
                 "maxLength": 200,
             },

@@ -739,7 +739,7 @@ async function runTool(
         precedents,
         message:
           precedents.length > 0
-            ? "Follow a person's earlier decision on a similar case one level lower: decide and record it instead of escalating."
+            ? "When one of these is the same kind of case, a person decided it (by_person) and nobody reversed it, follow it one level lower: decide, record it with record_decision and name the earlier decision there, instead of escalating. The search matches words, so read whether the case is the same."
             : "No earlier decision matches; decide by the operating policy.",
       };
     }

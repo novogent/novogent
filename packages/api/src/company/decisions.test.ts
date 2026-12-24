@@ -564,6 +564,25 @@ test("a precedent is found by the words of a settled decision, never a waiting o
   assert.deepEqual(await findPrecedents(store.db, "payroll", of("ada")), []);
 });
 
+test("a precedent is found by any form of its words, the closest case first", async () => {
+  const theDesk = desk(fakeHermes().hermes, { at: Date.now() });
+  const settle = async (title: string) => {
+    const { id } = await theDesk.escalate("ada", { ...ESCALATION, title, detail: "" });
+    await theDesk.answer({ kind: "person", id: "u1" }, { id: String(id), choice: "1" });
+  };
+  await settle("Barındırma aboneliğini yenileyelim mi?");
+  await settle("Alan adı aboneliğini uzatalım mı?");
+  const titles = async (query: string) =>
+    (await findPrecedents(store.db, query, { bots: ["ada"], work: ["ada"], viewer: null })).map(
+      (each) => each.title,
+    );
+  assert.deepEqual(await titles("BARINDIRMA abonelik yenileme"), [
+    "Barındırma aboneliğini yenileyelim mi?",
+  ]);
+  assert.deepEqual(await titles("yıllık abonelik barındırıcı alanı"), []);
+  assert.equal((await titles("abonelik")).length, 2);
+});
+
 test("what a silence default settled is no precedent, since nobody decided it", async () => {
   const now = { at: Date.UTC(2026, 11, 1, 9) };
   const { hermes } = fakeHermes();

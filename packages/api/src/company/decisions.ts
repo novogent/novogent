@@ -81,6 +81,7 @@ import {
   waysOf,
 } from "./standing-permissions";
 import { quoted } from "./turn";
+import { foldText } from "../schemas/fold-text";
 import { ruleChangeSchema } from "../schemas/rules";
 import { answerRuleIn, ruleDesk, type RuleEffects } from "./rules";
 import type { Actor, Tx } from "@novogent/db/audit";
@@ -806,14 +807,39 @@ export async function waitingTakeover(
   };
 }
 
-/** Earlier settled decisions of `bots` like `query`, for a Bot to follow one level lower (plan 5.4). */
+/** How many settled decisions a search for precedents reads, the newest first. */
+const PRECEDENTS_READ = 1000;
+
+const foldedWords = (text: string): string[] =>
+  foldText(text)
+    .folded.split(/[^\p{L}\p{N}]+/u)
+    .filter((word) => word.length >= 3);
+
+/**
+ * Whether two folded words are forms of one, as "renewal" and "renew" or "yenileme" and "yeniledik":
+ * they begin alike for at least four letters and most of the shorter one.
+ */
+function sameStem(a: string, b: string): boolean {
+  if (a === b) return true;
+  const shorter = Math.min(a.length, b.length);
+  let alike = 0;
+  while (alike < shorter && a[alike] === b[alike]) alike++;
+  return alike >= 4 && alike >= shorter * 0.7;
+}
+
+/**
+ * Earlier settled decisions of `bots` like `query`, for a Bot to follow one level lower (plan 5.4).
+ * A case is like it when it holds most of the words in any form; the closest come first.
+ */
 export async function findPrecedents(
   db: Reader,
   query: string,
   scope: Omit<DecisionScope, "forOwner">,
   limit = 5,
 ) {
-  const rows = await db
+  const asked = [...new Set(foldedWords(query))];
+  if (asked.length === 0) return [];
+  const settled = await db
     .select()
     .from(decision)
     .where(
@@ -823,11 +849,24 @@ export async function findPrecedents(
         ne(decision.settledByKind, "system"),
         inArray(decision.kind, ["escalation", "decision", "reversal"]),
         inScope({ ...scope, forOwner: false }),
-        holdsEvery(wordsOf(query)),
       ),
     )
     .orderBy(desc(decision.createdAt))
-    .limit(limit);
+    .limit(PRECEDENTS_READ);
+  const rows = settled
+    .map((row) => {
+      const held = [
+        ...new Set(foldedWords([row.title, row.detail, row.note].filter(Boolean).join(" "))),
+      ];
+      return { row, found: asked.filter((word) => held.some((each) => sameStem(word, each))) };
+    })
+    .filter(({ found }) => found.length > asked.length / 2)
+    .sort((a, b) => b.found.length - a.found.length)
+    .slice(0, limit)
+    .map(({ row }) => row);
+  const byPerson = new Set(
+    rows.filter((row) => row.settledByKind === "person").map((row) => row.id),
+  );
   const views = await viewsOf(db, rows);
   return views.map((view) => ({
     id: view.id,
@@ -835,6 +874,7 @@ export async function findPrecedents(
     title: view.title,
     decided: decidedOf(view) ?? view.title,
     by: view.settledBy?.name ?? null,
+    by_person: byPerson.has(view.id),
     at: new Date(view.settledAt ?? view.createdAt).toISOString(),
     reversed: view.reversedBy !== null,
   }));
