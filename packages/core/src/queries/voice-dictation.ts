@@ -20,6 +20,12 @@ const BLOCK_SAMPLES = SPEECH_RATE / 50;
 
 type Phase = "idle" | "starting" | "recording" | "transcribing" | "sending";
 
+/** A recording whose words or note did not get through, kept so the person need not say it again. */
+interface Kept {
+  audio: NonNullable<Awaited<ReturnType<Recording["finish"]>>>;
+  as: "text" | "note";
+}
+
 interface Current {
   recording: Recording;
   timers: ReturnType<typeof setInterval>[];
@@ -63,6 +69,7 @@ export function useDictation({
   const levels = useRef<number[]>(Array.from({ length: METER_BARS }, () => 0));
   const listeners = useRef(new Set<() => void>());
   const now = useRef<Current | null>(null);
+  const kept = useRef<Kept | null>(null);
   const run = useRef(0);
   const deliver = useRef(onText);
   const stopNow = useRef<() => Promise<void>>(async () => undefined);
@@ -77,15 +84,22 @@ export function useDictation({
     current.recording.close();
   }, []);
 
+  const drop = useCallback(() => {
+    if (kept.current) platform.forget(kept.current.audio);
+    kept.current = null;
+  }, [platform]);
+
   const cancel = useCallback(() => {
     run.current += 1;
     release();
+    drop();
     setPhase("idle");
-  }, [release]);
+  }, [release, drop]);
 
   const start = useCallback(async () => {
     if (now.current) return;
     setProblem(null);
+    drop();
     if (!platform.micAvailable()) {
       setProblem("micInsecure");
       return;
@@ -137,7 +151,57 @@ export function useDictation({
       (block) => hearing.push(encodePcm([block])),
       () => hearing.drop(),
     );
-  }, [botId, language, platform]);
+  }, [botId, language, platform, drop]);
+
+  /** Hands a finished recording over; one that fails on the way is kept for `retry`. */
+  const deliverAudio = useCallback(
+    async ({ audio, as }: Kept) => {
+      const mine = run.current;
+      setPhase(as === "note" ? "sending" : "transcribing");
+      let again = false;
+      try {
+        if (as === "note") {
+          await client.bots.sendVoice({
+            botId,
+            topic,
+            audio,
+            language,
+            ...(audience === null ? {} : { audience }),
+          });
+          if (run.current === mine) setPhase("idle");
+          return;
+        }
+        const { text } = await client.voice.transcribe({ botId, audio, language });
+        if (run.current !== mine) return;
+        setPhase("idle");
+        if (text.trim()) deliver.current(text.trim());
+        else setProblem("nothingHeard");
+      } catch (error) {
+        if (run.current !== mine) return;
+        setPhase("idle");
+        const code = errorCode(error);
+        if (code === "RECORDING_TOO_LARGE") setProblem("tooLong");
+        else if (as === "note" && code === "NOTHING_HEARD") setProblem("nothingHeard");
+        else {
+          again = true;
+          setProblem(voiceProblem(error, as === "note" ? "noteNotSent" : "notHeard"));
+        }
+      } finally {
+        if (again) kept.current = { audio, as };
+        else platform.forget(audio);
+      }
+    },
+    [botId, topic, audience, language, client, platform],
+  );
+
+  /** Sends the kept recording again, the way it was meant to go. */
+  const retry = useCallback(async () => {
+    const last = kept.current;
+    if (!last || now.current) return;
+    kept.current = null;
+    setProblem(null);
+    await deliverAudio(last);
+  }, [deliverAudio]);
 
   /** Ends the recording: its words go into the box, or with `note` it goes as a voice note. */
   const stop = useCallback(
@@ -168,35 +232,9 @@ export function useDictation({
         setProblem("nothingHeard");
         return;
       }
-      try {
-        if (as === "note") {
-          await client.bots.sendVoice({
-            botId,
-            topic,
-            audio,
-            language,
-            ...(audience === null ? {} : { audience }),
-          });
-          if (run.current === mine) setPhase("idle");
-          return;
-        }
-        const { text } = await client.voice.transcribe({ botId, audio, language });
-        if (run.current !== mine) return;
-        setPhase("idle");
-        if (text.trim()) deliver.current(text.trim());
-        else setProblem("nothingHeard");
-      } catch (error) {
-        if (run.current !== mine) return;
-        setPhase("idle");
-        const code = errorCode(error);
-        if (code === "RECORDING_TOO_LARGE") setProblem("tooLong");
-        else if (as === "note" && code === "NOTHING_HEARD") setProblem("nothingHeard");
-        else setProblem(voiceProblem(error, as === "note" ? "noteNotSent" : "notHeard"));
-      } finally {
-        forget();
-      }
+      await deliverAudio({ audio, as });
     },
-    [botId, topic, audience, language, release, client, platform],
+    [release, platform, deliverAudio],
   );
 
   useEffect(() => {
@@ -209,8 +247,9 @@ export function useDictation({
     () => () => {
       run.current += 1;
       release();
+      drop();
     },
-    [release],
+    [release, drop],
   );
 
   const subscribe = useCallback((listener: () => void) => {
@@ -228,6 +267,8 @@ export function useDictation({
     clearProblem: useCallback(() => setProblem(null), []),
     start,
     stop,
+    /** Sends the last recording again after `notHeard` or `noteNotSent`; else does nothing. */
+    retry,
     cancel,
     levels,
     subscribe,

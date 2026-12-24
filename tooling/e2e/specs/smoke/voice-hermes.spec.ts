@@ -4,7 +4,12 @@ import type { Page } from "@playwright/test";
 
 import { expectWritten } from "../../src/chat.ts";
 import { createBot, rpc } from "../../src/account.ts";
-import { fakeMicLaunch, fakeMicRecording, receivedVoiceBytes } from "../../src/fake-mic.ts";
+import {
+  fakeMicLaunch,
+  fakeMicRecording,
+  pageMicrophone,
+  receivedVoiceBytes,
+} from "../../src/fake-mic.ts";
 import { giveFakeVoice } from "../../src/fake-voice.ts";
 import { expect, test } from "../../src/test.ts";
 
@@ -17,6 +22,9 @@ import { expect, test } from "../../src/test.ts";
 
 // The recording loops, so it outlasts a slow call: said again, the sentence is a second turn.
 test.use({ launchOptions: fakeMicLaunch(fakeMicRecording(300)) });
+test.beforeEach(async ({ page }) => {
+  await pageMicrophone(page);
+});
 test.describe.configure({ mode: "serial", timeout: 600_000 });
 
 const tag = randomBytes(3).toString("hex");
@@ -85,6 +93,20 @@ test("dictation hears through the Bot's own Hermes speech-to-text and fills the 
   await openChat(page);
   await record(page, "dictate-done");
   await expectWritten(composer(page), words, { message: "the words are in the box to read over" });
+});
+
+test("a recording that did not get through is kept, so Try again writes its words", async ({
+  page,
+}) => {
+  const words = `Say this only once ${tag}`;
+  hear(words);
+  await openChat(page);
+  await page.route(/\/rpc\/voice\/transcribe/, (route) => route.abort(), { times: 1 });
+  await record(page, "dictate-done");
+  await page.locator("[data-sonner-toast] [data-action]").click();
+  // The box may still hold what the last test dictated, as its draft.
+  await expectWritten(composer(page), new RegExp(`${words}$`), { message: "the kept words" });
+  expect((await composer(page).innerText()).split(words), "written once").toHaveLength(2);
 });
 
 test("a call started from the chat's header goes on while the page is hidden, and its turn lands once", async ({

@@ -39,15 +39,22 @@ export function DictationButton({
 }) {
   const { t } = useTranslation();
   const dictation = useDictation({ botId, topic, audience, onText });
-  const { problem, clearProblem } = dictation;
+  const { problem, clearProblem, retry } = dictation;
   const done = useRef<HTMLButtonElement>(null);
   const asking = useAskingMicrophone(dictation.phase === "starting");
 
   useEffect(() => {
     if (!problem) return;
-    toast.error(t(`voice.problems.${problem}`), { id: "dictation" });
+    toast.error(t(`voice.problems.${problem}`), {
+      id: "dictation",
+      // The recording is still here, so nothing has to be said twice.
+      action:
+        problem === "notHeard" || problem === "noteNotSent"
+          ? { label: t("common.retry"), onClick: () => void retry() }
+          : undefined,
+    });
     clearProblem();
-  }, [problem, clearProblem, t]);
+  }, [problem, clearProblem, retry, t]);
 
   useEffect(() => {
     if (dictation.phase === "recording") done.current?.focus();
