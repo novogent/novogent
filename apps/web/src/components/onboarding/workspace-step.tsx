@@ -37,6 +37,8 @@ export function WorkspaceStep({ onBack }: { onBack: () => void }) {
         key="making"
         title={title}
         body={t(making.made ? "settings.workspaces.hint" : "settings.workspaces.making")}
+        // Leaving while the server works would only hide what it does.
+        onBack={work.openFailed ? onBack : undefined}
       >
         <div
           data-making={making.made ? "made" : (making.step ?? "starting")}
@@ -69,9 +71,6 @@ export function WorkspaceStep({ onBack }: { onBack: () => void }) {
               <Button variant="primary" size="lg" name="open" onClick={work.openAgain}>
                 {t("settings.workspaces.open")}
               </Button>
-              <Button variant="quiet" size="lg" name="back" onClick={onBack}>
-                {t("common.back")}
-              </Button>
             </div>
           ) : null}
         </div>
@@ -84,6 +83,7 @@ export function WorkspaceStep({ onBack }: { onBack: () => void }) {
       key="name"
       title={t("settings.workspaces.create")}
       body={t("settings.workspaces.hint")}
+      onBack={onBack}
     >
       <form
         className="flex flex-1 flex-col"
@@ -124,9 +124,6 @@ export function WorkspaceStep({ onBack }: { onBack: () => void }) {
         >
           <Button id="create-workspace" type="submit" variant="primary" size="lg">
             {t("settings.workspaces.create")}
-          </Button>
-          <Button variant="quiet" size="lg" name="back" onClick={onBack}>
-            {t("common.back")}
           </Button>
         </div>
       </form>

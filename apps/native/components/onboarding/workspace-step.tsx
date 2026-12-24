@@ -27,11 +27,6 @@ export function WorkspaceStep({ onBack }: { onBack: () => void }) {
     await openBrowserAsync(url);
   });
   const { making } = work;
-  const leave = (
-    <Button testID="back" variant="quiet" size="lg" onPress={onBack}>
-      {t("common.back")}
-    </Button>
-  );
 
   if (making) {
     const label = (step: MakingStep) => t(`settings.workspaces.steps.${step}`);
@@ -42,6 +37,8 @@ export function WorkspaceStep({ onBack }: { onBack: () => void }) {
           name: making.subject,
         })}
         body={t(making.made ? "settings.workspaces.hint" : "settings.workspaces.making")}
+        // Leaving while the server works would only hide what it does.
+        onBack={making.made ? onBack : undefined}
         footer={
           making.made ? (
             <>
@@ -59,7 +56,6 @@ export function WorkspaceStep({ onBack }: { onBack: () => void }) {
               >
                 {t("settings.workspaces.open")}
               </Button>
-              {leave}
             </>
           ) : null
         }
@@ -93,18 +89,16 @@ export function WorkspaceStep({ onBack }: { onBack: () => void }) {
       key="name"
       title={t("settings.workspaces.create")}
       body={t("settings.workspaces.hint")}
+      onBack={onBack}
       footer={
-        <>
-          <Button
-            testID="create-workspace"
-            variant="primary"
-            size="lg"
-            onPress={() => void work.create()}
-          >
-            {t("settings.workspaces.create")}
-          </Button>
-          {leave}
-        </>
+        <Button
+          testID="create-workspace"
+          variant="primary"
+          size="lg"
+          onPress={() => void work.create()}
+        >
+          {t("settings.workspaces.create")}
+        </Button>
       }
     >
       <Moment delay={100} className="gap-3">

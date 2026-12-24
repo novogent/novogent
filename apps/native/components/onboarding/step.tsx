@@ -7,6 +7,8 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { withUniwind } from "uniwind";
 
+import { BackButton } from "@/components/back-button";
+
 import { Moment } from "./moment";
 
 export { Bloom } from "./moment";
@@ -33,13 +35,15 @@ export function StepTitle({ children, className }: { children: string; className
 
 /**
  * The frame every welcome step shares, so moving through the flow changes only the content: one
- * narrow column, a centred title and line, and Skip at the top whenever a step can be skipped.
+ * narrow column, a centred title and line, Back at the top where the flow has a page before it, and
+ * Skip whenever a step can be skipped.
  * `footer` is the step's main action, at the foot of the screen.
  */
 export function StepFrame({
   title,
   body,
   onSkip,
+  onBack,
   status,
   footer,
   children,
@@ -47,6 +51,7 @@ export function StepFrame({
   title: string;
   body: string;
   onSkip?: () => void;
+  onBack?: () => void;
   /** A line under the header that changes in place (a check running, what went wrong). */
   status?: ReactNode;
   footer?: ReactNode;
@@ -66,7 +71,8 @@ export function StepFrame({
       bottomOffset={24}
     >
       <View className="w-full max-w-120 flex-1 self-center px-5">
-        <View className="h-14 flex-row items-center justify-end">
+        <View className="h-14 flex-row items-center justify-between">
+          {onBack ? <BackButton onPress={onBack} /> : <View />}
           {onSkip ? (
             <Button testID="skip" variant="quiet" onPress={onSkip}>
               {t("onboarding.skip")}
