@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, afterEach, test } from "node:test";
 
-import { goal } from "@novogent/db/schema/goals";
+import { boardRoute, goal } from "@novogent/db/schema/goals";
+import { botBinding } from "@novogent/db/schema/installations";
 import { userAppearance } from "@novogent/db/schema/appearance";
 import { memoryService } from "@novogent/db/schema/memory";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
@@ -12,6 +13,7 @@ import { HermesHub } from "@novogent/hermes";
 import { z } from "zod";
 
 import { writeLinkIn } from "@novogent/auth/bot-access";
+import { BOT_CHAT } from "@novogent/auth/conversations";
 import { openSharedIn } from "@novogent/auth/shared-conversations";
 
 import { testConversation, testGrant, testPerson } from "../access/access.fixtures";
@@ -254,6 +256,47 @@ test("a routine acts for the person on record until they may no longer give its 
   await testGrant(store.db, "mert", ada, "message");
   assert.equal(await runStands(server(), ada, routine), false);
   assert.ok(!(await run("goals.save", { ...GOAL, title: "Open 4 shops" }, at)).ok);
+  assert.equal(await goals(), 1);
+});
+
+test("a routine's result is acted on for its person, in their own Bot Chat alone", async () => {
+  const key = "0a".repeat(32);
+  scheduling = true;
+  holdRoutine(hub, { profile: "ada", id: ROUTINE.id }, "off", key);
+  await recordAuthority(store.db, { kind: "routine", botId: ada, routineId: ROUTINE.id }, "olga");
+  const at = { session: "chat", turn: "t1" };
+  running.set("chat", `bot:${key}`);
+  await begin("chat", "t1");
+  assert.match(errorOf(await run("goals.save", GOAL, at)), /Nobody's/, "nobody holds the chat");
+  await testConversation(store.db, "olga", ada, BOT_CHAT);
+  assert.deepEqual(await run("goals.save", GOAL, at).then(errorOf), "");
+  assert.equal(await goals(), 1);
+  assert.ok(!(await run("company.setAppearance", { hue: 40, colour: null }, at)).ok);
+
+  running.set("chat", `bot:${"0b".repeat(32)}`);
+  await begin("chat", "t2");
+  const other = { session: "chat", turn: "t2" };
+  assert.match(errorOf(await run("goals.save", GOAL, other)), /Nobody's/, "no routine's delivery");
+});
+
+test("a finished card is acted on for its person, in their own conversation alone", async () => {
+  const [binding] = await store.db.select().from(botBinding);
+  assert.ok(binding);
+  await store.db
+    .insert(boardRoute)
+    .values({ id: "card-1", installationId: binding.installationId, cardId: "t_0a1b2c3d" });
+  hermesChats("bot-chat");
+  running.set("mine", "card:t_0a1b2c3d:a1").set("other", "card:t_0a1b2c3d:a2");
+  const mine = { session: "mine", turn: "t1" };
+  await testConversation(store.db, "olga", ada, "mine");
+  await testConversation(store.db, "mert", ada, "other");
+  await begin("mine", "t1");
+  await begin("other", "t2");
+  assert.match(errorOf(await run("goals.save", GOAL, mine)), /Nobody's/, "nobody on record");
+  await recordAuthority(store.db, { kind: "card", cardId: "card-1" }, "olga");
+  assert.equal(errorOf(await run("goals.save", GOAL, mine)), "");
+  const other = { session: "other", turn: "t2" };
+  assert.match(errorOf(await run("goals.save", GOAL, other)), /Nobody's/, "another's chat");
   assert.equal(await goals(), 1);
 });
 

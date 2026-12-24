@@ -76,6 +76,8 @@ export const routineAction = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("choices") }),
   z.strictObject({ op: z.literal("get"), routineId }),
   z.strictObject({ op: z.literal("runs"), routineId, limit: z.number().int().min(1).max(50) }),
+  /** The routine whose result started a turn in the Bot's own chat, by its delivery there. */
+  z.strictObject({ op: z.literal("resultOf"), key: z.string().regex(/^[0-9a-f]{64}$/) }),
   z.strictObject({ op: z.literal("setOn"), routineId, on: z.boolean() }),
   z.strictObject({ op: z.literal("runNow"), routineId }),
   z.strictObject({ op: z.literal("stop"), routineId }),
@@ -139,6 +141,10 @@ export const routineResult = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("create"), value: checkedJob }),
   z.strictObject({ op: z.literal("update"), value: checkedJob }),
   z.strictObject({ op: z.literal("setOn"), value: checkedJob }),
+  z.strictObject({
+    op: z.literal("resultOf"),
+    value: z.strictObject({ routineId: routineId.nullable() }),
+  }),
   z.strictObject({ op: z.literal("runNow"), value: z.strictObject({ started: z.literal(true) }) }),
   z.strictObject({ op: z.literal("stop"), value: z.strictObject({ stopped: z.boolean() }) }),
   z.strictObject({ op: z.literal("remove"), value: z.strictObject({ removed: z.literal(true) }) }),
@@ -381,6 +387,8 @@ async function applyRoutine(
       };
     case "runs":
       return { op, value: await routines.runs(profile, input.routineId, input.limit) };
+    case "resultOf":
+      return { op, value: { routineId: await routines.resultOf(profile, input.key) } };
     case "setOn":
       return {
         op,

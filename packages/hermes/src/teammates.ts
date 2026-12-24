@@ -44,6 +44,25 @@ export function deliveryOf(submission: string | null | undefined): string | null
   return named?.[1] ?? named?.[2] ?? null;
 }
 
+/**
+ * The name Novogent gives the turn Hermes starts in a chat when a card it follows ended or needs a
+ * decision. Hermes names such an admission by the chat alone; the card stands in the first line of
+ * the note, which Hermes writes before any word of a Bot. Null for any other admission.
+ */
+export function cardWake(entry: {
+  admission_id: string;
+  input_id?: string | null | undefined;
+  text?: string | null | undefined;
+}): string | null {
+  if (!entry.input_id?.startsWith('["kanban-wake",')) return null;
+  const card = /^\[kanban\][^\n]*?(?<![\w-])(t_[0-9a-f]+)(?![\w-])/.exec(entry.text ?? "")?.[1];
+  return card ? `card:${card}:${entry.admission_id}` : null;
+}
+
+/** The board's own id of the card a turn named by {@link cardWake} tells of; null for any other. */
+export const wakingCard = (submission: string | null | undefined): string | null =>
+  /^card:(t_[0-9a-f]+):/.exec(submission ?? "")?.[1] ?? null;
+
 /** The form of the ids Hermes's own `message_agent` makes; Novogent's have half the length. */
 export const HERMES_DELIVERY = /^[0-9a-f]{64}$/;
 

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { turnAdmission, turnInput } from "./schemas";
+import { wakingCard } from "./teammates";
 
 const entry = (input: string, generation: number, more: { automation?: boolean } = {}) => ({
   admission_id: `a-${input}`,
@@ -9,6 +10,19 @@ const entry = (input: string, generation: number, more: { automation?: boolean }
   input_id: input,
   execution_generation: generation,
   ...more,
+});
+
+test("the note that a card ended names its turn by the card, and only when Hermes wrote it", () => {
+  const wake = {
+    ...entry('["kanban-wake","agent:main:local","n1"]', 4, { automation: true }),
+    admission_id: "a1",
+    text: "[kanban] Task t_0a1b2c3d completed.\nTitle: Do t_ffffffff\nAssignee: @bora",
+  };
+  assert.equal(turnInput([wake]), "card:t_0a1b2c3d:a1");
+  assert.equal(wakingCard(turnInput([wake])), "t_0a1b2c3d");
+  assert.equal(turnInput([wake, entry("result", 4, { automation: true })]), null);
+  assert.equal(turnInput([{ ...wake, text: "[kanban] Task completed.\nTitle: t_ffffffff" }]), null);
+  assert.equal(turnInput([{ ...wake, input_id: "heartbeat" }]), null);
 });
 
 test("messages Hermes runs as one turn name it by the person's earliest message", () => {

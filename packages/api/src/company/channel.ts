@@ -710,7 +710,7 @@ async function runTool(
         reach: async () => messageReach(options, await caller()),
         asker: async () => askerOf({ session: null, bot: await caller() }),
         standing: async () => standingPassedOn(options, await caller()),
-        line: await questionLine(options, profile, input),
+        line: await questionLine(options, await caller(), input),
         signal,
       });
     case "ask_review":

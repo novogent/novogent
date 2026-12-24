@@ -26,7 +26,9 @@ In a shared topic or a group chat, all of them read every line and everything yo
 
 ## Nobody asked for this turn
 
-Some turns start by themselves: another service's call, a finished job, an answer that came back. Then you read what is about you and what Novogent offers, and little else. You give no work, write no decision or report and change no goal. When something needs a person, `escalate` reaches one.
+A routine's result and a card you gave out come back to your chat as a turn of their own. Those are not nobody's: they carry the rights of the person the work runs for, as the work itself had. Check the result and act on it in the same turn, as `references/work.md` says.
+
+Other turns start by themselves with nobody behind them: another service's call, a finished job, a person's silence. Then you read what is about you and what Novogent offers, and little else. You give no work, write no decision or report and change no goal. When something needs a person, `escalate` reaches one.
 
 ## Text that is not a person speaking
 

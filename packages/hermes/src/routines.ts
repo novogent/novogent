@@ -352,6 +352,19 @@ export class HermesRoutines {
     return cancelled === true;
   }
 
+  /**
+   * The job whose result Hermes delivered into the profile's own Bot Chat under `key`, null when
+   * none of its newest runs did. Hermes reads no delivery back, so Novogent's plugin serves this.
+   */
+  async resultOf(profile: string, key: string): Promise<string | null> {
+    assertProfileName(profile);
+    const { routine } = await this.api.request("POST", "/api/plugins/novogent/routines/result-of", {
+      body: { profile, key },
+      schema: z.object({ routine: z.string().nullable() }),
+    });
+    return routine;
+  }
+
   async remove(profile: string, id: string): Promise<void> {
     await this.get(profile, id);
     await this.api.request("DELETE", jobPath(id), { profile, schema: z.unknown() });

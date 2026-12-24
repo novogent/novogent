@@ -102,12 +102,13 @@ type TurnChat = Pick<BotConnection, "runningSubmission" | "transcript" | "redire
 
 /**
  * Read the turn again after paging. A later turn in the same chat never inherits its predecessor. A
- * teammate's delivery needs no transcript: Hermes names it only while it is all the turn runs for.
+ * delivery and a card's note need no transcript: Hermes names one only while it is all the turn runs
+ * for.
  * Words that changed the turn's course on the way leave it the person's only when they wrote them.
  */
 export async function confirmedSubmission(bot: TurnChat, session: string) {
   const running = await bot.runningSubmission(session);
-  if (teammates.deliveryOf(running)) return running;
+  if (teammates.deliveryOf(running) || teammates.wakingCard(running)) return running;
   const author = submissionAuthor(running);
   if (!running || !author) return null;
   const rows = await rowsToNewestMessage(
@@ -268,7 +269,7 @@ interface Approval extends Question {
 /** Longer than Hermes lets one tool call run. */
 const APPROVAL_MS = 10 * 60_000;
 /** Nothing tells the server that such a turn ended; its question counts only while the turn runs. */
-const MESSAGE_MS = 60 * 60_000;
+export const MESSAGE_MS = 60 * 60_000;
 /** How long an asked turn's call waits for the report of a delivery that overtook it. */
 const REPORT_WAIT_MS = 2_000;
 const approvals = new WeakMap<ServerContext["db"], Approval[]>();

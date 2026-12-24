@@ -43,6 +43,8 @@ import { cardStands } from "./standing-work";
 import {
   approveMessage,
   askedThrough,
+  keepQuestion,
+  MESSAGE_MS,
   nameMessage,
   questionOf,
   tiedSubmission,
@@ -125,15 +127,62 @@ export async function personsTurn(
 }
 
 /**
- * Whose rights a Bot answers a teammate's question with: those of whoever stood behind the asking
- * turn, while they may give this Bot work themselves. Null leaves the turn nobody's.
+ * Whose rights a Bot acts on finished work with, when Hermes starts its turn with a routine's result
+ * or with the note that a card it gave out ended: those of the person that work runs for, in their
+ * own conversation alone, since the turn goes on from the words there. A routine's result is kept as
+ * a question, which the calls after this one read.
+ */
+async function resultAsker(
+  source: ServerContext,
+  botId: string,
+  submission: string | null,
+  session: string,
+): Promise<Asker> {
+  const { db } = source;
+  const card = teammates.wakingCard(submission);
+  if (card) {
+    const cardId = await workerCardId(source, botId, card);
+    const asker = (await standingBehind(db, { kind: "card", cardId })) ?? null;
+    const userId = askerId(asker);
+    const own =
+      userId !== null &&
+      ((await solePerson(db)) === userId ||
+        (await isOwnConversation(source, botId, userId, session)));
+    return own ? asker : null;
+  }
+  const key = teammates.deliveryOf(submission);
+  if (!key || !teammates.HERMES_DELIVERY.test(key)) return null;
+  const found = await runRoutineAction(source, botId, { op: "resultOf", key });
+  if (found.op !== "resultOf" || !found.value.routineId) return null;
+  const asker = await runAsker(source, botId, { kind: "routine", id: found.value.routineId });
+  const userId = askerId(asker);
+  if (!asker || !userId || !(await holdsBotChat(db, botId, userId))) return null;
+  keepQuestion(db, key, {
+    bot: botId,
+    standing: asker,
+    line: [],
+    until: Date.now() + MESSAGE_MS,
+  });
+  return asker;
+}
+
+/**
+ * Whose rights a Bot answers a teammate's question or takes up finished work with: those of whoever
+ * stood behind the asking turn or the work, while they may give this Bot work themselves. Null
+ * leaves the turn nobody's.
  */
 async function questionAsker(
   source: ServerContext,
   botId: string,
   submission: string | null,
+  session: string | null | undefined,
 ): Promise<Asker> {
-  const asker = (await questionOf(source.db, botId, submission))?.standing ?? null;
+  const question = await questionOf(source.db, botId, submission);
+  const asker = question
+    ? question.standing
+    : session
+      ? await resultAsker(source, botId, submission, session)
+      : null;
   const userId = askerId(asker);
   return userId && (await accessFor(source, userId)).may(botId, "assign") ? asker : null;
 }
@@ -156,7 +205,7 @@ export async function turnCaller(
       ? runAsker(source, botId, run)
       : sender && session && !started
         ? senderPerson(source, botId, session, sender)
-        : questionAsker(source, botId, started)
+        : questionAsker(source, botId, started, session)
   ).catch(() => null);
   const work = typeof asker === "string" ? { userId: asker } : asker;
   return { profile: botId, person: null, ...(work ? { work } : {}) };
@@ -354,13 +403,16 @@ export const noReach = (name: string): ToolRefusal =>
     `You may not write to a Bot named ${name} in this turn. An owner links Bots in Organization, and the person you act for must be able to talk with that Bot too. Do your own part and say what is left.`,
   );
 
-/** The Bots the turn's own question came through, the first one leading; none without a question. */
+/**
+ * The Bots the turn's own question came through, the first one leading; none without a question. It
+ * takes the turn's caller because finding that puts a routine's result on record as a question.
+ */
 export async function questionLine(
   source: ServerContext,
-  botId: string,
+  { profile }: BotCaller,
   at: TurnRef,
 ): Promise<readonly string[]> {
-  const line = await askedThrough(source.db, botId, at);
+  const line = await askedThrough(source.db, profile, at);
   if (line) return line;
   throw new ToolRefusal(
     "Nobody's request stands behind this turn, so it writes to no other Bot. Answer with what you have.",
@@ -463,7 +515,7 @@ export async function noteMessage(
 ): Promise<{ allowed: true }> {
   const reach = await messageReach(source, caller);
   const asker = askerOf({ session: null, bot: caller });
-  const line = await questionLine(source, caller.profile, at);
+  const line = await questionLine(source, caller, at);
   const targets: string[] = [];
   for (const profile of to) {
     const target = await neighbour(source.db, caller.profile, profile);
