@@ -40,8 +40,13 @@ appId: com.novogent.bot
     id: "chat-send"
 - extendedWaitUntil:
     visible:
-      id: "escalation-waiting"
+      text: ".*Recorded as a decision.*"
     timeout: 60000
+# The card stands over the reply, out of view on a short screen.
+- scrollUntilVisible:
+    element:
+      id: "escalation-waiting"
+    direction: UP
 - takeScreenshot: cards-escalation
 - openLink: novogent://waiting
 - tapOn:

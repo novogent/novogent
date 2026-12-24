@@ -28,9 +28,7 @@ appId: com.novogent.bot
     visible:
       id: "sign-in"
     timeout: 30000
-# Time to look for the code and download it.
-- waitForAnimationToEnd:
-    timeout: 8000
+- runFlow: parts/download.yaml
 - stopApp
 - launchApp
 - extendedWaitUntil:
@@ -50,9 +48,7 @@ appId: com.novogent.bot
     visible:
       id: "sign-in"
     timeout: 30000
-# Time to look for the code and download it.
-- waitForAnimationToEnd:
-    timeout: 8000
+- runFlow: parts/download.yaml
 - stopApp
 - launchApp
 - extendedWaitUntil:
@@ -72,9 +68,7 @@ appId: com.novogent.bot
     visible:
       id: "sign-in"
     timeout: 30000
-# Time to look for the code and download it.
-- waitForAnimationToEnd:
-    timeout: 8000
+- runFlow: parts/download.yaml
 - stopApp
 - launchApp
 - extendedWaitUntil:
@@ -98,9 +92,7 @@ appId: com.novogent.bot
     notVisible:
       id: "newCode"
     timeout: 1000
-# Time to look for the code and download it.
-- waitForAnimationToEnd:
-    timeout: 8000
+- runFlow: parts/download.yaml
 - repeat:
     times: 4
     while:
@@ -155,13 +147,10 @@ appId: com.novogent.bot
     visible:
       id: "sign-in"
     timeout: 30000
-# Time to look for the code and download it.
-- waitForAnimationToEnd:
-    timeout: 8000
+- runFlow: parts/download.yaml
 - stopApp
 - launchApp
-- waitForAnimationToEnd:
-    timeout: 8000
+- runFlow: parts/download.yaml
 - stopApp
 - launchApp
 - extendedWaitUntil:

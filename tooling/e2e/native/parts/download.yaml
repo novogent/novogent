@@ -1,0 +1,9 @@
+# Time for the app to look for newer code and download all of it. Nothing on the screen says when it
+# has, so this waits for something that never appears.
+appId: com.novogent.bot
+---
+- extendedWaitUntil:
+    visible:
+      id: "nothing-has-this-id"
+    timeout: 6000
+    optional: true

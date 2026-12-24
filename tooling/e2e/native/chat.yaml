@@ -42,6 +42,9 @@ appId: com.novogent.bot
       id: "roster"
     timeout: 20000
 - takeScreenshot: chat-restart
+# The groups may arrive after the Bots and move them down.
+- waitForAnimationToEnd:
+    timeout: 5000
 - tapOn:
     id: "bot-.*"
     index: 0
