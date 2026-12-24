@@ -584,6 +584,7 @@ export async function restartGateway(hub: HermesHub, profile: string): Promise<v
     profile,
     schema: z.object({ ok: z.literal(true) }),
   });
+  hub.restarting();
 }
 
 const restartSchema = z.object({
@@ -592,8 +593,14 @@ const restartSchema = z.object({
   needs_restart: z.boolean().nullish(),
 });
 /** Hermes restarts messaging after a setup only when no Bot is in the middle of something. */
-const restartOutcome = (result: z.infer<typeof restartSchema>): "started" | "needed" =>
-  result.restart_started === true ? "started" : "needed";
+function restartOutcome(
+  hub: HermesHub,
+  result: z.infer<typeof restartSchema>,
+): "started" | "needed" {
+  if (result.restart_started !== true) return "needed";
+  hub.restarting();
+  return "started";
+}
 
 // ---------------------------------------------------------------------------------------------
 // What Hermes does not keep: the bot's @username and the linked WhatsApp account
@@ -943,7 +950,7 @@ export class TelegramSetups {
       profile,
       record,
       result.bot_username || record.username,
-      restartOutcome(result),
+      restartOutcome(this.hub, result),
     );
   }
 
@@ -1318,7 +1325,10 @@ export class WhatsAppLinks {
       });
       return;
     }
-    const done = this.set(profile, attempt, { phase: "done", restart: restartOutcome(result) });
+    const done = this.set(profile, attempt, {
+      phase: "done",
+      restart: restartOutcome(this.hub, result),
+    });
     if (done) {
       await remember(this.hub, profile, {
         whatsapp: {

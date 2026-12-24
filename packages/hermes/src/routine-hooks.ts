@@ -239,7 +239,9 @@ async function enable(hub: HermesHub, preferred: number): Promise<Opening> {
     profile: ROOT,
     schema: enableSchema,
   });
-  return result.restart_started === true ? "starting" : "waiting";
+  if (result.restart_started !== true) return "waiting";
+  hub.restarting();
+  return "starting";
 }
 
 const subscriptionSchema = z.object({

@@ -8,6 +8,8 @@ import { profilesListSchema, type HermesProfile } from "./schemas";
 
 /** Hermes's gateway rescans its profiles every 30 s when a change did not reach it. */
 const RESCAN_MS = 45_000;
+/** How long after a restart Hermes began the Bots' gateway may not answer. */
+const RESTART_MS = 45_000;
 
 export interface HermesHubOptions extends Omit<
   BotConnectionOptions,
@@ -29,6 +31,7 @@ export class HermesHub {
   /** The one profile being renamed: its row as last verified, and the end of the rename. */
   private move: { known: DiscoveredProfile; to: string; done: Promise<void> } | null = null;
   private moves = 0;
+  private restartingUntil = 0;
   private readonly attaches = new AttachQueue();
   private apiHost: HermesApi | null = null;
 
@@ -143,12 +146,27 @@ export class HermesHub {
     }
   }
 
-  private list() {
-    return this.bot("default").call(
-      "profiles.list",
-      { include_sessions: false },
-      profilesListSchema,
-    );
+  /**
+   * Hermes began a restart of its messaging, which is also the Bots' gateway. It goes away a moment
+   * later, so until it is back a listing waits for it: what asked for the restart has succeeded.
+   */
+  restarting(): void {
+    this.restartingUntil = Date.now() + RESTART_MS;
+  }
+
+  private async list() {
+    for (;;) {
+      try {
+        return await this.bot("default").call(
+          "profiles.list",
+          { include_sessions: false },
+          profilesListSchema,
+        );
+      } catch (error) {
+        if (this.closed || Date.now() >= this.restartingUntil) throw error;
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      }
+    }
   }
 
   /** The company Hermes's HTTP API, started on first use and owned by this hub. */

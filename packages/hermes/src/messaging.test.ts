@@ -47,7 +47,12 @@ function fakeHub(given: Record<string, Answer[]>) {
     },
   };
   const applies = () => calls.filter((call) => call.endsWith("/apply")).length;
-  return { hub: { api } as unknown as HermesHub, applies, calls, configs };
+  return {
+    hub: { api, restarting: () => undefined } as unknown as HermesHub,
+    applies,
+    calls,
+    configs,
+  };
 }
 
 const writtenLimits = z.object({

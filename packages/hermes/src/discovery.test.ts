@@ -85,6 +85,21 @@ test("while a Bot is renamed the others stay listed, and it answers under its ol
   assert.deepEqual(await names(), ["default", "bora"]);
 });
 
+test("a listing waits for a gateway Hermes restarts, and fails at once for one that is gone", async (t) => {
+  const { home, list } = await setup(t);
+  const hub = new HermesHub({ install: { home, bin: "unused", agentDir: home } });
+  t.after(() => hub.close());
+  let down = 2;
+  t.mock.method(hub.bot("default"), "call", async () => {
+    if (down-- > 0) throw new Error("gateway websocket closed");
+    return list("ada");
+  });
+  await assert.rejects(hub.discover(), /websocket closed/);
+  assert.equal(down, 1);
+  hub.restarting();
+  assert.equal((await hub.discover()).profiles.length, 2);
+});
+
 test("a replacement retires the old handle even if the gateway never listed the gap", async (t) => {
   const { home, dir, list } = await setup(t);
   const hub = new HermesHub({ install: { home, bin: "unused", agentDir: home } });
