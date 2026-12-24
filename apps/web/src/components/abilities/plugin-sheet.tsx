@@ -9,7 +9,7 @@ import {
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Check, TriangleAlert } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { SecretField } from "@/components/connections/fields";
@@ -180,10 +180,21 @@ function RemovePart({
 }) {
   const { t } = useTranslation();
   const [asking, setAsking] = useState(false);
+  // Keeping the plugin puts focus back on the button the question replaced.
+  const refocus = useRef(false);
   const { busy, remove } = useRemovePlugin(botId, plugin.name, onClose);
   if (!asking)
     return (
-      <Button variant="quiet" data-action="remove-plugin" onClick={() => setAsking(true)}>
+      <Button
+        ref={(node) => {
+          if (!node || !refocus.current) return;
+          refocus.current = false;
+          node.focus();
+        }}
+        variant="quiet"
+        data-action="remove-plugin"
+        onClick={() => setAsking(true)}
+      >
         {t("abilities.plugins.remove", { plugin: title })}
       </Button>
     );
@@ -199,7 +210,14 @@ function RemovePart({
         <Button variant="danger" data-action="confirm-remove-plugin" busy={busy} onClick={remove}>
           {t("abilities.plugins.removeConfirm")}
         </Button>
-        <Button disabled={busy} onClick={() => setAsking(false)}>
+        <Button
+          autoFocus
+          disabled={busy}
+          onClick={() => {
+            refocus.current = true;
+            setAsking(false);
+          }}
+        >
           {t("abilities.plugins.keep")}
         </Button>
       </div>
