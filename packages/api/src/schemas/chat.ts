@@ -166,6 +166,15 @@ export const answerViewSchema = z.object({
 export type AnswerView = z.infer<typeof answerViewSchema>;
 
 export const helperStatusSchema = z.enum(["queued", "running", "done", "failed", "stopped"]);
+/** How one helper ended, as the message that brings the helpers back tells it. */
+export const helperReportSchema = z.object({
+  goal: z.string(),
+  status: helperStatusSchema.extract(["done", "failed", "stopped"]),
+  /** What it found, or why it did not finish. */
+  summary: z.string().optional(),
+  seconds: z.number().optional(),
+});
+export type HelperReport = z.infer<typeof helperReportSchema>;
 
 /** One file an edit changed, with the lines it added and removed. */
 export const fileChangeSchema = z.object({
@@ -295,6 +304,11 @@ export const chatEventSchema = z.discriminatedUnion("type", [
     index: z.number(),
     count: z.number(),
     status: helperStatusSchema,
+    /** The helper that sent this one, and the call it was sent with. */
+    parent: z.string().optional(),
+    batch: z.string().optional(),
+    /** When it began to work (epoch milliseconds). */
+    since: z.number().optional(),
     /** The tool the helper runs now, and its short detail. */
     tool: z.string().optional(),
     detail: z.string().optional(),
@@ -536,6 +550,8 @@ export const historyItemSchema = z.discriminatedUnion("kind", [
     teammate: botIdSchema.optional(),
     /** A `board` message's events, one a line, in the order the board sent them. */
     board: z.array(boardEventSchema).optional(),
+    /** What each helper a `helpers` message reports on came back with; `text` is then empty. */
+    helpers: z.array(helperReportSchema).optional(),
     /** The decision a `decision` message brought to the Bot: an answer, a silence default or a reversal. */
     decision: z.string().optional(),
     /** What a `secret` message reports. */

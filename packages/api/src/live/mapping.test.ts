@@ -374,6 +374,20 @@ test("helpers reporting back are marked as such, and Hermes's own rows stay out"
   );
   assert.ok(back?.kind === "message");
   assert.equal(back.via, "helpers");
+  const report = toHistoryItem(
+    {
+      role: "user",
+      text: "[ASYNC DELEGATION BATCH COMPLETE — d1]\n\n--- ✓ TASK 1/1: Find a host  (status=completed, 4.5s) ---\nTwo fit.\nFull live transcript (x): /home/x.log",
+      row_id: 5,
+      display_kind: "async_delegation_complete",
+    },
+    0,
+  );
+  assert.ok(report?.kind === "message");
+  assert.equal(report.text, "", "the ids and paths Hermes wrote for the Bot stay out");
+  assert.deepEqual(report.helpers, [
+    { goal: "Find a host", status: "done", summary: "Two fit.", seconds: 4.5 },
+  ]);
   assert.equal(toHistoryItem({ role: "user", text: "x", display_kind: "auto_continue" }, 0), null);
 });
 

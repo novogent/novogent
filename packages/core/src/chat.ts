@@ -15,6 +15,7 @@ import type { PreviewRef } from "@novogent/api/schemas/file-ref";
 import type { LookoutNote } from "@novogent/api/schemas/lookout";
 import type { TurnFailure } from "@novogent/api/schemas/turn-failure";
 
+import { helperOut, helpersBack } from "./chat/helpers.ts";
 import type { SendStop } from "./company/budget.ts";
 import { newerOperation } from "./connections/connection.ts";
 
@@ -57,12 +58,17 @@ export interface Step {
 export interface Helper {
   id: string;
   goal: string;
+  /** The helper that sent this one, and the call it was sent with. */
+  parent?: string;
+  batch?: string;
   index: number;
   count: number;
   status: "queued" | "running" | "done" | "failed" | "stopped";
   tool?: string;
   detail?: string;
   summary?: string;
+  /** When it began to work, and how long it took once it ended. */
+  since?: number;
   seconds?: number;
   /** The start of the turn that sent it. */
   turnAt: number;
@@ -90,6 +96,8 @@ export interface LiveTurn {
   startedAt: number;
   /** Set when the Bot started the turn itself: its helpers came back, a command finished. */
   origin?: "helpers" | "command" | "resume";
+  /** The helpers whose return started it. */
+  helpers?: Helper[];
   /** The person whose message the turn answers, when the server knows. */
   by?: Author;
   parts: TurnPart[];
@@ -452,8 +460,6 @@ function handOver(
   }
   return { settled: waiting.at(-1) ?? null, earlier: waiting.slice(0, -1), handedOver };
 }
-
-const helperOut = (helper: Helper) => helper.status === "running" || helper.status === "queued";
 
 /** The face's state from what the chat holds. */
 export function deriveState(state: Omit<ChatState, "state">, previous: BotState): BotState {
@@ -836,14 +842,29 @@ function applyEvent(state: ChatState, event: ChatEvent, at: number): Omit<ChatSt
   const turn = state.turn ?? emptyTurn(at);
   const onTurn = (next: LiveTurn) => ({ ...state, turn: next });
   switch (event.type) {
-    case "turn.start":
+    case "turn.start": {
+      const back = event.origin === "helpers" ? helpersBack(Object.values(state.helpers)) : [];
+      // A client that reconnects hears the start of the running turn again.
+      const helpers =
+        back.length > 0
+          ? back
+          : state.turn?.startedAt === event.at
+            ? state.turn.helpers
+            : undefined;
       return {
         ...state,
-        turn: emptyTurn(event.at, event.origin, event.by),
+        turn: {
+          ...emptyTurn(event.at, event.origin, event.by),
+          ...(helpers ? { helpers } : {}),
+        },
+        helpers: Object.fromEntries(
+          Object.entries(state.helpers).filter(([, helper]) => !back.includes(helper)),
+        ),
         settled: state.settled,
         ended: null,
         error: null,
       };
+    }
     case "text":
     case "reasoning": {
       const kind: "text" | "reasoning" = event.type;
@@ -950,6 +971,9 @@ function applyEvent(state: ChatState, event: ChatEvent, at: number): Omit<ChatSt
         count: event.count,
         status: event.status,
         turnAt: known?.turnAt ?? state.turn?.startedAt ?? state.settled?.startedAt ?? at,
+        ...(event.parent ? { parent: event.parent } : {}),
+        ...(event.batch ? { batch: event.batch } : {}),
+        ...(event.since && !known?.since ? { since: event.since } : {}),
         ...(event.tool ? { tool: event.tool } : {}),
         ...(event.detail ? { detail: event.detail } : {}),
         ...(event.summary ? { summary: event.summary } : {}),

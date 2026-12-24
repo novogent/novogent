@@ -6,6 +6,7 @@ import {
   deliverables,
   deliveredReply,
   personParts,
+  readHelperReports,
   readLabel,
   submissionAuthor,
   shortArgs,
@@ -155,6 +156,9 @@ export function toChatEvent(event: BotEvent, at: number): ChatEvent | null {
         index: event.index,
         count: event.count,
         status,
+        ...(event.parent ? { parent: event.parent } : {}),
+        ...(event.batch ? { batch: event.batch } : {}),
+        ...(event.phase === "start" ? { since: at } : {}),
         ...(event.toolName ? { tool: event.toolName } : {}),
         ...(event.toolDetail ? { detail: event.toolDetail } : {}),
         ...(event.summary ? { summary: event.summary } : {}),
@@ -741,12 +745,15 @@ export function toHistoryItem(stored: TranscriptRow, index: number): HistoryItem
         : row.display_kind === "voice"
           ? ("voice" as const)
           : undefined;
+  const helpers = via === "helpers" ? readHelperReports(raw) : [];
   return {
     kind: "message",
     id,
     rowId: row.row_id ?? null,
     role: row.role,
-    text,
+    // The rest of a report is for the Bot to read: ids, file paths and what to do next.
+    text: helpers.length > 0 ? "" : text,
+    ...(helpers.length > 0 ? { helpers } : {}),
     at,
     ...(row.reasoning ? { reasoning: row.reasoning } : {}),
     ...(attachments.length ? { attachments } : {}),

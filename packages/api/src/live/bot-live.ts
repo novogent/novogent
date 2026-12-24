@@ -370,8 +370,14 @@ export class BotLive {
         this.nextAuthor = null;
         if (this.runningFor) event = { ...event, by: this.runningFor };
         this.turn = [event];
-        // Helpers that finished before this turn are in its history now.
-        for (const [id, helper] of this.helpers) if (helperDone(helper)) this.helpers.delete(id);
+        // Helpers that reported back are in the history now; one whose batch is still out is not.
+        for (const [id, helper] of this.helpers)
+          if (
+            ![...this.helpers.values()].some(
+              (each) => each.batch === helper.batch && !helperDone(each),
+            )
+          )
+            this.helpers.delete(id);
         for (const [id, card] of this.connections)
           if (card.operation.settled) this.connections.delete(id);
         break;

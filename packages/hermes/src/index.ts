@@ -80,6 +80,7 @@ export {
   type DeviceConnection,
   type DeviceRequest,
 } from "./device-connection";
+export { readHelperReports, type HelperReport } from "./delegations";
 export { profileDirectory } from "./discovery";
 export type { DiscoveredHome, DiscoveredProfile } from "./discovery";
 export { HermesHub, type HermesHubOptions } from "./hub";

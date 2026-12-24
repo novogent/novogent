@@ -18,6 +18,7 @@ import type { OfferAnswer } from "@novogent/api/schemas/settings-offers";
 import {
   TURN_START_SLACK_MS,
   type ChatState,
+  type Helper,
   type LiveTurn,
   type LocalAttachment,
   type PendingMessage,
@@ -108,7 +109,8 @@ export type TimelineEntry =
    * board told it about its tasks (`board`), a person (`by`) answered its request for a secret
    * (`secret`: what it asked for and whether the action took the value), or the link a person
    * (`by`) started on its scan card ended (`scan`: how, and what it linked), or they answered the
-   * settings it offered (`settings`, with what they chose as `offer`).
+   * settings it offered (`settings`, with what they chose as `offer`). `helpers` are the ones that
+   * came back, with what each brought.
    */
   | {
       kind: "wake";
@@ -125,6 +127,7 @@ export type TimelineEntry =
         | "scan"
         | "settings";
       at: number | null;
+      helpers?: Helper[];
       routine?: string;
       decision?: string;
       board?: BoardEvent[];
@@ -288,7 +291,24 @@ function fromHistory(items: HistoryItem[]): TimelineEntry[] {
         }
         if (item.role === "user" && item.via === "helpers") {
           flush();
-          out.push({ kind: "wake", id: item.id, origin: "helpers", at: ms(item.at) });
+          const count = item.helpers?.length ?? 0;
+          out.push({
+            kind: "wake",
+            id: item.id,
+            origin: "helpers",
+            at: ms(item.at),
+            ...(item.helpers
+              ? {
+                  helpers: item.helpers.map((report, index) => ({
+                    ...report,
+                    id: `${item.id}-${index}`,
+                    index,
+                    count,
+                    turnAt: ms(item.at) ?? 0,
+                  })),
+                }
+              : {}),
+          });
           break;
         }
         // A decision brought to the Bot: an event in the chat, not a message anybody typed.
@@ -722,6 +742,7 @@ export function timeline(
         id: `wake-${turn.startedAt}`,
         origin: turn.origin,
         at: turn.startedAt,
+        ...(turn.helpers ? { helpers: turn.helpers } : {}),
       });
     entries.push(fromLive(turn, live ? state.asks : [], live, state.connections));
   };

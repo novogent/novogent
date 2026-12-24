@@ -12,6 +12,8 @@
 //   where      a command that says whether it runs in a container or on the host, then repeats it
 //   plan       a three-item plan ticked off over three todo_list calls, then a reply
 //   helpers    two helpers sent off with delegate_task, then a reply
+//   helpers-mixed  three helpers: one finds something, one is refused by the model, and one sends
+//              two helpers of its own where Hermes lets it (delegation.max_spawn_depth 2)
 //   approval   a recursive delete inside the workspace, which Hermes stops for a person to allow
 //   question   one clarify question with choices; the reply repeats the answer
 //   questions  one clarify form with a single choice, a multiple choice and a free-text question
@@ -851,6 +853,20 @@ function scenario(
         },
         { text: "I sent two helpers off; their findings will come back here." },
       ];
+    case "helpers-mixed":
+      return [
+        {
+          tool: "delegate_task",
+          args: {
+            tasks: [
+              { goal: `Compare three printers ${hold ? "[[helper hold]]" : "[[helper]]"}` },
+              { goal: "Read the supplier's bill [[helper fail]]" },
+              { goal: `Plan the launch week ${hold ? "[[helper lead hold]]" : "[[helper lead]]"}` },
+            ],
+          },
+        },
+        { text: "I sent three helpers off; their findings will come back here." },
+      ];
     case "approval":
       return [
         { tool: "terminal", args: { command: "rm -rf ./novogent-scratch/old-build" } },
@@ -1020,8 +1036,24 @@ function offeredTools(body) {
   return { direct, listed };
 }
 
-/** A helper's own turn: one search, then a summary of what it found. */
-function helperMoves(hold) {
+/**
+ * A helper's own turn: one search, then a summary of what it found. `fail` is refused by the model,
+ * and `lead` sends two helpers of its own first.
+ */
+function helperMoves(hold, kind) {
+  if (kind === "fail") return [{ fail: true }];
+  if (kind === "lead") {
+    const mark = hold ? "[[helper hold]]" : "[[helper]]";
+    return [
+      {
+        tool: "delegate_task",
+        args: {
+          tasks: [{ goal: `Book the room ${mark}` }, { goal: `Write the invitation ${mark}` }],
+        },
+      },
+      { text: "The week is planned: the room is booked and the invitation is written." },
+    ];
+  }
   return [
     { tool: "search_files", args: { pattern: "recipe", target: "files" } },
     { hold, text: "Found what was asked for: three ideas, written down." },
@@ -1184,7 +1216,7 @@ export function decide(body) {
     const moves = reviewMoves(review, results);
     return moves[Math.min(made.length, moves.length - 1)];
   }
-  const helper = lastUser.match(/\[\[helper( hold)?\]\]/);
+  const helper = lastUser.match(/\[\[helper(?: (fail|lead))?( hold)?\]\]/);
   // The newest marker plays: a group member's request lists every message since its last turn. A
   // spoken turn quotes the recent conversation as "User: " and "Assistant: " lines, whose markers
   // already played, so only the person's own words count there. Nor does a marker in a recalled fact.
@@ -1202,9 +1234,9 @@ export function decide(body) {
   const given = found?.[2]?.trim();
   // "hold" may follow the scenario's own argument ("[[scenario: react 1F680 hold]]").
   const arg = given?.endsWith(" hold") ? given.slice(0, -" hold".length).trim() : given;
-  const hold = given === "hold" || given !== arg || Boolean(helper?.[1]);
+  const hold = given === "hold" || given !== arg || Boolean(helper?.[2]);
   const moves = helper
-    ? helperMoves(hold)
+    ? helperMoves(hold, helper[1])
     : found
       ? scenario(
           found[1],

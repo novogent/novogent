@@ -16,6 +16,10 @@ export interface HelperUpdate {
   phase: HelperPhase;
   id: string;
   goal: string;
+  /** The helper that sent this one, when a helper has helpers of its own. */
+  parent?: string;
+  /** The helpers one call sent off report back together. */
+  batch?: string;
   index: number;
   count: number;
   status?: "queued" | "running" | "completed" | "failed" | "error" | "timeout" | "interrupted";
@@ -304,6 +308,7 @@ const helperPayload = z.object({
   task_index: z.number().nullish(),
   subagent_id: nullishString,
   delegation_id: nullishString,
+  parent_id: nullishString,
   tool_name: nullishString,
   tool_preview: nullishString,
   text: nullishString,
@@ -632,6 +637,8 @@ export function normalizeEvent(raw: RawGatewayEvent): HermesEvent | null {
       phase,
       id,
       goal: p.data.goal ?? "",
+      ...(p.data.parent_id ? { parent: p.data.parent_id } : {}),
+      ...(p.data.delegation_id ? { batch: p.data.delegation_id } : {}),
       index: p.data.task_index ?? 0,
       count: p.data.task_count ?? 1,
       ...(p.data.status && HELPER_STATUS.has(p.data.status)

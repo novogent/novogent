@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { chatReducer, initialChatState, type ChatState, type Helper } from "../chat.ts";
+import { helperSeconds, helperTree } from "./helpers.ts";
+import { timeline } from "./timeline.ts";
+
+const helper = (id: string, more: Partial<Helper> = {}): Helper => ({
+  id,
+  goal: id,
+  index: 0,
+  count: 1,
+  status: "running",
+  turnAt: 0,
+  ...more,
+});
+
+test("helpers stand under the one that sent them, and one without a known sender at the top", () => {
+  const tree = helperTree([
+    helper("c", { parent: "b" }),
+    helper("b", { index: 1 }),
+    helper("a"),
+    helper("d", { parent: "gone", batch: "2" }),
+    helper("e", { parent: "e", batch: "2", index: 1 }),
+  ]);
+  assert.deepEqual(
+    tree.map(({ helper: { id }, children }) => [id, children.map((each) => each.helper.id)]),
+    [
+      ["a", []],
+      ["b", ["c"]],
+      ["d", []],
+      ["e", []],
+    ],
+  );
+});
+
+test("a helper's time runs from its start and stands still once it is back", () => {
+  assert.equal(helperSeconds(helper("a", { since: 1000 }), 4000), 3);
+  assert.equal(helperSeconds(helper("a"), 4000), undefined);
+  assert.equal(helperSeconds(helper("a", { since: 1000, status: "done", seconds: 2 }), 9000), 2);
+});
+
+test("the turn that opens when helpers return keeps what they brought; the others stay out", () => {
+  const send = (state: ChatState, id: string, batch: string, status: Helper["status"]) =>
+    chatReducer(state, {
+      type: "event",
+      at: 20,
+      event: { type: "helper", id, goal: id, index: 0, count: 1, status, batch, summary: "Found" },
+    });
+  const start = { type: "turn.start", at: 50, origin: "helpers" } as const;
+  let state = send(send(initialChatState, "a", "1", "done"), "b", "2", "running");
+  state = chatReducer(state, { type: "event", at: 50, event: start });
+  const wake = () => timeline(state).find((entry) => entry.kind === "wake");
+  assert.deepEqual(
+    wake()?.helpers?.map(({ id }) => id),
+    ["a"],
+  );
+  assert.deepEqual(Object.keys(state.helpers), ["b"]);
+  state = chatReducer(state, { type: "event", at: 60, event: start });
+  assert.deepEqual(
+    wake()?.helpers?.map(({ id }) => id),
+    ["a"],
+    "a reconnect repeats the start",
+  );
+});
