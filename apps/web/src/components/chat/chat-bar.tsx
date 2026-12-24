@@ -9,7 +9,8 @@ import { useKeyboardOpen } from "@/components/shell/browser";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/shell/menu";
 import { useShell } from "@/components/shell/shell-context";
 import { TopicsIcon } from "@/components/topics/rail";
-import { useStartTopic, useTopics } from "@/components/topics/use-topics";
+import { useTopics } from "@novogent/core/queries";
+import { useStartTopic } from "@/components/topics/use-topics";
 
 import { useChatPlace } from "./pane";
 import type { PanelTab } from "./panel-state";

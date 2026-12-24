@@ -8,7 +8,8 @@ import { useChatPlace } from "@/components/chat/pane";
 
 import { TopicsIcon } from "./rail";
 import { TopicsList } from "./topics-list";
-import { useStartTopic, useTopics } from "./use-topics";
+import { useTopics } from "@novogent/core/queries";
+import { useStartTopic } from "./use-topics";
 
 /**
  * The wide chat header's Topics button, with how many there are. It opens a panel of the Bot's

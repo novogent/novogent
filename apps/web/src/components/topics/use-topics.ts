@@ -1,8 +1,9 @@
 import type { Audience } from "@novogent/api/schemas/shared";
 import type { Topic } from "@novogent/api/schemas/topics";
+import { useRefreshTopics, useTopics } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { ORPCError } from "@orpc/client";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useCallback, useMemo } from "react";
 import { toast } from "sonner";
@@ -17,31 +18,6 @@ import {
 import { useChatPlace } from "@/components/chat/pane";
 import { authClient } from "@/lib/auth-client";
 import { client, orpc } from "@/utils/orpc";
-
-/** A Bot's topics as the server lists them, pinned first in the person's order, then the most recent. */
-export function useTopics(
-  botId: string,
-  options: { archived?: boolean; enabled?: boolean; staleTime?: number } = {},
-) {
-  return useQuery({
-    ...orpc.topics.list.queryOptions({
-      input: { botId, ...(options.archived ? { archived: true } : {}) },
-    }),
-    enabled: options.enabled ?? true,
-    staleTime: options.staleTime ?? 30_000,
-    meta: { ownErrorState: true },
-  });
-}
-
-/** Reads a Bot's topic lists again after one of them changed. */
-export function useRefreshTopics(): (botId: string) => Promise<void> {
-  const queryClient = useQueryClient();
-  return useCallback(
-    (botId: string) =>
-      queryClient.invalidateQueries({ queryKey: orpc.topics.list.key({ input: { botId } }) }),
-    [queryClient],
-  );
-}
 
 /** Starts a new topic with the Bot and opens it, in place of the chat it is called from or by `open`. */
 export function useStartTopic(botId: string, open?: (topic: string) => void): () => void {

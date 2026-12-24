@@ -9,7 +9,8 @@ import { CalendarClock, CalendarDays, Lightbulb, Mail, Newspaper, PenLine } from
 import { BotFace } from "@/components/bot-face";
 import { LinkRow, ListGroup } from "@/components/settings/list";
 import { EmptyState } from "@/components/states";
-import { useTopicName, useTopics } from "@/components/topics/use-topics";
+import { useTopics } from "@novogent/core/queries";
+import { useTopicName } from "@/components/topics/use-topics";
 
 import { usePaneId } from "./pane";
 

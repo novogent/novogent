@@ -20,7 +20,8 @@ import { TopicFilter, useTopicFilter } from "./filter";
 import { PinMark, RailStop, SharedMark, stopOf } from "./rail";
 import { TopicRenameField } from "./rename-field";
 import { TopicMenuItems } from "./topic-menu";
-import { useKeeps, usePinOrder, useTopicActions, useTopicName, useTopics } from "./use-topics";
+import { useTopics } from "@novogent/core/queries";
+import { useKeeps, usePinOrder, useTopicActions, useTopicName } from "./use-topics";
 
 const ROW = "relative flex h-15.5 items-center";
 const LINK =

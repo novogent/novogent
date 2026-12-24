@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import { toast } from "sonner";
 
 import { Sheet } from "@/components/bot-page/sheet";
-import { useMemberTitle } from "@/components/company/headcount";
+import { useMemberTitle } from "@novogent/core/queries";
 import type { DeferredPopupProps } from "@/components/deferred-popup";
 import { PersonMark } from "@/components/person-mark";
 import { LanguageChoice, TextSizeSlider, ThemeChoice } from "@/components/settings/look";

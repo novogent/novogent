@@ -1,3 +1,4 @@
+import { useHubBoard } from "@novogent/core/queries";
 import { dateFormat } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { createFileRoute } from "@tanstack/react-router";
@@ -5,8 +6,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useCompanyName } from "@/components/company/appearance";
 import { CompanyAreaTiles, CompanyPages } from "@/components/company/areas";
 import { HubCards } from "@/components/company/cards";
-import { useCounts } from "@/components/company/headcount";
-import { useHubBoard } from "@/components/company/blocked-card";
+import { useCounts } from "@novogent/core/queries";
 import { HubAside, HubGoals, HubGoing, HubNow, HubWaiting } from "@/components/company/hub";
 import { CompanySummary, SpendCard } from "@/components/company/summary";
 import { Page } from "@/components/page";

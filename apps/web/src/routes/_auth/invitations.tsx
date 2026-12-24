@@ -16,7 +16,7 @@ import { NO_ACCESS, RightsCard } from "@/components/company/bot-access";
 import { Page } from "@/components/page";
 import { useShell } from "@/components/shell/shell-context";
 import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states";
-import { errorKey } from "@/lib/errors";
+import { errorKey } from "@novogent/core/queries";
 import { orpc } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/invitations")({

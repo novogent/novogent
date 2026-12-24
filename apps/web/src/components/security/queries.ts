@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import z from "zod";
 
 import { authClient } from "@/lib/auth-client";
-import { errorCodeOf } from "@/lib/errors";
+import { errorCodeOf } from "@novogent/core/queries";
 
 /** A refusal from the auth server, carrying its field-free code. */
 export class AuthRefusal extends Error {

@@ -38,7 +38,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useTheme } from "next-themes";
 import { useEffect, useRef, useState } from "react";
 
-import { refreshDecisionLists } from "@/components/company/live";
+import { refreshDecisionLists } from "@novogent/core/queries";
 import { useRosterWords } from "@/components/roster/words";
 import { usePageHeld } from "@/lib/page-hold";
 import { sessionQuery } from "@/lib/session";
@@ -469,7 +469,7 @@ export function useDesktopShell(roster: RosterState): void {
       try {
         await client.company.answer({ id: decision, choice, via: "notification" });
         if (!active) return;
-        refreshDecisionLists(queryClient);
+        refreshDecisionLists(orpc, queryClient);
         void queryClient.invalidateQueries({ queryKey: orpc.company.decision.key() });
       } catch {
         if (await stillSignedIn())

@@ -17,7 +17,8 @@ import { TopicFilter, useTopicFilter } from "./filter";
 import { TopicDrag, useTopicSort } from "./order";
 import { PinMark, SharedMark, StopMark, stopOf } from "./rail";
 import { TopicRenameField } from "./rename-field";
-import { useKeeps, usePinOrder, useTopicActions, useTopicName, useTopics } from "./use-topics";
+import { useTopics } from "@novogent/core/queries";
+import { useKeeps, usePinOrder, useTopicActions, useTopicName } from "./use-topics";
 
 const TopicMenu = deferPopup("menu", () =>
   import("./row-topic-menu-popup").then((module) => module.RowTopicMenuPopup),

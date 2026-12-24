@@ -43,7 +43,7 @@ import {
 } from "@/components/shell/menu";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
 import { ReadAloudButton } from "@/components/voice/read-aloud";
-import { useCompanyZone } from "@/lib/server-clock";
+import { useCompanyZone } from "@novogent/core/queries";
 import { useBotNames } from "@/lib/use-bot-names";
 import { client, orpc } from "@/utils/orpc";
 

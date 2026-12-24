@@ -11,7 +11,7 @@ import z from "zod";
 import { BrowserSignIn } from "@/components/desktop-sign-in";
 import { authClient, passkeyChallengesSettled } from "@/lib/auth-client";
 import type { DesktopBridge } from "@/lib/desktop";
-import { errorCodeOf, errorKey } from "@/lib/errors";
+import { errorCodeOf, errorKey } from "@novogent/core/queries";
 import {
   PASSKEY_CANCELLED,
   passkeyAutofillWorks,

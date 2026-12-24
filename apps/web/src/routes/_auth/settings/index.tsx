@@ -18,7 +18,7 @@ import {
 import type { ReactNode } from "react";
 
 import { useCompanyName } from "@/components/company/appearance";
-import { useHeadcount, useMemberTitle } from "@/components/company/headcount";
+import { useHeadcount, useMemberTitle } from "@novogent/core/queries";
 import { useMemoryService } from "@/components/memory/use-memory-service";
 import { Page } from "@/components/page";
 import { PersonMark } from "@/components/person-mark";

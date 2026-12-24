@@ -1,6 +1,7 @@
 import "@fontsource-variable/inter";
 
 import { onReaderZone, setReaderZone, storedAppearance } from "@novogent/core";
+import { ApiProvider } from "@novogent/core/queries";
 import {
   createI18n,
   directionOf,
@@ -15,6 +16,7 @@ import { RouterProvider, createRouter } from "@tanstack/react-router";
 import ReactDOM from "react-dom/client";
 
 import Loader from "./components/loader";
+import { tell } from "./components/query-errors";
 import { RouteError } from "./components/route-error";
 import { browserStorage } from "./components/shell/browser";
 import { showLanguage, storedLanguage } from "./components/settings/preferences";
@@ -22,7 +24,9 @@ import { startAppUpdates } from "./lib/app-update";
 import { trackLastInput } from "./lib/last-input";
 import { startLiveWake } from "./lib/live-wake";
 import { routeTree } from "./routeTree.gen";
-import { orpc, queryClient } from "./utils/orpc";
+import { client, orpc, queryClient } from "./utils/orpc";
+
+const api = { client, orpc, tell };
 
 const router = createRouter({
   routeTree,
@@ -32,7 +36,11 @@ const router = createRouter({
   defaultErrorComponent: RouteError,
   context: { orpc, queryClient },
   Wrap: function WrapComponent({ children }: { children: React.ReactNode }) {
-    return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+    return (
+      <QueryClientProvider client={queryClient}>
+        <ApiProvider value={api}>{children}</ApiProvider>
+      </QueryClientProvider>
+    );
   },
 });
 

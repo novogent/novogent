@@ -7,7 +7,7 @@ import { LogOut, Monitor, Smartphone } from "lucide-react";
 import { useRosterWords } from "@/components/roster/words";
 import { ButtonRow, ListGroup, Row, Tile } from "@/components/settings/list";
 import { authClient } from "@/lib/auth-client";
-import { errorKey } from "@/lib/errors";
+import { errorKey } from "@novogent/core/queries";
 
 import { AUTH_KEY, AuthRefusal, unwrap } from "./queries";
 

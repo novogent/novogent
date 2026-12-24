@@ -11,6 +11,7 @@
     "./markdown": "./src/chat/markdown.ts",
     "./notifications": "./src/notifications/index.ts",
     "./pairing-link": "./src/security/pairing-link.ts",
+    "./queries": "./src/queries/index.ts",
     "./preferences": "./src/settings/preferences.ts",
     "./server-address": "./src/server-address.ts"
   },
@@ -22,8 +23,11 @@
   "dependencies": {
     "@novogent/api": "workspace:*",
     "@novogent/avatar": "workspace:*",
+    "@novogent/i18n": "workspace:*",
     "@novogent/tokens": "workspace:*",
     "@orpc/client": "catalog:",
+    "@orpc/tanstack-query": "catalog:",
+    "@tanstack/react-query": "catalog:",
     "emojibase": "catalog:",
     "lowlight": "catalog:",
     "marked": "catalog:",

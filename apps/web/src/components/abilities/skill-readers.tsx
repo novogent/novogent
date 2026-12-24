@@ -13,7 +13,7 @@ import { BotFace } from "@/components/bot-face";
 import { failureOf, LoadProblem } from "@/components/memory/load-state";
 import { ListGroup, Row } from "@/components/settings/list";
 import { ListSkeleton } from "@/components/states";
-import { changeCached } from "@/lib/change-cached";
+import { changeCached } from "@novogent/core/queries";
 import { client, orpc } from "@/utils/orpc";
 
 import { rereadSkills } from "./use-skill-undo";

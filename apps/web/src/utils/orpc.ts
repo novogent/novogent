@@ -22,7 +22,9 @@ function rpcLink(keepalive: boolean) {
 }
 
 const requests = rpcLink(false);
-const liveSocket = liveSocketLink(`${SERVER_URL.replace(/^http/, "ws")}${LIVE_SOCKET_PATH}`);
+const liveSocket = liveSocketLink(
+  () => new WebSocket(`${SERVER_URL.replace(/^http/, "ws")}${LIVE_SOCKET_PATH}`),
+);
 
 /** The streams a page keeps open ride the live socket; every other call is its own request. */
 const link = new DynamicLink((_options, path) =>

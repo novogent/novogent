@@ -4,26 +4,13 @@ import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Textarea } from "@novogent/ui/components/field";
 import { ORPCError } from "@orpc/client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { RotateCw, Send } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { useRosterWords } from "@/components/roster/words";
 import { client, orpc } from "@/utils/orpc";
-
-// The Hub (ADR-024) reads and never stores: Hermes's board is read again every 15 s, wherever what
-// waits for the person is counted.
-const BOARD_REFRESH_MS = 15_000;
-
-/** The cards waiting on a person and the cards Bots work on now, from Hermes's board. */
-export function useHubBoard() {
-  return useQuery({
-    ...orpc.hub.board.queryOptions(),
-    refetchInterval: BOARD_REFRESH_MS,
-    meta: { ownErrorState: true },
-  });
-}
 
 /** Who blocked a card, what it needs and since when, as one line. */
 export function useBlockedLine() {

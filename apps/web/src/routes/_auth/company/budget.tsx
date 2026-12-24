@@ -36,7 +36,7 @@ import { PersonMark } from "@/components/person-mark";
 import { useWide } from "@/components/shell/browser";
 import { useShell } from "@/components/shell/shell-context";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
-import { useServerDaysNote, useServerZone } from "@/lib/server-clock";
+import { useServerDaysNote, useServerZone } from "@novogent/core/queries";
 import { useBotNames } from "@/lib/use-bot-names";
 import { useNumbers } from "@/lib/use-numbers";
 import { orpc } from "@/utils/orpc";

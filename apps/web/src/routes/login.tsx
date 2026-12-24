@@ -8,7 +8,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { AuthForm } from "@/components/auth-form";
 import Loader from "@/components/loader";
 import { DesktopSignedOut } from "@/lib/desktop";
-import { errorKey } from "@/lib/errors";
+import { errorKey } from "@novogent/core/queries";
 import { returnTo, sessionQuery } from "@/lib/session";
 import { orpc } from "@/utils/orpc";
 

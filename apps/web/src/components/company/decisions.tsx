@@ -52,7 +52,7 @@ import { Markdown } from "@/components/chat/markdown";
 // turn; the cycle is safe because neither side touches the other while its module loads.
 import { ReviewCard } from "@/components/company/review-card";
 import { TakeoverCard } from "@/components/company/takeover-card";
-import { refreshDecisionLists } from "@/components/company/live";
+import { refreshDecisionLists } from "@novogent/core/queries";
 import { ruleAsker, ruleChange, RuleChangeText } from "@/components/company/rule-change";
 import { useRuleError } from "@/components/company/rule-sheet";
 import { useBotSection } from "@/components/for-you/ask-card";
@@ -364,7 +364,7 @@ function useReverse(
       client.company.reverse({ id: view.id, ...input }),
     onSuccess: (reversed) => {
       void queryClient.invalidateQueries({ queryKey: orpc.company.decision.key() });
-      refreshDecisionLists(queryClient);
+      refreshDecisionLists(orpc, queryClient);
       if (allowsFromNowOn(view)) {
         toast(t("company.decisions.permission.endedToast", { bot: botName(reversed.bot) }));
         return;
@@ -1459,7 +1459,7 @@ export function useAnswer(view: Pick<DecisionView, "id" | "bot">) {
         orpc.company.decision.queryKey({ input: { id: view.id } }),
         answered,
       );
-      refreshDecisionLists(queryClient);
+      refreshDecisionLists(orpc, queryClient);
       if (answered.kind === "rule") {
         void queryClient.invalidateQueries({ queryKey: orpc.rules.key() });
         toast(

@@ -3,16 +3,15 @@ import { useTranslation } from "@novogent/i18n";
 import { ORPCError } from "@orpc/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { toast } from "sonner";
 
-import { client, orpc } from "@/utils/orpc";
-
-import { railEntries } from "./rail-pages";
+import { railEntries } from "../menu-pages.ts";
+import { useApi } from "./api.ts";
 
 const DEFAULT = startingMenu();
 
 /** Both the rail and the settings sheet read this person's menu and available destinations. */
 export function useRailMenu() {
+  const { orpc } = useApi();
   const meta = { ownErrorState: true };
   const menu = useQuery({ ...orpc.settings.menu.queryOptions(), meta });
   const apps = useQuery({ ...orpc.apps.list.queryOptions(), meta });
@@ -44,13 +43,14 @@ export function useRailMenu() {
  */
 export function useMenuChanges(close?: () => void) {
   const { t } = useTranslation();
+  const { client, orpc, tell } = useApi();
   const cache = useQueryClient();
   const queryKey = orpc.settings.menu.queryKey();
   const undo = useMutation({
     mutationFn: (revision: number) => client.settings.undoMenu({ revision }),
     onSuccess: (next) => {
       updated(next);
-      toast.success(t("menuEditor.undone"));
+      tell({ tone: "success", text: t("menuEditor.undone") });
     },
     onError: failed,
   });
@@ -65,8 +65,10 @@ export function useMenuChanges(close?: () => void) {
     },
     onSuccess: (next) => {
       updated(next);
-      toast.success(t("menuEditor.saved"), {
-        action: { label: t("menuEditor.undo"), onClick: () => undo.mutate(next.revision) },
+      tell({
+        tone: "success",
+        text: t("menuEditor.saved"),
+        action: { label: t("menuEditor.undo"), onPress: () => undo.mutate(next.revision) },
       });
     },
     onError: (error, _input, before) => {
@@ -84,7 +86,7 @@ export function useMenuChanges(close?: () => void) {
     const conflict = error instanceof ORPCError && error.code === "CONFLICT";
     if (conflict) close?.();
     void cache.invalidateQueries({ queryKey });
-    toast.error(t(conflict ? "menuEditor.conflict" : "menuEditor.failed"));
+    tell({ tone: "error", text: t(conflict ? "menuEditor.conflict" : "menuEditor.failed") });
   }
 
   return {

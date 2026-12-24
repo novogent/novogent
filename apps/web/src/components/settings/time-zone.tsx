@@ -7,7 +7,7 @@ import { toast } from "sonner";
 
 import { useShell } from "@/components/shell/shell-context";
 import { ListGroup, Row } from "@/components/settings/list";
-import { useCompanyZone, useServerZone } from "@/lib/server-clock";
+import { useCompanyZone, useServerZone } from "@novogent/core/queries";
 import { orpc } from "@/utils/orpc";
 
 /** The choice that follows the device, kept as no choice in the account. */

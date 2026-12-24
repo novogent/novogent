@@ -9,7 +9,7 @@ import { Brain } from "lucide-react";
 import { toast } from "sonner";
 
 import { ListGroup, Row } from "@/components/settings/list";
-import { changeCached } from "@/lib/change-cached";
+import { changeCached } from "@novogent/core/queries";
 import { orpc, parting } from "@/utils/orpc";
 
 // Background writes appear on their own after a turn, so the list looks again now and then.

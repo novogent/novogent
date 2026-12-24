@@ -12,7 +12,7 @@ import { HelpersRow, HelpersSheet } from "@/components/model/helpers-model";
 import { ModelList, ModelWarnings } from "@/components/model/model-list";
 import { usePickerOptions } from "@/components/model/use-picker-options";
 import { ListSkeleton, LoadError } from "@/components/states";
-import { changeCached } from "@/lib/change-cached";
+import { changeCached } from "@novogent/core/queries";
 import { client, orpc } from "@/utils/orpc";
 
 /** A routine whose runs get their own model and thinking level instead of the Bot's. */

@@ -59,7 +59,7 @@ import { ClockChoice } from "@/components/routines/clock-choice";
 import { useFailureText, useRoutineWords } from "@/components/routines/use-words";
 import { useShell } from "@/components/shell/shell-context";
 import { TimeField } from "@/components/time-field";
-import { useCompanyZone } from "@/lib/server-clock";
+import { useCompanyZone } from "@novogent/core/queries";
 import { client, orpc } from "@/utils/orpc";
 
 /** Now puts a card on the board; a chosen time or a repeat sets up a routine of the Bot. */

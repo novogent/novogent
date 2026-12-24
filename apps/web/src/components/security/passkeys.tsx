@@ -8,7 +8,7 @@ import { useFormat } from "@/components/settings/format";
 import { ButtonRow, ListGroup, NoteRow, Row, Tile } from "@/components/settings/list";
 import { ListSkeleton, LoadError } from "@/components/states";
 import { authClient } from "@/lib/auth-client";
-import { errorKey } from "@/lib/errors";
+import { errorKey } from "@novogent/core/queries";
 import { PASSKEY_CANCELLED, passkeysWorkHere } from "@/lib/passkeys";
 
 import { AUTH_KEY, AuthRefusal, unwrap, useHasPassword, usePasskeys } from "./queries";

@@ -3,7 +3,7 @@ import { cn } from "@novogent/ui/lib/utils";
 import { ChevronsUpDown } from "lucide-react";
 
 import { CompanyLogoMark, useCompanyLook } from "@/components/company/appearance";
-import { useHeadcount } from "@/components/company/headcount";
+import { useHeadcount } from "@novogent/core/queries";
 import { deferPopup } from "@/components/deferred-popup";
 import { NovogentMark } from "@/components/novogent-mark";
 import { useDesktopCompanies } from "@/lib/desktop";

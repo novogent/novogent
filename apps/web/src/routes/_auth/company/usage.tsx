@@ -14,7 +14,7 @@ import { Page } from "@/components/page";
 import { ListGroup, Row } from "@/components/settings/list";
 import { PlanLimits } from "@/components/settings/plan-limits";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
-import { useServerDaysNote } from "@/lib/server-clock";
+import { useServerDaysNote } from "@novogent/core/queries";
 import { useBotNames } from "@/lib/use-bot-names";
 import { useNumbers } from "@/lib/use-numbers";
 import { orpc } from "@/utils/orpc";

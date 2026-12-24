@@ -12,7 +12,7 @@ import { useBotRights } from "@/components/bot-page/rights";
 import { BotSubpage, useBotOf } from "@/components/connections/bot-subpage";
 import { ButtonRow, ListGroup, Row, Tile } from "@/components/settings/list";
 import { ListSkeleton, LoadError, Notice } from "@/components/states";
-import { changeCached } from "@/lib/change-cached";
+import { changeCached } from "@novogent/core/queries";
 import { orpc } from "@/utils/orpc";
 
 import { CommandPlaces } from "./command-places";

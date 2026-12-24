@@ -1,3 +1,6 @@
+import { useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect } from "react";
+
 import {
   followLive,
   useAppTicks,
@@ -8,17 +11,14 @@ import {
   useOrganizationTicks,
   useRuleTicks,
   useViewTicks,
-} from "@novogent/core";
-import { useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect } from "react";
-
-import { client, orpc } from "@/utils/orpc";
+} from "../index.ts";
+import { useApi, type Api } from "./api.ts";
 
 // Apart from the company screens: the frame calls it on every signed-in route, and a screen's module
 // would bring that screen's code with it.
 
 /** Reads every list of decisions again: the pages, the searches and what waits for a person. */
-export function refreshDecisionLists(queryClient: QueryClient): void {
+export function refreshDecisionLists(orpc: Api["orpc"], queryClient: QueryClient): void {
   void queryClient.invalidateQueries({ queryKey: orpc.company.decisions.key() });
   void queryClient.invalidateQueries({ queryKey: orpc.company.waiting.key() });
 }
@@ -28,6 +28,7 @@ export function refreshDecisionLists(queryClient: QueryClient): void {
  * whenever the server says one changed, so every open screen shows them current.
  */
 export function useCompanyLive(): void {
+  const { client, orpc } = useApi();
   const queryClient = useQueryClient();
   useEffect(
     () =>
@@ -40,39 +41,39 @@ export function useCompanyLive(): void {
           void queryClient.invalidateQueries();
         }
       }),
-    [queryClient],
+    [client, orpc, queryClient],
   );
   const decisions = useCallback(() => {
-    refreshDecisionLists(queryClient);
+    refreshDecisionLists(orpc, queryClient);
     void queryClient.invalidateQueries({ queryKey: orpc.company.decision.key() });
-  }, [queryClient]);
+  }, [orpc, queryClient]);
   const budgets = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: orpc.budget.state.key() });
-  }, [queryClient]);
+  }, [orpc, queryClient]);
   const goals = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: orpc.goals.state.key() });
-  }, [queryClient]);
+  }, [orpc, queryClient]);
   const organization = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: orpc.organization.chart.key() });
-  }, [queryClient]);
+  }, [orpc, queryClient]);
   useDecisionTicks({ client, onChange: decisions });
   useBudgetTicks({ client, onChange: budgets });
   useGoalTicks({ client, onChange: goals });
   useOrganizationTicks({ client, onChange: organization });
   const cards = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: orpc.cards.list.key() });
-  }, [queryClient]);
+  }, [orpc, queryClient]);
   useCardTicks({ client, onChange: cards });
   const views = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: orpc.views.key() });
-  }, [queryClient]);
+  }, [orpc, queryClient]);
   useViewTicks({ client, onChange: views });
   const rules = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: orpc.rules.key() });
-  }, [queryClient]);
+  }, [orpc, queryClient]);
   useRuleTicks({ client, onChange: rules });
   const apps = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: orpc.apps.key() });
-  }, [queryClient]);
+  }, [orpc, queryClient]);
   useAppTicks({ client, onChange: apps });
 }

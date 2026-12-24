@@ -32,7 +32,7 @@ import { BotFace } from "@/components/bot-face";
 import { useMoney } from "@/components/company/budget";
 import { usePlanRow } from "@/components/company/company-plan";
 import { useDecisionWords } from "@/components/company/decisions";
-import { useCounts } from "@/components/company/headcount";
+import { useCounts } from "@novogent/core/queries";
 import { Section } from "@/components/page";
 import { LinkRow, ListGroup, Tile } from "@/components/settings/list";
 import { CountPill } from "@/components/shell/chats-badge";

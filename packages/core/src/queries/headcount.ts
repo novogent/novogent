@@ -1,12 +1,12 @@
 import { useTranslation } from "@novogent/i18n";
 import { useQuery } from "@tanstack/react-query";
 
-import { orpc } from "@/utils/orpc";
+import { useApi } from "./api.ts";
 
 function useChart() {
+  const { orpc } = useApi();
   return useQuery({ ...orpc.organization.chart.queryOptions(), meta: { ownErrorState: true } });
 }
-
 /**
  * Show the Bot count and, in a shared workspace, the number of people.
  */

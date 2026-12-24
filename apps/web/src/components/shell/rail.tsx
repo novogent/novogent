@@ -1,4 +1,16 @@
-import { knownMenu } from "@novogent/core";
+import {
+  knownMenu,
+  MORE_TITLES,
+  moreSections,
+  railAppAt,
+  railAppPage,
+  railAppPath,
+  type RailEntry,
+  railLayout,
+  railPageAt,
+  viewPath,
+} from "@novogent/core";
+import { useMenuChanges, useRailMenu } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -54,20 +66,8 @@ import {
   railSubItem,
   type RailPlace,
 } from "./rail-item";
-import {
-  railAppAt,
-  railAppPage,
-  railAppPath,
-  MORE_TITLES,
-  moreSections,
-  railLayout,
-  railPageAt,
-  viewPath,
-  type RailEntry,
-} from "./rail-pages";
 import { useShell } from "./shell-context";
 import { useRailEntry } from "./rail-entry";
-import { useMenuChanges, useRailMenu } from "./use-rail-menu";
 
 const MoreMenu = deferPopup("menu", () =>
   import("./rail-menus-popup").then((module) => module.MoreMenuPopup),

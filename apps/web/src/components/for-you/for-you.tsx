@@ -48,7 +48,7 @@ import { useShell } from "@/components/shell/shell-context";
 import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states";
 import { SecurityUpdateNotice } from "@/components/update/security";
 import { authClient } from "@/lib/auth-client";
-import { useServerZone } from "@/lib/server-clock";
+import { useServerZone } from "@novogent/core/queries";
 import { orpc } from "@/utils/orpc";
 
 import { ASK_BUTTON, ASK_KINDS, type AskKind } from "./ask-card";

@@ -2,6 +2,7 @@ import type { PluginServices } from "@novogent/api/company/channel";
 import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
 
+import { APP_ORIGIN } from "@novogent/api/schemas/live-socket";
 import type { SignIn } from "@novogent/auth";
 import { WebSocketServer, type WebSocket } from "ws";
 
@@ -81,8 +82,12 @@ export function socketUpgrade(
   url: string,
   proxies: TrustedProxies,
 ) {
-  const origins = new Set(plugins.server.trustedOrigins);
-  const acceptPeer = peerUpgrade(plugins, new Set([...origins, url]), proxies);
+  const origins = new Set([...plugins.server.trustedOrigins, APP_ORIGIN]);
+  const acceptPeer = peerUpgrade(
+    plugins,
+    new Set([...plugins.server.trustedOrigins, url]),
+    proxies,
+  );
   const sockets = new WebSocketServer({
     noServer: true,
     maxPayload: BROWSER_MAX_PAYLOAD,

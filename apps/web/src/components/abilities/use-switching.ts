@@ -2,7 +2,7 @@ import { useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { changeCached } from "@/lib/change-cached";
+import { changeCached } from "@novogent/core/queries";
 
 /**
  * Changes an item of a cached list at once and sends the change; a refusal puts the old state back

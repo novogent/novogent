@@ -13,7 +13,8 @@ import { useBotRights } from "@/components/bot-page/rights";
 import { Sheet } from "@/components/bot-page/sheet";
 import { useChatPlace } from "@/components/chat/pane";
 import { Notice } from "@/components/states";
-import { useRefreshTopics, useTopic } from "@/components/topics/use-topics";
+import { useRefreshTopics } from "@novogent/core/queries";
+import { useTopic } from "@/components/topics/use-topics";
 import { client, orpc } from "@/utils/orpc";
 
 import { PeoplePicker } from "./people-picker";

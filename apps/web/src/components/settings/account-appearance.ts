@@ -1,7 +1,6 @@
-import { parseLanguage, parseTheme, settleChoice, type AppearanceState } from "@novogent/core";
+import { parseLanguage, parseTheme, type AppearanceState } from "@novogent/core";
+import { useSynced } from "@novogent/core/queries";
 import { languages } from "@novogent/i18n";
-import { useEffect, useRef } from "react";
-
 import { useTheme } from "@/components/theme-provider";
 
 import { storedLanguage, useLanguage, useTextSize } from "./preferences";
@@ -28,29 +27,4 @@ export function useAccountAppearance({ appearance, loaded, update }: AppearanceS
     save: (value) => update({ language: value }),
     adopt: () => storedLanguage() !== null,
   });
-}
-
-/** One choice kept in two places, settled by `settleChoice` whenever the two differ. */
-function useSynced<T extends string>(
-  loaded: boolean,
-  account: T | null,
-  device: T,
-  how: { apply: (value: T) => void; save: (value: T) => void; adopt?: () => boolean },
-): void {
-  const latest = useRef(how);
-  latest.current = how;
-  const visit = useRef(device);
-  const agreed = useRef<{ account: T | null; device: T } | null>(null);
-  useEffect(() => {
-    if (!loaded) return;
-    const before = agreed.current;
-    agreed.current = { account, device };
-    if (account === null) {
-      if (latest.current.adopt?.() ?? true) latest.current.save(device);
-      return;
-    }
-    const settled = settleChoice(account, device, before, visit.current);
-    if (settled === "save") latest.current.save(device);
-    if (settled === "apply") latest.current.apply(account);
-  }, [loaded, account, device]);
 }

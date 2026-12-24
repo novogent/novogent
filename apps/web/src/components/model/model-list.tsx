@@ -26,7 +26,7 @@ import { toast } from "sonner";
 
 import { useBackAt } from "@/components/settings/plan-line";
 import { EmptyState } from "@/components/states";
-import { changeCached } from "@/lib/change-cached";
+import { changeCached } from "@novogent/core/queries";
 import { client, orpc } from "@/utils/orpc";
 
 /** A choice above every model, such as Automatic or "Same as Ada". */

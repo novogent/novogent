@@ -11,7 +11,8 @@ import { useId, useState } from "react";
 import { toast } from "sonner";
 
 import { Sheet } from "@/components/bot-page/sheet";
-import { useTopicName, useTopics } from "@/components/topics/use-topics";
+import { useTopics } from "@novogent/core/queries";
+import { useTopicName } from "@/components/topics/use-topics";
 import { saveFile } from "@/lib/save-file";
 import { client } from "@/utils/orpc";
 

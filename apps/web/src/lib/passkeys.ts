@@ -1,7 +1,7 @@
 import z from "zod";
 
 import { authClient } from "./auth-client";
-import { errorCodeOf } from "./errors";
+import { errorCodeOf } from "@novogent/core/queries";
 
 const IP_HOST = /^(\d{1,3}(\.\d{1,3}){3}|\[[0-9a-f:.]+\])$/i;
 

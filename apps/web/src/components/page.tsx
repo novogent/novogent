@@ -7,7 +7,7 @@ import { PaletteButton } from "@/components/palette/button";
 import { useWide } from "@/components/shell/browser";
 import { MenuButton } from "@/components/shell/menu-button";
 import { useShownPath } from "@/components/shell/shown-path";
-import { isRailTop } from "@/components/shell/rail-pages";
+import { isRailTop } from "@novogent/core";
 import { useTabPage } from "@/components/shell/tab-bar";
 import { TitleSpace } from "@/components/shell/title-bar";
 import { useScrolled } from "@/lib/use-scrolled";

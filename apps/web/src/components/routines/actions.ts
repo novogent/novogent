@@ -3,7 +3,7 @@ import { useTranslation } from "@novogent/i18n";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { changeCached } from "@/lib/change-cached";
+import { changeCached } from "@novogent/core/queries";
 import { orpc, parting } from "@/utils/orpc";
 
 import { useFailureText } from "./use-words";

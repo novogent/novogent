@@ -18,7 +18,7 @@ import {
 import { MENU_LIFTED, usePageDrag } from "./menu-drag";
 import { useRailEntry } from "./rail-entry";
 import { RAIL_COUNT, railCurrent, railSubCurrent } from "./rail-item";
-import { MORE_TITLES, moreColumns, type RailEntry } from "./rail-pages";
+import { MORE_TITLES, moreColumns, type RailEntry } from "@novogent/core";
 import { keepFocusAfterMenu } from "./shell-context";
 
 // The rail's own row in a menu: a pill that leads with its icon.

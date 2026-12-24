@@ -14,7 +14,7 @@ import { Page } from "@/components/page";
 import { useBotMachines } from "@/components/roster/machines";
 import { useShell } from "@/components/shell/shell-context";
 import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states";
-import { useRefreshTopics } from "@/components/topics/use-topics";
+import { useRefreshTopics } from "@novogent/core/queries";
 import { client, orpc } from "@/utils/orpc";
 
 import { BotCheckRow } from "./bot-check-row";

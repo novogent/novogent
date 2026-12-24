@@ -4,18 +4,16 @@ import {
   appShortcut,
   blockRows,
   botNumber,
-  LOOSE_PLACE,
-  movePlace,
   neighbourBot,
-  orderSections,
   rosterBlocks,
   speechLanguageOf,
   useAppearance,
   useGroups,
   useRoster,
-  type AppearanceState,
   type RosterFilter,
+  type RosterLayout,
   type RosterState,
+  useRosterLayout,
 } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
@@ -32,12 +30,16 @@ import {
   type ReactNode,
 } from "react";
 
-import { useWaitingRequests } from "@/components/access/use-waiting-requests";
+import {
+  useCompanyLive,
+  useCompanyZone,
+  useWaitingRequests,
+  type Naming,
+} from "@novogent/core/queries";
 import { BotLooks, type FaceLook } from "@/components/bot-face";
 import { IncomingCallLayer } from "@/components/call/incoming";
 import type { MentionMember } from "@/components/chat/mention";
 import { useCompanyFavicon } from "@/components/company/appearance";
-import { useCompanyLive } from "@/components/company/live";
 import { GiveTaskSheet } from "@/components/give-task/give-task-sheet";
 import { NotificationsLayer } from "@/components/notifications/layer";
 import { PageProofsLayer } from "@/components/page-proofs/layer";
@@ -50,7 +52,6 @@ import { useLanguage } from "@/components/settings/preferences";
 import { useReaderZone } from "@/components/settings/time-zone";
 import { client } from "@/utils/orpc";
 import { useAsideWindow, useDesktopShell } from "@/lib/desktop";
-import { useCompanyZone } from "@/lib/server-clock";
 import { useFrameTitleBar, useTitleBar } from "@/lib/title-bar";
 
 import { browserStorage, useOnline, usePageVisible, useWide } from "./browser";
@@ -61,8 +62,6 @@ import { Rail } from "./rail";
 import { ScrollRoot } from "./scroll-root";
 import {
   ShellContext,
-  type Naming,
-  type RosterLayout,
   type ShellState,
   type SpeechLanguageState,
   type TimeZoneState,
@@ -444,34 +443,6 @@ function TopicDeleteLayer() {
 }
 
 const MenuEditor = lazy(async () => ({ default: (await import("./menu-editor")).MenuEditor }));
-
-/** The person's order and folds of the roster's sections, kept in their appearance. */
-function useRosterLayout(roster: RosterState, appearance: AppearanceState): RosterLayout {
-  const { sectionOrder, foldedSections } = appearance.appearance;
-  const { update } = appearance;
-  const ordered = useMemo(
-    () => orderSections(roster.sections, sectionOrder),
-    [roster.sections, sectionOrder],
-  );
-  const folded = useMemo(() => new Set(foldedSections), [foldedSections]);
-  const setFolded = useCallback(
-    (id: string, fold: boolean) => {
-      // Folds of deleted sections go with the next change.
-      const known = new Set([LOOSE_PLACE, ...roster.sections.map((section) => section.id)]);
-      const rest = foldedSections.filter((each) => each !== id && known.has(each));
-      update({ foldedSections: fold ? [...rest, id] : rest });
-    },
-    [foldedSections, roster.sections, update],
-  );
-  const move = useCallback(
-    (id: string, to: number) => update({ sectionOrder: movePlace(ordered, id, to) }),
-    [ordered, update],
-  );
-  return useMemo(
-    () => ({ sections: ordered.sections, looseAt: ordered.looseAt, folded, setFolded, move }),
-    [ordered, folded, setFolded, move],
-  );
-}
 
 /**
  * A fold key, while its column is on screen: ⌘/Ctrl+B folds the list of Bots to their faces and

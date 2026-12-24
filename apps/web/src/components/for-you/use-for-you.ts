@@ -1,42 +1,16 @@
 import type { DecisionView } from "@novogent/api/schemas/company";
 import type { BlockedCard } from "@novogent/api/schemas/hub";
 import type { ShownRequest } from "@novogent/core";
-import { useQuery } from "@tanstack/react-query";
+import { useWaiting } from "@novogent/core/queries";
 
-import { useHubBoard } from "@/components/company/blocked-card";
 import { needKind } from "@/components/roster/row";
 import { useWaitingEntries, type WaitingEntry } from "@/components/roster/waiting";
 import { useShell } from "@/components/shell/shell-context";
-import { orpc } from "@/utils/orpc";
 
 import { decisionKind, type AskKind } from "./ask-card";
 
-/**
- * What waits for the person, as For you lists it: the company decisions waiting for a person, each
- * Bot asking in its chat, each card a Bot blocked on a person on the board, and each person asking
- * to message a Bot. `count` is what is still theirs to do, the number the For you tab carries; a
- * request just allowed stays as its receipt.
- */
-export function useForYou() {
-  const { roster, access } = useShell();
-  const decisions = useQuery({
-    ...orpc.company.waiting.queryOptions(),
-    meta: { ownErrorState: true },
-  });
-  const board = useHubBoard();
-  const pending = decisions.data?.decisions ?? [];
-  const blocked = board.data?.blocked ?? [];
-  const open = access.requests.filter((request) => !request.allowed).length;
-  return {
-    decisions,
-    board,
-    pending,
-    blocked,
-    waiting: roster.waiting,
-    requests: access.requests,
-    count: pending.length + roster.waiting.length + blocked.length + open,
-  };
-}
+/** What waits for the person, as For you lists it. */
+export const useForYou = () => useWaiting(useShell());
 
 /** The address prefix of a decision For you opens: `decision:<id>`. */
 export const DECISION = "decision:";

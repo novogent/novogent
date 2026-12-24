@@ -8,7 +8,7 @@ import { useState } from "react";
 import { ButtonRow, ListGroup, Row, Tile } from "@/components/settings/list";
 import { ListSkeleton } from "@/components/states";
 import { authClient } from "@/lib/auth-client";
-import { errorKey } from "@/lib/errors";
+import { errorKey } from "@novogent/core/queries";
 
 import { AUTH_KEY, AuthRefusal, setFallbackPassword, unwrap, useHasPassword } from "./queries";
 

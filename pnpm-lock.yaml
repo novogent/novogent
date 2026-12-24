@@ -612,9 +612,15 @@ importers:
       '@orpc/client':
         specifier: 'catalog:'
         version: 1.16.6
+      '@orpc/tanstack-query':
+        specifier: 'catalog:'
+        version: 1.16.6(@orpc/client@1.16.6)(@tanstack/query-core@5.108.4)
       '@shopify/flash-list':
         specifier: 'catalog:'
         version: 2.3.3(@babel/runtime@7.29.15)(react-native@0.88.2(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.2(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
+      '@tanstack/react-query':
+        specifier: 'catalog:'
+        version: 5.108.4(@types/react@19.3.3)(react@19.3.0)
       expo:
         specifier: 'catalog:'
         version: 58.1.5(9c2c7975c6b1fbb8f5fc85a4d5e25b21)
@@ -1169,12 +1175,21 @@ importers:
       '@novogent/avatar':
         specifier: workspace:*
         version: link:../avatar
+      '@novogent/i18n':
+        specifier: workspace:*
+        version: link:../i18n
       '@novogent/tokens':
         specifier: workspace:*
         version: link:../tokens
       '@orpc/client':
         specifier: 'catalog:'
         version: 1.16.6
+      '@orpc/tanstack-query':
+        specifier: 'catalog:'
+        version: 1.16.6(@orpc/client@1.16.6)(@tanstack/query-core@5.108.4)
+      '@tanstack/react-query':
+        specifier: 'catalog:'
+        version: 5.108.4(@types/react@19.3.3)(react@19.3.1)
       emojibase:
         specifier: 'catalog:'
         version: 18.0.0
@@ -14581,6 +14596,13 @@ snapshots:
     transitivePeerDependencies:
       - '@types/react'
       - react-dom
+
+  '@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.0)':
+    dependencies:
+      '@tanstack/query-core': 5.108.4
+      react: 19.3.0
+    optionalDependencies:
+      '@types/react': 19.3.3
 
   '@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1)':
     dependencies:

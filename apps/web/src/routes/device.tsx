@@ -11,7 +11,7 @@ import { formatUserCode } from "@/components/desktop-sign-in";
 import Loader from "@/components/loader";
 import { ConfirmIdentity } from "@/components/security/confirm-identity";
 import { authClient } from "@/lib/auth-client";
-import { errorCodeOf } from "@/lib/errors";
+import { errorCodeOf } from "@novogent/core/queries";
 
 /** An app's sign-in code with its dash and spaces taken out, or nothing usable. */
 const normalizeCode = (raw: string): string | null => {

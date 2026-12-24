@@ -1,5 +1,10 @@
 import type { AppRouterClient } from "@novogent/api/routers/index";
-import type { CallerRoster, Section } from "@novogent/api/schemas/roster";
+import {
+  callerRosterSchema,
+  RESTING,
+  type CallerRoster,
+  type Section,
+} from "@novogent/api/schemas/roster";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { followLive, restartLive } from "../live-feed.ts";
@@ -29,6 +34,8 @@ export interface UseRosterOptions {
   viewing?: string | null;
   /** False while the device has no network. */
   online?: boolean;
+  /** Keeps the list in `storage`, without a word of any message, to draw before the server answers. */
+  keep?: boolean;
 }
 
 export interface RosterState {
@@ -64,6 +71,7 @@ export interface RosterState {
 }
 
 const SEEN_KEY = "novogent:roster:seen";
+const KEPT_KEY = "novogent:roster:kept";
 const TICK_MS = 30_000;
 
 /** Bots filed here whose new section the roster from the server does not show yet. */
@@ -93,6 +101,28 @@ function write(storage: RosterStorage | undefined, key: string, value: object): 
   }
 }
 
+/** The list this device keeps: who the Bots are and when each chat last moved, and nothing said. */
+function withoutWords(roster: CallerRoster): CallerRoster {
+  return {
+    ...roster,
+    bots: roster.bots.map((entry) => ({
+      ...entry,
+      live: RESTING,
+      elsewhere: [],
+      last: entry.last && { ...entry.last, text: "" },
+    })),
+  };
+}
+
+function readKept(storage: RosterStorage | undefined): CallerRoster | null {
+  try {
+    const kept = storage?.getItem(KEPT_KEY);
+    return kept ? callerRosterSchema.parse(JSON.parse(kept)) : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * The roster for any React client: the live roster stream with reconnect, the rows in order with
  * their faces, lines and unread marks, the "Waiting for you" cards and the section changes. The
@@ -104,8 +134,11 @@ export function useRoster({
   storage,
   viewing = null,
   online = true,
+  keep = false,
 }: UseRosterOptions): RosterState {
-  const [roster, setRoster] = useState<CallerRoster | null>(null);
+  const [roster, setRoster] = useState<CallerRoster | null>(() =>
+    keep ? readKept(storage) : null,
+  );
   const [connected, setConnected] = useState(false);
   const [failed, setFailed] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -116,6 +149,7 @@ export function useRoster({
   const [doneUntil, setDoneUntil] = useState<Record<string, number>>({});
   const rested = useRef<RestedAt>({});
   const endings = useRef<Record<string, number> | null>(null);
+  const written = useRef<string | null>(null);
 
   // A roster that arrives after every filing landed carries them.
   useEffect(() => {
@@ -141,9 +175,14 @@ export function useRoster({
             setDoneUntil({});
           }
           setRoster(signal.roster);
+          if (keep && signal.roster.status === "ready") {
+            const kept = JSON.stringify(withoutWords(signal.roster));
+            if (kept !== written.current) storage?.setItem(KEPT_KEY, kept);
+            written.current = kept;
+          }
         }
       }),
-    [client, storage],
+    [client, storage, keep],
   );
 
   // A reply that ended while the person watched smiles for a moment; the first roster only notes them.
@@ -193,8 +232,10 @@ export function useRoster({
     const bots = (roster?.bots ?? []).map((entry) => {
       const sectionId =
         entry.bot.id in filing.sections ? (filing.sections[entry.bot.id] ?? null) : entry.sectionId;
-      // Without the stream, or the network, nothing is known about what a Bot is doing now.
-      return { ...entry, sectionId, reachable: connected && online && entry.reachable };
+      // Without the stream, or the network, nothing is known about what a Bot is doing now. A kept
+      // list is drawn before the first connection, which is no reason to call its Bots away.
+      const heard = connected || !failed;
+      return { ...entry, sectionId, reachable: heard && online && entry.reachable };
     });
     const computed = rosterRows({
       bots,
@@ -207,7 +248,7 @@ export function useRoster({
     });
     rested.current = computed.rested;
     return computed.rows;
-  }, [roster, filing, connected, online, seen, doneUntil, viewing, now]);
+  }, [roster, filing, connected, failed, online, seen, doneUntil, viewing, now]);
 
   const markBotSeen = useCallback(
     (botId: string) => {

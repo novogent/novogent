@@ -1,41 +1,18 @@
-import { useTranslation } from "@novogent/i18n";
-import { useQueryClient, type Query } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useQueryFailures, type Notice } from "@novogent/core/queries";
 import { toast } from "sonner";
 
-/**
- * Whether every screen part reading the query shows its failure itself. A query's own `meta` is
- * the last reader's alone, and the shell reads several of the queries a page depends on.
- */
-function shownByReaders(query: Query): boolean {
-  const readers = query.observers.filter(({ options }) => options.enabled !== false);
-  if (readers.length === 0) return Boolean(query.meta?.ownErrorState);
-  return readers.every(({ options }) => options.meta?.ownErrorState);
+/** Shows a notice of the shared code as a toast; one with the `id` of an open toast replaces it. */
+export function tell({ text, tone, action, id }: Notice & { id?: string }): void {
+  const options = {
+    ...(id ? { id } : {}),
+    ...(action ? { action: { label: action.label, onClick: action.onPress } } : {}),
+  };
+  if (tone) toast[tone](text, options);
+  else toast(text, options);
 }
 
-/**
- * Says in a toast that a query failed, with Try again, unless its screen shows its own error state
- * (`meta: { ownErrorState: true }`). The error's own text stays out: it is the server's, in English.
- */
+/** Says in a toast that a query failed, unless its screen shows its own error state. */
 export function QueryErrors(): null {
-  const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  useEffect(
-    () =>
-      queryClient.getQueryCache().subscribe((event) => {
-        if (event.type !== "updated" || event.action.type !== "error") return;
-        const { query } = event;
-        if (shownByReaders(query)) return;
-        toast.error(t("common.loadFailed"), {
-          id: query.queryHash,
-          action: {
-            label: t("common.retry"),
-            onClick: () =>
-              void queryClient.invalidateQueries({ queryKey: query.queryKey, exact: true }),
-          },
-        });
-      }),
-    [queryClient, t],
-  );
+  useQueryFailures(tell);
   return null;
 }

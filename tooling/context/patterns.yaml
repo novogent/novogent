@@ -69,6 +69,21 @@
     packages/core imports no platform module (validator core-platform-free); events arrive typed
     from @novogent/api/schemas/chat; the reducer returns a new state and never performs I/O.
 
+- id: shared-client-query
+  title: A query or change every client shares, read through useApi
+  applies:
+    - "packages/core/src/queries/**"
+  exemplar: { file: packages/core/src/queries/section-actions.ts, symbol: useSectionChanges }
+  companions:
+    - "Its export in packages/core/src/queries/index.ts; clients import from @novogent/core/queries, never from the core index"
+    - "The web and native call sites, which add only what the platform owns: a gesture, a route, a page's own state"
+  decisions: [ADR-010]
+  reference: api
+  notes: >-
+    useApi gives the typed client, the query options and tell, which shows a short notice the way
+    the platform shows one; the module imports no router, toast library or platform code. Logic a
+    second client needs moves here in the change that needs it, and the first client uses it too.
+
 - id: i18n-catalog-key
   title: User-facing text as a catalog key in both languages
   applies:

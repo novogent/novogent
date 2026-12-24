@@ -8,7 +8,8 @@ import { Sheet } from "@/components/bot-page/sheet";
 import { client } from "@/utils/orpc";
 
 import { askTopicDelete, useDeleteTarget } from "./delete-target";
-import { useLeaveTopic, useRefreshTopics, useTopicName } from "./use-topics";
+import { useRefreshTopics } from "@novogent/core/queries";
+import { useLeaveTopic, useTopicName } from "./use-topics";
 
 /** The one question before a topic is deleted, which cannot be undone. */
 export function TopicDeleteSheet() {

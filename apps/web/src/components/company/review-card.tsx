@@ -14,7 +14,7 @@ import { toast } from "sonner";
 
 import { BotFace } from "@/components/bot-face";
 import { DecisionChat, PLATE, useDecisionWords } from "@/components/company/decisions";
-import { refreshDecisionLists } from "@/components/company/live";
+import { refreshDecisionLists } from "@novogent/core/queries";
 import { ASK_TEXT, AskDone, useAsker } from "@/components/for-you/ask-card";
 import { client, orpc } from "@/utils/orpc";
 
@@ -97,7 +97,7 @@ export function ReviewCard({
         orpc.company.decision.queryKey({ input: { id: decisionId } }),
         answered,
       );
-      refreshDecisionLists(queryClient);
+      refreshDecisionLists(orpc, queryClient);
       toast(
         t(answered.delivered ? "company.decisions.review.sent" : "company.decisions.notDelivered", {
           bot: words.botName(answered.bot),

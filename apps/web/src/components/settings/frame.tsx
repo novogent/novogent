@@ -5,7 +5,7 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { useCompanyName } from "@/components/company/appearance";
-import { useMemberTitle } from "@/components/company/headcount";
+import { useMemberTitle } from "@novogent/core/queries";
 import { Page } from "@/components/page";
 import { useShownPath } from "@/components/shell/shown-path";
 import { authClient } from "@/lib/auth-client";

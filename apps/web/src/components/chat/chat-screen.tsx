@@ -55,10 +55,10 @@ import { useBotMachines } from "@/components/roster/machines";
 import { useShell } from "@/components/shell/shell-context";
 import { TopicAudience } from "@/components/group/audience";
 import { OwnTopicReaders } from "@/components/group/readers-choice";
+import { useRefreshTopics } from "@novogent/core/queries";
 import {
   useAudience,
   useBranchTopic,
-  useRefreshTopics,
   useStartTopic,
   useTopic,
 } from "@/components/topics/use-topics";

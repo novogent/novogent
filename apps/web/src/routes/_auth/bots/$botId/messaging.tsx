@@ -6,7 +6,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useId } from "react";
 
 import { RequestCard } from "@/components/access/request-card";
-import { useWaitingRequests } from "@/components/access/use-waiting-requests";
+import { useWaitingRequests } from "@novogent/core/queries";
 import { BotSubpage, useBotOf } from "@/components/connections/bot-subpage";
 import { ChannelList, PlatformList } from "@/components/messaging/channel-list";
 import { Connected } from "@/components/messaging/connected";

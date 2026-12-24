@@ -2,7 +2,7 @@ import { busiestDay, dateFormat, summarizeWeek, type WeekDay } from "@novogent/c
 import { useTranslation } from "@novogent/i18n";
 import { useQuery } from "@tanstack/react-query";
 
-import { useServerZone } from "@/lib/server-clock";
+import { useServerZone } from "@novogent/core/queries";
 import { orpc } from "@/utils/orpc";
 
 const BAR_PX = 44;

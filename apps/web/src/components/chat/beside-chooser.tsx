@@ -10,7 +10,8 @@ import { Sheet } from "@/components/bot-page/sheet";
 import { useShell } from "@/components/shell/shell-context";
 import { ListSkeleton, LoadError } from "@/components/states";
 import { SharedMark, StopMark, stopOf } from "@/components/topics/rail";
-import { useStartTopic, useTopicName, useTopics } from "@/components/topics/use-topics";
+import { useTopics } from "@novogent/core/queries";
+import { useStartTopic, useTopicName } from "@/components/topics/use-topics";
 import { orpc } from "@/utils/orpc";
 
 import { columnKey, type ChatColumn } from "./columns";

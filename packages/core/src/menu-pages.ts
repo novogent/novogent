@@ -1,28 +1,6 @@
 import type { AppSummary } from "@novogent/api/schemas/apps";
 import { MENU_PAGES, type MenuPage, type MenuLayout } from "@novogent/api/schemas/menu";
 import type { ViewSummary } from "@novogent/api/schemas/views";
-import {
-  PanelsTopLeft,
-  BookOpen,
-  ClipboardList,
-  PanelTop,
-  Shapes,
-  GalleryVerticalEnd,
-  Gauge,
-  CalendarClock,
-  ChartPie,
-  FolderOpen,
-  Gavel,
-  Goal,
-  Inbox,
-  LayoutGrid,
-  Network,
-  NotebookPen,
-  NotebookText,
-  ScrollText,
-  SquareKanban,
-  type LucideIcon,
-} from "lucide-react";
 
 /** What a page is for, in the order More lists them. */
 const PAGE_SECTIONS = ["daily", "manage", "guide", "build"] as const;
@@ -50,7 +28,6 @@ export type RailPage = {
     | "/company/plan"
     | "/company/templates"
     | "/company/usage";
-  icon: LucideIcon;
   label: string;
   section: PageSection;
   /** Only the page itself is on it, not the pages under it. */
@@ -58,65 +35,57 @@ export type RailPage = {
 };
 
 const byId: Record<MenuPage, RailPage> = {
-  waiting: { to: "/waiting", section: "daily", icon: Inbox, label: "shell.forYou.title" },
-  bots: { to: "/bots", section: "daily", icon: LayoutGrid, label: "roster.allBots", exact: true },
-  board: { to: "/board", section: "daily", icon: SquareKanban, label: "shell.board" },
+  waiting: { to: "/waiting", section: "daily", label: "shell.forYou.title" },
+  bots: { to: "/bots", section: "daily", label: "roster.allBots", exact: true },
+  board: { to: "/board", section: "daily", label: "shell.board" },
   routines: {
     to: "/routines",
     section: "daily",
-    icon: CalendarClock,
     label: "shell.rail.routines",
   },
-  files: { to: "/files", section: "daily", icon: FolderOpen, label: "shell.files" },
-  workspace: { to: "/company", section: "daily", icon: PanelsTopLeft, label: "shell.company" },
+  files: { to: "/files", section: "daily", label: "shell.files" },
+  workspace: { to: "/company", section: "daily", label: "shell.company" },
   decisions: {
     to: "/company/decisions",
     section: "manage",
-    icon: Gavel,
     label: "company.decisions.title",
   },
-  goals: { to: "/company/goals", section: "manage", icon: Goal, label: "company.goals.title" },
+  goals: { to: "/company/goals", section: "manage", label: "company.goals.title" },
   organization: {
     to: "/company/organization",
     section: "manage",
-    icon: Network,
     label: "company.organization.title",
   },
   reports: {
     to: "/company/reports",
     section: "manage",
-    icon: NotebookText,
     label: "company.reports.title",
   },
   budget: {
     to: "/company/budget",
     section: "manage",
-    icon: ChartPie,
     label: "company.budget.title",
   },
   policy: {
     to: "/company/policy",
     section: "guide",
-    icon: ScrollText,
     label: "company.policy.title",
   },
-  rules: { to: "/company/rules", section: "guide", icon: NotebookPen, label: "rules.title" },
+  rules: { to: "/company/rules", section: "guide", label: "rules.title" },
   memory: {
     to: "/company/memory",
     section: "guide",
-    icon: BookOpen,
     label: "memory.company.title",
   },
-  views: { to: "/company/views", section: "build", icon: PanelTop, label: "views.title" },
-  apps: { to: "/company/apps", section: "build", icon: Shapes, label: "apps.title" },
-  plan: { to: "/company/plan", section: "build", icon: ClipboardList, label: "plan.title" },
+  views: { to: "/company/views", section: "build", label: "views.title" },
+  apps: { to: "/company/apps", section: "build", label: "apps.title" },
+  plan: { to: "/company/plan", section: "build", label: "plan.title" },
   templates: {
     to: "/company/templates",
     section: "build",
-    icon: GalleryVerticalEnd,
     label: "plan.templates.title",
   },
-  usage: { to: "/company/usage", section: "manage", icon: Gauge, label: "company.usage.title" },
+  usage: { to: "/company/usage", section: "manage", label: "company.usage.title" },
 };
 const RAIL_PAGES = MENU_PAGES.map((id) => ({ ...byId[id], id }));
 
@@ -159,7 +128,7 @@ export function railAppPage(pages: RailApp["pages"], page: string): string | nul
 
 type RailView = Pick<ViewSummary, "name" | "title">;
 export type RailEntry =
-  | ({ kind: "page"; id: string } & RailPage)
+  | ({ kind: "page"; id: MenuPage } & RailPage)
   | { kind: "app"; id: string; to: string; app: RailApp }
   | { kind: "view"; id: string; to: string; view: RailView };
 

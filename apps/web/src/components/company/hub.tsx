@@ -1,3 +1,4 @@
+import type { useHubBoard } from "@novogent/core/queries";
 import type { Bot } from "@novogent/api/schemas/bots";
 import type { DecisionView } from "@novogent/api/schemas/company";
 import type { BlockedCard, WorkingCard } from "@novogent/api/schemas/hub";
@@ -14,7 +15,7 @@ import type { ReactNode } from "react";
 
 import { RequestCard } from "@/components/access/request-card";
 import { BotFace } from "@/components/bot-face";
-import { CardAnswer, useBlockedLine, type useHubBoard } from "@/components/company/blocked-card";
+import { CardAnswer, useBlockedLine } from "@/components/company/blocked-card";
 import { EscalationCard, useDecisionWords } from "@/components/company/decisions";
 import { ReviewCard } from "@/components/company/review-card";
 import { GoalNumbers, useGoalNumber } from "@/components/company/goals";

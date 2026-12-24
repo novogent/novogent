@@ -23,6 +23,21 @@ export const isNotFound = (error: unknown): boolean =>
 type Waker = (restart: boolean) => void;
 const wakers = new Set<Waker>();
 
+/** Set while the app rests: what its streams wait for, and what ends the wait. */
+let rest: { over: Promise<void>; end: () => void } | null = null;
+
+/**
+ * Ends every live stream until `wakeLiveStreams`, for an app the system is about to freeze. None of
+ * them counts as dropped, so a screen looks the same when the person comes back.
+ */
+export function restLiveStreams(): void {
+  if (rest) return;
+  let end = () => {};
+  const over = new Promise<void>((resolve) => (end = resolve));
+  rest = { over, end };
+  for (const wake of wakers) wake(true);
+}
+
 /**
  * Tells every live stream that now is a good moment to be connected: the device came back online,
  * or the app came back into view. A stream waiting out its pause connects at once. With `restart`,
@@ -30,6 +45,8 @@ const wakers = new Set<Waker>();
  * changed networks never errors on its own.
  */
 export function wakeLiveStreams(restart: boolean): void {
+  rest?.end();
+  rest = null;
   // A paused stream's waker removes itself as it runs, which a Set allows during iteration.
   for (const wake of wakers) wake(restart);
 }
@@ -59,6 +76,10 @@ export async function keepLive(
 ): Promise<void> {
   let tries = 0;
   while (!signal.aborted && !options.done?.()) {
+    if (rest) {
+      await rest.over;
+      continue;
+    }
     const attempt = new AbortController();
     let restarted = false;
     const stop = () => attempt.abort();

@@ -30,7 +30,7 @@ import { toast } from "sonner";
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { Notice } from "@/components/states";
-import { useCompanyZone } from "@/lib/server-clock";
+import { useCompanyZone } from "@novogent/core/queries";
 import { client, orpc } from "@/utils/orpc";
 
 import { CheckField, Choices, Field } from "./controls";

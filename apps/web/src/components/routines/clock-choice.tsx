@@ -10,7 +10,7 @@ import {
 } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 
-import { useCompanyZone } from "@/lib/server-clock";
+import { useCompanyZone } from "@novogent/core/queries";
 
 import { Choices } from "./controls";
 

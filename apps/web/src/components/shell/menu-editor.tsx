@@ -51,7 +51,7 @@ import {
 } from "./menu-drag";
 import { useRailEntry } from "./rail-entry";
 import { keepFocusAfterMenu } from "./shell-context";
-import { useMenuChanges, useRailMenu } from "./use-rail-menu";
+import { useMenuChanges, useRailMenu } from "@novogent/core/queries";
 
 type Choice = { id: string; title: string; icon: ReactNode };
 type Group = MenuLayout[number] & { key: number };

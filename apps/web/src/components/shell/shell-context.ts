@@ -1,14 +1,15 @@
 import type { SpeechLanguage } from "@novogent/api/schemas/appearance";
-import type { Section } from "@novogent/api/schemas/roster";
-import type { AccessRequestsState, GroupsState, RosterFilter, RosterState } from "@novogent/core";
+import type {
+  AccessRequestsState,
+  GroupsState,
+  RosterFilter,
+  RosterLayout,
+  RosterState,
+} from "@novogent/core";
+import type { Naming } from "@novogent/core/queries";
 import { createContext, useContext } from "react";
 
 import type { MentionMember } from "@/components/chat/mention";
-
-/** A section being named in place: a new one, with the Bots to file on it, or a rename. */
-export type Naming =
-  | { mode: "new"; botIds: string[] }
-  | { mode: "rename"; id: string; name: string };
 
 /** The width the person gave the chat's side panel, kept in their appearance; null for the usual one. */
 export interface PanelWidth {
@@ -42,19 +43,6 @@ export interface TimeZoneState {
   /** Their choice; null is the zone of the device they are on. */
   setting: string | null;
   set: (setting: string | null) => void;
-}
-
-/** The person's order and folds of the roster's sections, kept in their appearance. */
-export interface RosterLayout {
-  /** The sections in the person's order. */
-  sections: Section[];
-  /** How many of them come before the Bots on no section. */
-  looseAt: number;
-  /** Folded sections, and `LOOSE_PLACE` for the Bots on no section. */
-  folded: ReadonlySet<string>;
-  setFolded: (id: string, folded: boolean) => void;
-  /** Moves a section, or `LOOSE_PLACE`, to place `to` of the whole order. */
-  move: (id: string, to: number) => void;
 }
 
 export interface ShellState {

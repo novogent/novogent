@@ -7,7 +7,7 @@ import { useState } from "react";
 
 import { noteLanguageOf, syncDevice } from "@/components/notifications/device";
 import { authClient } from "@/lib/auth-client";
-import { errorCodeOf, errorKey } from "@/lib/errors";
+import { errorCodeOf, errorKey } from "@novogent/core/queries";
 import { passkeysWorkHere } from "@/lib/passkeys";
 
 import { AUTH_KEY } from "./queries";

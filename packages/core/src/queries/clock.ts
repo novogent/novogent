@@ -1,15 +1,17 @@
-import { readerZone, zoneLabel } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { useQuery } from "@tanstack/react-query";
 
-import { orpc } from "@/utils/orpc";
+import { readerZone, zoneLabel } from "../index.ts";
+import { useApi } from "./api.ts";
 
-const useClock = () =>
-  useQuery({
+function useClock() {
+  const { orpc } = useApi();
+  return useQuery({
     ...orpc.settings.clock.queryOptions(),
     staleTime: 5 * 60_000,
     meta: { ownErrorState: true },
   });
+}
 
 /** The zone of the server's clock, which budget months and backups are counted on. */
 export const useServerZone = (): string => useClock().data?.zone ?? readerZone();
