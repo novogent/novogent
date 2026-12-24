@@ -35,6 +35,7 @@ import {
 } from "../index.ts";
 import { askHeading } from "./answers.ts";
 import { useApi } from "./api.ts";
+import { useSayBot } from "./bot-name.ts";
 import { useServerZone } from "./clock.ts";
 import type { useDecisionText } from "./decisions.ts";
 import { useWaiting } from "./for-you.ts";
@@ -86,6 +87,7 @@ export function useAskerOf(
   const { t, i18n } = useTranslation();
   const { orpc } = useApi();
   const ago = useAgo();
+  const sayBot = useSayBot();
   const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
   const bot = botId ? bots.data?.find((each) => each.id === botId) : undefined;
   const labels = useMemo(
@@ -97,7 +99,11 @@ export function useAskerOf(
     : null;
   return {
     id: botId ?? "",
-    name: bot ? (labels.get(bot.id)?.botName ?? bot.name) : (botId ?? t("common.loading")),
+    name: bot
+      ? (labels.get(bot.id)?.botName ?? bot.name)
+      : botId && bots.data
+        ? sayBot(null, botId)
+        : t("common.loading"),
     hue: hueForBot(bot ?? { id: botId ?? "" }),
     section,
     meta: parts(section, at === null ? null : ago(at)),
@@ -107,13 +113,14 @@ export function useAskerOf(
 /** Who blocked a card, what it needs and since when, as one line. */
 export function useBlockedLine() {
   const { t } = useTranslation();
+  const sayBot = useSayBot();
   const ago = useAgo();
   return (
     card: Pick<BlockedCard, "botId" | "kind" | "since">,
     bot: Pick<Bot, "name"> | undefined,
   ): string =>
     parts(
-      bot?.name ?? card.botId ?? t("company.hub.card.nobody"),
+      card.botId ? sayBot(bot?.name, card.botId) : t("company.hub.card.nobody"),
       t(`company.hub.card.kind.${card.kind}`),
       card.since === null ? null : ago(card.since),
     );
@@ -391,6 +398,7 @@ export function useAnsweredToday(
 
 /** Today's answer in words for its row: what it was about, who asked, what was done and when. */
 export function useAnsweredWords(decision: DecisionText) {
+  const sayBot = useSayBot();
   const { t, i18n } = useTranslation();
   const { orpc } = useApi();
   const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
@@ -421,7 +429,7 @@ export function useAnsweredWords(decision: DecisionText) {
       title:
         answer.asked ?? t(`roster.tag.${answer.kind === "value" ? "permission" : answer.kind}`),
       amount: null,
-      line: parts(bot?.name ?? answer.botId, did, clock.format(each.at)),
+      line: parts(sayBot(bot?.name, answer.botId), did, clock.format(each.at)),
     };
   };
 }

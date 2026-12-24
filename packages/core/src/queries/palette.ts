@@ -23,6 +23,7 @@ import { describeSchedule, type Say } from "../routines/words.ts";
 import type { TextSize, Theme } from "../settings/preferences.ts";
 import { languageName } from "../voice/speech-language.ts";
 import { useApi } from "./api.ts";
+import { NAMELESS_BOT } from "./bot-name.ts";
 import { useTopicName } from "./topic-actions.ts";
 
 /**
@@ -459,7 +460,7 @@ export function useStopBot(rows: readonly RosterRow[]): (botId: string) => void 
   const { client, tell } = useApi();
   return useCallback(
     (botId) => {
-      const name = rows.find((row) => row.id === botId)?.bot.name ?? botId;
+      const name = rows.find((row) => row.id === botId)?.bot.name ?? NAMELESS_BOT;
       client.bots.stop({ botId }).then(
         () => tell({ text: t("palette.stopped", { name }) }),
         () => tell({ tone: "error", text: t("palette.stopFailed", { name }) }),

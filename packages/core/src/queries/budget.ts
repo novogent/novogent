@@ -26,6 +26,7 @@ import {
 } from "../index.ts";
 import { useBackAt } from "./accounts-plan.ts";
 import { useApi } from "./api.ts";
+import { useSayBot } from "./bot-name.ts";
 import { homeOf } from "./bots-home.ts";
 import { useServerDaysNote, useServerZone } from "./clock.ts";
 import type { NameOfBot } from "./decisions.ts";
@@ -372,10 +373,19 @@ export function useResumeBot(botId: string, name: string) {
 export interface BotBudgetLine {
   id: string;
   name: string;
-  bot: Bot | null;
+  bot: Bot;
   standing: BudgetStanding;
   spend: BotSpent | undefined;
   title: string | null;
+}
+
+/**
+ * The Bots deleted this month as one line: their spend still counts toward the company's, but
+ * nothing about their budgets can change any more.
+ */
+export interface GoneBudgetLine {
+  count: number;
+  spentCents: number;
 }
 
 /** One team's line, named and marked by its lead in the organization chart. */
@@ -393,13 +403,14 @@ export interface TeamBudgetLine {
 }
 
 /**
- * Every Bot Hermes lists and every Bot the server read spend for, most spent first, and the teams.
+ * Every Bot Hermes lists, most spent first, those it lists no more as one line, and the teams.
  * `rows` is the shell's roster, which is cached, so names show before the list from Hermes arrives.
  */
 export function useBudgetLines(
   state: BudgetMonth,
   rows: readonly { bot: Bot }[],
-): { bots: BotBudgetLine[]; teams: TeamBudgetLine[] } {
+): { bots: BotBudgetLine[]; gone: GoneBudgetLine | null; teams: TeamBudgetLine[] } {
+  const sayBot = useSayBot();
   const { orpc } = useApi();
   const listed = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
   const chart = useQuery({
@@ -411,22 +422,28 @@ export function useBudgetLines(
   const titles = new Map(
     members.filter((member) => member.kind === "bot").map((member) => [member.ref, member.title]),
   );
-  const line = (id: string, name: string, bot: Bot | null): BotBudgetLine => ({
-    id,
-    name,
-    bot,
-    standing: budgetStanding(state, { botId: id, team: null }),
-    spend: state.bots.find((each) => each.botId === id),
-    title: titles.get(id) ?? null,
-  });
-  // A Bot deleted this month is no longer listed but still counts toward the company's spend.
-  const bots = [
-    ...known.map((bot) => line(bot.id, bot.name, bot)),
-    ...state.bots
-      .filter((spend) => !known.some((bot) => bot.id === spend.botId))
-      .map((spend) => line(spend.botId, spend.botId, null)),
-  ].sort((a, b) => b.standing.spentCents - a.standing.spentCents || a.name.localeCompare(b.name));
-  const nameOf = (id: string) => bots.find((each) => each.id === id)?.name ?? id;
+  const bots = known
+    .map((bot): BotBudgetLine => ({
+      id: bot.id,
+      name: bot.name,
+      bot,
+      standing: budgetStanding(state, { botId: bot.id, team: null }),
+      spend: state.bots.find((each) => each.botId === bot.id),
+      title: titles.get(bot.id) ?? null,
+    }))
+    .sort((a, b) => b.standing.spentCents - a.standing.spentCents || a.name.localeCompare(b.name));
+  const unlisted = listed.data
+    ? state.bots.filter((spend) => !known.some((bot) => bot.id === spend.botId))
+    : [];
+  const spentOf = (botId: string) => budgetStanding(state, { botId, team: null }).spentCents;
+  const gone =
+    unlisted.length === 0
+      ? null
+      : {
+          count: unlisted.length,
+          spentCents: unlisted.reduce((sum, { botId }) => sum + spentOf(botId), 0),
+        };
+  const nameOf = (id: string) => sayBot(bots.find((each) => each.id === id)?.name, id);
   const teams = state.teams.map((team): TeamBudgetLine => {
     const leadId = team.lead.startsWith("bot:") ? team.lead.slice(4) : null;
     const others = team.bots.filter((id) => id !== leadId);
@@ -440,7 +457,7 @@ export function useBudgetLines(
       standing: budgetStanding(state, { botId: null, team: team.lead }),
     };
   });
-  return { bots, teams };
+  return { bots, gone, teams };
 }
 
 /** What stops a Bot or brings it near its limit, in words, with the colour that marks it. */

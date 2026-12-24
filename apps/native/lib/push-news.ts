@@ -6,7 +6,7 @@ import {
   RosterNews,
   type RosterState,
 } from "@novogent/core";
-import { useBudgetNews, useDecisionNews, useNoteRules } from "@novogent/core/queries";
+import { useBudgetNews, useDecisionNews, useNoteRules, NAMELESS_BOT } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { Platform } from "react-native";
@@ -41,7 +41,7 @@ export function usePhoneNews(roster: RosterState, on: boolean): void {
     () => new Map(bots.map((bot) => [bot.id, machines.get(bot.id)?.botName ?? bot.name])),
     [bots, machines],
   );
-  const botName = useCallback((bot: string) => names.get(bot) ?? bot, [names]);
+  const botName = useCallback((bot: string) => names.get(bot) ?? NAMELESS_BOT, [names]);
   useDecisionNews(choices, botName, notify);
   useBudgetNews(choices, botName, notify);
 

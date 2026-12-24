@@ -551,7 +551,7 @@ export function HubGoals() {
 export function HubAside({ board }: { board: ReturnType<typeof useHubBoard> }) {
   const { t } = useTranslation();
   const words = useDecisionWords();
-  const { busy, lines } = useHappened(useBotNames(), useRosterWords().time);
+  const { busy, unread, lines } = useHappened(useBotNames(), useRosterWords().time);
 
   return (
     <aside aria-label={t("company.hub.happening")} className={cn(CARD, "flex-1")}>
@@ -564,7 +564,9 @@ export function HubAside({ board }: { board: ReturnType<typeof useHubBoard> }) {
         {busy ? (
           <span aria-hidden className="mx-2.5 my-2 h-24 animate-pulse rounded-xl bg-fill-1" />
         ) : lines.length === 0 ? (
-          <p className={CARD_NOTE}>{t("company.hub.recentEmpty")}</p>
+          <p className={CARD_NOTE}>
+            {t(unread ? "company.hub.recentError" : "company.hub.recentEmpty")}
+          </p>
         ) : (
           <ol>
             {lines.map((line) => {

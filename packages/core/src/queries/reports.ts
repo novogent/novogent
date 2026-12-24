@@ -19,6 +19,7 @@ import { useCallback, useMemo, useState } from "react";
 
 import { dateFormat, scorecardShare, useGoalTicks, useReportTicks } from "../index.ts";
 import { useApi } from "./api.ts";
+import { NAMELESS_BOT } from "./bot-name.ts";
 import { useCompanyZone } from "./clock.ts";
 import { useGoalNumber } from "./goals.ts";
 
@@ -120,7 +121,7 @@ export function useReviewBot({
       else if (botId)
         tell({
           text: t("company.reports.reviews.saved", {
-            bot: bots.find((bot) => bot.id === botId)?.name ?? botId,
+            bot: bots.find((bot) => bot.id === botId)?.name ?? NAMELESS_BOT,
           }),
         });
       else tell({ text: t("company.reports.reviews.stopped") });

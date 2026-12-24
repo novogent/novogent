@@ -16,6 +16,7 @@ import {
   type WorkStatus,
   workStatus,
   workTally,
+  useSayBot,
 } from "@novogent/core/queries";
 import { joinList, useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
@@ -106,9 +107,10 @@ const botOf = (bots: Bot[], id: string | null) =>
 /** Up to four of a goal's Bots side by side, named for a screen reader. */
 function Owners({ ids, bots }: { ids: string[]; bots: Bot[] }) {
   const { t, i18n } = useTranslation();
+  const sayBot = useSayBot();
   if (ids.length === 0) return null;
   const names = joinList(
-    ids.map((id) => botOf(bots, id)?.name ?? id),
+    ids.map((id) => sayBot(botOf(bots, id)?.name, id)),
     i18n.language,
   );
   return (

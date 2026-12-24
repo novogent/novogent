@@ -470,7 +470,7 @@ export function HubAside({ board }: { board: HubBoard }) {
   const { t } = useTranslation();
   const { roster } = useShell();
   const words = useDecisionWords();
-  const { busy, lines } = useHappened(useBotNames(), useRosterWords().time);
+  const { busy, unread, lines } = useHappened(useBotNames(), useRosterWords().time);
   return (
     <View
       accessibilityLabel={t("company.hub.happening")}
@@ -484,7 +484,7 @@ export function HubAside({ board }: { board: HubBoard }) {
       {busy ? (
         <View className="mx-2.5 my-2 h-24 rounded-xl bg-fill-1" />
       ) : lines.length === 0 ? (
-        <Note>{t("company.hub.recentEmpty")}</Note>
+        <Note>{t(unread ? "company.hub.recentError" : "company.hub.recentEmpty")}</Note>
       ) : (
         lines.map((line) => {
           const bot = roster.rows.find((row) => row.id === line.botId)?.bot;

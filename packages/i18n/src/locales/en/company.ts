@@ -89,6 +89,7 @@ export const company = {
     happening: "Recent activity",
     recent: "Recent",
     recentEmpty: "Nothing has happened yet.",
+    recentError: "Can’t load what happened right now.",
     decided: "{{name}} decided · {{when}}",
     by: "{{name}} · {{when}}",
     decidedWeek_one: "One decision made this week",
@@ -680,6 +681,7 @@ export const company = {
     warnAt: "Everyone is told at {{percent}}%",
     bots: "Bots",
     botsCaption: "spend / monthly limit",
+    gone: "Deleted Bots",
     noBots: "No Bots yet.",
     botsFooter:
       "At its limit a Bot stops until you raise the limit, let it work again, or the month ends. Only the owner changes budgets.",

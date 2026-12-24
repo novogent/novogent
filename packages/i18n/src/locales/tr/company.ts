@@ -91,6 +91,7 @@ export const company: Catalog["company"] = {
     happening: "Son etkinlikler",
     recent: "Son olanlar",
     recentEmpty: "Henüz bir şey olmadı.",
+    recentError: "Son olanlar şu an yüklenemiyor.",
     decided: "{{name}} karar verdi · {{when}}",
     by: "{{name}} · {{when}}",
     decidedWeek_one: "Bu hafta bir karar alındı",
@@ -683,6 +684,7 @@ export const company: Catalog["company"] = {
     warnAt: "%{{percent}} olunca herkese haber verilir",
     bots: "Bot’lar",
     botsCaption: "harcama / aylık sınır",
+    gone: "Silinmiş Bot’lar",
     noBots: "Henüz Bot yok.",
     botsFooter:
       "Sınırında Bot durur; sen sınırı artırana, onu yeniden çalıştırana ya da ay bitene kadar. Bütçeleri yalnızca sahip değiştirir.",

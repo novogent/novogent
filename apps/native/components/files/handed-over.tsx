@@ -1,7 +1,7 @@
 import type { Bot } from "@novogent/api/schemas/bots";
 import type { HandedOver as HandedFiles } from "@novogent/api/schemas/files";
 import { errorCode, fileSize } from "@novogent/core";
-import { useApi, useFileBots, useFileTime } from "@novogent/core/queries";
+import { useApi, useFileBots, useFileTime, useSayBot } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { ListGroup } from "@novogent/ui-native/components/list";
 import { Page } from "@novogent/ui-native/components/page";
@@ -27,11 +27,12 @@ type HandedFile = HandedFiles["files"][number];
  */
 export function HandedRow({ file, bot }: { file: HandedFile; bot: Bot | undefined }) {
   const { t, i18n } = useTranslation();
+  const sayBot = useSayBot();
   const fileTime = useFileTime();
   const download = useChatFileDownload(file.botId);
   const { folderPath } = file;
   const meta = [
-    t("files.handedOver.by", { bot: bot?.name ?? file.botId }),
+    t("files.handedOver.by", { bot: sayBot(bot?.name, file.botId) }),
     file.at === null ? null : fileTime(file.at),
     fileSize(file.size, i18n.language),
   ]

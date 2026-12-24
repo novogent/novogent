@@ -1,6 +1,7 @@
 import type { BoardEvent } from "@novogent/api/schemas/chat";
 import { cardStatusSchema } from "@novogent/api/schemas/board";
 import { messageClock, type TimelineEntry } from "@novogent/core";
+import { NAMELESS_BOT, useSayBot } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Button } from "@novogent/ui/components/button";
@@ -21,11 +22,13 @@ type Wake = Extract<TimelineEntry, { kind: "wake" }>;
 /** `max-h-52`, which grows with the text size: a teammate's taller message is folded to it. */
 const FOLDED_REM = 13;
 
-/** Another Bot of the company by its id: its name and colour from the roster, its id while unknown. */
-function useBotOf(botId: string | undefined): { name: string | undefined; hue: number } {
+/** Another Bot of the company by its id: its name and colour from the roster. */
+function useBotOf(botId: string | undefined): { name: string; hue: number } {
   const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
   const bot = botId ? bots.data?.find((each) => each.id === botId) : undefined;
-  return { name: bot?.name ?? botId, hue: hueForBot(bot ?? { id: botId ?? "" }) };
+  const sayBot = useSayBot();
+  const name = botId && bots.data ? sayBot(bot?.name, botId) : NAMELESS_BOT;
+  return { name, hue: hueForBot(bot ?? { id: botId ?? "" }) };
 }
 
 /**
@@ -103,9 +106,7 @@ export const TeammateMessage = memo(function TeammateMessage({
     >
       <p className="flex min-w-0 items-center gap-2">
         <BotFace botId={entry.bot} hue={hue} size={24} />
-        <span className="min-w-0 truncate text-subhead font-semibold text-accent">
-          {name ?? entry.bot}
-        </span>
+        <span className="min-w-0 truncate text-subhead font-semibold text-accent">{name}</span>
         <span className="flex-none text-caption text-ink-2">
           {t("chat.teammate.role")}
           {entry.at !== null ? ` · ${messageClock(entry.at, i18n.language)}` : null}
@@ -123,7 +124,7 @@ export function ReplyTo({ botId }: { botId: string }) {
   return (
     <p data-reply-to={botId} className="flex items-center gap-1.5 text-caption text-ink-2">
       <BotFace botId={botId} hue={hue} size={18} />
-      <span className="min-w-0 truncate">{t("chat.teammate.to", { name: name ?? botId })}</span>
+      <span className="min-w-0 truncate">{t("chat.teammate.to", { name })}</span>
     </p>
   );
 }

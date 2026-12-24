@@ -21,6 +21,7 @@ import {
   useSendProblem,
   useTranscript,
   useWarmPickerOptions,
+  NAMELESS_BOT,
 } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
@@ -121,7 +122,7 @@ export function ChatScreen({
     roster.rows.find((row) => row.id === botId)?.bot ??
     bots.data?.find((each) => each.id === botId);
   const offline = bot?.machine?.state === "offline";
-  const name = bot?.name ?? botId;
+  const name = bot?.name ?? NAMELESS_BOT;
   const hue = hueForBot(bot ?? { id: botId });
   const draftKey = topic ? `${botId}/${topic}` : botId;
 

@@ -51,6 +51,11 @@ export function useCalendarView(routines: readonly Routine[], span: CalendarSpan
     days,
     selected: days.find((each) => each.key === day) ?? days[0],
     showsToday: days.some((each) => each.key === today && each.inMonth),
+    /** The days a list shows: those already over are left out. */
+    listed: days.filter((each) => each.key >= today),
+    /** The whole span is over. */
+    over: last < today,
+    isOver: (target: CalendarDay): boolean => target.key < today,
     empty: runs.length === 0 && repeats.length === 0,
     title:
       span === "day"

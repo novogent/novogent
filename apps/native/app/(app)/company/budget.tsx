@@ -10,6 +10,8 @@ import {
   useCompanyMonth,
   useDailySpend,
   useServerDaysNote,
+  NAMELESS_BOT,
+  type GoneBudgetLine,
 } from "@novogent/core/queries";
 import { joinList, useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
@@ -21,7 +23,7 @@ import { Segmented } from "@novogent/ui-native/components/segmented";
 import { EmptyState, Loaded } from "@novogent/ui-native/components/states";
 import { Text } from "@novogent/ui-native/components/text";
 import { useQuery } from "@tanstack/react-query";
-import { Building2, ChartColumn } from "lucide-react-native";
+import { Bot, Building2, ChartColumn } from "lucide-react-native";
 import { type ReactNode, useState } from "react";
 import { View } from "react-native";
 
@@ -148,6 +150,30 @@ function BudgetNotes({ state }: { state: BudgetState }) {
 
 const useLines = (state: BudgetMonth) => useBudgetLines(state, useShell().roster.rows);
 
+/** The Bots deleted this month, as one line to read only. */
+function GoneRow({ gone }: { gone: GoneBudgetLine }) {
+  const { t } = useTranslation();
+  const money = useMoney();
+  return (
+    <View testID="budget-gone" className="min-h-15 flex-row items-center gap-3 px-4 py-2.5">
+      <View className="size-9 items-center justify-center rounded-full bg-fill-1">
+        <Icon icon={Bot} size={16} tone="ink-3" />
+      </View>
+      <View className="flex-1">
+        <Text size="title" tone="ink-2">
+          {t("company.budget.gone")}
+        </Text>
+        <Text size="footnote" tone="ink-3">
+          {t("company.budget.teamBots", { count: gone.count })}
+        </Text>
+      </View>
+      <Text size="subhead" className="font-heading tabular-nums">
+        {money(gone.spentCents)}
+      </Text>
+    </View>
+  );
+}
+
 /** The subject an editor opens for a choice, with the mark its panel leads with. */
 function useSubject(lines: { bots: BotBudgetLine[]; teams: TeamBudgetLine[] }) {
   const { t } = useTranslation();
@@ -157,7 +183,7 @@ function useSubject(lines: { bots: BotBudgetLine[]; teams: TeamBudgetLine[] }) {
       const line = lines.bots.find((each) => each.id === id);
       return {
         scope: { botId: id, team: null },
-        name: line?.name ?? id,
+        name: line?.name ?? NAMELESS_BOT,
         mark: line ? <Face line={line} size={44} /> : null,
       };
     }
@@ -183,7 +209,7 @@ function useSubject(lines: { bots: BotBudgetLine[]; teams: TeamBudgetLine[] }) {
 }
 
 function Face({ line, size }: { line: BotBudgetLine; size: number }) {
-  return <BotFace botId={line.id} hue={line.bot ? hueForBot(line.bot) : undefined} size={size} />;
+  return <BotFace botId={line.id} hue={hueForBot(line.bot)} size={size} />;
 }
 
 /** A team's mark: its lead's face when the lead is a Bot, else the person's picture or initial. */
@@ -464,6 +490,7 @@ function OpenMonth({ state }: { state: BudgetState }) {
             ) : null}
           </View>
         ))}
+        {lines.gone ? <GoneRow gone={lines.gone} /> : null}
       </BudgetList>
       {lines.teams.length > 0 ? (
         <BudgetList title={t("company.budget.teams")} footer={t("company.budget.teamsFooter")}>
@@ -580,6 +607,7 @@ function ClosedMonth({ month }: { month: BudgetMonth }) {
             first={index === 0}
           />
         ))}
+        {lines.gone ? <GoneRow gone={lines.gone} /> : null}
       </BudgetList>
     </View>
   );

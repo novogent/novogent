@@ -10,7 +10,7 @@ import { Sheet } from "@/components/bot-page/sheet";
 import { useShell } from "@/components/shell/shell-context";
 import { ListSkeleton, LoadError } from "@/components/states";
 import { SharedMark, StopMark, stopOf } from "@/components/topics/rail";
-import { useTopics } from "@novogent/core/queries";
+import { useTopics, NAMELESS_BOT } from "@novogent/core/queries";
 import { useStartTopic, useTopicName } from "@/components/topics/use-topics";
 import { orpc } from "@/utils/orpc";
 
@@ -71,7 +71,7 @@ function Choices({
   const talks = (id: string) => rows.find((row) => row.id === id)?.can.message !== false;
   const open = new Set(columns.map(columnKey));
   const free = (chat: ChatColumn) => !open.has(columnKey(chat));
-  const name = bots.data?.find((bot) => bot.id === botId)?.name ?? botId;
+  const name = bots.data?.find((bot) => bot.id === botId)?.name ?? NAMELESS_BOT;
   const others = (bots.data ?? []).filter(
     (bot) => bot.id !== botId && talks(bot.id) && free({ botId: bot.id, topic: null }),
   );

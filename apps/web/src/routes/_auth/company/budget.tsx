@@ -7,7 +7,9 @@ import {
   useCompanyMonth,
   useDailySpend,
   useServerDaysNote,
+  NAMELESS_BOT,
   type BotBudgetLine as BotLine,
+  type GoneBudgetLine,
   type TeamBudgetLine as TeamLine,
 } from "@novogent/core/queries";
 import { joinList, useTranslation } from "@novogent/i18n";
@@ -18,7 +20,7 @@ import { Segmented } from "@novogent/ui/components/segmented";
 import { cn } from "@novogent/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { BarChart3, Building2 } from "lucide-react";
+import { BarChart3, Bot, Building2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { BotFace } from "@/components/bot-face";
@@ -190,7 +192,7 @@ function useSubject(lines: { bots: BotLine[]; teams: TeamLine[] }) {
       const line = lines.bots.find((each) => each.id === id);
       return {
         scope: { botId: id, team: null },
-        name: line?.name ?? id,
+        name: line?.name ?? NAMELESS_BOT,
         mark: <Face line={line} size={44} />,
       };
     }
@@ -215,7 +217,7 @@ function Face({ line, size }: { line: BotLine | undefined; size: 32 | 36 | 44 })
   if (!line) return null;
   return (
     <span className="flex-none">
-      <BotFace botId={line.id} hue={line.bot ? hueForBot(line.bot) : undefined} size={size} />
+      <BotFace botId={line.id} hue={hueForBot(line.bot)} size={size} />
     </span>
   );
 }
@@ -444,6 +446,7 @@ function ClosedMonthView({ month, layout }: { month: BudgetMonth; layout: "phone
             <BotRowBody line={line} said={status(line)} />
           </li>
         ))}
+        {lines.gone ? <GoneRow gone={lines.gone} /> : null}
       </ul>
     </section>
   );
@@ -496,6 +499,48 @@ function RowMeter({ standing }: { standing: BudgetStanding }) {
     <BudgetMeter share={standing.share} warnPercent={standing.rule.warnPercent} />
   ) : (
     <NoBudgetMeter />
+  );
+}
+
+/** The Bots deleted this month, as one line to read only. */
+function GoneRow({ gone, wide = false }: { gone: GoneBudgetLine; wide?: boolean }) {
+  const { t } = useTranslation();
+  const money = useMoney();
+  return (
+    <li
+      id="budget-gone"
+      className={
+        wide
+          ? cn(COLUMNS, "min-h-12.5 py-1.5")
+          : "relative flex min-h-15 items-center gap-3 px-4 py-2"
+      }
+    >
+      {wide ? null : (
+        <span aria-hidden className="absolute inset-x-4 start-16 top-0 h-px bg-line" />
+      )}
+      <span className={cn("flex min-w-0 flex-1 items-center", wide ? "gap-2.5" : "gap-3")}>
+        <span
+          aria-hidden
+          className={cn(
+            "grid flex-none place-items-center rounded-full bg-fill-1 text-ink-3",
+            wide ? "size-8" : "size-9",
+          )}
+        >
+          <Bot className="size-4" />
+        </span>
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate font-heading text-subhead text-ink-2">
+            {t("company.budget.gone")}
+          </span>
+          <span className="truncate text-caption text-ink-3 compact:text-footnote">
+            {t("company.budget.teamBots", { count: gone.count })}
+          </span>
+        </span>
+      </span>
+      <span className="text-end text-subhead font-medium tabular-nums compact:text-body">
+        {money(gone.spentCents)}
+      </span>
+    </li>
   );
 }
 
@@ -586,6 +631,7 @@ function PhoneBudget({ state }: { state: BudgetState }) {
                   </li>
                 );
               })}
+              {lines.gone ? <GoneRow gone={lines.gone} /> : null}
             </ul>
           )}
         </section>
@@ -749,7 +795,7 @@ function BudgetTable({
   onChoose,
 }: {
   state: BudgetState;
-  lines: { bots: BotLine[]; teams: TeamLine[] };
+  lines: ReturnType<typeof useLines>;
   show: "bots" | "teams";
   onShow: (show: "bots" | "teams") => void;
   chosen: Chosen;
@@ -832,6 +878,7 @@ function BudgetTable({
             );
           })
         )}
+        {lines.gone ? <GoneRow gone={lines.gone} wide /> : null}
       </ul>
       <ul hidden={show !== "teams"} className="flex flex-col gap-0.5">
         {lines.teams.map((team) => (

@@ -53,6 +53,7 @@ export function RoutineCalendar({
       key={target.key}
       day={target}
       today={target.key === today}
+      over={view.isOver(target)}
       runs={view.runsOn(target)}
       repeats={view.repeatsOn(target)}
       routineOf={view.routineOf}
@@ -124,9 +125,11 @@ export function RoutineCalendar({
           <div className="mt-6">{selected ? listOf(selected) : null}</div>
         </>
       ) : view.empty ? (
-        <EmptyState role="status">{t("routines.calendar.nothingSpan")}</EmptyState>
+        <EmptyState role="status">
+          {t(view.over ? "routines.calendar.over" : "routines.calendar.nothingSpan")}
+        </EmptyState>
       ) : (
-        <div className="space-y-6">{days.map(listOf)}</div>
+        <div className="space-y-6">{view.listed.map(listOf)}</div>
       )}
       <p className="mt-6 px-4 text-footnote text-pretty text-ink-3">
         {t("routines.calendar.ahead")}
@@ -176,7 +179,7 @@ function MonthGrid({
             day: long.format(keyDate(day.key)),
             runs:
               count === 0
-                ? t("routines.calendar.nothing")
+                ? t(day.key < today ? "routines.calendar.overDay" : "routines.calendar.nothing")
                 : t("routines.calendar.runCount", { count }),
           });
           return (
@@ -221,6 +224,7 @@ function MonthGrid({
 function DayRuns({
   day,
   today,
+  over,
   runs,
   repeats,
   routineOf,
@@ -231,6 +235,7 @@ function DayRuns({
 }: {
   day: CalendarDay;
   today: boolean;
+  over: boolean;
   runs: CalendarRun[];
   repeats: CalendarRepeat[];
   routineOf: (entry: CalendarRun | CalendarRepeat) => Routine | undefined;
@@ -288,7 +293,9 @@ function DayRuns({
         </h3>
       ) : null}
       {empty ? (
-        <p className="px-4 text-footnote text-ink-3">{t("routines.calendar.nothing")}</p>
+        <p className="px-4 text-footnote text-ink-3">
+          {t(over ? "routines.calendar.over" : "routines.calendar.nothing")}
+        </p>
       ) : (
         <ul className="card overflow-hidden">
           {repeats.map((repeat) => {

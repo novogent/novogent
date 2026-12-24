@@ -416,6 +416,8 @@ export const routines: Catalog["routines"] = {
       "Yalnızca sıradaki çalışmalar görünür, duraklatılmış rutinler görünmez. Olmuş çalışmaları rutinin sayfası listeler.",
     nothing: "Bir şey çalışmıyor",
     nothingSpan: "Bu aralıkta çalışan bir şey yok.",
+    over: "Geride kaldı. Olmuş çalışmaları rutinin sayfası listeler.",
+    overDay: "geride kaldı",
     allDay: "Gün boyu",
     runCount_one: "{{count}} çalışma",
     runCount_other: "{{count}} çalışma",

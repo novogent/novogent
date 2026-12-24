@@ -19,17 +19,19 @@ import {
   sentUnder,
 } from "../index.ts";
 import { useApi } from "./api.ts";
+import { NAMELESS_BOT, useSayBot } from "./bot-name.ts";
 import { refreshDecisionLists } from "./company-live.ts";
 
-/** A Bot's name by its company ID; an unknown ID reads as itself and no ID as nothing. */
+/** A Bot's name by its company ID; a Bot that is gone reads as unknown and no ID as nothing. */
 export type NameOfBot = (id: string | null) => string;
 
 /**
- * Each Bot's name and machine by company ID. An unknown ID reads as itself. `rows`, the live
+ * Each Bot's name and machine by company ID. A Bot that is gone reads as unknown. `rows`, the live
  * roster kept on the device, name the Bots until the list loads.
  */
 export function useNamesOfBots(rows: readonly { bot: Bot }[] | undefined): NameOfBot {
   const { t, i18n } = useTranslation();
+  const sayBot = useSayBot();
   const { orpc } = useApi();
   const language = i18n.language;
   const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
@@ -39,8 +41,10 @@ export function useNamesOfBots(rows: readonly { bot: Bot }[] | undefined): NameO
     const known = [...byId.values()];
     const machines = machineLabels(known, (key, values) => t(key, values ?? {}), language);
     const names = new Map(known.map((bot) => [bot.id, machines.get(bot.id)?.botName ?? bot.name]));
-    return (id) => (id ? (names.get(id) ?? id) : "");
-  }, [rows, bots.data, t, language]);
+    // Until the list is read, a Bot is only not known yet.
+    const listed = bots.data !== undefined;
+    return (id) => (id ? (names.get(id) ?? (listed ? sayBot(null, id) : NAMELESS_BOT)) : "");
+  }, [rows, bots.data, t, language, sayBot]);
 }
 
 /** Whether an escalation holds one of Novogent's actions, which runs once an owner allows it. */

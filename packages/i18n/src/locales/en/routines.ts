@@ -416,6 +416,8 @@ export const routines = {
       "Only runs still ahead show, and paused routines don’t. A routine’s page lists the runs that already happened.",
     nothing: "Nothing runs",
     nothingSpan: "Nothing runs in this time.",
+    over: "Already over. A routine’s page lists the runs that happened.",
+    overDay: "already over",
     allDay: "All day",
     runCount_one: "{{count}} run",
     runCount_other: "{{count}} runs",

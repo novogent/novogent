@@ -19,6 +19,7 @@ import {
 } from "../connections/index.ts";
 import { errorCode } from "../voice/problems.ts";
 import { useApi } from "./api.ts";
+import { useSayBot } from "./bot-name.ts";
 
 /** The Bot page's Passwords tile: how many logins, cards and addresses the Bot has. */
 export function usePasswordsNote(botId: string): { label: string; note?: string } {
@@ -66,9 +67,12 @@ export function useBotPasswords({
     ]);
   const [failure, setFailure] = useState<PasswordFailure | null>(null);
   const [busySource, setBusySource] = useState<string | null>(null);
+  const sayBot = useSayBot();
   const names = (ids: string[]) =>
     new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(
-      ids.map((id) => (id === botId ? name : (others.find((bot) => bot.id === id)?.name ?? id))),
+      ids.map((id) =>
+        id === botId ? name : sayBot(others.find((bot) => bot.id === id)?.name, id),
+      ),
     );
 
   const save = useMutation(

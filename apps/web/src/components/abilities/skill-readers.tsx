@@ -1,6 +1,6 @@
 import type { SkillPlace } from "@novogent/api/schemas/abilities";
 import { readableName } from "@novogent/core";
-import { useSkillReaders } from "@novogent/core/queries";
+import { useSkillReaders, useSayBot } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Switch } from "@novogent/ui/components/switch";
@@ -29,6 +29,7 @@ export function SkillReadersCard({
   version: string;
 }) {
   const { t } = useTranslation();
+  const sayBot = useSayBot();
   const { others } = useBotOf(botId);
   const machines = useBotMachines();
   const title = readableName(skillName);
@@ -52,7 +53,7 @@ export function SkillReadersCard({
       {readers.data.bots.map((reader) => {
         const bot = others.find((each) => each.id === reader.id);
         const machine = machines.get(reader.id);
-        const botName = machine?.botName ?? bot?.name ?? reader.id;
+        const botName = machine?.botName ?? sayBot(bot?.name, reader.id);
         return (
           <Row
             key={reader.id}
@@ -61,7 +62,7 @@ export function SkillReadersCard({
                 <BotFace botId={reader.id} hue={hueForBot(bot ?? { id: reader.id })} size={32} />
               </span>
             }
-            title={bot?.name ?? reader.id}
+            title={sayBot(bot?.name, reader.id)}
             detail={[machine?.label, use.words(reader)].filter(Boolean).join(" · ") || undefined}
             trailing={
               !use.switchable(reader) ? undefined : (

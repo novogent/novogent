@@ -50,7 +50,7 @@ export function RoutineCalendar({
 }) {
   const { t } = useTranslation();
   const view = useCalendarView(routines, span, day);
-  const { days, today, selected } = view;
+  const { today, selected } = view;
   const [earlier, later] = I18nManager.isRTL
     ? [ChevronRight, ChevronLeft]
     : [ChevronLeft, ChevronRight];
@@ -108,9 +108,11 @@ export function RoutineCalendar({
           {selected ? listOf(selected) : null}
         </>
       ) : view.empty ? (
-        <EmptyState title={t("routines.calendar.nothingSpan")} />
+        <EmptyState
+          title={t(view.over ? "routines.calendar.over" : "routines.calendar.nothingSpan")}
+        />
       ) : (
-        days.map(listOf)
+        view.listed.map(listOf)
       )}
       <Text size="footnote" tone="ink-3" className="px-1">
         {t("routines.calendar.ahead")}
@@ -169,7 +171,11 @@ function MonthGrid({
                       day: long.format(keyDate(day.key)),
                       runs:
                         entries.length === 0
-                          ? t("routines.calendar.nothing")
+                          ? t(
+                              view.isOver(day)
+                                ? "routines.calendar.overDay"
+                                : "routines.calendar.nothing",
+                            )
                           : t("routines.calendar.runCount", { count: entries.length }),
                     }),
                     now ? t("routines.calendar.today") : null,
@@ -261,7 +267,7 @@ function DayRuns({
           </Text>
         ) : null}
         <Text size="footnote" tone="ink-3">
-          {t("routines.calendar.nothing")}
+          {t(view.isOver(day) ? "routines.calendar.over" : "routines.calendar.nothing")}
         </Text>
       </View>
     );

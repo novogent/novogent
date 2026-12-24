@@ -157,7 +157,12 @@ export function useHappened(botName: NameOfBot, time: (at: number, now: number) 
   ]
     .sort((a, b) => b.at - a.at)
     .slice(0, RECENT_SHOWN);
-  return { busy: settled.isPending || reports.isPending, lines };
+  return {
+    busy: settled.isPending || reports.isPending,
+    /** A list could not be read, so having no lines does not mean that nothing happened. */
+    unread: settled.isError || reports.isError,
+    lines,
+  };
 }
 
 /** The Company page's line under its title: who works here, after the name; `dated` adds today. */
