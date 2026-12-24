@@ -96,6 +96,17 @@ class FilesTest(unittest.TestCase):
         found = self.get("/files/search", q="plan", under="bots/ada").json()
         self.assertEqual([entry["path"] for entry in found["entries"]], ["bots/ada/plan-ada.md"])
 
+    def test_walks_leave_out_what_tools_installed_and_a_listing_shows_it(self):
+        for folder in ("app/node_modules/plan", "app/.cache", "app/src"):
+            (self.root / folder).mkdir(parents=True)
+            (self.root / folder / "plan.js").write_text("export {}")
+        found = self.get("/files/find", under="app").json()
+        self.assertEqual([entry["path"] for entry in found["entries"]], ["app/src/plan.js"])
+        searched = self.get("/files/search", q="plan", under="app").json()
+        self.assertEqual([entry["path"] for entry in searched["entries"]], ["app/src/plan.js"])
+        listed = self.get("/files/list", path="app/node_modules/plan").json()
+        self.assertEqual([entry["name"] for entry in listed["entries"]], ["plan.js"])
+
     def test_find_lists_every_file_under_a_folder_filtered_and_sorted(self):
         ada = self.root / "bots" / "ada"
         (ada / "q3").mkdir(parents=True)

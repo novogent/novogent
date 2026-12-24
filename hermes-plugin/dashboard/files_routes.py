@@ -57,6 +57,7 @@ _ID = re.compile(r"^[0-9a-f]{24}$")
 _INSTRUCTIONS = frozenset({
     "agents.override.md", "agents.md", "claude.md", ".cursorrules", ".hermes.md", "hermes.md",
 })
+_TOOL_FOLDERS = frozenset({"node_modules", "__pycache__"})
 _NAME_END = re.compile("[\\s.\ufeff]+$")
 
 router = APIRouter()
@@ -128,6 +129,12 @@ def _named(rel: str) -> tuple[Path, Path]:
 def _is_git(name: str) -> bool:
     """Whether a name is a repository's own folder, however a disk lets it be written."""
     return bool(_GIT_NAME.match(_GIT_IGNORED.sub("", name)))
+
+
+def _made_by_tools(folder: str) -> bool:
+    """Whether a folder holds what a tool installed or cached (packages, caches, hidden folders). An
+    app's packages are thousands of files, so a walk leaves them out; opening the folder lists them."""
+    return folder.startswith(".") or folder in _TOOL_FOLDERS or _is_git(folder)
 
 
 def _holds_sent_files(parent: PurePosixPath) -> bool:
@@ -301,7 +308,7 @@ def search(q: str, limit: int = SEARCH_LIMIT, inside: bool = False, under: str =
     deadline = time.monotonic() + CONTENT_SECONDS
     truncated = False
     for folder, dirs, files in os.walk(start, followlinks=False):
-        dirs[:] = sorted(d for d in dirs if not _is_git(d))
+        dirs[:] = sorted(d for d in dirs if not _made_by_tools(d))
         for name in sorted(files) if inside else sorted(dirs) + sorted(files):
             scanned += 1
             if scanned > SEARCH_SCAN_MAX:
@@ -389,7 +396,9 @@ def find(
         for folder, dirs, names in os.walk(start, followlinks=False):
             base = Path(folder)
             dirs[:] = [
-                d for d in dirs if not _is_git(d) and not _is_local_sensitive_path(base / d, stores, str(base / d))
+                d
+                for d in dirs
+                if not _made_by_tools(d) and not _is_local_sensitive_path(base / d, stores, str(base / d))
             ]
             for name in names:
                 state["scanned"] += 1
