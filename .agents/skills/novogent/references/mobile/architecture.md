@@ -40,7 +40,7 @@
 An installed app takes newer code from the server it follows ([ADR-033](../../decisions/033-the-phone-app-takes-its-code-from-the-server.md)).
 
 - [scripts/phone-code.mts](../../../../../apps/native/scripts/phone-code.mts) compiles the code for both systems and signs a manifest for each. `pnpm release:package` runs it, and [phone-code.ts](../../../../../apps/server/src/phone-code.ts) in the server answers `/phone/code` and `/phone/assets/`. The files lie gzipped and are served with `no-store`, because iOS otherwise reads a damaged download from its cache for ever. They take 21 MB for both systems, because the words of every language are in the code.
-- [modules/update-address](../../../../../apps/native/modules/update-address) is the one native module of our own. It gives `expo-updates` the server's address before React Native starts, so a new address counts from the next start. The first start after it changed waits up to eight seconds for the server.
+- [modules/update-address](../../../../../apps/native/modules/update-address) is a native module of our own. It gives `expo-updates` the server's address before React Native starts, so a new address counts from the next start. The first start after it changed waits up to eight seconds for the server.
 - [lib/updates.ts](../../../../../apps/native/lib/updates.ts) decides which server to follow (`takesCodeFrom` in `packages/core`) and what a person with an app that is too old has to do.
 - [native-version.json](../../../../../apps/native/native-version.json) holds the version of the native part and its fingerprint for each system. `pnpm native:check`, part of `pnpm run ci`, refuses a changed fingerprint. Take the change back when TypeScript can do the job; otherwise run `pnpm native:raise` and commit the file, knowing that every installed app then needs a new build.
 - An app built without `apps/native/certificate.pem` takes no code from anyone. `NOVOGENT_PHONE_CERTIFICATE` names a test's own certificate for one build, and `phone-code.mts` refuses a key that does not belong to the certificate.
@@ -50,20 +50,40 @@ An installed app takes newer code from the server it follows ([ADR-033](../../de
 - [lib/server.ts](../../../../../apps/native/lib/server.ts): an `RPCLink` through `expo/fetch` to the open workspace's address. The rules of an address are [server-address.ts](../../../../../packages/core/src/server-address.ts) in core, the desktop app's too.
 - [babel-plugins/hermes-async-arrow-rest-params.js](../../../../../apps/native/babel-plugins/hermes-async-arrow-rest-params.js) works around a hermes-engine compile failure for async arrow functions with rest parameters in the oRPC client. The name refers to React Native's JavaScript engine, not Hermes Agent.
 
+## Pages
+
+- What a page reads and changes comes from `@novogent/core/queries`; the phone's files hold layout alone. `pnpm dupes:check` lets the two apps share a layout and refuses a copied query.
+- [lib/session.tsx](../../../../../apps/native/lib/session.tsx) closes the live stream while the app is in the background and opens it on return. During a call it stays open.
+- A file goes to storage before it is shown, shared or sent ([temporary-files.ts](../../../../../apps/native/lib/temporary-files.ts)). Opened files go when the app locks, starts or loses its session.
+- [live-frame.tsx](../../../../../apps/native/components/chat/live-frame.tsx) shows a Bot's page and a company app in a web view without cookies. Novogent's own page lies between the two and holds the app in a sandboxed frame. Its messages carry a token the app cannot read ([ADR-028](../../decisions/028-company-apps-in-isolated-frames.md)).
+- A sign-in to a connected service opens the phone's browser and returns on `novogent://connection-return`. The server accepts the answer only from the person who started it.
+- Calls run on [lib/audio-session.ts](../../../../../apps/native/lib/audio-session.ts) and its neighbours. The engines are the web's, in `packages/core/src/voice/live`.
+- An open sheet covers a page opened under it. Call `closeSheets` from `@novogent/ui-native/open-sheets` before a page opens by itself, as an answered call does.
+
+## Notifications
+
+- [modules/push](../../../../../apps/native/modules/push/index.ts) receives, decrypts and shows a note in Kotlin on Android, also while the app is closed. An iPhone or iPad writes its own notes from the live stream while the app is open ([push-news.ts](../../../../../apps/native/lib/push-news.ts)).
+- [push-start.ts](../../../../../apps/native/lib/push-start.ts) answers a button without a screen, with the person's own session. A pressed note opens its page through [push-opening.ts](../../../../../apps/native/lib/push-opening.ts) once the workspace it belongs to is open.
+- [ADR-018](../../decisions/018-push-through-expo-with-encrypted-payloads.md) holds the rules and what is not proven yet.
+
 ## Known limits
 
 - On Android an update that crashes at start can leave the app on its splash screen until the person closes it; the next start runs the earlier code. The library's own restart does not finish there.
 - No simulator has a camera, so scanning a code is untested. Specs open the same link.
 - Builds are for simulators and development. Store and TestFlight builds need the maintainer's accounts.
 - A server reached at home only through a reverse proxy cannot prove its home address, so the phone uses its https address there too.
+- What a company app stores on the phone goes when Novogent closes ([ADR-019](../../decisions/019-phone-keeps-only-the-chat-list.md)).
+- A Bot's page does not load a map, video or form of another site.
+- The page of a Bot's computer sends text, taps and scrolling, but no arrow keys, Escape or shortcuts.
+- A voice note longer than 30 minutes does not play.
+- A sign-in to a connected service is lost when the system closes the app meanwhile, and Android leaves the browser's tab open behind the app.
+- An https link opens the browser. Opening it in the app needs a domain that names the app.
 
 ## Planned
 
-[The app plan](../../../../../docs/work/plans/2026-12-23-build-the-iphone-ipad-and-android-app-v18o39h1.md) orders this work, and [the store plan](../../../../../docs/work/plans/2026-12-23-publish-the-phone-app-in-the-stores-jqcv8idx.md) holds what needs an Apple or Google account:
+[The store plan](../../../../../docs/work/plans/2026-12-23-publish-the-phone-app-in-the-stores-jqcv8idx.md) holds this work, most of which needs an Apple or Google account:
 
 - Expo UI for SwiftUI and Compose where a shared control is not enough.
-- The roster, Bot chat, Bot page, company sections and settings on native navigation.
-- Push with encrypted payloads, action buttons for decisions, and the default "tell me when done or waiting" per Bot with quiet hours ([ADR-018](../../decisions/018-push-through-expo-with-encrypted-payloads.md)).
 - Live Activities, Dynamic Island and home-screen widgets through `expo-widgets`; a share extension (Swift) and an Android share target; App Intents for Siri, Shortcuts and the Action Button (Swift); an Apple Watch app (SwiftUI).
 - Open questions: who sends to a closed iPhone app, how Swift targets join the Expo project (S16), background upload of large files (S7).
 - Distribution through the stores.
