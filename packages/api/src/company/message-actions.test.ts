@@ -101,4 +101,11 @@ test("a stop ends the reply being written, and the helpers still out once no rep
   did.length = 0;
   await stop();
   assert.deepEqual(did, ["interrupt", "interrupt h1"]);
+  // Hermes wakes the Bot with what the stopped helpers had; it does not start over.
+  did.length = 0;
+  tell({ type: "turn.start", origin: "async_delegation_complete" });
+  assert.deepEqual(did, ["interrupt"]);
+  tell({ type: "turn.complete", status: "interrupted", text: "" });
+  tell({ type: "turn.start", origin: "goal" });
+  assert.deepEqual(did, ["interrupt"], "a turn of another kind goes on");
 });

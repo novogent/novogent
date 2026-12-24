@@ -338,6 +338,8 @@ const clarifyResult = z.object({
   ),
 });
 const approvalNote = z.object({ approval: z.string() });
+/** Hermes's own words in place of a reply, for a turn stopped before it began; `status` says so. */
+const STOPPED_BEFORE_START = "Stopped before this turn started. Your message was not processed.";
 const turnStart = z.object({ display_kind: nullishString });
 const turnComplete = z.object({
   text: z.unknown().optional(),
@@ -801,12 +803,13 @@ export function normalizeEvent(raw: RawGatewayEvent): HermesEvent | null {
     case "message.complete": {
       const p = turnComplete.safeParse(payload);
       if (!p.success) return null;
+      const said = asText(p.data.text) || asText(p.data.content);
       const turn = p.data.persisted_turn;
       const failure = turnFailure(p.data.error_surface);
       return {
         type: "turn.complete",
         sessionId,
-        text: asText(p.data.text) || asText(p.data.content),
+        text: said === STOPPED_BEFORE_START ? "" : said,
         status: p.data.status ?? "complete",
         // A cause code is no sentence for a person; `failure` carries it.
         ...(p.data.error && p.data.error !== (failure?.code ?? p.data.failure_reason)

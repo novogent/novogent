@@ -436,6 +436,7 @@ async function performMessage(
       for (const ask of live.openAsks())
         await bot.respond(ask.id, { kind: "dismiss" }).catch(() => false);
       await bot.interrupt(topic);
+      if (helpers.length > 0) live.helpersStopped(() => bot.interrupt(topic));
       for (const id of helpers) await bot.interruptHelper(id, topic).catch(() => undefined);
       if (helpers.length > 0) await live.settleHelpers();
       return { op, stopped: true };

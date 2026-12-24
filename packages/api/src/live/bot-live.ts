@@ -24,6 +24,11 @@ const CHANGED_PAUSE_MS = 250;
 /** Background requests a chat keeps for its apps; the oldest finished one goes first. */
 const MAX_BACKGROUNDS = 20;
 
+/** How long after a person stopped the helpers their report may still start a turn. */
+const STOPPED_REPORT_MS = 30_000;
+/** What Hermes calls the turn it starts to tell a Bot that its helpers are back. */
+const HELPERS_REPORT = "async_delegation_complete";
+
 /** Adds an id to a set that forgets its oldest ids beyond the cap. */
 function remember(ids: Set<string>, id: string): void {
   ids.delete(id);
@@ -93,6 +98,8 @@ export class BotLive {
   private readonly resolving = new Set<string>();
   private ready: Promise<void> | null = null;
   private changedTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Ends a turn that reports stopped helpers, while one may still start. */
+  private endReport: { until: number; interrupt: () => Promise<unknown> } | null = null;
 
   constructor(
     private readonly bot: BotLiveSource,
@@ -125,7 +132,20 @@ export class BotLive {
         return;
       }
       this.apply(out);
+      if (event.type === "turn.start" && event.origin === HELPERS_REPORT && this.endReport) {
+        if (Date.now() < this.endReport.until)
+          void this.endReport.interrupt().catch(() => undefined);
+        else this.endReport = null;
+      }
     });
+  }
+
+  /**
+   * A person stopped the helpers: Hermes still wakes the Bot with what they had, and the Bot would
+   * send new ones for the same work. Such a turn is ended until the person writes again.
+   */
+  helpersStopped(interrupt: () => Promise<unknown>): void {
+    this.endReport = { until: Date.now() + STOPPED_REPORT_MS, interrupt };
   }
 
   /**
@@ -192,6 +212,7 @@ export class BotLive {
   /** The person whose message an idle chat's next turn answers; set before the message goes. */
   expectTurn(author: Author | null): void {
     this.nextAuthor = author;
+    this.endReport = null;
   }
 
   /**

@@ -34,6 +34,20 @@ const update = (loop: Record<string, unknown>) =>
     },
   });
 
+test("a turn stopped before it began carries no words of Hermes's own", () => {
+  const ended = (text: string) =>
+    normalizeEvent({
+      type: "message.complete",
+      session_id: "s1",
+      payload: { status: "interrupted", text },
+    });
+  const none = ended("Stopped before this turn started. Your message was not processed.");
+  assert.ok(none?.type === "turn.complete");
+  assert.deepEqual([none.text, none.status], ["", "interrupted"]);
+  const half = ended("Half a reply");
+  assert.equal(half?.type === "turn.complete" && half.text, "Half a reply");
+});
+
 test("a loop on an interval reads back its cadence, runs and next run", () => {
   const event = update({ mode: "interval" });
   assert.deepEqual(event?.type === "control" && event.loop, {
