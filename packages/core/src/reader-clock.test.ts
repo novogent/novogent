@@ -46,3 +46,12 @@ test("no choice, or a zone this runtime lacks, reads on the device's clock", () 
   setReaderZone(null);
   assert.equal(readerZone(), deviceZone());
 });
+
+test("a clock time has two hour digits on a 24-hour clock and none too many on a 12-hour one", () => {
+  const at = Date.UTC(2026, 0, 5, 3, 5);
+  for (const hour of ["numeric", "2-digit"] as const) {
+    const options = { hour, minute: "2-digit", timeZone: "UTC" } as const;
+    assert.equal(dateFormat("tr", options).format(at), "03:05");
+    assert.match(dateFormat("en", options).format(at), /^3:05\sAM$/);
+  }
+});

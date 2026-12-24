@@ -58,6 +58,12 @@ export interface DateFormat {
 
 const formats = new Map<string, DateFormat>();
 
+/** A clock time reads the same everywhere: "03:05" where the day has 24 hours, "3:05 AM" where it has 12. */
+const clockHour = (locale: string): "numeric" | "2-digit" =>
+  new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions().hour12
+    ? "numeric"
+    : "2-digit";
+
 /**
  * `Intl.DateTimeFormat` on the reader's clock, or on `options.timeZone` when it names one. One
  * format is made per language and options, and it follows the reader's clock when that moves.
@@ -74,7 +80,12 @@ export function dateFormat(locale: string, options: Intl.DateTimeFormatOptions):
     if (made?.zone !== zone)
       made = {
         zone,
-        intl: new Intl.DateTimeFormat(locale, { calendar: "gregory", ...options, timeZone: zone }),
+        intl: new Intl.DateTimeFormat(locale, {
+          calendar: "gregory",
+          ...options,
+          ...(options.hour && options.minute ? { hour: clockHour(locale) } : {}),
+          timeZone: zone,
+        }),
       };
     return made.intl;
   };
