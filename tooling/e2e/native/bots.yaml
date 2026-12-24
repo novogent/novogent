@@ -33,9 +33,17 @@ appId: com.novogent.bot
 - tapOn:
     id: "bot-instructions"
 - inputText: "You answer in one short sentence."
-# The button rides on the keyboard, and a phone reads its place as if there were none.
+# The button rides on the keyboard, and a phone reads its place as if there were none. On Android it
+# can also stand over the text pressed below, so the system closes the keyboard there.
 - runFlow:
     when:
+      platform: Android
+    commands:
+      - hideKeyboard
+      - waitForAnimationToEnd
+- runFlow:
+    when:
+      platform: iOS
       true: ${WIDE === "no"}
     commands:
       - tapOn:
