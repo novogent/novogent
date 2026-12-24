@@ -7,7 +7,8 @@ import { alias } from "drizzle-orm/sqlite-core";
 import { accessFor, accessOf, type Access } from "../access/access";
 import { worksWith } from "../access/filters";
 import type { BotCaller, Context } from "../context";
-import { FROM_NOW_ON } from "../schemas/company";
+import { FROM_NOW_ON, lastingOf, lastsUntil, type DecisionAmount } from "../schemas/company";
+import { ToolRefusal } from "./desk";
 
 // What a person allowed a Bot from now on (ADR-024). The answer to the first request is the
 // permission: a settled decision with the choice `FROM_NOW_ON` that nobody has reversed.
@@ -31,13 +32,13 @@ export const notReversed = (db: Reader) =>
 export const gaveStanding = (row: Pick<Row, "status" | "choice" | "settledByKind">): boolean =>
   row.status === "settled" && row.choice === FROM_NOW_ON && row.settledByKind === "person";
 
-/** The Bot's permissions of one kind that nobody took back, the newest first. */
-export function standingRows(
+/** The Bot's permissions of one kind that nobody took back and that have not run out, the newest first. */
+export async function standingRows(
   db: Reader,
   botId: string,
   kind: "escalation" | "draft",
 ): Promise<Row[]> {
-  return db
+  const rows = await db
     .select()
     .from(decision)
     .where(
@@ -51,6 +52,59 @@ export function standingRows(
       ),
     )
     .orderBy(desc(decision.settledAt), desc(decision.id));
+  const now = Date.now();
+  return rows.filter((row) => (lastsUntil(row, row.settledAt?.getTime() ?? 0) ?? Infinity) > now);
+}
+
+/** Whether whoever gave a permission over what the Bot decides or sends still manages it. */
+async function giverStands(db: Database, row: Row): Promise<boolean> {
+  if (!row.settledBy || !row.botId) return false;
+  const access = await accessFor({ db }, row.settledBy);
+  return worksWith(access, row.botId) && access.may(row.botId, "manage");
+}
+
+/**
+ * The kinds of decision the Bot may make itself in this turn, which `access` stands for. One given
+ * in a person's own conversation counts in their turns alone, since its words come from there.
+ */
+export async function lastingPermissions(db: Database, botId: string, access: Access) {
+  const found = [];
+  for (const row of await standingRows(db, botId, "escalation")) {
+    const lasting = lastingOf(row);
+    if (!lasting || (row.forUser !== null && row.forUser !== access.person?.id)) continue;
+    if (!(await giverStands(db, row))) continue;
+    found.push({
+      id: row.id,
+      covers: lasting.covers,
+      each: lasting.each,
+      actions: lasting.actions,
+      until: new Date(lastsUntil(row, row.settledAt?.getTime() ?? 0) ?? 0).toISOString(),
+    });
+  }
+  return found;
+}
+
+/** Refuses a decision the Bot records under a permission that does not hold for it. */
+export async function requirePermission(
+  source: Pick<Context, "db">,
+  caller: BotCaller,
+  under: string,
+  amount: DecisionAmount | undefined,
+): Promise<void> {
+  const access = await standingAccess(source, caller);
+  const given = access
+    ? (await lastingPermissions(source.db, caller.profile, access)).find(({ id }) => id === under)
+    : undefined;
+  if (!given)
+    throw new ToolRefusal(
+      "No permission with that id holds in this turn: it ran out, was taken back, or nobody it was given for stands behind the turn. Escalate the decision.",
+    );
+  if (!amount || amount.value === 0) return;
+  if (!given.each) throw new ToolRefusal("That permission covers no spending. Escalate it.");
+  if (amount.currency !== given.each.currency || amount.value > given.each.value)
+    throw new ToolRefusal(
+      `That permission covers up to ${given.each.value} ${given.each.currency} each time. Escalate this one.`,
+    );
 }
 
 /** The ways of sending a draft holds: its tool, or each kind of sending command it matched. */
@@ -80,9 +134,7 @@ export async function standingSend(
   const rows = await standingRows(db, botId, "draft");
   const under = new Map<string, string>();
   for (const row of rows) {
-    if (!row.settledBy || !waysOf(row).some((way) => ways.includes(way))) continue;
-    const access = await accessFor({ db }, row.settledBy);
-    if (!worksWith(access, botId) || !access.may(botId, "manage")) continue;
+    if (!waysOf(row).some((way) => ways.includes(way)) || !(await giverStands(db, row))) continue;
     for (const way of waysOf(row)) if (!under.has(way)) under.set(way, row.id);
   }
   return ways.every((way) => under.has(way)) ? (under.get(ways[0] ?? "") ?? null) : null;

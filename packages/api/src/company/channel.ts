@@ -68,7 +68,7 @@ import { actionArgs, recordActions } from "./actions";
 import { keepAnswerPatterns } from "./answers";
 import { cardDesk, raiseCardArgs } from "./cards";
 import { ToolRefusal } from "./desk";
-import { standingAccess } from "./standing-permissions";
+import { lastingPermissions, requirePermission, standingAccess } from "./standing-permissions";
 import { tiePromptFiles } from "./files";
 import { assignArgs, goalDesk, reportArgs } from "./goals";
 import { directoryArgs, organizationDesk } from "./organization";
@@ -652,9 +652,13 @@ async function runTool(
         run: input.run,
       });
     // Every Bot follows a recorded decision as a precedent, also in a turn with a person's rights.
-    case "record_decision":
-      await requireAsked(options, await caller());
+    case "record_decision": {
+      const asking = await caller();
+      await requireAsked(options, asking);
+      const { under, amount } = call.args;
+      if (under) await requirePermission(options, asking, under, amount);
       return desk.record(profile, { ...call.args, ...(await origin(call.args.card_id)) });
+    }
     // The answer goes to the card as words its Bot works on.
     case "escalate":
       return desk.escalate(profile, {
@@ -730,17 +734,27 @@ async function runTool(
     case "offer_settings":
       return offerSettings(await caller(), call.args);
     case "find_precedent": {
-      const access = await turnAccess(options, await caller());
+      const asking = await caller();
+      const access = await turnAccess(options, asking);
+      const standing = await standingAccess(options, asking);
+      const permissions = standing ? await lastingPermissions(options.db, profile, standing) : [];
       const precedents = await findPrecedents(options.db, call.args.query, {
         ...worksWithBots(access),
         viewer: await viewerOf(options.db, access),
       });
       return {
+        ...(permissions.length > 0 ? { permissions } : {}),
         precedents,
-        message:
+        message: [
+          permissions.length > 0
+            ? "A person left the kinds of decision under permissions to you: when one covers this case, decide it yourself, record it with record_decision and that permission's id as under, and do not escalate."
+            : "",
           precedents.length > 0
             ? "When one of these is the same kind of case, a person decided it (by_person) and nobody reversed it, follow it one level lower: decide, record it with record_decision and name the earlier decision there, instead of escalating. The search matches words, so read whether the case is the same."
             : "No earlier decision matches; decide by the operating policy.",
+        ]
+          .filter(Boolean)
+          .join(" "),
       };
     }
   }

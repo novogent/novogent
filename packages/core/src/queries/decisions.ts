@@ -1,5 +1,10 @@
 import type { Bot } from "@novogent/api/schemas/bots";
-import { FROM_NOW_ON, type DecisionView } from "@novogent/api/schemas/company";
+import {
+  FROM_NOW_ON,
+  lastingOf,
+  lastsUntil,
+  type DecisionView,
+} from "@novogent/api/schemas/company";
 import { ruleChangeSchema } from "@novogent/api/schemas/rules";
 import { useTranslation } from "@novogent/i18n";
 import { ORPCError } from "@orpc/client";
@@ -155,20 +160,22 @@ export function useDecisionText({ botName, me }: { botName: NameOfBot; me: strin
     // The answers to a draft, a takeover and an owner's action are Novogent's own, so they read in
     // the person's language.
     const option = (view: DecisionView, id: string | null): string | null =>
-      view.kind === "draft" && (id === "send" || id === FROM_NOW_ON || id === "cancel")
-        ? t(`company.decisions.draft.${id}`)
-        : view.kind === "takeover" && (id === "done" || id === "declined")
-          ? t(`company.decisions.takeover.${id}`)
-          : holdsAction(view) && (id === "allow" || id === FROM_NOW_ON || id === "decline")
-            ? t(`company.decisions.ownerAction.${id}`)
-            : view.kind === "rule" &&
-                (id === "keep" ||
-                  id === "undo" ||
-                  id === "edit" ||
-                  id === "accept" ||
-                  id === "decline")
-              ? t(`rules.decision.option.${id}`)
-              : optionLabel(view, id);
+      id === FROM_NOW_ON && lastingOf(view) && !holdsAction(view)
+        ? t("company.decisions.lasting.always", { option: optionLabel(view, id) ?? "" })
+        : view.kind === "draft" && (id === "send" || id === FROM_NOW_ON || id === "cancel")
+          ? t(`company.decisions.draft.${id}`)
+          : view.kind === "takeover" && (id === "done" || id === "declined")
+            ? t(`company.decisions.takeover.${id}`)
+            : holdsAction(view) && (id === "allow" || id === FROM_NOW_ON || id === "decline")
+              ? t(`company.decisions.ownerAction.${id}`)
+              : view.kind === "rule" &&
+                  (id === "keep" ||
+                    id === "undo" ||
+                    id === "edit" ||
+                    id === "accept" ||
+                    id === "decline")
+                ? t(`rules.decision.option.${id}`)
+                : optionLabel(view, id);
     /** What was decided: the chosen option, or the person's own words where they picked none. */
     const chosenIn = (view: DecisionView): string | null =>
       answeredInOwnWords(view) ? view.note : option(view, view.choice);
@@ -276,6 +283,48 @@ export function useDecisionText({ botName, me }: { botName: NameOfBot; me: strin
     };
     const amount = (view: Pick<DecisionView, "amount">) => decisionAmount(view, language);
     const at = (stamp: number) => moment.format(stamp);
+    /** What a question asks to leave to the Bot from now on: the kind, its limits and its end. */
+    const lasting = (view: DecisionView): string | null => {
+      const asks = lastingOf(view);
+      if (!asks) return null;
+      const until = lastsUntil(view, view.settledAt ?? Date.now()) ?? 0;
+      const each = decisionAmount({ amount: asks.each }, language);
+      const actions = new Intl.ListFormat(language, { type: "conjunction" }).format(asks.actions);
+      return [
+        t("company.decisions.lasting.covers", { covers: asks.covers }),
+        each
+          ? t("company.decisions.lasting.each", { amount: each })
+          : t("company.decisions.lasting.noSpending"),
+        actions ? t("company.decisions.lasting.actions", { actions }) : null,
+        t("company.decisions.lasting.until", { when: at(until) }),
+      ]
+        .filter(Boolean)
+        .join(" ");
+    };
+    /** What the answer that lasts would allow the Bot, under the options. */
+    const alwaysHint = (view: DecisionView, bot: string): string => {
+      const asks = lasting(view);
+      if (asks) return t("company.decisions.lasting.alwaysHint", { bot, asks });
+      return holdsAction(view)
+        ? t("company.decisions.ownerAction.alwaysHint", { bot, action: heldAction(view) })
+        : t("company.decisions.draft.alwaysHint", { bot, ways: ways(view) });
+    };
+    /** What a permission that holds allows the Bot, where a person can end it. */
+    const permissionHint = (view: DecisionView, bot: string): string => {
+      const asks = lasting(view);
+      if (asks) return t("company.decisions.lasting.endHint", { bot, asks });
+      return holdsAction(view)
+        ? t("company.decisions.permission.actionHint", { bot, action: heldAction(view) })
+        : t("company.decisions.permission.sendHint", { bot, ways: ways(view) });
+    };
+    /** Where the answer that lasts is given, on a card that does not show its reach. */
+    const alwaysOnPage = (view: DecisionView): string =>
+      t(
+        lastingOf(view)
+          ? "company.decisions.lasting.alwaysOnPage"
+          : "company.decisions.draft.alwaysOnPage",
+        { bot: botName(view.bot) },
+      );
     /** Who brought or made the decision, for the head of an open one. */
     const by = (view: DecisionView): string => {
       const asker = ruleAsker(view, botName);
@@ -389,7 +438,9 @@ export function useDecisionText({ botName, me }: { botName: NameOfBot; me: strin
     return {
       title,
       option,
-      ways,
+      alwaysHint,
+      permissionHint,
+      alwaysOnPage,
       chosen: chosenIn,
       state,
       line,
@@ -431,13 +482,16 @@ export const tellsBot = ({ kind }: Pick<DecisionView, "kind">): boolean =>
 /** Whether an open decision offers its reversal: an answer, what lasts, or a Bot's own decision. */
 export const canReverse = (view: DecisionView): boolean =>
   decisionState(view) !== "waiting" &&
-  ((view.kind === "escalation" && !holdsAction(view)) ||
+  ((view.kind === "escalation" && !holdsAction(view) && view.choice !== FROM_NOW_ON) ||
     allowsFromNowOn(view) ||
     (view.kind === "decision" && !view.reversedBy));
 
 /** Reverses a settled decision, to another option when `choice` names one, and tells its Bot. */
 export function useReverseDecision(
-  view: Pick<DecisionView, "id" | "bot" | "choice" | "settledBy" | "reversedBy">,
+  view: Pick<
+    DecisionView,
+    "id" | "bot" | "choice" | "data" | "settledAt" | "settledBy" | "reversedBy"
+  >,
   botName: NameOfBot,
 ) {
   const { t } = useTranslation();
@@ -536,15 +590,15 @@ export function useAnswerDecision(
 }
 
 /**
- * The answers the person may give: letting a Bot send on its own from now on reaches everybody's
- * turns with it, so only whoever manages the Bot is offered it.
+ * The answers the person may give: letting a Bot send or decide on its own from now on reaches
+ * everybody's turns with it, so only whoever manages the Bot is offered it.
  */
 export function offeredOptions(
-  view: Pick<DecisionView, "kind" | "options"> | undefined,
+  view: Pick<DecisionView, "kind" | "data" | "options"> | undefined,
   manages: boolean,
 ): DecisionView["options"] {
   const options = view?.options ?? [];
-  return view?.kind === "draft" && !manages
+  return view && !holdsAction(view) && !manages
     ? options.filter((option) => option.id !== FROM_NOW_ON)
     : options;
 }

@@ -66,7 +66,7 @@ class GuideTest(unittest.TestCase):
         hermes |= {"browser_vault", "session_search", "cronjob_manage"}
         # The memory provider's, which a Bot has while the company's memory is on.
         memory = {f"memory_{verb}" for verb in ("ask", "forget", "save", "search", "update")}
-        inputs = {"for_owner", "file_path", "answer_style", "enter_code", "key_files"}
+        inputs = {"for_owner", "from_now_on", "file_path", "answer_style", "enter_code", "key_files"}
         # What skill_view and find_novogent_action return, and Hermes's own function an app's server
         # part reads a key with.
         named_not_tools = {"skill_dir", "key_folder", "get_env_value_prefer_dotenv"}

@@ -40,6 +40,9 @@ import type { HistoryItem } from "../schemas/chat";
 import {
   decisionAmountSchema,
   FROM_NOW_ON,
+  lastingOf,
+  lastsUntil,
+  type Lasting,
   OWN_ANSWER,
   reviewVerdictSchema,
   type AnswerReviewInput,
@@ -65,6 +68,8 @@ import {
   checkOwnerAction,
   DECLINE,
   ownerActionOf,
+  standingActionsOf,
+  checkStandingActions,
   ownerActionOptions,
   ownerActionText,
   runOwnerAction,
@@ -82,6 +87,7 @@ import {
 } from "./standing-permissions";
 import { quoted } from "./turn";
 import { foldText } from "../schemas/fold-text";
+import { writtenOut } from "../schemas/written-out";
 import { ruleChangeSchema } from "../schemas/rules";
 import { answerRuleIn, ruleDesk, type RuleEffects } from "./rules";
 import type { Actor, Tx } from "@novogent/db/audit";
@@ -116,6 +122,15 @@ export const escalationArgs = z
     /** One of Novogent's actions with its input, which runs once as the owner who allows it. */
     action: actionNameSchema.optional(),
     input: z.record(z.string(), z.unknown()).optional(),
+    /** The kind of decision a person may leave to the Bot from now on, in the same answer. */
+    from_now_on: z
+      .object({
+        covers: z.string().trim().min(10).max(300),
+        actions: z.array(actionNameSchema).max(10).default([]),
+        each: decisionAmountSchema.optional(),
+        days: z.number().int().min(1).max(365).default(90),
+      })
+      .optional(),
   })
   .superRefine((args, ctx) => {
     if (!args.action) {
@@ -141,6 +156,8 @@ export const recordArgs = z.object({
   level: z.union([z.literal(1), z.literal(2)]).optional(),
   card_id: z.string().trim().regex(kanban.CARD_ID).optional(),
   amount: decisionAmountSchema.optional(),
+  /** The permission that leaves this kind of decision to the Bot, by the id `find_precedent` gave. */
+  under: z.string().min(1).max(64).optional(),
 });
 export type RecordArgs = z.infer<typeof recordArgs>;
 
@@ -328,12 +345,11 @@ const takesAnswer = (row: Pick<Row, "options">, input: { choice: string; note?: 
 /** The Bot's other answers that allow the same action, or a way of sending `row` allows. */
 async function sameStanding(db: Reader, row: Row): Promise<Row[]> {
   if (!row.botId || (row.kind !== "escalation" && row.kind !== "draft")) return [];
-  const action = ownerActionOf(row)?.name;
-  const ways = new Set(waysOf(row));
+  const allows = new Set([...standingActionsOf(row), ...waysOf(row)]);
   return (await standingRows(db, row.botId, row.kind)).filter(
     (other) =>
       other.id !== row.id &&
-      (action ? ownerActionOf(other)?.name === action : waysOf(other).some((way) => ways.has(way))),
+      [...standingActionsOf(other), ...waysOf(other)].some((each) => allows.has(each)),
   );
 }
 
@@ -901,6 +917,27 @@ const waysText = (row: Pick<Row, "data">): string =>
     .map((way) => (way.startsWith("terminal:") ? `${way.slice(9)} commands` : way))
     .join(" and ");
 
+/** What an answer to a question allowed its Bot from now on, in words for it; "" when nothing. */
+function lastingText(row: Row): string {
+  const lasting = lastingOf(row);
+  const until = lastsUntil(row, row.settledAt?.getTime() ?? 0);
+  if (!lasting || until === null || !gaveStanding(row)) return "";
+  const more = lasting.actions.filter((name) => name !== ownerActionOf(row)?.name);
+  return [
+    ` From now on you decide this kind yourself, without escalating: ${quoted(lasting.covers)}.`,
+    lasting.each
+      ? `Each may spend up to ${lasting.each.value} ${lasting.each.currency}.`
+      : "It covers no spending.",
+    more.length > 0
+      ? `They also allowed you these actions for it: ${more.join(", ")}. Run them yourself with run_novogent_action.`
+      : "",
+    `Record each such decision with record_decision and under ${row.id}. It ends on ${new Date(until).toISOString()}.`,
+    LASTS,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
 /** When a Bot may use what was allowed from now on (`standingAccess`). */
 const LASTS =
   "This holds in turns a person, a routine or a card stands behind, until somebody takes it back; in a conversation several people read, or in work that started outside the company, ask as before.";
@@ -924,6 +961,9 @@ function turnText(
   const option = labelOf(row, row.choice);
   const label = option === null ? null : quoted(option);
   if (row.kind === "reversal" && original && gaveStanding(original)) {
+    const lasting = lastingOf(original);
+    if (lasting)
+      return `${mark}\n${who} took back what you were allowed from now on: ${quoted(lasting.covers)}.${said} Escalate the next one again. What you already decided stays as it is.`;
     const action = ownerActionOf(original);
     return action
       ? `${mark}\n${who} took back what you were allowed from now on: the action ${action.name}.${said} In a turn without an owner, escalate it again when you need it. What already ran stays as it is.`
@@ -966,10 +1006,10 @@ function turnText(
     return `${mark}\n${who} answered your escalation ${title} in their own words instead of picking one of your options: ${note}.\nCarry on with the work on that basis.`;
   const action = outcome && ownerActionOf(row);
   if (action && gaveStanding(row))
-    return `${mark}\n${who} allowed your escalation ${title}, and Novogent made the call ${action.name} once with the input you recorded.${said} ${outcome} Do not make that call again. They also allowed you the action ${action.name} from now on: run it yourself with run_novogent_action, without escalating. ${LASTS} Carry on with the work on that basis.`;
+    return `${mark}\n${who} allowed your escalation ${title}, and Novogent made the call ${action.name} once with the input you recorded.${said} ${outcome} Do not make that call again. They also allowed you the action ${action.name} from now on: run it yourself with run_novogent_action, without escalating.${lastingText(row) || ` ${LASTS}`} Carry on with the work on that basis.`;
   if (action)
     return `${mark}\n${who} allowed your escalation ${title}, and Novogent made the call ${action.name} once with the input you recorded.${said} ${outcome} You have no owner's rights in this turn, so do not call it yourself. Carry on with the work on that basis.`;
-  return `${mark}\n${who} answered your escalation ${title}: ${label ?? ""}.${said} Carry on with the work on that basis.`;
+  return `${mark}\n${who} answered your escalation ${title}: ${label ?? ""}.${said}${lastingText(row)} Carry on with the work on that basis.`;
 }
 
 /** How much of what an approved call answered its card's comment holds. */
@@ -1002,7 +1042,7 @@ function cardText(
     return label
       ? `Decision changed on ${title}: ${label} (by ${by}).${said}`
       : `Decision ${title} reversed (by ${by}).${said}`;
-  return `Decision on ${title}: ${label ?? ""} (by ${by}).${said}`;
+  return `Decision on ${title}: ${label ?? ""} (by ${by}).${said}${lastingText(row)}`;
 }
 
 // ── The desk ────────────────────────────────────────────────────────────────
@@ -1034,6 +1074,8 @@ export interface DeskHermes {
   chatFor(row: Row): Promise<{ topic: string | null; by: Author | undefined } | null>;
   /** Refuses a call that could not run once an owner allows it; says whether it can be `standing`. */
   checkAction(botId: string, action: OwnerAction): Promise<{ standing: boolean }>;
+  /** Refuses actions no owner could allow the Bot from now on. */
+  checkActions(botId: string, names: readonly string[]): Promise<void>;
   /** Runs an allowed call; null until this process has served a request, which its actions need. */
   runAction: ((botId: string, action: OwnerAction, ownerId: string) => Promise<string>) | null;
   botName(botId: string): Promise<string | null>;
@@ -1129,6 +1171,7 @@ function deskHermes(source: CompanySource): DeskHermes {
   const server = servers.get(source.db);
   return {
     checkAction: (botId, action) => checkOwnerAction(source, botId, action),
+    checkActions: (botId, names) => checkStandingActions(source, botId, names),
     runAction: server
       ? (botId, action, ownerId) => runOwnerAction(server, botId, action, ownerId)
       : null,
@@ -1305,10 +1348,27 @@ export class DecisionDesk extends CompanyDesk {
   /** Records a Bot's escalation, parks its card, tells people and returns what the Bot reads. */
   async escalate(profile: string, args: EscalationArgs & Origin): Promise<Record<string, unknown>> {
     const action = args.action ? { name: args.action, input: args.input ?? {} } : null;
+    const asked = args.from_now_on;
+    const lasting: Lasting | null = asked
+      ? {
+          covers: writtenOut(asked.covers),
+          actions: [...new Set([action?.name ?? [], asked.actions].flat())],
+          each: asked.each ?? null,
+          days: asked.days,
+        }
+      : null;
     const checked = action ? await (await this.hermes()).checkAction(profile, action) : null;
+    if (lasting && lasting.actions.length > 0)
+      await (await this.hermes()).checkActions(profile, lasting.actions);
+    const ownersOnly = Boolean(action || args.for_owner || lasting?.actions.length);
     const options: DecisionOption[] = checked
       ? ownerActionOptions(checked.standing)
       : (args.options ?? []).map((label, index) => ({ id: String(index + 1), label }));
+    // It says yes to the recommendation now and leaves the later ones to the Bot, so it reads as that.
+    if (lasting && !action) {
+      const label = args.options?.[optionIndex(args.options, args.recommendation ?? "")];
+      if (label) options.push({ id: FROM_NOW_ON, label });
+    }
     const pick = (named = "") => options[optionIndex(args.options ?? [], named)]?.id ?? null;
     const now = this.now();
     const deadline = new Date(now + args.deadline_minutes * 60_000);
@@ -1331,8 +1391,14 @@ export class DecisionDesk extends CompanyDesk {
       amount: args.amount ?? null,
       silenceDefault: action ? DECLINE : pick(args.silence_default),
       deadline,
-      ...(action || args.for_owner
-        ? { data: { forOwner: true, ...(action ? { action } : {}) } }
+      ...(ownersOnly || lasting
+        ? {
+            data: {
+              ...(ownersOnly ? { forOwner: true } : {}),
+              ...(action ? { action } : {}),
+              ...(lasting ? { lasting } : {}),
+            },
+          }
         : {}),
       status: "pending",
       createdAt: new Date(now),
@@ -1353,7 +1419,10 @@ export class DecisionDesk extends CompanyDesk {
       message: [
         action
           ? `Recorded for the owners. They read the call ${action.name} with its whole input and allow it or not, in Novogent's words instead of your options. If one allows it by ${deadline.toISOString()}, Novogent makes exactly that call once and tells you what it answered; do not make it yourself.${checked?.standing ? " An owner may also allow you this action from now on, and the answer then says so." : ""}`
-          : `Recorded as a decision for ${args.for_owner ? "an owner" : "a person"}. They answer by ${deadline.toISOString()}; if nobody does, "${fallback ?? ""}" applies.`,
+          : `Recorded as a decision for ${ownersOnly ? "an owner" : "a person"}. They answer by ${deadline.toISOString()}; if nobody does, "${fallback ?? ""}" applies.`,
+        lasting
+          ? "They may also leave this kind of decision to you from now on; the answer says so when they do. Until then, escalate each one."
+          : "",
         args.for_owner && !action
           ? "Their answer gives you none of their rights. To have one of Novogent's actions run for you, escalate with that action and its input."
           : "",
@@ -1492,6 +1561,7 @@ export class DecisionDesk extends CompanyDesk {
       detail: args.detail ?? null,
       level: args.level ?? null,
       amount: args.amount ?? null,
+      ...(args.under ? { data: { under: args.under } } : {}),
       status: "settled",
       settledByKind: "bot",
       settledBy: profile,
@@ -1773,13 +1843,13 @@ export class DecisionDesk extends CompanyDesk {
           throw new ORPCError("FORBIDDEN", { message: "Only a person sends a held draft." });
         // Notes and short cards show the title alone, never the call they would let run.
         const shown = input.callShown === true && input.via !== "notification" && !registration;
-        if (row.kind === "draft" && input.choice === FROM_NOW_ON && !shown)
+        if (input.choice === FROM_NOW_ON && (actor.kind !== "person" || !shown))
           throw new ORPCError("FORBIDDEN", {
-            message: "A person allows this in Novogent, where the whole message is shown.",
+            message: "A person allows this in Novogent, where all of it is shown.",
           });
-        // It lets the Bot send in everybody's turns, so it is for whoever manages the Bot.
+        // It lets the Bot send or decide in everybody's turns, so it is for whoever manages the Bot.
         if (
-          row.kind === "draft" &&
+          !ownerActionOf(row) &&
           input.choice === FROM_NOW_ON &&
           !(row.botId && (await accessFor({ db: this.db }, actor.id)).may(row.botId, "manage"))
         )
@@ -1963,7 +2033,8 @@ export class DecisionDesk extends CompanyDesk {
           const { choice, note } = input;
           const same =
             choice === current.choice && (choice !== OWN_ANSWER || note === current.note);
-          if (!choice || same || !takesAnswer(row, { choice, note }))
+          // What lasts is given in answer to the question, on the page that shows its reach.
+          if (!choice || choice === FROM_NOW_ON || same || !takesAnswer(row, { choice, note }))
             throw new BadChoice(choice ?? "");
         } else if (latest) throw new NotReversible(input.id);
         const now = new Date(this.now());

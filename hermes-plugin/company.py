@@ -70,8 +70,9 @@ RECORD_DECISION = {
         "for decisions you made yourself, at level 2 of the operating policy: choices other "
         "people or Bots will notice, or that spend money within the limit. People find them under "
         "Decisions. A decision on the operating policy's closed list goes to a person with escalate, "
-        "unless find_precedent shows that a person already decided the same kind of case and nobody "
-        "reversed it: then follow it, record it here and name that decision in detail."
+        "unless find_precedent lists a permission that covers it, which you name in under, or shows "
+        "that a person already decided the same kind of case and nobody reversed it: then follow it, "
+        "record it here and name that decision in detail."
     ),
     "parameters": {
         "type": "object",
@@ -96,6 +97,11 @@ RECORD_DECISION = {
                 "description": "The Kanban card the decision belongs to, when it came from one.",
             },
             "amount": AMOUNT,
+            "under": {
+                "type": "string",
+                "maxLength": 64,
+                "description": "The id of the permission from find_precedent that leaves this kind of decision to you.",
+            },
         },
         "required": ["title"],
         "additionalProperties": False,
@@ -174,6 +180,44 @@ ESCALATE = {
             "input": {
                 "type": "object",
                 "description": "The whole input of that action, exactly as it should run.",
+            },
+            "from_now_on": {
+                "type": "object",
+                "description": (
+                    "Give it when this kind of decision will come again, as in a routine or a plan of "
+                    "several steps, so one answer settles all of them. The person can then say yes to "
+                    "your recommendation and leave the later ones to you. Ask for no more than the work needs."
+                ),
+                "properties": {
+                    "covers": {
+                        "type": "string",
+                        "minLength": 10,
+                        "maxLength": 300,
+                        "description": (
+                            "Which decisions you would make yourself, in one sentence with its limits, in "
+                            "the person's language, such as 'Renewing our existing domains'. Keep what was "
+                            "said in private out of it."
+                        ),
+                    },
+                    "actions": {
+                        "type": "array",
+                        "maxItems": 10,
+                        "items": {"type": "string", "maxLength": 100},
+                        "description": "The owner's actions of Novogent that work takes, by their names from find_novogent_action. Only an owner can then answer.",
+                    },
+                    "each": {
+                        **AMOUNT,
+                        "description": "The most one such decision may spend. Leave it out when none spends money: the permission then covers no spending.",
+                    },
+                    "days": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 365,
+                        "description": "How long it holds; 90 days when you leave it out.",
+                    },
+                },
+                "required": ["covers"],
+                "additionalProperties": False,
             },
         },
         "required": ["title", "cost_of_waiting", "deadline_minutes"],
@@ -311,9 +355,9 @@ FIND_PRECEDENT = {
     "name": "find_precedent",
     "description": (
         "Find how the company decided a similar case, before you escalate one. It searches the "
-        "answers people gave to escalations, decisions Bots recorded, and reversals. When a person "
-        "decided a similar case, "
-        "follow it one level lower: decide and record it instead of escalating."
+        "answers people gave to escalations, decisions Bots recorded, and reversals, and lists the "
+        "kinds of decision a person left to you from now on. When a person decided a similar case or "
+        "a permission covers it, decide and record it instead of escalating."
     ),
     "parameters": {
         "type": "object",

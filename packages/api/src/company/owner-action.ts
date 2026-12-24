@@ -4,7 +4,7 @@ import { z } from "zod";
 import { accessFor, currentPerson } from "../access/access";
 import { ownDeviceRefusal } from "../access/own-device";
 import type { ServerContext } from "../context";
-import { FROM_NOW_ON } from "../schemas/company";
+import { FROM_NOW_ON, lastingOf } from "../schemas/company";
 import { SCAN_ACTIONS } from "../schemas/scan-requests";
 import { writtenOut } from "../schemas/written-out";
 import { activeBinding } from "./bindings";
@@ -77,6 +77,11 @@ export function ownerActionOf(row: { data?: unknown }): OwnerAction | null {
   return data.success ? data.data.action : null;
 }
 
+/** Every action the answer `FROM_NOW_ON` to this row allows: its call's own, and those it asks for. */
+export const standingActionsOf = (row: { data?: unknown }): string[] => [
+  ...new Set([ownerActionOf(row)?.name ?? [], lastingOf(row)?.actions ?? []].flat()),
+];
+
 /**
  * The call as people read it on the decision, above the Bot's own words: its name and its whole
  * input. A character that shows as nothing or turns the line around is written out.
@@ -118,10 +123,11 @@ export async function standingOwners(
 ): Promise<Map<string, string>> {
   const found = new Map<string, string>();
   for (const row of await standingRows(source.db, botId, "escalation")) {
-    const action = ownerActionOf(row);
-    if (!action || !row.settledBy || found.has(action.name)) continue;
+    const actions = standingActionsOf(row).filter((name) => !found.has(name));
+    if (actions.length === 0 || !row.settledBy) continue;
     const access = await accessFor(source, row.settledBy);
-    if (access.owner && access.may(botId, "talk")) found.set(action.name, row.settledBy);
+    if (!access.owner || !access.may(botId, "talk")) continue;
+    for (const name of actions) found.set(name, row.settledBy);
   }
   return found;
 }
@@ -135,15 +141,8 @@ export async function standingOwner(
   return (await standingOwners(source, botId)).get(action) ?? null;
 }
 
-/**
- * Refuses a call that could not run once an owner allows it, with words the Bot can act on. Answers
- * whether an owner may allow the action from now on, which only means something for an owner's one.
- */
-export async function checkOwnerAction(
-  source: CompanySource,
-  botId: string,
-  { name, input }: OwnerAction,
-): Promise<{ standing: boolean }> {
+/** The action an owner may be asked to allow by this name; refused with words the Bot can act on. */
+async function allowableAction(name: string) {
   // Both modules import the routers, which import the decision desk.
   const [{ actionsOf }, { appRouter }] = await Promise.all([
     import("../bot-calls"),
@@ -157,6 +156,42 @@ export async function checkOwnerAction(
     throw new ToolRefusal(
       `${name}: its input does not show what it would do, so nobody can allow it from there. Escalate without the action and say what you need: an owner does it in Novogent, or asks you for it in their own message.`,
     );
+  return entry;
+}
+
+/** Whether the Bot runs on the company's own computer; on another it never acts as an owner (`Access.within`). */
+async function onOwnComputer(source: CompanySource, botId: string): Promise<boolean> {
+  const { installationId } = await activeBinding(source.db, botId);
+  return (
+    (await companyHomes(source.db)).find((each) => each.id === installationId)?.primary === true
+  );
+}
+
+/** Refuses actions an owner could not allow the Bot from now on, or that need no owner. */
+export async function checkStandingActions(
+  source: CompanySource,
+  botId: string,
+  names: readonly string[],
+): Promise<void> {
+  for (const name of names)
+    if (!(await isOwnersOnly((await allowableAction(name)).action)))
+      throw new ToolRefusal(`${name}: it needs no owner, so leave it out and run it yourself.`);
+  if (names.length > 0 && !(await onOwnComputer(source, botId)))
+    throw new ToolRefusal(
+      "You run on another computer, so no owner's action can be allowed to you. Leave the actions out.",
+    );
+}
+
+/**
+ * Refuses a call that could not run once an owner allows it, with words the Bot can act on. Answers
+ * whether an owner may allow the action from now on, which only means something for an owner's one.
+ */
+export async function checkOwnerAction(
+  source: CompanySource,
+  botId: string,
+  { name, input }: OwnerAction,
+): Promise<{ standing: boolean }> {
+  const entry = await allowableAction(name);
   const own = ownDeviceRefusal(entry.procedure, input);
   if (own) throw new ToolRefusal(`${name}: ${own.message}`);
   const secret = entry.action.secrets?.find((path) => filledAt(input, path));
@@ -170,11 +205,8 @@ export async function checkOwnerAction(
     if (!fits.success)
       throw new ToolRefusal(`${name}: the input does not fit: ${z.prettifyError(fits.error)}`);
   }
-  // A Bot on another computer never acts as an owner (`Access.within`), whoever allows the call.
-  const { installationId } = await activeBinding(source.db, botId);
-  const home = (await companyHomes(source.db)).find((each) => each.id === installationId);
   const ownersOnly = await isOwnersOnly(entry.action);
-  if (ownersOnly && !home?.primary)
+  if (ownersOnly && !(await onOwnComputer(source, botId)))
     throw new ToolRefusal(
       `${name}: you run on another computer, so an owner does this in Novogent themselves. Escalate without the action and say what to do.`,
     );

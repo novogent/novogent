@@ -266,6 +266,19 @@ export const company = {
       endedToast: "Permission ended. {{bot}} has to ask again.",
       see: "See the permission",
     },
+    lasting: {
+      always: "{{option}}, and leave the next ones to the Bot",
+      covers: "“{{covers}}”.",
+      each: "Each one may cost up to {{amount}}.",
+      noSpending: "It may spend no money on them.",
+      actions: "For this it also runs {{actions}} with your rights.",
+      until: "This holds until {{when}}.",
+      alwaysHint:
+        "If you leave the next ones to it, {{bot}} decides these itself without asking: {{asks}} Each one is recorded in Decisions, and you can take this back here.",
+      endHint:
+        "{{bot}} may decide these itself without asking: {{asks}} Once you end it, the Bot asks again. What it already decided stays.",
+      alwaysOnPage: "Open it to leave the next decisions like this to {{bot}}.",
+    },
     ownerAction: {
       allow: "Allow once",
       always: "Allow from now on",

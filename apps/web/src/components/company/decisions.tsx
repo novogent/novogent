@@ -6,11 +6,10 @@ import {
   decisionState,
   reversalOptions,
   sentUnasked,
-  sentUnder,
+  allowedBy,
 } from "@novogent/core";
 import {
   canReverse,
-  heldAction,
   holdsAction,
   offeredOptions,
   ruleAsker,
@@ -529,7 +528,7 @@ const WRAPPING_BUTTON =
   "h-auto min-h-10 py-2 whitespace-normal pointer-coarse:h-auto pointer-coarse:min-h-11";
 
 /** The answers the person here may give. */
-function useOffered(view: Pick<DecisionView, "kind" | "bot" | "options"> | undefined) {
+function useOffered(view: Pick<DecisionView, "kind" | "bot" | "data" | "options"> | undefined) {
   const { may } = useBotRights(view?.bot ?? "");
   return offeredOptions(view, may("manage"));
 }
@@ -728,9 +727,7 @@ function Answer({ view, bot }: { view: DecisionView; bot: string }) {
           id="from-now-on"
           className="mx-1.5 text-caption text-pretty break-words text-ink-2 compact:text-footnote"
         >
-          {holdsAction(view)
-            ? t("company.decisions.ownerAction.alwaysHint", { bot, action: heldAction(view) })
-            : t("company.decisions.draft.alwaysHint", { bot, ways: words.ways(view) })}
+          {words.alwaysHint(view, bot)}
         </p>
       ) : null}
       {ownersOnly ? (
@@ -766,7 +763,7 @@ function Outcome({ view, bot }: { view: DecisionView; bot: string }) {
   const headId = useId();
   const option = words.chosen(view);
   const closed = decisionState(view) === "closed";
-  const under = sentUnder(view);
+  const under = allowedBy(view);
   return (
     <section aria-labelledby={headId} className="flex flex-col gap-2.5 px-3">
       <h3 id={headId} className={DETAIL_HEADING}>
@@ -892,11 +889,7 @@ function Reverse({ view, bot }: { view: DecisionView; bot: string }) {
           {lasting ? t("company.decisions.permission.title") : t("company.decisions.reverse")}
         </h3>
         <p className="mt-0.5 text-footnote text-pretty break-words text-ink-2 compact:text-subhead">
-          {!lasting
-            ? t("company.decisions.reverseHint", { bot })
-            : holdsAction(view)
-              ? t("company.decisions.permission.actionHint", { bot, action: heldAction(view) })
-              : t("company.decisions.permission.sendHint", { bot, ways: words.ways(view) })}
+          {lasting ? words.permissionHint(view, bot) : t("company.decisions.reverseHint", { bot })}
         </p>
       </div>
       {writing ? (
@@ -1114,9 +1107,9 @@ export function EscalationCard({
             <p className="text-footnote text-pretty text-ink-2" data-note="owner-action">
               {t("company.decisions.ownerAction.open")}
             </p>
-          ) : offered.some((option) => option.id === FROM_NOW_ON) ? (
+          ) : view && offered.some((option) => option.id === FROM_NOW_ON) ? (
             <p className="text-footnote text-pretty text-ink-2" data-note="from-now-on">
-              {t("company.decisions.draft.alwaysOnPage", { bot: words.botName(view.bot) })}
+              {words.alwaysOnPage(view)}
             </p>
           ) : null}
           {view.deadline !== null ? (

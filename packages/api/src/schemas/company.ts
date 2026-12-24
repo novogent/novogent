@@ -759,10 +759,33 @@ export const decisionsInputSchema = z.object({
 export const OWN_ANSWER = "own";
 
 /**
- * The answer to an owner's action or a held send that says yes to this one and to the Bot's later
- * ones of the same kind, until the decision is reversed.
+ * The answer to an owner's action, a held send or a question with `lastingSchema` that says yes to
+ * this one and to the Bot's later ones of the same kind, until its days end or it is reversed.
  */
 export const FROM_NOW_ON = "always";
+
+/**
+ * What a Bot asks to be allowed from now on beside its question: the kind of decision it may then
+ * make itself, the owner's actions that takes, the most each may spend and for how many days.
+ */
+export const lastingSchema = z.object({
+  covers: z.string(),
+  actions: z.array(z.string()),
+  each: decisionAmountSchema.nullable(),
+  days: z.number().int().positive(),
+});
+export type Lasting = z.infer<typeof lastingSchema>;
+
+export const lastingOf = (view: { data?: unknown }): Lasting | null =>
+  z.object({ lasting: lastingSchema }).safeParse(view.data).data?.lasting ?? null;
+
+const DAY_MS = 86_400_000;
+
+/** When what was allowed at `from` ends, in milliseconds; null when it holds until it is taken back. */
+export function lastsUntil(view: { data?: unknown }, from: number): number | null {
+  const lasting = lastingOf(view);
+  return lasting ? from + lasting.days * DAY_MS : null;
+}
 
 /** An option's id, or `OWN_ANSWER` with the answer itself in the note. */
 const choiceSchema = z

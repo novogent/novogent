@@ -5,12 +5,11 @@ import {
   decisionState,
   reversalOptions,
   sentUnasked,
-  sentUnder,
+  allowedBy,
 } from "@novogent/core";
 import {
   canReverse,
   type DecisionRead,
-  heldAction,
   holdsAction,
   offeredOptions,
   ruleAsker,
@@ -603,7 +602,7 @@ export function AnswerPill({
 }
 
 /** The answers the person here may give. */
-function useOffered(view: Pick<DecisionView, "kind" | "bot" | "options"> | undefined) {
+function useOffered(view: Pick<DecisionView, "kind" | "bot" | "data" | "options"> | undefined) {
   const { may } = useBotRights(view?.bot ?? "");
   return offeredOptions(view, may("manage"));
 }
@@ -708,9 +707,7 @@ function Answer({ view, bot }: { view: DecisionView; bot: string }) {
     );
   const lasting =
     !ownersOnly && options.some((option) => option.id === FROM_NOW_ON)
-      ? holdsAction(view)
-        ? t("company.decisions.ownerAction.alwaysHint", { bot, action: heldAction(view) })
-        : t("company.decisions.draft.alwaysHint", { bot, ways: words.ways(view) })
+      ? words.alwaysHint(view, bot)
       : null;
   return (
     <View className="gap-2">
@@ -771,7 +768,7 @@ function Outcome({ view, bot }: { view: DecisionView; bot: string }) {
   const { t } = useTranslation();
   const words = useDecisionWords();
   const closed = decisionState(view) === "closed";
-  const under = sentUnder(view);
+  const under = allowedBy(view);
   const later = view.reversedBy;
   const own = answeredInOwnWords(view);
   return (
@@ -871,11 +868,7 @@ function Reverse({ view, bot }: { view: DecisionView; bot: string }) {
           {lasting ? t("company.decisions.permission.title") : t("company.decisions.reverse")}
         </DetailHeading>
         <Text size="footnote" tone="ink-2">
-          {!lasting
-            ? t("company.decisions.reverseHint", { bot })
-            : holdsAction(view)
-              ? t("company.decisions.permission.actionHint", { bot, action: heldAction(view) })
-              : t("company.decisions.permission.sendHint", { bot, ways: words.ways(view) })}
+          {lasting ? words.permissionHint(view, bot) : t("company.decisions.reverseHint", { bot })}
         </Text>
       </View>
       {writing ? (
@@ -1044,9 +1037,7 @@ export function EscalationCard({
           ) : holdsAction(view) ? (
             <Small testID="owner-action">{t("company.decisions.ownerAction.open")}</Small>
           ) : offered.some((option) => option.id === FROM_NOW_ON) ? (
-            <Small>
-              {t("company.decisions.draft.alwaysOnPage", { bot: words.botName(view.bot) })}
-            </Small>
+            <Small>{words.alwaysOnPage(view)}</Small>
           ) : null}
           {view.deadline !== null ? (
             <Small>

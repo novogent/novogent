@@ -265,6 +265,19 @@ export const company: Catalog["company"] = {
       endedToast: "İzin bitti. {{bot}} yeniden sormak zorunda.",
       see: "İzni gör",
     },
+    lasting: {
+      always: "{{option}}, sonrakilere Bot karar versin",
+      covers: "“{{covers}}”.",
+      each: "Her biri en çok {{amount}} tutabilir.",
+      noSpending: "Bunlar için para harcayamaz.",
+      actions: "Bunun için şu işlemleri de senin yetkinle yapar: {{actions}}.",
+      until: "Bu izin {{when}} tarihine kadar geçerli.",
+      alwaysHint:
+        "Sonrakileri ona bırakırsan {{bot}} şu kararları sana sormadan verir: {{asks}} Her biri Kararlar’a kaydedilir, izni buradan geri alabilirsin.",
+      endHint:
+        "{{bot}} şu kararları sormadan verebiliyor: {{asks}} İzni bitirirsen yeniden sorar. Verdiği kararlar olduğu gibi kalır.",
+      alwaysOnPage: "Bundan sonraki benzer kararları {{bot}} versin istersen kararı aç.",
+    },
     ownerAction: {
       allow: "Bir kez izin ver",
       always: "Bundan sonra izin ver",

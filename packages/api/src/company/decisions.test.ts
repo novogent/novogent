@@ -41,6 +41,8 @@ import { bindTestProfiles } from "./identity.fixtures";
 import type { OwnerAction } from "./owner-action";
 import { openShared } from "./shared";
 import { standingOwner } from "./owner-action";
+import { requirePermission, standingRows } from "./standing-permissions";
+import type { BotCaller } from "../context";
 import { FROM_NOW_ON, OWN_ANSWER } from "../schemas/company";
 
 let store: TestDatabase;
@@ -100,6 +102,7 @@ function fakeHermes(options: { failSends?: number; withdrawn?: boolean; holder?:
       worded.push(userId);
     },
     checkAction: async () => ({ standing: true }),
+    checkActions: async () => {},
     runAction: async (_botId, action, ownerId) => {
       ran.push({ action, ownerId });
       return `It ran and answered {"ok":true}.`;
@@ -1146,6 +1149,43 @@ test("an owner allows an action from now on, and one reversal ends it", async (t
   assert.equal(await stands(), null, "the other answer that allowed it ended too");
   assert.match(turns.at(-1)?.text ?? "", /took back what you were allowed from now on/);
   await assert.rejects(theDesk.reverse(boss, { id: ids[1] ?? "" }, true), NotReversible);
+});
+
+test("a kind of decision left to a Bot holds within its limits until it ends or is taken back", async (t) => {
+  const { ada } = await bots(t);
+  await testPerson(store.db, "boss", { owner: true, on: [ada] });
+  await testGrant(store.db, "u1", ada, "message");
+  const now = { at: Date.now() };
+  const { hermes, turns } = fakeHermes();
+  const theDesk = desk(hermes, now);
+  const boss = { kind: "person", id: "boss" } as const;
+  const lasting = { covers: "Renewing our domains", each: { value: 50, currency: "USD" } };
+  const asked = escalationArgs.parse({ ...ESCALATION, from_now_on: lasting });
+  const { id } = await theDesk.escalate(ada, asked);
+  const always = { id: String(id), choice: FROM_NOW_ON, callShown: true as const };
+  await assert.rejects(
+    theDesk.answer({ kind: "person", id: "u1" }, always),
+    /Only someone who manages the Bot/,
+  );
+  await theDesk.answer(boss, always, true);
+  await theDesk.idle();
+  assert.match(turns.at(-1)?.text ?? "", /From now on you decide this kind yourself/);
+
+  const caller: BotCaller = { profile: ada, person: null, work: { userId: "boss" } };
+  const may = (value: number, work = caller) =>
+    requirePermission({ db: store.db }, work, String(id), { value, currency: "USD" });
+  await may(50);
+  await assert.rejects(may(51), /up to 50 USD/);
+  await assert.rejects(may(5, { profile: ada, person: null }), /No permission/, "nobody asked");
+
+  await theDesk.reverse(boss, { id: String(id) }, true);
+  await theDesk.idle();
+  await assert.rejects(may(50), /No permission/);
+
+  now.at = Date.now() - 100 * 86_400_000;
+  const old = String((await theDesk.escalate(ada, asked)).id);
+  await theDesk.answer(boss, { ...always, id: old }, true);
+  assert.deepEqual(await standingRows(store.db, ada, "escalation"), [], "its 90 days ended");
 });
 
 test("a way of sending allowed from now on lets that way out and records it, until it is taken back", async (t) => {

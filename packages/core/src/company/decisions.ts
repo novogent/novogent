@@ -1,5 +1,10 @@
 import type { AppRouterClient } from "@novogent/api/routers/index";
-import { FROM_NOW_ON, OWN_ANSWER, type DecisionView } from "@novogent/api/schemas/company";
+import {
+  FROM_NOW_ON,
+  lastsUntil,
+  OWN_ANSWER,
+  type DecisionView,
+} from "@novogent/api/schemas/company";
 
 import { widgetFigure } from "../chat/widgets.ts";
 import { useCompanyTicks } from "./ticks.ts";
@@ -22,24 +27,30 @@ export function answeredInOwnWords(view: Pick<DecisionView, "choice">): boolean 
   return view.choice === OWN_ANSWER;
 }
 
-/** Whether a person's answer lets the Bot do the same from now on, until somebody takes it back. */
+/**
+ * Whether a person's answer lets the Bot do the same from now on, until its days end or somebody
+ * takes it back.
+ */
 export function allowsFromNowOn(
-  view: Pick<DecisionView, "choice" | "settledBy" | "reversedBy">,
+  view: Pick<DecisionView, "choice" | "data" | "settledAt" | "settledBy" | "reversedBy">,
 ): boolean {
   return (
-    view.choice === FROM_NOW_ON && view.settledBy?.kind === "person" && view.reversedBy === null
+    view.choice === FROM_NOW_ON &&
+    view.settledBy?.kind === "person" &&
+    view.reversedBy === null &&
+    (lastsUntil(view, view.settledAt ?? 0) ?? Infinity) > Date.now()
   );
 }
 
-/** The decision that let the Bot send this message without asking; null for any other decision. */
-export function sentUnder(view: Pick<DecisionView, "kind" | "data">): string | null {
-  const under = view.kind === "draft" ? view.data?.under : null;
+/** The decision that let the Bot send this message or decide this itself; null when none did. */
+export function allowedBy(view: Pick<DecisionView, "kind" | "data">): string | null {
+  const under = view.kind === "draft" || view.kind === "decision" ? view.data?.under : null;
   return typeof under === "string" ? under : null;
 }
 
 /** Whether the message went out without anyone asked, by a permission or by the policy. */
 export const sentUnasked = (view: Pick<DecisionView, "kind" | "data">): boolean =>
-  sentUnder(view) !== null || (view.kind === "draft" && view.data?.open === true);
+  view.kind === "draft" && (allowedBy(view) !== null || view.data?.open === true);
 
 /** The ways of sending a held draft holds: a tool's name, or `terminal:` and a kind of command. */
 export function sendWays(view: Pick<DecisionView, "data">): string[] {
@@ -83,9 +94,12 @@ export function decisionState(
   return "change";
 }
 
-/** Options a reversal may switch an answered escalation to: every one but the standing choice. */
+/**
+ * Options a reversal may switch an answered escalation to: every one but the standing choice, and
+ * never one that lasts, which is given only in answer to the question.
+ */
 export function reversalOptions(view: DecisionView, standing: string | null) {
-  return view.options.filter((option) => option.id !== standing);
+  return view.options.filter((option) => option.id !== standing && option.id !== FROM_NOW_ON);
 }
 
 /**
