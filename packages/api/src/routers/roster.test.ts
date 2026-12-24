@@ -12,7 +12,7 @@ import { botIdOf } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
 import type { Context } from "../context";
 import { appRouter } from "./index";
-import { snippetParts } from "./roster";
+import { foundWords, snippetParts } from "./roster";
 
 // The roster procedures with the context the server builds per request: a caller without a session
 // and an input out of bounds are refused before Hermes is reached; a search passage reads as pieces.
@@ -114,6 +114,17 @@ test("a topic's title is found by its words in any order, case and accent", () =
   assert.ok(titleHas("İzin planı", "izin"));
   assert.ok(titleHas("Işık ve ŞEMA", "sema  isik"));
   assert.ok(!titleHas("İzin planı", "izin bütçe"));
+});
+
+test("a found message says who wrote it without its stored name label", () => {
+  const found = (snippet: string) => {
+    const { from, parts } = foundWords({ role: "user", snippet }, "Ada Lin");
+    return [from, parts.map((part) => part.text).join("")];
+  };
+  assert.deepEqual(found("[Ada Lin] write the >>>report<<<"), ["you", "write the report"]);
+  assert.deepEqual(found("[>>>Ada<<< Lin] hello"), ["you", "hello"]);
+  assert.deepEqual(found("[Bo] write the >>>report<<<"), ["unknown", "Bo: write the report"]);
+  assert.deepEqual(found("...the >>>report<<<"), ["you", "…the report"]);
 });
 
 test("a search passage reads as pieces, the searched words marked and Hermes's edges tidied", () => {

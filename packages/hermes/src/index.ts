@@ -27,6 +27,7 @@ export {
   authoredSubmission,
   labelled,
   personParts,
+  labelName,
   readLabel,
   submissionAuthor,
   unlabelled,

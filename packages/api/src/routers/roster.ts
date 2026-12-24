@@ -13,7 +13,7 @@ import {
 } from "@novogent/hermes";
 import { choosePrimary } from "@novogent/auth/bot-access";
 import { BOT_CHAT, readConversations } from "@novogent/auth/conversations";
-import { NoSuchTopic } from "@novogent/hermes";
+import { labelName, NoSuchTopic, readLabel } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
@@ -91,12 +91,29 @@ export function snippetParts(raw: string): SnippetPart[] {
 
 const toMs = (seconds: number | null) => (seconds === null ? null : Math.round(seconds * 1000));
 
-function toChatMatch(botId: string, hit: ChatSearchHit): ChatMatch {
+/**
+ * Who wrote a found message, and its words without the name label a person's message is stored
+ * with. Somebody else's, in a chat several people share, starts with their name.
+ */
+export function foundWords(
+  hit: Pick<ChatSearchHit, "role" | "snippet">,
+  reader: string,
+): Pick<ChatMatch, "from" | "parts"> {
+  const label = hit.role === "user" ? readLabel(hit.snippet) : null;
+  const name = label?.name.replace(/>>>|<<</g, "");
+  if (label && name !== labelName(reader))
+    return { from: "unknown", parts: snippetParts(`${name}: ${label.text}`) };
+  return {
+    from: hit.role === "user" ? "you" : hit.role === "assistant" ? "bot" : "unknown",
+    parts: snippetParts(label ? label.text : hit.snippet),
+  };
+}
+
+function toChatMatch(botId: string, hit: ChatSearchHit, reader: string): ChatMatch {
   return {
     botId,
     topic: hit.topic,
-    from: hit.role === "user" ? "you" : hit.role === "assistant" ? "bot" : "unknown",
-    parts: snippetParts(hit.snippet),
+    ...foundWords(hit, reader),
     at: toMs(hit.at),
   };
 }
@@ -143,7 +160,7 @@ async function searchRoster(
 ) {
   const { person } = context.access;
   if (!person) return { topics: [], matches: [], partial: false };
-  const userId = person.id;
+  const { id: userId, name: ownName } = person;
   const sources = await rosterReaders(context);
   const hits: ChatMatch[] = [];
   const topics: TopicMatch[] = [];
@@ -175,7 +192,7 @@ async function searchRoster(
             titled.flatMap(({ topic }) => (topic ? [topic.id] : [])),
           );
           if (running.aborted) return;
-          hits.push(...own.map((hit) => toChatMatch(bot.botId, hit)));
+          hits.push(...own.map((hit) => toChatMatch(bot.botId, hit, ownName)));
           for (const { topic, archived, at } of titled) {
             const icon = topic && icons.get(topic.id);
             if (topic?.title)
