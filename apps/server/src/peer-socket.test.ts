@@ -168,7 +168,12 @@ test("whoever relays a live link can neither read its frames nor add one", async
   assert.ok(id);
   for (const end of ["company", "machine"] as const) {
     between.heard.company.length = 0;
-    const link = await connect(undefined, { origin: between.origin });
+    // The company ends a machine's link when its Hermes cannot be prepared, as here. A pairing's
+    // link prepares none, so only the repeated frame can end it.
+    const link = await connect(await issue(id), {
+      origin: between.origin,
+      credential: randomBytes(32).toString("base64url"),
+    });
     assert.ok((await authority.manage(owner, { id, action: "test" })).ok, "the relay passes calls");
     const [, ...calls] = between.heard.company;
     const [, , ...answers] = between.heard.machine;
@@ -176,6 +181,8 @@ test("whoever relays a live link can neither read its frames nor add one", async
     const session = z.object({ connection: z.string() });
     const { connection } = session.parse(JSON.parse(between.heard.company[0] ?? ""));
     for (const frame of [...calls, ...answers]) assert.ok(!frame.includes(connection));
+    await delay(50);
+    assert.equal(link.signal.aborted, false, "the link holds until a frame is repeated");
     between.repeat[end]();
     await link.closed;
     while ((await machines())[1]?.state !== "offline") await delay(10);
