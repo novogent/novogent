@@ -48,9 +48,15 @@ export function composerField(layout: ComposerLayout): string {
   );
 }
 
-/** The row under a stacked field, or the pill itself around its field. */
+/**
+ * The row under a stacked field, or the pill itself around its field. It draws nothing of its own
+ * and passes the box's corners on to the recording panel, which covers the whole box.
+ */
 export function composerRow(layout: ComposerLayout): string {
-  return layout === "stacked" ? "flex items-center gap-1.5" : "flex items-end gap-2";
+  return cn(
+    "flex rounded-[inherit]",
+    layout === "stacked" ? "items-center gap-1.5" : "items-end gap-2",
+  );
 }
 
 /**
