@@ -1,0 +1,74 @@
+# Somebody who is no owner and may only write to one Bot: no page offers what the server refuses.
+appId: com.novogent.bot
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible:
+      id: "address"
+    timeout: 20000
+- runScript:
+    file: people.js
+    env:
+      ACTION: member
+- openLink: ${output.link}
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "pair-go"
+    timeout: 20000
+- tapOn:
+    id: "pair-go"
+- extendedWaitUntil:
+    visible:
+      text: "ada.*"
+    timeout: 30000
+- assertNotVisible:
+    text: "bora.*"
+- takeScreenshot: member-roster
+
+# The chat has no routines of the Bot, and its panel neither these nor the Bot's files.
+- tapOn:
+    id: "bot-.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "composer"
+    timeout: 30000
+- assertNotVisible:
+    id: "bar-routines"
+
+# The files are those the person was handed.
+- openLink: novogent://files
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      text: ".*open to owners.*|.*sahipler açar.*"
+    timeout: 20000
+- takeScreenshot: member-files
+
+- openLink: novogent://bots/new
+- extendedWaitUntil:
+    visible:
+      id: "not-given"
+    timeout: 20000
+- takeScreenshot: member-new-bot
+
+- openLink: novogent://settings/transfer
+- extendedWaitUntil:
+    visible:
+      text: "Only an owner takes.*|Ayarları ve Bot.*"
+    timeout: 20000
+- assertNotVisible:
+    id: "export-settings"
+
+- openLink: novogent://company/budget
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: "pause-all"
+- takeScreenshot: member-budget

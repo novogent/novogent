@@ -39,14 +39,18 @@ appId: com.novogent.bot
 - inputText: "Use it for the harbour log."
 # The keyboard comes back over the form after the typing. The last field then lies behind it on a
 # short screen, where the simulator still calls it visible. A touch between the fields closes the
-# keyboard, and the whole form is in view.
+# keyboard, and the whole form is in view. An iPad has the room, and a touch there closes the form.
 - waitForAnimationToEnd
-- repeat:
-    times: 2
+- runFlow:
+    when:
+      true: ${WIDE === "no"}
     commands:
-      - swipe:
-          start: "80%,34%"
-          end: "80%,12%"
+      - repeat:
+          times: 2
+          commands:
+            - swipe:
+                start: "80%,34%"
+                end: "80%,12%"
 - waitForAnimationToEnd
 - takeScreenshot: abilities-write
 - tapOn:
@@ -64,6 +68,11 @@ appId: com.novogent.bot
       id: "back"
     direction: UP
     timeout: 60000
+# In view may still be under the clock, where a press goes to the system.
+- swipe:
+    start: "50%,30%"
+    end: "50%,80%"
+- waitForAnimationToEnd
 - tapOn:
     id: "back"
 - extendedWaitUntil:

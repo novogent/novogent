@@ -33,6 +33,14 @@ appId: com.novogent.bot
 - tapOn:
     id: "bot-instructions"
 - inputText: "You answer in one short sentence."
+# The button rides on the keyboard, and a phone reads its place as if there were none.
+- runFlow:
+    when:
+      true: ${WIDE === "no"}
+    commands:
+      - tapOn:
+          text: "Who it is, what it looks after.*|Kim olduğu.*"
+      - waitForAnimationToEnd
 - tapOn:
     id: "bot-create"
 

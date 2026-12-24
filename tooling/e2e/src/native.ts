@@ -11,6 +11,7 @@ const { startStack } = await import("./stack/stack.ts");
 const { prepareWorkspace } = await import("./workspaces.ts");
 const { otherVersion } = await import("./native-versions.ts");
 const { ownerElsewhere } = await import("./native-people.ts");
+const { relayTo } = await import("./native-relay.ts");
 const { codeOffers, testCertificate } = await import("./native-code.ts");
 
 // `pnpm smoke:native [spec…] [--ios] [--ipad] [--android] [--no-build]`: the phone app's specs
@@ -112,6 +113,9 @@ async function simulator(name: string, type: string): Promise<Device> {
       leave: () => biometrics("-s", ENROLLED, "0", "-p", ENROLLED),
       // A spec swipes it open.
       switcher: async () => undefined,
+      // A simulator has the Mac's own network.
+      cut: async () => undefined,
+      join: async () => undefined,
     },
     async stop() {
       if (mine) await simctl(["shutdown", id]).catch(() => undefined);
@@ -146,6 +150,7 @@ async function emulator(): Promise<Device> {
       { detached: true, stdio: "ignore" },
     ).unref();
   const phone = (...args: string[]) => run(adb, ["-s", id, ...args], { maxBuffer: LOG_BYTES });
+  const relays: Awaited<ReturnType<typeof relayTo>>[] = [];
   const device: Device = {
     name: "Pixel 9, Android 16",
     system: "android",
@@ -156,7 +161,9 @@ async function emulator(): Promise<Device> {
       await phone("logcat", "-c");
     },
     async reach(to) {
-      await phone("reverse", `tcp:${to}`, `tcp:${to}`);
+      const relay = await relayTo(Number(to));
+      relays.push(relay);
+      await phone("reverse", `tcp:${to}`, `tcp:${relay.port}`);
     },
     log: async () => (await phone("logcat", "-d")).stdout,
     person: {
@@ -164,8 +171,17 @@ async function emulator(): Promise<Device> {
       show: () => phone("shell", `input text ${PIN} && input keyevent KEYCODE_ENTER`),
       leave: () => phone("shell", "locksettings", "clear", "--old", PIN),
       switcher: () => phone("shell", "input", "keyevent", "KEYCODE_APP_SWITCH"),
+      async cut() {
+        for (const relay of relays) relay.cut();
+        await phone("shell", "cmd", "connectivity", "airplane-mode", "enable");
+      },
+      async join() {
+        for (const relay of relays) relay.join();
+        await phone("shell", "cmd", "connectivity", "airplane-mode", "disable");
+      },
     },
     async stop() {
+      for (const relay of relays) relay.close();
       if (mine) await phone("emu", "kill").catch(() => undefined);
     },
   };
@@ -319,14 +335,20 @@ try {
     for (const address of Object.values(addresses)) await device.reach(new URL(address).port);
     for (const spec of specs) {
       const name = basename(spec, ".yaml");
-      // The spec before may have left code on offer.
+      // The spec before may have left code on offer, or the phone without a network.
       offers?.offer("none");
+      await device.person.join();
       const results = join(paths.results, `${device.name.replace(/\W+/g, "-")}-${name}`);
       mkdirSync(results, { recursive: true });
       console.log(`smoke native: ${name} on ${device.name}`);
       const report = ["--format", "junit", "--output", join(results, "report.xml")];
       const output = ["--test-output-dir", results, ...report];
-      const given = Object.entries(words).flatMap(([key, value]) => ["-e", `${key}=${value}`]);
+      // An iPad draws its list beside the chat, and its forms over the page.
+      const wide = device.name.includes("iPad") ? "yes" : "no";
+      const given = Object.entries({ ...words, WIDE: wide }).flatMap(([key, value]) => [
+        "-e",
+        `${key}=${value}`,
+      ]);
       const code = await show(
         program,
         ["--device", device.id, "test", ...output, ...given, join(specsDir, spec)],

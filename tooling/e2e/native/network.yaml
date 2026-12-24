@@ -1,0 +1,83 @@
+# A reply that goes on while the app is away, and on Android a phone that loses its network: the chat
+# shows what happened meanwhile, and nothing twice.
+appId: com.novogent.bot
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      notifications: deny
+- runFlow: parts/pair.yaml
+- evalScript: ${output.away = "Away " + Date.now()}
+- evalScript: ${output.cut = "Cut " + Date.now()}
+- tapOn:
+    id: "bot-.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "composer"
+    timeout: 30000
+- tapOn:
+    id: "composer"
+- inputText: ${output.away}
+- tapOn:
+    id: "chat-send"
+- pressKey: Home
+- waitForAnimationToEnd
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      text: "(?s).*Fake reply. ${output.away}.*"
+    timeout: 60000
+# An iPad's list of Bots repeats it once.
+- runFlow:
+    when:
+      true: ${WIDE === "no"}
+    commands:
+      - assertNotVisible:
+          text: "(?s).*Fake reply. ${output.away}.*"
+          index: 1
+- takeScreenshot: network-away
+
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          id: "composer"
+      - inputText: ${output.cut}
+      - runScript:
+          file: people.js
+          env:
+            ACTION: cut
+      - extendedWaitUntil:
+          visible:
+            text: "You’re offline.*|Çevrimdışısın.*"
+          timeout: 20000
+      - tapOn:
+          id: "chat-send"
+      - extendedWaitUntil:
+          visible:
+            id: "send-again"
+          timeout: 40000
+      - takeScreenshot: network-cut
+      - runScript:
+          file: people.js
+          env:
+            ACTION: join
+      - extendedWaitUntil:
+          notVisible:
+            text: "You’re offline.*|Çevrimdışısın.*"
+          timeout: 30000
+      - waitForAnimationToEnd
+      - tapOn:
+          id: "send-again"
+      - extendedWaitUntil:
+          visible:
+            text: "(?s).*Fake reply. ${output.cut}.*"
+          timeout: 60000
+      - assertNotVisible:
+          text: "(?s).*Fake reply. ${output.cut}.*"
+          index: 1
+      - takeScreenshot: network-joined
