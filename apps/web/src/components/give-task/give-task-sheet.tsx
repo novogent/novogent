@@ -287,7 +287,7 @@ function GiveTask({ close, botId: asked }: { close: () => void; botId: string | 
               <label
                 key={option.row.id}
                 data-give-who={option.row.id}
-                className="pressable inline-flex h-11 flex-none cursor-pointer items-center gap-2 rounded-full bg-fill-1 ps-1.5 pe-3.5 text-subhead font-medium text-ink select-none hover:not-has-checked:bg-fill-2 has-checked:bg-accent has-checked:text-accent-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus-ring compact:text-body"
+                className="relative pressable inline-flex h-11 flex-none cursor-pointer items-center gap-2 rounded-full bg-fill-1 ps-1.5 pe-3.5 text-subhead font-medium text-ink select-none hover:not-has-checked:bg-fill-2 has-checked:bg-accent has-checked:text-accent-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus-ring compact:text-body"
               >
                 <input
                   type="radio"
@@ -352,7 +352,7 @@ function GiveTask({ close, botId: asked }: { close: () => void; botId: string | 
                   {(["daily", "weekdays", "weekly"] as const).map((value) => (
                     <label
                       key={value}
-                      className="pressable inline-flex h-11 flex-none cursor-pointer items-center rounded-full bg-fill-1 px-3 text-footnote font-medium text-ink select-none hover:not-has-checked:bg-fill-2 has-checked:bg-elevated has-checked:ring-2 has-checked:ring-ink has-checked:ring-inset has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus-ring compact:text-subhead min-[900px]:px-3.5"
+                      className="relative pressable inline-flex h-11 flex-none cursor-pointer items-center rounded-full bg-fill-1 px-3 text-footnote font-medium text-ink select-none hover:not-has-checked:bg-fill-2 has-checked:bg-elevated has-checked:ring-2 has-checked:ring-ink has-checked:ring-inset has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus-ring compact:text-subhead min-[900px]:px-3.5"
                     >
                       <input
                         type="radio"

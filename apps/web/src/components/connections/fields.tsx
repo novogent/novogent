@@ -117,7 +117,7 @@ export function Segmented<T extends string>({
         {options.map((option) => (
           <label
             key={option.value}
-            className={`pressable flex h-11 cursor-pointer items-center rounded-full px-4 text-subhead font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus-ring ${value === option.value ? "bg-accent text-accent-ink" : "bg-fill-2 text-ink"}`}
+            className={`relative pressable flex h-11 cursor-pointer items-center rounded-full px-4 text-subhead font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus-ring ${value === option.value ? "bg-accent text-accent-ink" : "bg-fill-2 text-ink"}`}
           >
             <input
               type="radio"

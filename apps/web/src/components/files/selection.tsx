@@ -32,7 +32,7 @@ export function PickMark({
     <label
       title={label}
       className={cn(
-        "grid size-8 flex-none cursor-pointer place-items-center rounded-full has-focus-visible:outline-2 has-focus-visible:outline-focus-ring pointer-coarse:size-11",
+        "relative grid size-8 flex-none cursor-pointer place-items-center rounded-full has-focus-visible:outline-2 has-focus-visible:outline-focus-ring pointer-coarse:size-11",
         className,
       )}
     >

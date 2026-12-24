@@ -261,7 +261,7 @@ export function AddPasswordForm({
               return (
                 <label
                   key={bot.id}
-                  className={`pressable flex h-11 cursor-pointer items-center rounded-full px-4 text-subhead font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus-ring ${on ? "bg-accent text-accent-ink" : "bg-fill-2"}`}
+                  className={`relative pressable flex h-11 cursor-pointer items-center rounded-full px-4 text-subhead font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus-ring ${on ? "bg-accent text-accent-ink" : "bg-fill-2"}`}
                 >
                   <input
                     type="checkbox"

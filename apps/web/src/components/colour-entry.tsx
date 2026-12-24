@@ -48,7 +48,7 @@ export function ColourEntry({
       <div className="flex items-center gap-2">
         <label
           title={t("common.colour.system")}
-          className="pressable grid size-11 flex-none cursor-pointer place-items-center rounded-full has-focus-visible:ring-2 has-focus-visible:ring-focus-ring"
+          className="relative pressable grid size-11 flex-none cursor-pointer place-items-center rounded-full has-focus-visible:ring-2 has-focus-visible:ring-focus-ring"
         >
           <span
             aria-hidden

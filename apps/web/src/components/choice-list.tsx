@@ -35,7 +35,8 @@ export function ChoiceList<T extends string>({
           <label
             key={option.value}
             className={cn(
-              "flex min-h-13 items-start gap-3 px-4 py-3 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-focus-ring",
+              // Holds the unseen input, which else stands still while a sheet scrolls under it.
+              "relative flex min-h-13 items-start gap-3 px-4 py-3 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-focus-ring",
               option.disabled ? "cursor-not-allowed" : "cursor-pointer",
             )}
           >
