@@ -6,7 +6,7 @@ import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronRight, LogOut, UserPlus } from "lucide-react";
-import { useId, useState } from "react";
+import { useState } from "react";
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { usePeoplePictures } from "@/components/chat/speaker";
@@ -14,6 +14,7 @@ import { PersonMark } from "@/components/person-mark";
 import { ListGroup } from "@/components/settings/list";
 import { authClient } from "@/lib/auth-client";
 
+import { Confirm } from "./delete-confirm";
 import { PeoplePicker } from "./people-picker";
 
 /** Over the composer of a conversation several people read: who gets the next message. */
@@ -62,7 +63,6 @@ export function AudienceList({
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const titleId = useId();
   const me = authClient.useSession().data?.user.id;
   const pictures = usePeoplePictures(true);
   const joinedWords = useJoinedWords(audience);
@@ -132,29 +132,22 @@ export function AudienceList({
         })}
       </ListGroup>
       {asked ? (
-        <section
-          role="alertdialog"
-          aria-labelledby={titleId}
-          aria-describedby={`${titleId}-body`}
-          className="rounded-xl bg-danger-soft p-4"
-        >
-          <h3 id={titleId} className="text-subhead font-semibold">
-            {asked.me
+        <Confirm
+          confirmId="audience-confirm"
+          title={
+            asked.me
               ? t("groups.people.leaveTitle")
-              : t("groups.people.removeTitle", { name: asked.name })}
-          </h3>
-          <p id={`${titleId}-body`} className="mt-1 text-subhead text-ink-2">
-            {asked.me ? t("groups.people.leaveBody") : t("groups.people.removeBody")}
-          </p>
-          <div className="mt-4 flex flex-col-reverse gap-2 min-[640px]:flex-row min-[640px]:justify-end">
-            <Button onClick={() => setAsked(null)} disabled={busy}>
-              {t("groups.sheet.cancel")}
-            </Button>
-            <Button variant="danger" data-confirm-end onClick={() => void end(asked)} busy={busy}>
-              {asked.me ? t("groups.people.leave") : t("groups.people.remove")}
-            </Button>
-          </div>
-        </section>
+              : t("groups.people.removeTitle", { name: asked.name })
+          }
+          body={asked.me ? t("groups.people.leaveBody") : t("groups.people.removeBody")}
+          action={asked.me ? t("groups.people.leave") : t("groups.people.remove")}
+          busy={busy}
+          returnTo={
+            asked.me ? '[data-action="leave"]' : `[data-remove-person="${CSS.escape(asked.id)}"]`
+          }
+          onConfirm={() => void end(asked)}
+          onCancel={() => setAsked(null)}
+        />
       ) : adding ? (
         <AddPeople id={id} onClose={() => setAdding(false)} onChanged={onChanged} />
       ) : (

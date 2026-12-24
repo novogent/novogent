@@ -258,7 +258,7 @@ test("a conversation is read by the people picked for it and by nobody else", as
     await page.goto(path);
     await page.locator("[data-audience]").click();
     await page.locator(`[data-remove-person="${mateId}"]`).click();
-    await page.locator("[data-confirm-end]").click();
+    await page.locator("#audience-confirm").click();
     await expect(page.locator(`[data-participant="${mateId}"]`)).toHaveCount(0);
     await expect(history(mate.cookies)).rejects.toThrow(/404/);
     await mate.page.goto(path);

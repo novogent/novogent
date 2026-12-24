@@ -86,7 +86,7 @@ export function FaceRow({
       {faces.map((member, index) => (
         <span
           key={member.id}
-          className="relative transition-transform duration-[280ms] ease-spring"
+          className="relative flex transition-transform duration-[280ms] ease-spring"
           style={{
             marginInlineStart: index === 0 ? 0 : -size * 0.28,
             zIndex: member.id === speaking ? faces.length : faces.length - index,

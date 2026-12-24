@@ -274,6 +274,7 @@ function SheetBody({
       {confirming ? (
         <DeleteGroupConfirm
           confirmId="group-delete-confirm"
+          returnTo="#group-delete"
           onDelete={onDelete}
           onCancel={() => setConfirming(false)}
         />

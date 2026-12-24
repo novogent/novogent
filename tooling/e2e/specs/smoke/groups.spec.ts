@@ -309,6 +309,12 @@ test("deleting the group asks once, and the group is gone", async ({ page, captu
   await openGroup(page);
   await page.locator("#group-menu").click();
   await page.locator("#group-delete").click();
+  // The question comes into view at the sheet's end, and Escape puts away the question alone.
+  await expect(page.locator("#group-delete-confirm")).toBeInViewport();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#group-delete-confirm")).toHaveCount(0);
+  await expect(page.locator("#group-delete")).toBeFocused();
+  await page.locator("#group-delete").click();
   await page.locator("#group-delete-confirm").click();
   await expect(page).toHaveURL(/\/$/, { timeout: 60_000 });
   await expect(page.locator(`a[href="/groups/${groupId}"]`)).toHaveCount(0, { timeout: 60_000 });

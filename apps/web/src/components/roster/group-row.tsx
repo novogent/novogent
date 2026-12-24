@@ -199,6 +199,7 @@ function ClosedGroupRow({
           <IconButton
             size="sm"
             label={t("groups.roster.delete", { name })}
+            data-delete-closed={id}
             aria-expanded={confirming}
             onClick={() => setConfirming((open) => !open)}
           >
@@ -209,6 +210,7 @@ function ClosedGroupRow({
       {confirming ? (
         <DeleteGroupConfirm
           confirmId={`closed-group-delete-${id}`}
+          returnTo={`[data-delete-closed="${CSS.escape(id)}"]`}
           className="m-2"
           onCancel={() => setConfirming(false)}
           onDelete={async () => {
