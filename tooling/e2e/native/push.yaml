@@ -7,29 +7,7 @@ appId: com.novogent.bot
     clearKeychain: true
     permissions:
       notifications: unset
-- extendedWaitUntil:
-    visible:
-      id: "address"
-    timeout: 20000
-- runScript:
-    file: people.js
-    env:
-      ACTION: pair
-- openLink: ${output.link}
-# iOS asks first, in the phone's language.
-- tapOn:
-    text: "Open|Aç"
-    optional: true
-- extendedWaitUntil:
-    visible:
-      id: "pair-go"
-    timeout: 20000
-- tapOn:
-    id: "pair-go"
-- extendedWaitUntil:
-    visible:
-      id: "roster"
-    timeout: 20000
+- runFlow: parts/pair.yaml
 
 - tapOn:
     id: "bot-.*"

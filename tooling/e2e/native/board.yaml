@@ -5,28 +5,7 @@ appId: com.novogent.bot
 - launchApp:
     clearState: true
     clearKeychain: true
-- extendedWaitUntil:
-    visible:
-      id: "address"
-    timeout: 20000
-- tapOn:
-    id: "address"
-- inputText: ${SERVER}
-- pressKey: Enter
-- extendedWaitUntil:
-    visible:
-      id: "email"
-    timeout: 20000
-- tapOn:
-    id: "email"
-- inputText: ${MAESTRO_EMAIL}
-- pressKey: Enter
-- inputText: ${MAESTRO_PASSWORD}
-- pressKey: Enter
-- extendedWaitUntil:
-    visible:
-      id: "roster"
-    timeout: 20000
+- runFlow: parts/pair.yaml
 
 # A task without words is refused where it is written, then goes to the board with them.
 - openLink: novogent://board
@@ -48,7 +27,6 @@ appId: com.novogent.bot
       - tapOn:
           id: "give-what"
       - inputText: "List three harbour towns"
-      - hideKeyboard
       - takeScreenshot: board-give
       - tapOn:
           id: "give-send"
@@ -72,7 +50,6 @@ appId: com.novogent.bot
 - tapOn:
     id: "card-title"
 - inputText: "Paint the boat"
-- hideKeyboard
 - scrollUntilVisible:
     element:
       id: "card-bot"
@@ -124,8 +101,10 @@ appId: com.novogent.bot
 - tapOn:
     id: "routine-what"
 - inputText: "Say good morning"
-- hideKeyboard
 - takeScreenshot: board-routine-form
+- scrollUntilVisible:
+    element:
+      id: "add-routine"
 - tapOn:
     id: "add-routine"
 - extendedWaitUntil:

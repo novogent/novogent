@@ -42,6 +42,7 @@ appId: com.novogent.bot
       ACTION: enroll
 - tapOn:
     id: "lock-switch"
+- takeScreenshot: lock-ask
 # An iPhone asks once whether the app may use Face ID.
 - runFlow:
     when:

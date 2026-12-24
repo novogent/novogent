@@ -1,5 +1,5 @@
 import { execFile, spawn } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { promisify } from "node:util";
@@ -280,7 +280,9 @@ try {
   });
   const { server } = stack;
   let current: Device | undefined;
-  if (specs.some((spec) => ["signin.yaml", "lock.yaml"].includes(spec)))
+  const signsIn = (spec: string) =>
+    /people\.js|parts\/pair\.yaml/.test(readFileSync(join(specsDir, spec), "utf8"));
+  if (specs.some(signsIn))
     people = await ownerElsewhere(stack, async (act) => void (await current?.person[act]()));
   // One from before servers named their version, one that has left this app behind and an older one.
   others = [

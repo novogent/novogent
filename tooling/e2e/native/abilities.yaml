@@ -5,29 +5,7 @@ appId: com.novogent.bot
 - launchApp:
     clearState: true
     clearKeychain: true
-- extendedWaitUntil:
-    visible:
-      id: "address"
-    timeout: 20000
-- runScript:
-    file: people.js
-    env:
-      ACTION: pair
-- openLink: ${output.link}
-# iOS asks first, in the phone's language.
-- tapOn:
-    text: "Open|Aç"
-    optional: true
-- extendedWaitUntil:
-    visible:
-      id: "pair-go"
-    timeout: 20000
-- tapOn:
-    id: "pair-go"
-- extendedWaitUntil:
-    visible:
-      id: "roster"
-    timeout: 20000
+- runFlow: parts/pair.yaml
 
 - tapOn:
     id: "bot-.*"
@@ -53,7 +31,9 @@ appId: com.novogent.bot
     id: "skill-write"
 - tapOn:
     id: "skill-name"
-- inputText: "Harbour log"
+# The development Bots keep what an earlier run taught them.
+- evalScript: ${output.log = 'log' + Date.now()}
+- inputText: "Harbour ${output.log}"
 - tapOn:
     id: "skill-when"
 - inputText: "Use it for the harbour log."
@@ -62,11 +42,16 @@ appId: com.novogent.bot
 - inputText: "Write one line for each ship."
 - tapOn:
     id: "skill-save"
+# The recent changes above the button name it.
 - extendedWaitUntil:
     visible:
-      id: "skill-harbour-log"
+      text: ".*Harbour ${output.log}.*"
     timeout: 20000
-
+- scrollUntilVisible:
+    element:
+      id: "back"
+    direction: UP
+    timeout: 60000
 - tapOn:
     id: "back"
 - extendedWaitUntil:

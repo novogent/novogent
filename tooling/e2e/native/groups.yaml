@@ -1,32 +1,11 @@
-# A new conversation of two Bots, found again by the search, and links from outside the app: one to a
+# A new conversation of two Bots, the search, and links from outside the app: one to a
 # page here, and one to a workspace this phone does not know.
 appId: com.novogent.bot
 ---
 - launchApp:
     clearState: true
     clearKeychain: true
-- extendedWaitUntil:
-    visible:
-      id: "address"
-    timeout: 20000
-- tapOn:
-    id: "address"
-- inputText: ${SERVER}
-- pressKey: Enter
-- extendedWaitUntil:
-    visible:
-      id: "email"
-    timeout: 20000
-- tapOn:
-    id: "email"
-- inputText: ${MAESTRO_EMAIL}
-- pressKey: Enter
-- inputText: ${MAESTRO_PASSWORD}
-- pressKey: Enter
-- extendedWaitUntil:
-    visible:
-      id: "roster"
-    timeout: 20000
+- runFlow: parts/pair.yaml
 
 - openLink: novogent://groups/new
 # iOS asks first, in the phone's language.
@@ -83,7 +62,7 @@ appId: com.novogent.bot
 - tapOn:
     id: "back"
 
-# The search reaches the conversation by its name.
+# The search opens a Bot by its name.
 - runFlow:
     when:
       visible:
@@ -97,19 +76,19 @@ appId: com.novogent.bot
     visible:
       id: "search-field"
     timeout: 5000
-- inputText: "Harbour"
+- inputText: "bora"
 - extendedWaitUntil:
     visible:
       id: "result-.*"
-      text: "Harbour.*"
+      text: "bora.*"
     timeout: 10000
 - takeScreenshot: groups-search
 - tapOn:
     id: "result-.*"
-    text: "Harbour.*"
+    text: "bora.*"
 - extendedWaitUntil:
     visible:
-      id: "group-room"
+      id: "chat-title"
     timeout: 20000
 
 # A link of a workspace this phone does not know opens nothing and keeps the sign-in.

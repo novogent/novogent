@@ -5,28 +5,7 @@ appId: com.novogent.bot
 - launchApp:
     clearState: true
     clearKeychain: true
-- extendedWaitUntil:
-    visible:
-      id: "address"
-    timeout: 20000
-- tapOn:
-    id: "address"
-- inputText: ${SERVER}
-- pressKey: Enter
-- extendedWaitUntil:
-    visible:
-      id: "email"
-    timeout: 20000
-- tapOn:
-    id: "email"
-- inputText: ${MAESTRO_EMAIL}
-- pressKey: Enter
-- inputText: ${MAESTRO_PASSWORD}
-- pressKey: Enter
-- extendedWaitUntil:
-    visible:
-      id: "roster"
-    timeout: 20000
+- runFlow: parts/pair.yaml
 
 - openLink: novogent://company
 - extendedWaitUntil:
@@ -75,7 +54,6 @@ appId: com.novogent.bot
     id: "spend-limit"
 - eraseText: 10
 - inputText: "75"
-- hideKeyboard
 - tapOn:
     id: "done"
 - tapOn:
