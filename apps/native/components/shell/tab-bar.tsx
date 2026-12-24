@@ -16,7 +16,7 @@ import { View } from "react-native";
 import { useKeyboardState } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { backTo, type Path } from "@/lib/go";
+import { backTo, leaveFor, type Path } from "@/lib/go";
 
 import { CountPill } from "./count";
 import { useShell } from "./shell-context";
@@ -42,7 +42,12 @@ export const TAB_ROOM = 80;
  * replies are unread and how many things wait for the person, and beside it the lime button that
  * gives a task. They step away while the keyboard is open.
  */
-export function TabBar() {
+export function TabBar({
+  pushed = false,
+}: {
+  /** Drawn by a page beside the tabs. */
+  pushed?: boolean;
+}) {
   const { t } = useTranslation();
   const shell = useShell();
   const path = usePathname();
@@ -77,7 +82,7 @@ export function TabBar() {
                 accessibilityRole="tab"
                 accessibilityState={{ selected: current }}
                 accessibilityLabel={[t(label), news].filter(Boolean).join(", ")}
-                onPress={() => backTo(to)}
+                onPress={() => (pushed ? leaveFor : backTo)(to)}
                 className={`h-13 items-center justify-center gap-0.5 rounded-full ${current ? "bg-accent" : ""}`}
               >
                 <View>

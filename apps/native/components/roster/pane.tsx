@@ -2,20 +2,14 @@ import { useTranslation } from "@novogent/i18n";
 import { IconButton } from "@novogent/ui-native/components/button";
 import { Menu, type MenuAction } from "@novogent/ui-native/components/select";
 import { Text } from "@novogent/ui-native/components/text";
-import {
-  FolderPlus,
-  Menu as MenuIcon,
-  Plus,
-  Search,
-  UserRoundPlus,
-  UsersRound,
-} from "lucide-react-native";
+import { FolderPlus, Plus, UserRoundPlus, UsersRound } from "lucide-react-native";
 import { useState } from "react";
 import { RefreshControl, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useShell } from "@/components/shell/shell-context";
 import { TAB_ROOM } from "@/components/shell/tab-bar";
+import { MenuButton, SearchButton } from "@/components/shell/tab-page";
 import { UpdateButton } from "@/components/update/button";
 import { SecurityUpdateNotice } from "@/components/update/security";
 import { go } from "@/lib/go";
@@ -73,7 +67,7 @@ function NewButton() {
 export function RosterPane() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const { wide, openMenu, search, roster } = useShell();
+  const { wide, roster } = useShell();
   const today = useToday();
   const [pulled, setPulled] = useState(false);
   return (
@@ -104,24 +98,10 @@ export function RosterPane() {
               {t("bots.title")}
             </Text>
           ) : (
-            <IconButton
-              testID="menu"
-              icon={MenuIcon}
-              label={t("shell.menu.open")}
-              variant="raised"
-              onPress={openMenu}
-            />
+            <MenuButton />
           )}
           <View className="flex-row gap-2">
-            {wide ? null : (
-              <IconButton
-                testID="search"
-                icon={Search}
-                label={t("palette.open")}
-                variant="raised"
-                onPress={search}
-              />
-            )}
+            {wide ? null : <SearchButton />}
             <UpdateButton />
             <NewButton />
           </View>

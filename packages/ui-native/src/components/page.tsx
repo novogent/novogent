@@ -20,6 +20,7 @@ export function Page({
   title,
   intro,
   onBack,
+  start,
   actions,
   action,
   field,
@@ -33,6 +34,8 @@ export function Page({
   title: string;
   intro?: string;
   onBack?: () => void;
+  /** At the start of the bar in place of Back, as the button that opens the menu. */
+  start?: ReactNode;
   /** Icon buttons at the end of the bar. */
   actions?: ReactNode;
   /** The page's main action, beside its title. */
@@ -69,6 +72,8 @@ export function Page({
           <View className="min-h-13 flex-row items-center justify-between">
             {field ? (
               <View className="flex-1">{field}</View>
+            ) : start ? (
+              start
             ) : onBack ? (
               <IconButton
                 testID="back"

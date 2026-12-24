@@ -15,7 +15,6 @@ import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton, MainAction } from "@novogent/ui-native/components/button";
 import { FilterPills } from "@novogent/ui-native/components/filter-pills";
 import { Icon } from "@novogent/ui-native/components/icon";
-import { Page } from "@novogent/ui-native/components/page";
 import { Pressable } from "@novogent/ui-native/components/pressable";
 import { Menu } from "@novogent/ui-native/components/select";
 import { EmptyState, ListSkeleton, LoadError, Notice } from "@novogent/ui-native/components/states";
@@ -25,7 +24,7 @@ import { useCallback, useState } from "react";
 import { ScrollView, useWindowDimensions, View } from "react-native";
 
 import { useShell } from "@/components/shell/shell-context";
-import { TAB_ROOM } from "@/components/shell/tab-bar";
+import { TabPage } from "@/components/shell/tab-page";
 import { useRoomy } from "@/lib/device";
 import { go } from "@/lib/go";
 
@@ -414,27 +413,23 @@ export function BoardScreen({
   const shared: CardProps = { around, onOpen: open, onPick: pick };
 
   const page = (
-    <Page
+    <TabPage
       title={title}
       intro={intro({ wide, bot: search.bot })}
       full={wide}
       lead={wide ? undefined : <WorkSwitch />}
       field={cardSearch.field}
+      search={cardSearch.search}
       actions={
-        wide ? undefined : (
-          <>
-            {cardSearch.search}
-            {showActions ? (
-              <IconButton
-                testID="add-card"
-                icon={Plus}
-                variant="primary"
-                label={t("board.add")}
-                onPress={add}
-              />
-            ) : null}
-          </>
-        )
+        !wide && showActions ? (
+          <IconButton
+            testID="add-card"
+            icon={Plus}
+            variant="primary"
+            label={t("board.add")}
+            onPress={add}
+          />
+        ) : undefined
       }
       action={
         wide && showActions ? (
@@ -443,7 +438,6 @@ export function BoardScreen({
           </MainAction>
         ) : undefined
       }
-      below={wide ? 0 : TAB_ROOM}
     >
       {partial ? (
         <Notice
@@ -504,7 +498,7 @@ export function BoardScreen({
           )}
         </>
       )}
-    </Page>
+    </TabPage>
   );
 
   return (

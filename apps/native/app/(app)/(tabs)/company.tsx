@@ -1,6 +1,5 @@
 import { useCompanyIntro, useCounts, useHubBoard } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import { Page } from "@novogent/ui-native/components/page";
 import { View } from "react-native";
 
 import { useCompanyName } from "@/components/company/appearance";
@@ -9,7 +8,7 @@ import { HubCards } from "@/components/company/cards";
 import { HubAside, HubGoals, HubGoing, HubNow, HubWaiting } from "@/components/company/hub";
 import { CompanySummary, SpendCard } from "@/components/company/summary";
 import { useShell } from "@/components/shell/shell-context";
-import { TAB_ROOM } from "@/components/shell/tab-bar";
+import { TabPage } from "@/components/shell/tab-page";
 
 /**
  * The company at a glance (ADR-024). On a phone: the month, each company page with where it stands,
@@ -25,7 +24,7 @@ export default function CompanyRoute() {
 
   if (wide)
     return (
-      <Page title={t("company.title")} intro={intro} full>
+      <TabPage title={t("company.title")} intro={intro} full>
         <View className="flex-row flex-wrap gap-3.5">
           <View className="min-w-80 flex-1 gap-3.5">
             <SpendCard />
@@ -37,17 +36,17 @@ export default function CompanyRoute() {
         </View>
         <HubCards hideWhenQuiet />
         <CompanyAreaTiles />
-      </Page>
+      </TabPage>
     );
 
   return (
-    <Page title={t("company.title")} intro={intro} below={TAB_ROOM}>
+    <TabPage title={t("company.title")} intro={intro}>
       <CompanySummary />
       <CompanyPages />
       <HubCards hideWhenQuiet />
       <HubWaiting board={board} />
       <HubNow board={board} />
       <HubGoing />
-    </Page>
+    </TabPage>
   );
 }

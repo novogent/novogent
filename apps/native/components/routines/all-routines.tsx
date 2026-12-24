@@ -5,7 +5,6 @@ import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { IconButton, MainAction } from "@novogent/ui-native/components/button";
 import { ListGroup, Row } from "@novogent/ui-native/components/list";
-import { Page } from "@novogent/ui-native/components/page";
 import { Segmented } from "@novogent/ui-native/components/segmented";
 import { Sheet } from "@novogent/ui-native/components/sheet";
 import { EmptyState, ListSkeleton, LoadError } from "@novogent/ui-native/components/states";
@@ -18,6 +17,7 @@ import { useWorkTitle, WorkSwitch } from "@/components/board/work-switch";
 import { BotFace } from "@/components/bot-face";
 import { useBotMachines } from "@/components/roster/machines";
 import { useShell } from "@/components/shell/shell-context";
+import { TabPage } from "@/components/shell/tab-page";
 import { useRoomy } from "@/lib/device";
 import { back, go } from "@/lib/go";
 
@@ -119,7 +119,8 @@ export function AllRoutines({
   );
 
   return (
-    <Page
+    <TabPage
+      pushed
       title={title}
       intro={[...(wide ? [t("routines.allIntro")] : []), ...counts].join(" · ") || undefined}
       onBack={() => back("/")}
@@ -234,7 +235,7 @@ export function AllRoutines({
           />
         </View>
       </Sheet>
-    </Page>
+    </TabPage>
   );
 }
 

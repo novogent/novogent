@@ -16,6 +16,7 @@ import { ActivityIndicator, Pressable, View } from "react-native";
 import { useWorkTitle, WorkSwitch } from "@/components/board/work-switch";
 import { useChatFileDownload } from "@/components/chat/chat-file";
 import { useShell } from "@/components/shell/shell-context";
+import { TabPage } from "@/components/shell/tab-page";
 import { back, go } from "@/lib/go";
 
 import { FileTile } from "./entries";
@@ -94,8 +95,11 @@ export function HandedOver({ section = false }: { section?: boolean }) {
   const [all, setAll] = useState(false);
   const { shown, more } = useFirst(handed.data?.files ?? [], all);
 
+  const Frame = section ? TabPage : Page;
+
   return (
-    <Page
+    <Frame
+      {...(section ? { pushed: true } : {})}
       title={section ? title : t("files.handedOver.title")}
       intro={t(section ? "files.handedOver.sectionIntro" : "files.handedOver.intro")}
       onBack={() => back(section ? "/" : "/files")}
@@ -135,6 +139,6 @@ export function HandedOver({ section = false }: { section?: boolean }) {
           )}
         </>
       )}
-    </Page>
+    </Frame>
   );
 }

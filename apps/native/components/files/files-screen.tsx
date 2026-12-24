@@ -23,6 +23,7 @@ import { BackHandler, Pressable, ScrollView, View } from "react-native";
 
 import { useWorkTitle, WorkSwitch } from "@/components/board/work-switch";
 import { useShell } from "@/components/shell/shell-context";
+import { TabPage } from "@/components/shell/tab-page";
 import { back, backTo, go, type Path, swap } from "@/lib/go";
 import { useFileSources, useUploads } from "@/lib/upload";
 
@@ -325,10 +326,12 @@ export function FilesScreen({ search }: { search: FilesSearch }) {
     />
   );
   const above = parentOf(path);
+  const Frame = overview ? TabPage : Page;
 
   return (
     <View className="flex-1 bg-bg">
-      <Page
+      <Frame
+        {...(overview ? { pushed: true, search: null } : {})}
         title={path ? placeLabel : title}
         lead={overview && !wide ? <WorkSwitch /> : undefined}
         intro={overview ? (summary ?? undefined) : count}
@@ -370,7 +373,7 @@ export function FilesScreen({ search }: { search: FilesSearch }) {
           ) : (
             content
           ))}
-      </Page>
+      </Frame>
       {picking ? (
         <SelectionBar
           entries={entries}

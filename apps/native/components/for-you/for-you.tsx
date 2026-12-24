@@ -55,6 +55,7 @@ import { useWaitingAsk } from "@/components/roster/waiting";
 import { useRosterWords } from "@/components/roster/words";
 import { useShell } from "@/components/shell/shell-context";
 import { TAB_ROOM } from "@/components/shell/tab-bar";
+import { TabPage } from "@/components/shell/tab-page";
 import { SecurityUpdateNotice } from "@/components/update/security";
 import { go } from "@/lib/go";
 import { useSession } from "@/lib/session";
@@ -137,11 +138,10 @@ export function ForYouScreen({ open, onOpen }: { open?: string; onOpen: Open }) 
     />
   );
   return (
-    <Page
+    <TabPage
       title={t("shell.forYou.title")}
       intro={count > 0 ? t("shell.forYou.count", { count }) : undefined}
       full={wide}
-      below={wide ? 0 : TAB_ROOM}
       lead={
         wide && items.length > 0 ? (
           <FilterPills
@@ -196,7 +196,7 @@ export function ForYouScreen({ open, onOpen }: { open?: string; onOpen: Open }) 
         lists
       )}
       {nothing || !wide ? <BudgetWarning /> : null}
-    </Page>
+    </TabPage>
   );
 }
 
