@@ -75,7 +75,7 @@ export interface ListedGroup extends Omit<ModelGroup, "models" | "featured"> {
  * The picker's list: pinned models in the order they were pinned, then every service's models (the
  * pinned ones too, to compare a service's range). A service with a shortlist of featured models
  * shows that and `keep` (the model in use) until it is in `open`; a search looks through every
- * model. Models in `exclude` are not offered. `mixed` says the pins come from more than one service,
+ * model. Without a search the model in use leads its service, and that service the list. Models in `exclude` are not offered. `mixed` says the pins come from more than one service,
  * so each pinned row names its service.
  */
 export function arrangeModels(
@@ -103,6 +103,7 @@ export function arrangeModels(
       });
     }
   }
+  const lead = q ? null : options.keep;
   const pinned = pins.flatMap((key) => all.get(key) ?? []);
   return {
     pinned: pinned.filter(
@@ -111,9 +112,11 @@ export function arrangeModels(
     groups: groups
       .map((group): ListedGroup => {
         const { featured, models, ...rest } = group;
-        const found = models.filter(
-          (m) => offered(group.service, m.id) && matches(m.id, group.name),
-        );
+        const used = (m: ModelInfo) =>
+          Number(samePick(lead, { service: group.service, model: m.id }));
+        const found = models
+          .filter((m) => offered(group.service, m.id) && matches(m.id, group.name))
+          .sort((a, b) => used(b) - used(a));
         const folded = !q && featured.length > 0 && !options.open?.has(group.service);
         const shown = folded
           ? found.filter(
@@ -124,7 +127,8 @@ export function arrangeModels(
           : found;
         return { ...rest, models: shown, hidden: found.length - shown.length };
       })
-      .filter((group) => group.models.length + group.hidden > 0),
+      .filter((group) => group.models.length + group.hidden > 0)
+      .sort((a, b) => Number(b.service === lead?.service) - Number(a.service === lead?.service)),
     mixed: new Set(pinned.map((model) => model.service)).size > 1,
   };
 }

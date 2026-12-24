@@ -63,6 +63,9 @@ export function modelPrice(row: ModelRow, model: string): { input: number; outpu
   return input === null || output === null ? null : { input, output };
 }
 
+/** A model that turns text into numbers for a search; Hermes lists a service's with the rest. */
+const EMBEDS = /(?:^|[-_/])embed(?:ding)?s?(?:$|[-_:.])/i;
+
 /** Hermes's mixture-of-agents row combines other models; it is not a model to pick. */
 const MIXTURE = "moa";
 
@@ -86,8 +89,9 @@ export async function botModelOptions(
     );
   return {
     ...options,
-    providers: options.providers.flatMap((p) => {
-      if (p.slug === MIXTURE) return [];
+    providers: options.providers.flatMap((row) => {
+      if (row.slug === MIXTURE) return [];
+      const p = { ...row, models: row.models.filter((model) => !EMBEDS.test(model)) };
       if (signInExpired(p))
         return p.slug === options.provider && options.model
           ? [{ ...p, models: [options.model] }]

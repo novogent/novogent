@@ -153,8 +153,8 @@ test("a shortlist folds the rest of a service's models until it is opened or sea
   const folded = arrangeModels(groups, [], { keep });
   assert.deepEqual(
     folded.groups[0]?.models.map((m) => m.id),
-    ["a/new", "b/older"],
-    "the model in use stays in view",
+    ["b/older", "a/new"],
+    "the model in use stays in view, first",
   );
   assert.equal(folded.groups[0]?.hidden, 1);
   const opened = arrangeModels(groups, [], { open: new Set(["openrouter"]) });
