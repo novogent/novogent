@@ -17,3 +17,7 @@ export type AccessErrorCode = (typeof ACCESS_ERROR_CODES)[number];
 /** The client ids the desktop and the phone app ask for a sign-in code with; no other is accepted. */
 export const DESKTOP_CLIENT_ID = "novogent-desktop";
 export const PHONE_CLIENT_ID = "novogent-phone";
+
+/** What a server signs with a sign-in's token to prove to a phone that `origin` is its own. */
+export const addressProofText = (origin: string, nonce: string): string =>
+  `novogent-address\n${origin}\n${nonce}`;

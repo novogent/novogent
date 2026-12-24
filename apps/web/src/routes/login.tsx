@@ -19,7 +19,7 @@ export const Route = createFileRoute("/login")({
   validateSearch: (search: Record<string, unknown>): { invite?: string; redirect?: string } => {
     const invite =
       typeof search.invite === "string" && search.invite.length <= 200 ? search.invite : undefined;
-    return { invite, redirect: invite ? undefined : returnTo(search.redirect) };
+    return { invite, redirect: returnTo(search.redirect) };
   },
   component: () => (
     <>
@@ -68,7 +68,7 @@ function LoginScreen() {
     if (signedIn) void navigate({ href: redirect ?? "/", replace: true });
   }, [signedIn, redirect, navigate]);
 
-  if (invite) return <InvitedSignUp token={invite} />;
+  if (invite) return <InvitedSignUp token={invite} next={redirect} />;
   const firstAnswer = session.fetchStatus === "fetching" && !session.isFetchedAfterMount;
   if (signedIn || status.isPending || (firstAnswer && session.failureCount === 0))
     return <Loader />;
@@ -87,7 +87,7 @@ function LoginScreen() {
 }
 
 /** The sign-up an invitation link opens, after the server confirms the link still works. */
-function InvitedSignUp({ token }: { token: string }) {
+function InvitedSignUp({ token, next }: { token: string; next: string | undefined }) {
   const { t } = useTranslation();
   const check = useQuery({
     ...orpc.invitations.check.queryOptions({ input: { token } }),
@@ -106,7 +106,7 @@ function InvitedSignUp({ token }: { token: string }) {
       </Notice>
     );
   }
-  return <AuthForm mode="invited" invitation={token} />;
+  return <AuthForm mode="invited" invitation={token} next={next} />;
 }
 
 function Unreachable({ onRetry }: { onRetry: () => void }) {

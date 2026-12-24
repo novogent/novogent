@@ -94,7 +94,7 @@ export function createAuth(
       ...passkeys(database, admitted, env.NOVOGENT_OWNER_CODE),
       passwordFallback(),
       ...desktopSignIn(env.CORS_ORIGIN),
-      phonePairing(phoneAddressesFor(env)),
+      phonePairing(phoneAddressesFor(env), CLIENT_ADDRESS),
     ],
   });
 }

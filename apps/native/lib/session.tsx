@@ -7,7 +7,7 @@ import {
   restLiveStreams,
   wakeLiveStreams,
 } from "@novogent/core";
-import { cookieAfter } from "@novogent/core/cookies";
+import { cookieAfter, cookieHeader } from "@novogent/core/cookies";
 import { type Api, ApiProvider, useQueryFailures } from "@novogent/core/queries";
 import { useToast } from "@novogent/ui-native/components/toast";
 import { createORPCClient, DynamicLink } from "@orpc/client";
@@ -19,9 +19,17 @@ import {
   QueryClientProvider,
 } from "@tanstack/react-query";
 import { addNetworkStateListener } from "expo-network";
-import { createContext, type ReactNode, useContext, useEffect, useMemo } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useMemo,
+  useSyncExternalStore,
+} from "react";
 import { AppState } from "react-native";
 
+import { type Door, doorOf } from "@/lib/address";
 import { requestLink } from "@/lib/server";
 import { storageOf } from "@/lib/storage";
 import { keepSession, type Person, type Workspace } from "@/lib/workspaces";
@@ -53,24 +61,30 @@ interface Opened extends Omit<Session, "person" | "picture" | "signOut" | "rerea
   queryClient: QueryClient;
   /** Ends the live socket; the next call opens another. */
   hangUp: () => void;
+  door: Door;
 }
 
 function open(workspace: Workspace, personId: string, kept: string, onLost: () => void): Opened {
-  const { id, origin } = workspace;
+  const { id } = workspace;
+  const door = doorOf(workspace);
   let cookie = kept;
-  const headers = () => ({ cookie, origin: APP_ORIGIN });
+  // The sign-in goes nowhere while the address is being asked for.
+  const headers = (): Record<string, string> =>
+    door.origin() ? { cookie: cookieHeader(cookie), origin: APP_ORIGIN } : { origin: APP_ORIGIN };
+  const address = () => door.origin() ?? workspace.origin;
   const socket = (path: string) => {
+    if (!door.origin()) throw new TypeError("Network request failed");
     // React Native takes the headers as a third argument, which the web's type does not know.
     const Socket = WebSocket as unknown as new (
       url: string,
       protocols: undefined,
       options: { headers: Record<string, string> },
     ) => WebSocket;
-    return new Socket(`${origin.replace(/^http/, "ws")}${path}`, undefined, {
+    return new Socket(`${address().replace(/^http/, "ws")}${path}`, undefined, {
       headers: headers(),
     });
   };
-  const requests = requestLink(origin, {
+  const requests = requestLink(door.wait, {
     headers,
     onAnswer: (response) => {
       if (response.status === 401) onLost();
@@ -98,10 +112,11 @@ function open(workspace: Workspace, personId: string, kept: string, onLost: () =
     orpc: createTanstackQueryUtils(client),
     queryClient: new QueryClient(),
     storage,
-    url: (path) => `${origin}${path}`,
+    url: (path) => `${address()}${path}`,
     headers,
     socket,
     hangUp: () => live.close(),
+    door,
   };
 }
 
@@ -134,22 +149,25 @@ export function SessionProvider({
   onSignOut: () => Promise<void>;
   children: ReactNode;
 }) {
-  const { id, origin } = workspace;
-  // Another address or person is another session; a name that changed is not.
+  const { id } = workspace;
+  // Another person is another session; another address or a name that changed is not.
   const opened = useMemo(
     () => open(workspace, person.id, cookie, onLost),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [id, origin, person.id, cookie],
+    [id, person.id, cookie],
   );
+  // A new address gives the pictures new addresses, so what draws them reads the session again.
+  const origin = useSyncExternalStore(opened.door.listen, opened.door.origin);
   const session = useMemo<Session>(
     () => ({
       ...opened,
+      workspace: origin ? { ...opened.workspace, origin } : opened.workspace,
       person,
       picture: person.image ?? null,
       signOut: onSignOut,
       reread: onLost,
     }),
-    [opened, person, onSignOut, onLost],
+    [opened, origin, person, onSignOut, onLost],
   );
   const tell = useToast();
   useStayLive(opened);
@@ -175,13 +193,13 @@ function Failures() {
 }
 
 /** Follows the app to the back and to another network, where a connection dies without a word. */
-function useStayLive({ hangUp }: Opened) {
+function useStayLive({ hangUp, door }: Opened) {
   useEffect(() => {
     const front = (state: string) => {
       if (state === "inactive") return;
       const here = state === "active";
       focusManager.setFocused(here);
-      if (here) wakeLiveStreams(false);
+      if (here) void door.settle().then(() => wakeLiveStreams(false));
       else {
         restLiveStreams();
         hangUp();
@@ -195,7 +213,7 @@ function useStayLive({ hangUp }: Opened) {
       const now = `${type} ${online}`;
       if (last !== undefined && last !== now && online && AppState.currentState === "active") {
         hangUp();
-        wakeLiveStreams(true);
+        void door.settle({ shut: true }).then(() => wakeLiveStreams(true));
       }
       last = now;
     });
@@ -204,5 +222,5 @@ function useStayLive({ hangUp }: Opened) {
       network.remove();
       hangUp();
     };
-  }, [hangUp]);
+  }, [hangUp, door]);
 }

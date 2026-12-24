@@ -26,6 +26,8 @@ const workspaceSchema = z.object({
   origin: z.string().refine(isAllowedOrigin),
   /** Every address it answers at, as its pairing code told; `origin` among them. */
   addresses: z.array(z.string().refine(isAllowedOrigin)).min(1),
+  /** The sign-in's id, by which its server proves a home address; none until it was read once. */
+  session: z.string().optional(),
   /** Who signed in last, to open the app before the server answers. */
   person: personSchema.optional(),
 });
@@ -94,13 +96,31 @@ export const closeWorkspace = () => keep({ ...now(), open: null });
 
 export const chooseWorkspace = (id: string) => keep({ ...now(), open: id });
 
-/** Keeps who is signed in, or that nobody is any more. */
-export function keepPerson(id: string, person: Person | null): void {
+/** Changes what is kept of a workspace, and only then says so. */
+function change(id: string, told: Partial<Omit<Workspace, "id">>): void {
   const { open, all } = now();
   const known = all.find((each) => each.id === id);
-  if (!known || JSON.stringify(known.person ?? null) === JSON.stringify(person)) return;
-  const next = { ...known, person: person ?? undefined };
+  if (!known) return;
+  const next = { ...known, ...told };
+  if (JSON.stringify(known) === JSON.stringify(next)) return;
   keep({ open, all: all.map((each) => (each === known ? next : each)) });
+}
+
+/** Keeps who is signed in, or that nobody is any more. */
+export const keepPerson = (id: string, person: Person | null): void =>
+  change(id, person ? { person } : { person: undefined, session: undefined });
+
+/** Keeps the address in use here, one of the workspace's own. */
+export const moveWorkspace = (id: string, origin: string): void => change(id, { origin });
+
+/** Keeps what the server told of itself: the sign-in's id and every address it answers at. */
+export function keepServer(id: string, told: { session?: string; addresses?: string[] }): void {
+  const origin = now().all.find((each) => each.id === id)?.origin;
+  const addresses = told.addresses?.filter(isAllowedOrigin);
+  change(id, {
+    ...(told.session ? { session: told.session } : {}),
+    ...(origin && addresses?.length ? { addresses: [...new Set([origin, ...addresses])] } : {}),
+  });
 }
 
 /** Takes a workspace off this phone, its sign-in included. */
@@ -115,4 +135,9 @@ export async function removeWorkspace(id: string): Promise<void> {
 export const sessionOf = (id: string) => SecureStore.getItemAsync(sessionKey(id));
 export const keepSession = (id: string, cookie: string) =>
   SecureStore.setItemAsync(sessionKey(id), cookie);
+/** Keeps a new sign-in, made at the address the person chose. */
+export async function startSession(id: string, cookie: string): Promise<void> {
+  change(id, { session: undefined });
+  await keepSession(id, cookie);
+}
 export const forgetSession = (id: string) => SecureStore.deleteItemAsync(sessionKey(id));

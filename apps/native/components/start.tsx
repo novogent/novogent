@@ -13,9 +13,11 @@ import { AppState, View } from "react-native";
 import { Scanner } from "@/components/scanner";
 import { SignIn } from "@/components/sign-in";
 import { StartPage } from "@/components/start-page";
+import { doorOf } from "@/lib/address";
+import { invitationIn, invitationOf, keepInvitation } from "@/lib/invitation";
 import { findServer, type Read, readFit } from "@/lib/server";
 import { SessionProvider } from "@/lib/session";
-import { readPerson, signOut } from "@/lib/sign-in";
+import { readAddresses, readPerson, signOut } from "@/lib/sign-in";
 import {
   chooseWorkspace,
   closeWorkspace,
@@ -72,7 +74,8 @@ function AddressForm() {
     setProblem(undefined);
     const found = await findServer(parsed.candidates);
     if (found.ok) {
-      openWorkspace(found.origin);
+      const workspace = openWorkspace(found.origin);
+      keepInvitation(workspace.id, invitationIn(text));
       return;
     }
     setBusy(false);
@@ -149,12 +152,16 @@ function Opened({ workspace, children }: { workspace: Workspace; children: React
     try {
       const kept = await sessionOf(id);
       setCookie((before) => before ?? kept);
-      const found = await readFit(latest.current.origin);
+      // A sign-in from another network's address goes nowhere before the address proved itself.
+      const origin = await doorOf(latest.current).settle();
+      const found: Read = origin ? await readFit(origin) : { fit: "unreachable", way: "install" };
       if (found.fit === "fits") {
-        const who = await readPerson(latest.current);
+        const here = { ...latest.current, origin: origin ?? latest.current.origin };
+        const who = await readPerson(here);
         if (who !== "unknown") {
           keepPerson(id, who);
-          if (!who) setCookie(null);
+          if (who) void readAddresses(here);
+          else setCookie(null);
         }
       }
       setRead(found);
@@ -209,7 +216,9 @@ function Opened({ workspace, children }: { workspace: Workspace; children: React
         <>
           <SignIn
             workspace={workspace}
+            invitation={invitationOf(id)}
             onSignedIn={() => {
+              keepInvitation(id, undefined);
               setCookie(undefined);
               retry();
             }}

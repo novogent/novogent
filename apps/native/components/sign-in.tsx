@@ -13,9 +13,12 @@ import type { Workspace } from "@/lib/workspaces";
 /** The ways into a workspace: the phone's browser, where passkeys are, or a password. */
 export function SignIn({
   workspace,
+  invitation,
   onSignedIn,
 }: {
   workspace: Workspace;
+  /** The token of the link the person was invited with; they make their account in the browser. */
+  invitation?: string;
   onSignedIn: () => void;
 }) {
   const { t } = useTranslation();
@@ -39,7 +42,7 @@ export function SignIn({
     wait.current = left;
     setBusy("browser");
     setProblem(undefined);
-    const failed = await signInWithBrowser(workspace, setCode, left.signal);
+    const failed = await signInWithBrowser(workspace, setCode, left.signal, invitation);
     if (!left.signal.aborted) settle(failed);
   };
   const withPassword = async () => {
@@ -71,6 +74,32 @@ export function SignIn({
           }}
         >
           {t("desktopSignIn.cancel")}
+        </Button>
+      </>
+    );
+  if (invitation)
+    return (
+      <>
+        <View className="gap-2">
+          <Text testID="invited" accessibilityRole="header" size="large">
+            {t("auth.invitedTitle")}
+          </Text>
+          <Text tone="ink-2">{t("auth.invitedIntro")}</Text>
+        </View>
+        {problem ? (
+          <Text testID="problem" tone="danger" accessibilityRole="alert">
+            {t(`phone.signIn.${problem}`)}
+          </Text>
+        ) : null}
+        <Button
+          testID="browser"
+          variant="primary"
+          size="lg"
+          icon={KeyRound}
+          busy={busy === "browser"}
+          onPress={() => void withBrowser()}
+        >
+          {t("desktopSignIn.withBrowser")}
         </Button>
       </>
     );

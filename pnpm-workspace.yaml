@@ -169,6 +169,7 @@ catalog:
   # The parts of Intl hermes-engine lacks (apps/native lib/intl.ts)
   "@formatjs/intl-listformat": 9.1.4
   "@formatjs/intl-locale": 5.6.1
+  "@noble/hashes": ^2.5.0
   "@formatjs/intl-pluralrules": 8.0.0
   # The installer's questions in a terminal (apps/cli)
   "@clack/prompts": 1.9.0

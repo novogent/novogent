@@ -16,13 +16,16 @@ export type Found =
 
 type Answer = Awaited<ReturnType<typeof expoFetch>>;
 
-/** Sends calls to the server at `origin`; `onAnswer` hears every answer, whatever it says. */
+/**
+ * Sends calls to the server at `origin`, which may first have to be found; `onAnswer` hears every
+ * answer, whatever it says.
+ */
 export function requestLink(
-  origin: string,
+  origin: string | (() => Promise<string>),
   options: { headers?: () => Record<string, string>; onAnswer?: (answer: Answer) => void } = {},
 ) {
   return new RPCLink({
-    url: `${origin}/rpc`,
+    url: async () => `${typeof origin === "string" ? origin : await origin()}/rpc`,
     async fetch(request, init) {
       const headers = new Headers(request.headers);
       for (const [name, value] of Object.entries(options.headers?.() ?? {}))

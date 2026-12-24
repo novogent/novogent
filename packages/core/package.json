@@ -4,6 +4,7 @@
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
+    "./address-proof": "./src/security/address-proof.ts",
     "./app-bridge": "./src/apps/bridge-script.ts",
     "./app-fit": "./src/app-fit.ts",
     "./cookies": "./src/security/cookies.ts",
@@ -21,6 +22,7 @@
     "test": "heavy-lock node --test \"src/**/*.test.ts\""
   },
   "dependencies": {
+    "@noble/hashes": "catalog:",
     "@novogent/api": "workspace:*",
     "@novogent/avatar": "workspace:*",
     "@novogent/i18n": "workspace:*",

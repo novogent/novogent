@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, test } from "node:test";
 
-import { type Auth, createAuth } from "@novogent/auth";
-import { PHONE_CLIENT_ID } from "@novogent/auth/codes";
+import { type Auth, createAuth, createSignIn } from "@novogent/auth";
+import { addressProofText, PHONE_CLIENT_ID } from "@novogent/auth/codes";
 import { session, verification } from "@novogent/db/schema/auth";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import z from "zod";
@@ -103,4 +104,34 @@ test("codes cannot be tried without limit", async () => {
     Array.from({ length: 10 }, () => 400),
   );
   assert.equal(answers[10], 429);
+});
+
+test("a home address proves itself only to a phone that asks it directly", async () => {
+  const home = "http://192.168.1.5:5731";
+  const live = createSignIn({ ...env, TRUSTED_ORIGINS: home }, store.db);
+  await ownerBrowser(auth);
+  const [signedIn] = await store.db.select().from(session);
+  assert.ok(signedIn);
+  const nonce = "a-nonce-of-the-phone";
+  const ask = (from: string, headers: Record<string, string> = {}) =>
+    live.handler(
+      new Request(`${home}/api/auth/phone/prove`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          host: "192.168.1.5:5731",
+          "expo-origin": "novogent://",
+          ...headers,
+        },
+        body: JSON.stringify({ session: signedIn.id, nonce, origin: home }),
+      }),
+      from,
+    );
+  const proven = await ask("192.168.1.40");
+  assert.equal(proven.status, 200);
+  assert.deepEqual(await proven.json(), {
+    proof: createHmac("sha256", signedIn.token).update(addressProofText(home, nonce)).digest("hex"),
+  });
+  assert.equal((await ask("203.0.113.9")).status, 403, "passed on through an open port");
+  assert.equal((await ask("192.168.1.40", { "cf-connecting-ip": "203.0.113.9" })).status, 403);
 });

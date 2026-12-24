@@ -102,6 +102,9 @@ catalogs:
     '@modelcontextprotocol/sdk':
       specifier: 1.32.2
       version: 1.32.2
+    '@noble/hashes':
+      specifier: ^2.5.0
+      version: 2.5.0
     '@orpc/client':
       specifier: ^1.16.2
       version: 1.16.6
@@ -1169,6 +1172,9 @@ importers:
 
   packages/core:
     dependencies:
+      '@noble/hashes':
+        specifier: 'catalog:'
+        version: 2.5.0
       '@novogent/api':
         specifier: workspace:*
         version: link:../api
@@ -15086,7 +15092,7 @@ snapshots:
     dependencies:
       '@noble/ciphers': 2.4.0
       '@noble/curves': 2.5.0
-      '@noble/hashes': 2.4.0
+      '@noble/hashes': 2.5.0
       '@noble/post-quantum': 0.5.4
       '@scure/base': 2.4.0
 

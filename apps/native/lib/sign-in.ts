@@ -1,7 +1,7 @@
 import { PHONE_CLIENT_ID } from "@novogent/api/schemas/access";
 import { APP_ORIGIN } from "@novogent/api/schemas/live-socket";
 import { NOVOGENT_VERSION } from "@novogent/api/version";
-import { cookieAfter } from "@novogent/core/cookies";
+import { cookieAfter, cookieHeader } from "@novogent/core/cookies";
 import type { Pairing } from "@novogent/core/pairing-link";
 import { fetch } from "expo/fetch";
 import * as WebBrowser from "expo-web-browser";
@@ -11,11 +11,13 @@ import { z } from "zod";
 import { findServer } from "@/lib/server";
 import {
   forgetSession,
+  keepServer,
   keepSession,
   openWorkspace,
   type Person,
   personSchema,
   sessionOf,
+  startSession,
   type Workspace,
 } from "@/lib/workspaces";
 
@@ -44,7 +46,7 @@ async function ask(origin: string, path: string, cookie = "", body?: object): Pr
       "expo-origin": APP_ORIGIN,
       // The person knows this phone by it in the list of devices.
       "user-agent": `Novogent/${NOVOGENT_VERSION} (${SYSTEM})`,
-      ...(cookie ? { cookie } : {}),
+      ...(cookie ? { cookie: cookieHeader(cookie) } : {}),
       ...(body ? { "content-type": "application/json" } : {}),
     },
     body: body && JSON.stringify(body),
@@ -61,7 +63,8 @@ async function ask(origin: string, path: string, cookie = "", body?: object): Pr
   };
 }
 
-const signedInSchema = z.object({ user: personSchema });
+const signedInSchema = z.object({ user: personSchema, session: z.object({ id: z.string() }) });
+const addressesSchema = z.object({ addresses: z.array(z.string()) });
 
 /**
  * Who is signed in to the workspace: a person, nobody, or unknown while its server does not answer.
@@ -79,10 +82,20 @@ export async function readPerson({ id, origin }: Workspace): Promise<Person | nu
       return null;
     }
     if (answer.cookie !== cookie) await keepSession(id, answer.cookie);
+    keepServer(id, { session: found.data.session.id });
     return found.data.user;
   } catch {
     return "unknown";
   }
+}
+
+/** Learns every address the server answers at now, which its owner may have changed. */
+export async function readAddresses({ id, origin }: Workspace): Promise<void> {
+  const cookie = await sessionOf(id);
+  if (!cookie) return;
+  const answer = await ask(origin, "/phone/addresses", cookie).catch(() => null);
+  const told = addressesSchema.safeParse(answer?.ok ? answer.body : null);
+  if (told.success) keepServer(id, told.data);
 }
 
 export type SignInProblem = "wrongPassword" | "tooMany" | "denied" | "expired" | "failed";
@@ -97,7 +110,7 @@ export async function signInWithPassword(
     const { ok, status, body, cookie } = await ask(origin, "/sign-in/email", "", given);
     if (status === 429) return "tooMany";
     if (!ok) return body?.code === "INVALID_EMAIL_OR_PASSWORD" ? "wrongPassword" : "failed";
-    await keepSession(id, cookie);
+    await startSession(id, cookie);
     return null;
   } catch {
     return "failed";
@@ -114,11 +127,13 @@ const codeSchema = z.object({
 /**
  * Signs in through the phone's browser, where the person's passkeys are: it opens the approval page
  * and waits for the answer. `onCode` gets the code the page shows, to compare. `left` ends the wait.
+ * `invitation` is the token of the link the person was invited with.
  */
 export async function signInWithBrowser(
   { id, origin }: Workspace,
   onCode: (code: string) => void,
   left: AbortSignal,
+  invitation?: string,
 ): Outcome {
   try {
     const asked = await ask(origin, "/device/code", "", { client_id: PHONE_CLIENT_ID });
@@ -126,7 +141,11 @@ export async function signInWithBrowser(
     if (!asked.ok || !code.success) return "failed";
     const { device_code, user_code, interval, expires_in } = code.data;
     onCode(user_code);
-    const page = `${origin}/device?user_code=${encodeURIComponent(user_code)}`;
+    const approval = `/device?user_code=${encodeURIComponent(user_code)}`;
+    // An invited person makes their account first and comes to the approval from there.
+    const page = invitation
+      ? `${origin}/login?${new URLSearchParams({ invite: invitation, redirect: approval })}`
+      : origin + approval;
     // The code stays on screen, so the person can still approve it from another device.
     void WebBrowser.openBrowserAsync(page).catch(() => undefined);
     let wait = interval * 1000;
@@ -142,7 +161,7 @@ export async function signInWithBrowser(
         // A dropped connection waits for the next turn.
       }).catch(() => null);
       if (answer?.ok) {
-        await keepSession(id, answer.cookie);
+        await startSession(id, answer.cookie);
         // Android's browser is another app and stays; only iOS has a sheet to close.
         if (Platform.OS === "ios") WebBrowser.dismissBrowser();
         return null;
@@ -169,7 +188,7 @@ export async function pair({ addresses, code }: Pairing): Promise<PairingProblem
     if (!ok) return body?.code === "PAIRING_CODE_INVALID" ? "used" : "failed";
     // Opened only now: a code that does not work leaves the phone as it was.
     const workspace = openWorkspace(found.origin, addresses);
-    await keepSession(workspace.id, cookie);
+    await startSession(workspace.id, cookie);
     return null;
   } catch {
     return "failed";
