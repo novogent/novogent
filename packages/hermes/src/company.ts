@@ -70,9 +70,14 @@ async function publish(hub: HermesHub, name: CompanyFile, path: string, content:
 
 export type ApprovalMode = "off" | "smart" | "manual";
 
+const approvalsSchema = z.object({
+  approvals: z.object({ mode: z.unknown() }).nullish().catch(null),
+});
+
 /**
- * Sets the Bot's Hermes approval mode (`approvals.mode`). Hermes deep-merges the body into the
- * profile's config, so nothing else changes; the next dangerous command follows it.
+ * Sets the Bot's Hermes approval mode (`approvals.mode`), unless it stands already. Hermes
+ * deep-merges the body into the profile's config, so nothing else changes; the next dangerous
+ * command follows it.
  */
 export async function setApprovalMode(
   api: Pick<HermesApi, "request">,
@@ -80,6 +85,12 @@ export async function setApprovalMode(
   mode: ApprovalMode,
 ): Promise<void> {
   assertProfileName(profile);
+  const { approvals } = await api.request("GET", "/api/config", {
+    profile,
+    schema: approvalsSchema,
+  });
+  // YAML reads a bare `off` as false.
+  if (approvals && (approvals.mode === false ? "off" : approvals.mode) === mode) return;
   await api.request("PUT", "/api/config", {
     profile,
     body: { config: { approvals: { mode } } },

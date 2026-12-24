@@ -9,6 +9,7 @@ import type { Database } from "@novogent/db";
 import { accounts, audio, company, type HermesHub } from "@novogent/hermes";
 
 import type { ServerContext } from "../context";
+import { keepBotFolders } from "./bot-folders";
 import { budgetDesk, budgetHermes } from "./budget";
 import { cardDesk } from "./cards";
 import { executePlugin, openToolChannel, type PluginServices, type ToolChannel } from "./channel";
@@ -84,7 +85,8 @@ export interface CompanyLayer {
  * keeps and the working folder written where every Bot's new sessions read them, every Bot on the
  * company's know-how in that folder, with each Bot's
  * card ratings, the review routines' current instructions and, for a Bot without a choice of its own,
- * the stop once a Claude plan is used up, every Bot kept on the accounts connected in Novogent
+ * the stop once a Claude plan is used up, every Bot on the policy's approval mode, routines and
+ * instructions naming the Bots' folders as they are, every Bot kept on the accounts connected in Novogent
  * rather than another program's login, and every Bot made outside Novogent given its plugin; the decision desk, which applies the deadlines
  * that passed while the server was away; the budget desk, which reads spend and keeps the stops;
  * the card desk, which shows postponed cards again when their time comes; and the watch that stops
@@ -211,6 +213,19 @@ export function startCompany(
         // Before the guide, which only a Bot with the plugin can read.
         await newBots.start().catch((error: unknown) => {
           options.log(`company: no look for Bots made outside Novogent (${String(error)})`);
+        });
+        // A Bot that had the plugin before the server saw it was never given the policy's approval
+        // mode, and Hermes's own refuses every command and script of a routine that needs a yes.
+        await company.setEveryApprovalMode(hub, policy.approvalMode).then(
+          (unreached) => {
+            if (unreached.length > 0) {
+              options.log(`company: the approval mode did not reach ${unreached.join(", ")}`);
+            }
+          },
+          (error: unknown) => options.log(`company: the approval mode (${String(error)})`),
+        );
+        await keepBotFolders(options, hub, members).catch((error: unknown) => {
+          options.log(`company: routines may name Bots' earlier folders (${String(error)})`);
         });
         // A Bot brought in outside Novogent would work without knowing how Novogent works.
         await company.keepEveryGuide(hub).then(

@@ -19,6 +19,7 @@ import {
   joinCompanySkills,
   keepGuide,
   noHermesSuggestions,
+  setApprovalMode,
   writeCompanyFile,
 } from "./company";
 import { HermesHub } from "./hub";
@@ -38,6 +39,34 @@ test("overlapping publications on one root leave the latest complete policy", as
       await readFile(join(home, "novogent", "operating-policy.md"), "utf8"),
       updates.at(-1),
     );
+  } finally {
+    await hub.close();
+  }
+});
+
+test("a Bot without an approval mode of its own gets the policy's, once", async () => {
+  const hub = new HermesHub({
+    install: { bin: "/usr/bin/false", agentDir: "", home, version: "1.1.0" },
+  });
+  let config: Record<string, unknown> = {};
+  let writes = 0;
+  hub.api.request = async (method, _path, { body, schema }) => {
+    if (method === "PUT") {
+      writes += 1;
+      config = (body as { config: Record<string, unknown> }).config;
+    }
+    return schema.parse(method === "PUT" ? { ok: true } : config);
+  };
+  try {
+    await setApprovalMode(hub.api, "default", "off");
+    await setApprovalMode(hub.api, "default", "off");
+    assert.equal(writes, 1);
+    assert.deepEqual(config, { approvals: { mode: "off" } });
+    config = { approvals: { mode: false } };
+    await setApprovalMode(hub.api, "default", "off");
+    assert.equal(writes, 1, "a bare off in YAML is off");
+    await setApprovalMode(hub.api, "default", "smart");
+    assert.equal(writes, 2);
   } finally {
     await hub.close();
   }
