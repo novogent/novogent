@@ -1,5 +1,8 @@
 // What the workspace's owner does or sees on another device, by DO:
 // `history` counts their messages in a chat of BOT that hold TEXT, over all topics with TOPICS=yes;
+// `waiting` counts the decisions that wait whose title holds TEXT; `budget` reads the workspace's
+// limit in cents, 0 without one; `secret` writes the message that has BOT ask for the key TEXT, and
+// `key` says whether BOT holds it;
 // `files` counts those of them that carry a file;
 // `decide` answers the waiting decision whose title holds TEXT; `group` opens a conversation of ada
 // and bora with the phone's companion and says TEXT there; `remove` takes the companion out of it.
@@ -25,6 +28,22 @@ const acts = {
     const { items } = call("bots/history", { botId: bot(BOT), limit: 100 });
     const sent = items.filter((item) => item.role === "user" && item.text.includes(TEXT));
     output.files = sent.filter((item) => (item.attachments || []).length > 0).length;
+  },
+  secret() {
+    const input = JSON.stringify({ botId: bot(BOT), name: TEXT });
+    output.ask = `Read my notes [[scenario: secret passwords.addKey|${input}|value|Notes key]]`;
+  },
+  key() {
+    const keys = call("passwords/keys", { botId: bot(BOT) });
+    output.kept = JSON.stringify(keys).includes(TEXT);
+  },
+  budget() {
+    const rule = call("budget/state").rules.find((each) => !each.botId && !each.team);
+    output.budget = rule ? rule.limitCents : 0;
+  },
+  waiting() {
+    const { decisions } = call("company/waiting");
+    output.waiting = decisions.filter((each) => each.title && each.title.includes(TEXT)).length;
   },
   decide() {
     const { decisions } = call("company/waiting");

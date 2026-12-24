@@ -81,6 +81,13 @@ appId: com.novogent.bot
     visible:
       id: "decision-outcome"
     timeout: 20000
+# Nobody is asked again on another device.
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: waiting
+      TEXT: "Renew the plan"
+- assertTrue: ${output.waiting === 0}
 
 # The record keeps it, with the way to reverse it.
 - openLink: novogent://company/decisions

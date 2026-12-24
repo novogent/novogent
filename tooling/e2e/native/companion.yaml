@@ -1,0 +1,57 @@
+# A conversation of two people and two Bots: the phone's person reads who wrote, and loses the open
+# conversation once its host takes them out of it.
+appId: com.novogent.bot
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible:
+      id: "address"
+    timeout: 60000
+- runScript:
+    file: people.js
+    env:
+      ACTION: companion
+- openLink: ${output.link}
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "pair-go"
+    timeout: 20000
+- tapOn:
+    id: "pair-go"
+- extendedWaitUntil:
+    visible:
+      text: "bora.*"
+    timeout: 30000
+- evalScript: ${output.room = "Harbour room " + Date.now()}
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: group
+      TEXT: ${output.room}
+- openLink: novogent://groups/${output.group}
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "group-thread"
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      text: ".*Smoke check.*"
+    timeout: 30000
+- takeScreenshot: companion-room
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: remove
+- extendedWaitUntil:
+    visible:
+      id: "group-gone"
+    timeout: 30000
+- takeScreenshot: companion-out
