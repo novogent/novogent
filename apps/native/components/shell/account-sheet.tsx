@@ -8,12 +8,13 @@ import { View } from "react-native";
 
 import { PersonMark } from "@/components/marks";
 import { LanguageChoice, ThemeChoice } from "@/components/settings/look";
+import { PlanLimitsPanel } from "@/components/settings/plan-limits";
 import { go, type Path } from "@/lib/go";
 import { useSession } from "@/lib/session";
 import { chooseWorkspace, closeWorkspace, useWorkspaces } from "@/lib/workspaces";
 
 /**
- * The workspaces of this phone, then the person in the open one: their profile, theme, language and
+ * The workspaces of this phone, what is left of the connected plans, then the person in the open one: their profile, theme, language and
  * security, and signing out. Each workspace has a sign-in of its own.
  */
 export function AccountSheet({
@@ -61,6 +62,12 @@ export function AccountSheet({
             }}
           />
         </ListGroup>
+        <PlanLimitsPanel
+          close={(then) => {
+            onLeave();
+            then();
+          }}
+        />
         <ListGroup>
           <Row
             testID="account-profile"

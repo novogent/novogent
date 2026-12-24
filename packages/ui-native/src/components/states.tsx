@@ -39,10 +39,13 @@ export function LoadError({
   message,
   onRetry,
   retry,
+  action,
   art,
 }: {
   message: string;
   onRetry: () => void;
+  /** Another way on, beside the retry. */
+  action?: ReactNode;
   /** The retry's words, when "Try again" is not what it does. */
   retry?: string;
   /** The face of the Bot it is about. */
@@ -61,7 +64,10 @@ export function LoadError({
       >
         {message}
       </Text>
-      <Button onPress={onRetry}>{retry ?? t("common.retry")}</Button>
+      <View className="flex-row flex-wrap justify-center gap-2">
+        <Button onPress={onRetry}>{retry ?? t("common.retry")}</Button>
+        {action}
+      </View>
     </Card>
   );
 }

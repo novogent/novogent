@@ -5,9 +5,9 @@ import {
   type RosterFilter,
   type RosterSuggestion,
   suggestionFor,
-  todaysWork,
 } from "@novogent/core";
-import { joinList, useTranslation } from "@novogent/i18n";
+import { useTodaysWork } from "@novogent/core/queries";
+import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui-native/components/button";
 import { FilterPills } from "@novogent/ui-native/components/filter-pills";
 import { Icon } from "@novogent/ui-native/components/icon";
@@ -15,12 +15,12 @@ import { Card } from "@novogent/ui-native/components/list";
 import { Pressable } from "@novogent/ui-native/components/pressable";
 import { EmptyState, ListSkeleton, LoadError } from "@novogent/ui-native/components/states";
 import { Text } from "@novogent/ui-native/components/text";
-import { useQuery } from "@tanstack/react-query";
 import { CalendarCheck, Plus, X } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 
 import { BotFace } from "@/components/bot-face";
+import { HermesRepairLink } from "@/components/settings/hermes-offline";
 import { useShell } from "@/components/shell/shell-context";
 import { go } from "@/lib/go";
 import { useSession } from "@/lib/session";
@@ -75,32 +75,19 @@ export function ListFilter() {
 
 /** Today's open tasks by name and how many are done, opening the board. */
 export function TodayWork() {
-  const { t, i18n } = useTranslation();
-  const { orpc } = useSession();
+  const { t } = useTranslation();
   const { roster } = useShell();
-  const board = useQuery({ ...orpc.board.list.queryOptions(), meta: { ownErrorState: true } });
-  const work = useMemo(
-    () => (board.data ? todaysWork(board.data, roster.now) : null),
-    [board.data, roster.now],
-  );
-  const partial = board.data !== undefined && board.data.offline.length > 0;
-  if (!work && !partial) return null;
-  const line = work?.open.length
-    ? joinList(
-        work.open.slice(0, 3).map((task) => task.title),
-        i18n.language,
-      )
-    : partial
-      ? t("board.offline")
-      : t("roster.today.allDone");
-  const known = work && !partial ? work : null;
+  const today = useTodaysWork(roster.now);
+  if (!today) return null;
+  const line = today.line ?? t("board.offline");
+  const { count } = today;
   return (
     <Pressable
       testID="today"
       accessibilityLabel={[
         t("roster.today.title"),
         line,
-        known ? t("roster.today.progress", { done: known.done, total: known.total }) : null,
+        count ? t("roster.today.progress", count) : null,
       ]
         .filter(Boolean)
         .join(", ")}
@@ -118,15 +105,15 @@ export function TodayWork() {
           {line}
         </Text>
       </View>
-      {known ? (
+      {count ? (
         <View className="w-19 gap-1.5">
           <Text size="footnote" className="text-end tabular-nums">
-            {known.done} / {known.total}
+            {count.done} / {count.total}
           </Text>
           <View className="h-1 overflow-hidden rounded-full bg-fill-3">
             <View
               className="h-full rounded-full bg-accent"
-              style={{ width: `${(known.done / known.total) * 100}%` }}
+              style={{ width: `${(count.done / count.total) * 100}%` }}
             />
           </View>
         </View>
@@ -166,6 +153,7 @@ export function RosterBody() {
             problem === "offline" ? "roster.state.offlineText" : "roster.state.unreachableText",
           )}
           onRetry={roster.retry}
+          action={problem === "unreachable" ? <HermesRepairLink /> : null}
         />
       );
     return (
@@ -197,9 +185,12 @@ export function RosterBody() {
             )}
           </Text>
           {problem === "unreachable" ? (
-            <Button size="sm" onPress={roster.retry}>
-              {t("common.retry")}
-            </Button>
+            <>
+              <HermesRepairLink size="sm" />
+              <Button size="sm" onPress={roster.retry}>
+                {t("common.retry")}
+              </Button>
+            </>
           ) : null}
         </View>
       ) : null}
