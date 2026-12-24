@@ -13,6 +13,18 @@ for (const script of ["face-engine.mts", "frame-code.mts", "file-readers.mts"])
 /** @type {import('expo/metro-config').MetroConfig} */
 const config = getDefaultConfig(__dirname);
 
+// pnpm keeps one copy of a package for each React version beside it, and core stands beside the
+// web's. A second copy has a React context of its own, so the app's providers would not reach core.
+const ONE_COPY = ["@tanstack/react-query"];
+const inApp = join(__dirname, "index.ts");
+const { resolveRequest } = config.resolver;
+config.resolver.resolveRequest = (context, name, platform) =>
+  (resolveRequest ?? context.resolveRequest)(
+    ONE_COPY.includes(name) ? { ...context, originModulePath: inApp } : context,
+    name,
+    platform,
+  );
+
 module.exports = withUniwindConfig(wrapWithReanimatedMetroConfig(config), {
   cssEntryFile: "./global.css",
   dtsFile: "./uniwind-types.d.ts",
