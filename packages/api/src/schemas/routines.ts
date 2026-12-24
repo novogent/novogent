@@ -137,6 +137,9 @@ export const routineCheckSchema = z.object({
 });
 export type RoutineCheck = z.input<typeof routineCheckSchema>;
 
+/** A web page a routine watches: its Bot wakes only for a run that finds the page changed. */
+export const routineWatchSchema = z.url({ protocol: /^https?$/ }).max(2000);
+
 export const routineSchema = z.object({
   id: routineIdSchema,
   botId: botIdSchema,
@@ -194,6 +197,8 @@ export const routineSchema = z.object({
       changed: z.boolean(),
     })
     .nullable(),
+  /** The page read before each run, whose Bot is woken only when it changed. */
+  watch: z.string().nullable(),
   createdAt: z.number().nullable(),
   /**
    * The company review this routine runs while it keeps the name Novogent gave it, so a screen
@@ -311,6 +316,8 @@ export const createRoutineInputSchema = z.object({
   timezone: timezoneSchema.optional(),
   channels: z.array(channelIdSchema).max(8).default([]),
   result: routineResultSchema.default("card"),
+  /** Read this page first, and wake the Bot only when it changed since the last run. */
+  watch: routineWatchSchema.optional(),
   /** For the person setting it up; everyone else keeps their own choice. */
   notify: routineNotifySchema.default("needs"),
   from: z.discriminatedUnion("kind", [
@@ -334,6 +341,8 @@ export const updateRoutineInputSchema = routineRefSchema.extend({
   /** null runs it on the Bot's own model again. */
   model: modelPickSchema.nullable().optional(),
   thinking: thinkingSchema.optional(),
+  /** The page whose change wakes the Bot; null watches none, so every run wakes it. */
+  watch: routineWatchSchema.nullable().optional(),
   /** null removes the check, so every run wakes the Bot; `routines.setCheck` sets one. */
   check: z.null().optional(),
 });

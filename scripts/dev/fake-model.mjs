@@ -30,12 +30,12 @@
 //   background a command started in the background that outlives the turn by about 8 s, then exits
 //   deliver    hands over the files named after the scenario ("[[scenario: deliver /abs/a.png
 //              /abs/b.csv]]"): a picture as a MEDIA line, any other file as a bare path
-//   routine    sets up a paused routine named after the scenario with cronjob_manage, then replies
-//   routine-soon  sets up a routine named after the scenario that runs every minute, delivering to
-//              where it was asked for, as a Bot does when the person names no place
+//   routine    sets up a routine named after the scenario for Monday mornings, then replies
+//   routine-soon  sets up a routine named after the scenario that runs every minute, whose
+//              results the Bot reviews in its chat
 //   set-up     as a Bot made by chat, becomes the Bot after the scenario ("[[scenario: set-up
 //              Scout|Watches the news|quill]]": name, title, a word its instructions hold) with
-//              set_up_bot, sets up a paused routine "<name> digest", then says it is ready
+//              set_up_bot, sets up a routine "<name> digest", then says it is ready
 //   recall     answers with the line of its instructions (SOUL, memory, skills), of the notes
 //              Novogent's plugin keeps in the conversation or of the memory recalled for the turn
 //              that holds the word after the scenario ("[[scenario: recall colour]]"), proving what
@@ -941,21 +941,9 @@ function scenario(
       ];
     }
     case "routine":
-      // Paused, so the routine never runs on the development Hermes; the spec removes it again.
       return [
-        {
-          tool: "cronjob_manage",
-          args: {
-            action: "create",
-            name: arg ?? "Morning summary",
-            prompt: "Write a one-line morning summary.",
-            schedule: "every monday 9am",
-            paused: true,
-          },
-        },
-        {
-          text: `I set up the routine ${arg ?? "Morning summary"}; it waits until you turn it on.`,
-        },
+        newRoutine(system, arg ?? "Morning summary", "Write a one-line morning summary."),
+        { text: `I set up the routine ${arg ?? "Morning summary"}; it runs on Mondays.` },
       ];
     case "set-up": {
       const [name = "Scout", title = "Watches the news", word = "quill"] = (arg ?? "")
@@ -971,17 +959,8 @@ function scenario(
             instructions: `You are ${name}. You sign every note with ${word}.\nKeep answers short.`,
           },
         },
-        {
-          tool: "cronjob_manage",
-          args: {
-            action: "create",
-            name: routine,
-            prompt: "Write a one-line digest of the news.",
-            schedule: "every monday 9am",
-            paused: true,
-          },
-        },
-        { text: `I am ${name} now, and the routine ${routine} waits until you turn it on.` },
+        newRoutine(system, routine, "Write a one-line digest of the news."),
+        { text: `I am ${name} now, and the routine ${routine} runs on Mondays.` },
       ];
     }
     case "voice-note": {
@@ -1005,21 +984,24 @@ function scenario(
     case "routine-soon": {
       const name = arg ?? "Minute summary";
       return [
-        {
-          tool: "cronjob_manage",
-          args: {
-            action: "create",
-            name,
-            prompt: `Write a one-line summary for ${name}.`,
-            schedule: "every 1m",
-          },
-        },
+        newRoutine(system, name, `Write a one-line summary for ${name}.`, {
+          when: { kind: "every", minutes: 1 },
+          result: "review",
+        }),
         { text: `I set up the routine ${name}; it runs every minute.` },
       ];
     }
     default:
       return null;
   }
+}
+
+/** A routine of the Bot itself, whose ID stands in the note that names its folder (hermes-plugin/files.py). */
+function newRoutine(system, name, instruction, more = {}) {
+  const botId = /your own folder, \S*?(b~[a-f0-9]{32})/.exec(system)?.[1];
+  const when = { kind: "time", hour: 9, minute: 0, days: [1] };
+  const input = { botId, name, when, from: { kind: "own", instruction }, ...more };
+  return { tool: "run_novogent_action", args: { action: "routines.create", input } };
 }
 
 /**

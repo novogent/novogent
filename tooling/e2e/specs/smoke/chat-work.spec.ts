@@ -570,7 +570,7 @@ test("a routine the Bot sets up shows as a line in its reply that opens the Bot'
     });
 
     await line.getByRole("link").click();
-    await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.bora}/routines$`));
+    await expect(page).toHaveURL(/\/routines$/);
     await expect(page.locator("main li", { hasText: name })).toBeVisible({ timeout: 60_000 });
   } finally {
     await removeMine();

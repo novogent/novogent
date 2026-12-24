@@ -238,12 +238,13 @@ export interface StepEvent {
 const actionPages: Readonly<Record<string, { event: ActionPageEvent; path: string }>> =
   ACTION_PAGES;
 
-/** The line a Novogent action's step shows; the step keeps the action's name, not its input. */
-function actionEvent(action: unknown): StepEvent | null {
+/** The line a Novogent action's step shows; of the input the step keeps a new routine's name alone. */
+function actionEvent(args: Args): StepEvent | null {
+  const action = args?.action;
   const known = typeof action === "string" && Object.hasOwn(actionPages, action);
   const entry = known ? actionPages[action] : undefined;
   const page = entry ? appPage(entry.path) : null;
-  return entry && page ? { event: entry.event, title: null, page } : null;
+  return entry && page ? { event: entry.event, title: named(args?.name), page } : null;
 }
 
 const named = (value: unknown) => (typeof value === "string" && value.trim() ? clip(value) : null);
@@ -284,6 +285,6 @@ export function stepEvent(step: {
   if (step.tool === "cronjob_manage" && step.args?.action === "create")
     return { event: "routine", title: named(step.args.name) ?? named(step.args.prompt) };
   if (step.tool === "kanban_create") return { event: "task", title: named(step.args?.title) };
-  if (step.tool === "run_novogent_action") return actionEvent(step.args?.action);
+  if (step.tool === "run_novogent_action") return actionEvent(step.args);
   return null;
 }

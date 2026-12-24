@@ -272,6 +272,8 @@ export const routines: Catalog["routines"] = {
     ownZone: "Bot’un kendi saat dilimi",
     resultsTo: "Sonuçların gittiği yer",
     alsoTo: "{{result}}, ayrıca {{channels}}",
+    watches: "İzlediği sayfa",
+    watchesPage: "{{page}}. Bot yalnızca bu sayfa değiştiğinde çalışır.",
     runsFirst: "Önce çalışan",
     runsFirstOutside: "{{file}} (Novogent dışında ayarlandı)",
     runsFirstChanged:

@@ -6,6 +6,8 @@ export const asks = {
     folderWrite: "{{name}} wants to change files in a folder",
     site: "{{name}} wants to reach {{host}}",
     screen: "{{name}} wants to use its computer",
+    schedule: "{{name}} wants to set up a routine",
+    scheduleEdit: "{{name}} wants to change a routine",
     reason: "Why it asks: {{reason}}",
     once: "Allow",
     session: "Allow for this chat",

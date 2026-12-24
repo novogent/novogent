@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { approvalKind, type ApprovalKind } from "./asks";
 import { readConnectionOperation, type ConnectionOperation } from "./connectors";
 import type { RawGatewayEvent } from "./gateway-module";
 import { cacheOf, pendingAdmissionSchema, readPending, type PendingAdmissions } from "./schemas";
@@ -80,6 +81,8 @@ export interface PromptEvent {
   generation: number;
   choices: string[];
   command?: string;
+  /** What an approval is about; a command when absent. */
+  approvalKind?: ApprovalKind;
   description?: string;
   question?: string;
   multiSelect?: boolean;
@@ -220,8 +223,17 @@ export type HermesEvent =
 const MAX_ARG_TEXT = 400;
 const MAX_ARGS = 16;
 
-/** Keeps scalar arguments, cut to a readable length; nested values are left out. */
-export function shortArgs(args: unknown): ToolArgs | undefined {
+const madeRoutine = z.object({
+  action: z.literal("routines.create"),
+  input: z.object({ name: z.string() }),
+});
+
+/**
+ * Keeps a call's scalar arguments, cut to a readable length; nested values are left out. The input
+ * of a Novogent action is nested, and of it only the name of a routine the Bot made stays, for the
+ * line the chat shows.
+ */
+export function shortArgs(tool: string, args: unknown): ToolArgs | undefined {
   if (!args || typeof args !== "object" || Array.isArray(args)) return undefined;
   const out: ToolArgs = {};
   let count = 0;
@@ -239,6 +251,8 @@ export function shortArgs(args: unknown): ToolArgs | undefined {
     }
     count += 1;
   }
+  const routine = tool === "run_novogent_action" ? madeRoutine.safeParse(args) : null;
+  if (routine?.success) out.name = routine.data.input.name.slice(0, MAX_ARG_TEXT);
   return count > 0 ? out : undefined;
 }
 
@@ -440,6 +454,7 @@ const promptPayload = z.object({
   execution_generation: z.number(),
   choices: z.array(z.string()).nullish(),
   command: nullishString,
+  approval_kind: approvalKind,
   description: nullishString,
   question: nullishString,
   multi_select: z.boolean().nullish(),
@@ -708,7 +723,7 @@ export function normalizeEvent(raw: RawGatewayEvent): HermesEvent | null {
       const p = toolStart.safeParse(payload);
       if (!p.success) return null;
       const label = p.data.labels?.find((each) => each.text);
-      const args = shortArgs(p.data.args);
+      const args = shortArgs(p.data.name, p.data.args);
       return {
         type: "tool.start",
         sessionId,
@@ -908,6 +923,7 @@ export function normalizeEvent(raw: RawGatewayEvent): HermesEvent | null {
         generation: p.data.execution_generation,
         choices: p.data.choices ?? [],
         ...(p.data.command ? { command: p.data.command } : {}),
+        ...(p.data.approval_kind ? { approvalKind: p.data.approval_kind } : {}),
         ...(p.data.description ? { description: p.data.description } : {}),
         ...(p.data.question ? { question: p.data.question } : {}),
         ...(p.data.multi_select != null ? { multiSelect: p.data.multi_select } : {}),

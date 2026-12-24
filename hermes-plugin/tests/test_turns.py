@@ -144,53 +144,27 @@ class TurnTest(unittest.TestCase):
     def test_a_routine_or_card_is_asked_for_before_and_named_after(self):
         self.assertIn(work.gate, self.hooks["pre_tool_call"])
         self.assertIn(work.record, self.hooks["post_tool_call"])
-        with mock.patch.object(work, "_job_id", return_value="abc123"):
-            for name, args, asked in (
-                ("cronjob_manage", {"action": "create"}, {"op": "may_schedule"}),
-                ("cronjob_manage", {"action": "list"}, {"op": "may_schedule"}),
-                ("cronjob_manage", {"action": "pause", "job_id": "Daily"}, {"op": "may_schedule"}),
-                ("cronjob_manage", {"action": "update", "job_id": "Daily"}, {"op": "may_schedule", "id": "abc123"}),
-                ("cronjob_manage", {"action": "new_one", "job_id": "Daily"}, {"op": "may_schedule", "id": "abc123"}),
-                ("kanban_create", {"assignee": "bora"}, {"op": "may_hand", "assignee": "bora"}),
-            ):
-                self.assertIsNone(work.gate(tool_name=name, args=args, session_id="s1", turn_id="t1"))
-                self.assertEqual(self.server.call_args.args[3], asked)
-                self.assertEqual(self.server.call_args.kwargs["turn"], "t1")
+        for name, args, asked in (
+            ("cronjob_manage", {"action": "list"}, {"op": "may_schedule"}),
+            ("cronjob_manage", {"action": "pause", "job_id": "Daily"}, {"op": "may_schedule"}),
+            ("kanban_create", {"assignee": "bora"}, {"op": "may_hand", "assignee": "bora"}),
+        ):
+            self.assertIsNone(work.gate(tool_name=name, args=args, session_id="s1", turn_id="t1"))
+            self.assertEqual(self.server.call_args.args[3], asked)
+            self.assertEqual(self.server.call_args.kwargs["turn"], "t1")
         self.server.reset_mock()
-        work.record(tool_name="cronjob_manage", args={"action": "create"}, result='{"success": false}')
         work.record(tool_name="cronjob_manage", args={"action": "run", "job_id": "Daily"}, result='{"success": true}')
+        work.record(tool_name="kanban_create", args={}, result='{"error": "No title"}')
         self.server.assert_not_called()
         work.record(tool_name="kanban_create", args={}, result='{"ok": true, "task_id": "t_9"}', turn_id="t1")
         self.assertEqual(self.server.call_args.args[3], {"op": "handed", "id": "t_9"})
 
-    def test_a_routine_gets_no_program_of_the_server_from_hermess_own_tool(self):
-        def asked(**args):
-            return work.gate(tool_name="cronjob_manage", args=args, session_id="s1", turn_id="t1")
-
-        for program in ({"script": "x.sh"}, {"monitor": "x.sh"}, {"no_agent": True}, {"monitor_script": "x"}):
-            self.assertEqual(asked(action=" Create ", **program)["message"], work.PROGRAM)
+    def test_hermess_own_tool_makes_and_changes_no_routine(self):
+        for action in ("create", " Create ", "update", "resume", "one_hermes_adds_later", "", None):
+            args = {"action": action, "job_id": "Daily", "prompt": "p", "schedule": "every 1d"}
+            refused = work.gate(tool_name="cronjob_manage", args=args, session_id="s1", turn_id="t1")
+            self.assertEqual(refused, {"action": "block", "message": work.ELSEWHERE}, action)
         self.server.assert_not_called()
-        for free in ({"monitor": "https://a.test"}, {"workdir": "/w"}, {"prompt": "p", "script": ""}):
-            self.assertIsNone(asked(action="create", **free))
-        job = {"id": "abc123", "script": "x.sh"}
-        with mock.patch("cron.jobs.resolve_job_ref", return_value=job):
-            # A check an owner set runs in the folder it was set for.
-            self.assertEqual(asked(action="update", job_id="Daily", workdir="/w")["message"], work.PROGRAM)
-            self.assertIsNone(asked(action="update", job_id="Daily", prompt="p"))
-
-    def test_a_changed_routine_is_named_also_when_the_call_renames_it(self):
-        def record(result):
-            self.server.reset_mock()
-            args = {"action": "update", "job_id": "Daily", "name": "Weekly", "prompt": "Other words"}
-            work.record(tool_name="cronjob_manage", args=args, result=json.dumps(result), turn_id="t1")
-            return [call.args[3] for call in self.server.call_args_list]
-
-        with mock.patch.object(work, "_job_id", return_value=None):
-            renamed = record({"success": True, "job": {"job_id": "abc123", "name": "Weekly"}})
-        self.assertEqual(renamed, [{"op": "scheduled", "id": "abc123"}])
-        # A refused change leaves the name as it was, and the gate has already moved the routine.
-        with mock.patch.object(work, "_job_id", return_value="abc123"):
-            self.assertEqual(record({"success": False}), [{"op": "scheduled", "id": "abc123"}])
 
     def test_a_run_with_words_of_its_own_names_the_routine_and_a_refusal_stops_it(self):
         def asked(**args):
@@ -248,15 +222,6 @@ class TurnTest(unittest.TestCase):
             self.assertEqual(messages.gate(args={"target": "bora"}, **call)["message"], "May not.")
             self.server.side_effect = OSError
             self.assertEqual(messages.gate(args={"target": "bora"}, **call)["message"], messages.UNCHECKED)
-        for deliver, refused in (("bot-chat", False), ("origin,Bot-Chat:bora", True), (["bot-chat:ada"], False),
-                                 ("room:abc@ada", True)):
-            verdict = messages.gate(tool_name="cronjob_manage", args={"action": "create", "deliver": deliver})
-            self.assertEqual(verdict is not None, refused, deliver)
-        for failures, refused in ((None, False), ("", False), ("Local", False), ("bot-chat", True),
-                                  ("local,bot-chat:bora", True), (["room:abc"], True), ("telegram:1", True)):
-            args = {"action": "update", "job_id": "j1", "failure_deliver": failures}
-            verdict = messages.gate(tool_name="cronjob_manage", args=args)
-            self.assertEqual(verdict is not None, refused, failures)
 
     def test_a_target_is_the_one_hermes_itself_would_reach(self):
         messages = module("messages")

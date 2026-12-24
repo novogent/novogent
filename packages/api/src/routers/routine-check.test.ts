@@ -12,7 +12,7 @@ import { call, ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import { testGrant, testPerson } from "../access/access.fixtures";
-import { authorityOf } from "../access/authority";
+import { authorityOf, standingBehind } from "../access/authority";
 import { writeTimeZone } from "../company/appearance";
 import { serverZone } from "../company/clock";
 import { botIdOf } from "../company/identity";
@@ -196,4 +196,45 @@ test("a Bot in an owner's turn sets a check only while its own commands run on t
     await code(call(routinesRouter.setCheck, { ...routine(), check }, asBot())),
     "allowed",
   );
+});
+
+test("a routine watches a web page from its first save, and null watches none", async () => {
+  const page = "https://shop.test/prices";
+  const made = await call(routinesRouter.create, { ...fields(), watch: page }, as(member));
+  assert.equal(made.watch, page);
+  assert.equal(job?.monitor_url, page);
+  const cleared = await call(routinesRouter.update, { ...routine(), watch: null }, as(member));
+  assert.equal(cleared.watch, null);
+  assert.equal(
+    await code(
+      call(routinesRouter.create, { ...fields(), watch: "file:///etc/hosts" }, as(member)),
+    ),
+    "BAD_REQUEST",
+  );
+});
+
+/** The Bot in a run that works for the owner; `outside`: a webhook started it. */
+const asRun = (outside?: true): { context: Context } => ({
+  context: {
+    ...asBot().context,
+    bot: { profile: ada, person: null, work: { userId: "owner", ...(outside ? { outside } : {}) } },
+  },
+});
+
+test("a routine that a run of outside words makes keeps their mark", async () => {
+  await call(routinesRouter.create, fields(), asRun(true));
+  assert.deepEqual(await standingBehind(store.db, { kind: "routine", ...routine() }), {
+    userId: "owner",
+    outside: true,
+  });
+});
+
+test("a run changes no routine somebody else stands behind, and a person's turn takes it over", async () => {
+  await call(routinesRouter.create, fields(), as(member));
+  const run = asRun();
+  const words = { ...routine(), instruction: "Look at something else." };
+  assert.equal(await code(call(routinesRouter.update, words, run)), "ROUTINE_REFUSED");
+  assert.equal(await runsFor(), "member");
+  await call(routinesRouter.update, words, asBot());
+  assert.equal(await runsFor(), "owner");
 });

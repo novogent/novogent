@@ -47,6 +47,8 @@ export const cronJobSchema = z.object({
   /** A file under the profile's `scripts/` that runs before the Bot, and the folder a run starts in. */
   script: text,
   workdir: text,
+  /** A web page Hermes reads first; a run whose page is as it was before does not wake the Bot. */
+  monitor_url: text,
   repeat: z.object({ times: z.number().nullish(), completed: z.number().nullish() }).nullish(),
   /** Only the list answer carries it: the run in flight under a live owner. */
   live_execution: z.object({ id: z.string() }).nullish(),
@@ -158,6 +160,12 @@ export interface CronJobFields {
   workdir?: string;
 }
 
+/** What Hermes takes on a change alone: its create route has no field for a page to watch. */
+export interface CronJobChanges extends CronJobFields {
+  /** The page whose change wakes the Bot; empty clears it. */
+  monitor_url?: string;
+}
+
 // Hermes's scheduler writes its heartbeat every 60 s; it reads one older than three ticks and
 // 20 s as a stopped ticker (`hermes_cli/cron.py` `_ticker_age_is_fresh`).
 const TICKER_STALE_S = 60 * 3 + 20;
@@ -227,30 +235,47 @@ export class HermesRoutines {
     return job;
   }
 
-  async create(profile: string, fields: CronJobFields & { schedule: string }): Promise<CronJob> {
-    return this.api.request("POST", "/api/cron/jobs", {
+  /** Creates a job, then applies `then`, which Hermes takes on a change alone. */
+  async create(
+    profile: string,
+    fields: CronJobFields & { schedule: string },
+    then: CronJobChanges = {},
+  ): Promise<CronJob> {
+    const created = await this.api.request("POST", "/api/cron/jobs", {
       profile,
       body: fields,
       schema: cronJobSchema,
     });
+    return this.finishNew(profile, created, then);
   }
 
   /**
    * Creates a job from a Hermes blueprint, then applies what the blueprint's slots cannot say
-   * (name, exact days, time zone). If that second step fails the new job is removed again, so a
-   * routine never exists with a schedule the person did not choose.
+   * (name, exact days, time zone).
    */
   async createFromBlueprint(
     profile: string,
     blueprint: string,
     values: Record<string, string>,
-    then: CronJobFields,
+    then: CronJobChanges,
   ): Promise<CronJob> {
     const created = await this.api.request("POST", "/api/cron/blueprints/instantiate", {
       profile,
       body: { blueprint, values },
       schema: cronJobSchema,
     });
+    return this.finishNew(profile, created, then);
+  }
+
+  /**
+   * The second step of a new job. When it fails the job is removed again, so a routine never exists
+   * other than the person set it.
+   */
+  private async finishNew(
+    profile: string,
+    created: CronJob,
+    then: CronJobChanges,
+  ): Promise<CronJob> {
     // Never update or roll back a namesake when Hermes answered for a different profile.
     if (created.profile !== profile) throw new RoutineNotFoundError();
     if (Object.keys(then).length === 0) return created;
@@ -265,7 +290,7 @@ export class HermesRoutines {
     }
   }
 
-  async update(profile: string, id: string, fields: CronJobFields): Promise<CronJob> {
+  async update(profile: string, id: string, fields: CronJobChanges): Promise<CronJob> {
     await this.get(profile, id);
     return this.api.request("PUT", jobPath(id), {
       profile,

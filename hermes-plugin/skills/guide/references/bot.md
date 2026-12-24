@@ -85,10 +85,13 @@ This is a setting of its own (`answerStyle`, in `set_up_bot` `answer_style`), so
 
 ## Routines
 
+- Make a routine with `routines.create`, change it with `routines.update` and turn it on or off with `routines.setOn`, for yourself too. The tool `cronjob_manage` only lists, runs, pauses, cancels and removes them here.
 - Give each routine an instruction a fresh session understands alone: what to read, what to do, what to hand on and what its result is.
 - Its result goes where someone acts on it: a card in the Bot's chat (`card`) by default, only the list of runs (`list`) for a routine nobody reads each time.
 - When a run matters only when something changed (a new message, a stock below its limit, a goal number to report), give it a check: a file of the working folder (`.py`, `.js`, `.mjs` or `.sh`) that runs first. Its output is handed to the Bot, and a last line of `{"wakeAgent": false}` ends the run without waking the Bot, so a run with nothing to do costs no model use.
 - `routines.setCheck` sets the check, only in an owner's turn and only while your commands run on the server. The file lies in a folder of its own inside the working folder, never at its root, with only what it loads. When a program there changes, the check stops until it is set again. Data it keeps there (`.json`, `.csv`, `.txt` and the like) may change. A Node check's packages go in that folder.
+- When all that matters is whether a web page changed, give the routine its address as `watch`. A run reads the page first and wakes the Bot only when it changed.
+- A person who asks for a routine from a messaging app gets its results there only when `channels` names that app.
 - A goal's number: a routine that reads the number where it comes from, writes it to the goal's file in the working folder and reports it with `report_metric`, as often as the number changes, and no more.
 - Set no routine for something that happens once; a card does that.
 - Say the time with its zone when the person and the company are on different clocks: "Whose clock a time is on" in `references/novogent.md`.

@@ -90,6 +90,7 @@ function routine(over: Partial<Routine> & { id: string }): Routine {
     delivery: { chat: false, channels: [] },
     result: "card",
     check: null,
+    watch: null,
     createdAt: null,
     review: null,
     model: null,

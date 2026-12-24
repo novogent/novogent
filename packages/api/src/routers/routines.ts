@@ -11,6 +11,7 @@ import { z } from "zod";
 import { runHookAction, runRoutineAction } from "../company/ability-dispatch";
 import { activeBinding, BindingError } from "../company/bindings";
 import { companyZone } from "../company/clock";
+import { anothersRoutine } from "../company/origin";
 import { callerPlaceAway } from "../company/command-place";
 import { previewFiles } from "../files/previews";
 import { FileSeal } from "../files/refs";
@@ -217,6 +218,7 @@ export function toRoutine(
     delivery,
     result: resultOf(stored, { botId, id: job.id, delivery }),
     check,
+    watch: job.monitor_url || null,
     createdAt: ms(job.created_at),
     review: namedReview(job, name),
     model: job.model && job.provider ? { service: job.provider, model: job.model } : null,
@@ -441,14 +443,29 @@ export async function listRoutines(
   };
 }
 
+const ANOTHERS =
+  "Another person set this routine, so this work does not change it. Say in your result what should change.";
+
 async function change(
-  context: CompanySource & Pick<Context, "session" | "bot">,
+  context: Context,
   botId: string,
   action: Extract<RoutineAction, { op: "create" | "update" | "setOn" }>,
   signal?: AbortSignal,
 ) {
   const standing = standingOf(context);
   const asker = askerId(standing);
+  if (
+    context.bot &&
+    action.op !== "create" &&
+    !(action.op === "setOn" && !action.on) &&
+    (await anothersRoutine(context, context.bot, botId, action.routineId))
+  )
+    // The Bot reads the message; the reason is what this error carries on every client.
+    throw new ORPCError("ROUTINE_REFUSED", {
+      status: 422,
+      message: ANOTHERS,
+      data: { reason: ANOTHERS },
+    });
   const reviews = asker !== null && (await holdsBotChat(context.db, botId, asker));
   if (action.op !== "setOn" && action.result === "review" && !reviews)
     action = { ...action, result: "card" };

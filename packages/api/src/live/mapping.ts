@@ -8,6 +8,7 @@ import {
   personParts,
   readLabel,
   submissionAuthor,
+  shortArgs,
   toolFailure,
   withoutRepeatedLabels,
   toTodoItems,
@@ -614,13 +615,7 @@ export function toHistoryItem(stored: TranscriptRow, index: number): HistoryItem
     const text = rowText(row);
     row = unbridged(row);
     const label = row.labels?.find((each) => each.text);
-    const args: Record<string, string | number | boolean | null> = {};
-    for (const [key, value] of Object.entries(row.args ?? {})) {
-      if (typeof value === "string")
-        args[key] = value.length > 400 ? `${value.slice(0, 400)}…` : value;
-      else if (typeof value === "number" || typeof value === "boolean" || value === null)
-        args[key] = value;
-    }
+    const args = shortArgs(row.name ?? "tool", row.args);
     const plan = row.name && TODO_TOOLS.has(row.name) ? planOf(row) : undefined;
     const asked = row.name === "clarify" && text ? askedOf(text) : undefined;
     const image = imageOf(row);
@@ -635,7 +630,7 @@ export function toHistoryItem(stored: TranscriptRow, index: number): HistoryItem
       ...(label?.text ? { label: label.text } : {}),
       ...(label?.app ? { app: label.app } : {}),
       ...(row.context ? { context: row.context } : {}),
-      ...(Object.keys(args).length ? { args } : {}),
+      ...(args ? { args } : {}),
       ok: toolFailure(text) === false,
       ...(plan ? { plan } : {}),
       ...(asked ? { asked } : {}),

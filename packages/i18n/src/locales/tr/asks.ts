@@ -7,6 +7,8 @@ export const asks: Catalog["asks"] = {
     folderWrite: "{{name}} bir klasördeki dosyaları değiştirmek istiyor",
     site: "{{name}}, {{host}} adresine erişmek istiyor",
     screen: "{{name}} bilgisayarını kullanmak istiyor",
+    schedule: "{{name}} bir rutin kurmak istiyor",
+    scheduleEdit: "{{name}} bir rutini değiştirmek istiyor",
     reason: "Neden soruyor: {{reason}}",
     once: "İzin ver",
     session: "Bu sohbet için izin ver",

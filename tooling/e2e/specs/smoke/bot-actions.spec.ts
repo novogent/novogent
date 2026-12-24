@@ -112,7 +112,7 @@ test("a member's routine acts with their rights until an owner takes them, and a
     expect(await status()).toBe("paused");
     expect(await saved(), "nothing ran meanwhile").toHaveLength(1);
 
-    // The same person may still talk with the Bot, whose own scheduling tool now refuses them.
+    // The same person may still talk with the Bot, which may no longer make a routine for them.
     const context = await browser.newContext({
       baseURL: stack.web,
       serviceWorkers: "block",

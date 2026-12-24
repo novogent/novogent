@@ -78,8 +78,11 @@ export const askSchema = z.discriminatedUnion("kind", [
     kind: z.literal("approval"),
     id: z.string(),
     choices: z.array(approvalChoiceSchema),
-    /** What the step touches; `screen`: an action on the Bot's own computer, held in `command`. */
-    target: z.enum(["command", "access", "network", "screen"]),
+    /**
+     * What the step touches; `screen`: an action on the Bot's own computer, held in `command`;
+     * `schedule` and `schedule_edit`: a routine to save or change, held in `description`.
+     */
+    target: z.enum(["command", "access", "network", "screen", "schedule", "schedule_edit"]),
     command: z.string().optional(),
     description: z.string().optional(),
     toolName: z.string().optional(),

@@ -25,6 +25,18 @@ test("a Novogent action that changed a company page shows as a line opening that
     title: null,
     page: { path: "/company/goals", kind: "company-goals", botId: null },
   });
+  assert.deepEqual(
+    stepEvent({
+      tool: "run_novogent_action",
+      status: "done",
+      args: { action: "routines.create", name: "Morning report" },
+    }),
+    {
+      event: "routine",
+      title: "Morning report",
+      page: { path: "/routines", kind: "routines", botId: null },
+    },
+  );
   assert.equal(action("goals.save", "error"), null, "a failed change shows no line");
   assert.equal(action("goals.state"), null, "a read changes nothing");
 });

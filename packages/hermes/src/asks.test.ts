@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { askFromPrompt, askFromRequest } from "./asks";
+import { normalizeEvent } from "./events";
 import type { RawServerRequest } from "./gateway-module";
 
 // An approval request as Hermes 0.23.4's gateway sends it: computer_use goes through the same
@@ -43,5 +44,44 @@ test("a terminal command stays a command approval with its whole line", () => {
   assert.deepEqual(ask?.kind === "approval" && [ask.target, ask.command], [
     "command",
     "rm -rf build",
+  ]);
+});
+
+test("a routine Hermes asks about is one, whichever way it comes, and shows no line of its tool", () => {
+  const line = '<cronjob_manage> (schedule "Digest")';
+  const request = approval(line);
+  for (const kind of ["schedule", "schedule_edit"] as const) {
+    const asked = askFromRequest({ ...request, params: { ...request.params, kind } });
+    assert.ok(asked?.kind === "approval");
+    assert.deepEqual(
+      [asked.target, asked.command, asked.description],
+      [kind, undefined, "Allow it?"],
+    );
+  }
+  const event = normalizeEvent({
+    type: "approval.request",
+    session_id: "s1",
+    payload: {
+      prompt_id: "p1",
+      execution_generation: 1,
+      command: line,
+      approval_kind: "schedule",
+      choices: ["once", "deny"],
+    },
+  });
+  assert.ok(event?.type === "prompt.open");
+  const pending = askFromPrompt("s1", event);
+  assert.deepEqual(pending.kind === "approval" && [pending.target, pending.command], [
+    "schedule",
+    undefined,
+  ]);
+});
+
+test("a kind of approval Novogent does not know still reaches the person", () => {
+  const request = approval("something new");
+  const ask = askFromRequest({ ...request, params: { ...request.params, kind: "later" } });
+  assert.deepEqual(ask?.kind === "approval" && [ask.target, ask.command], [
+    "command",
+    "something new",
   ]);
 });

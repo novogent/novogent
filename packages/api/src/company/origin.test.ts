@@ -15,7 +15,7 @@ import { writeLinkIn } from "@novogent/auth/bot-access";
 import { openSharedIn } from "@novogent/auth/shared-conversations";
 
 import { testConversation, testGrant, testPerson } from "../access/access.fixtures";
-import { authorityOf, recordAuthority, standingBehind } from "../access/authority";
+import { authorityOf, recordAuthority } from "../access/authority";
 import { UNASKED_READS } from "../access/unasked";
 import { actionsOf } from "../bot-calls";
 import { REVIEW_PROMPT } from "../memory/review";
@@ -26,7 +26,7 @@ import { executePlugin } from "./channel";
 import { botIdOf } from "./identity";
 import { bindTestProfiles } from "./identity.fixtures";
 import { writeAccountIn } from "./messaging-accounts";
-import { raisedFor, runStands } from "./origin";
+import { anothersRoutine, raisedFor, runStands } from "./origin";
 import { REVIEWS } from "./reports";
 import { holdRoutine } from "./routines.fixtures";
 
@@ -257,7 +257,7 @@ test("a routine acts for the person on record until they may no longer give its 
   assert.equal(await goals(), 1);
 });
 
-test("a routine a webhook starts works for its person without managing a Bot, and so does what it gave", async () => {
+test("a routine a webhook starts works for its person without managing a Bot", async () => {
   const at = { session: "cron_abc123_20261222_090000", turn: "t1", run: ROUTINE };
   await recordAuthority(store.db, { kind: "routine", botId: ada, routineId: ROUTINE.id }, "olga");
   const teaches = async () => errorOf(await tool("may_teach", { company: false }, at));
@@ -266,14 +266,11 @@ test("a routine a webhook starts works for its person without managing a Bot, an
   assert.ok((await run("goals.save", GOAL, at)).ok);
   assert.equal(await goals(), 1);
   assert.match(await teaches(), /manages you/);
-  const made = { kind: "routine", botId: ada, routineId: "def456" } as const;
-  assert.equal(errorOf(await tool("note_work", { op: "may_schedule", id: "def456" }, at)), "");
-  assert.deepEqual(await standingBehind(store.db, made), { userId: "olga", outside: true });
   hermesHolds("off");
   assert.equal(await teaches(), "");
 });
 
-test("nobody puts words into another person's routine: a run changes none, a person's change takes it over", async () => {
+test("nobody puts words into another person's routine: a run changes none, a person's turn may", async () => {
   hermesHolds();
   running.set("s1", "person:olga/1");
   await begin("s1", "t1");
@@ -285,14 +282,14 @@ test("nobody puts words into another person's routine: a run changes none, a per
   await recordAuthority(store.db, theirs, "mert");
   const working = { session: "cron_abc123_20261222_090000", turn: "t1", run: ROUTINE };
   const id = theirs.routineId;
-  assert.match(await note({ op: "may_schedule", id }, working), /Another person set this routine/);
+  const byRun = { profile: ada, person: null, work: { userId: "olga" } };
+  assert.equal(await anothersRoutine(server(), byRun, ada, id), true);
+  assert.equal(await anothersRoutine(server(), byRun, ada, ROUTINE.id), false, "its own");
   assert.match(await note({ op: "may_start", id }, working), /not the work of the person/);
   assert.match(await note({ op: "may_start", id }, olga), /not the work of the person/);
   assert.equal(await authorityOf(store.db, theirs), "mert");
   assert.equal(await note({ op: "may_schedule" }, working), "", "its own work goes on");
   assert.equal(await note({ op: "may_start", id: ROUTINE.id }, working), "");
-  assert.equal(await note({ op: "may_schedule", id }, olga), "");
-  assert.equal(await authorityOf(store.db, theirs), "olga");
 });
 
 test("nobody puts words into the memory Bot's own review, whose run opens every memory", async () => {
@@ -348,30 +345,15 @@ test("what a Bot raises with no known person goes to somebody in that conversati
   assert.equal(await raised({ id: "topic-1", title: null }, "topic-1"), "olga");
 });
 
-test("Hermes's own routine and card tools ask for the same rights and keep the first person", async () => {
+test("Hermes's own routine and card tools ask for the same rights", async () => {
   running.set("s1", "person:mert/1");
   await begin("s1", "t1");
   const at = { session: "s1", turn: "t1" };
-  const routine: Run = { kind: "routine", id: "abc123" };
   assert.ok((await tool("note_work", { op: "may_schedule" }, at)).ok);
   assert.ok((await tool("note_work", { op: "may_hand", assignee: "ada" }, at)).ok);
   assert.ok(!(await tool("note_work", { op: "may_hand", assignee: "bora" }, at)).ok);
-  await testConversation(store.db, "mert", ada);
-  assert.ok((await tool("note_work", { op: "scheduled", id: "abc123" }, at)).ok);
-
-  // Another person's turn cannot take the routine by naming it as made; changing it does.
-  running.set("s2", "person:olga/1");
-  await begin("s2", "t2");
-  const named = tool("note_work", { op: "scheduled", id: "abc123" }, { session: "s2", turn: "t2" });
-  await assert.rejects(named, "its result may be going into mert's chat, and Hermes is away");
   await testGrant(store.db, "mert", ada, "message");
-  assert.equal(await runStands(server(), ada, routine), false, "still mert's");
-  assert.ok(!(await tool("note_work", { op: "may_schedule", id: "abc123" }, at)).ok);
-  assert.ok(
-    (await tool("note_work", { op: "may_schedule", id: "abc123" }, { session: "s2", turn: "t2" }))
-      .ok,
-  );
-  assert.equal(await runStands(server(), ada, routine), true);
+  assert.ok(!(await tool("note_work", { op: "may_schedule" }, at)).ok);
 });
 
 test("a Bot writes only over its own link and only for a person who may talk with the other Bot", async () => {

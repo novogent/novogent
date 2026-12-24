@@ -2,6 +2,7 @@ import { writtenOut } from "@novogent/api/schemas/written-out";
 import type { Ask, AskAnswer, AskQuestion } from "@novogent/api/schemas/chat";
 import {
   approvalPreview,
+  approvalReason,
   approvalTitle,
   askNeed,
   PREVIEW_LINES,
@@ -187,6 +188,7 @@ function ApprovalBody({
   const [reasoning, setReasoning] = useState(false);
   const [reason, setReason] = useState("");
   const preview = writtenOut(approvalPreview(ask) ?? "");
+  const why = approvalReason(ask);
   const lines = preview.split("\n");
   const folded = lines.length > PREVIEW_LINES && !unfolded;
   const offers = new Set(ask.choices);
@@ -215,9 +217,9 @@ function ApprovalBody({
           ) : null}
         </div>
       ) : null}
-      {ask.description ? (
+      {why ? (
         <p className="mt-2 text-footnote text-ink-2">
-          {t("asks.approval.reason", { reason: ask.description })}
+          {t("asks.approval.reason", { reason: why })}
         </p>
       ) : null}
       {reasoning ? (

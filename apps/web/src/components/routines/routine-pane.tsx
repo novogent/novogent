@@ -355,6 +355,13 @@ export function RoutinePane({
               ) : null}
             </Detail>
           ) : null}
+          {routine.watch ? (
+            <Detail term={t("routines.detail.watches")}>
+              <span data-routine-watch className="break-all">
+                {t("routines.detail.watchesPage", { page: routine.watch })}
+              </span>
+            </Detail>
+          ) : null}
           <Detail term={t("routines.detail.routineId")}>
             <code className="font-mono">{routine.id}</code>
           </Detail>

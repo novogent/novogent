@@ -33,6 +33,7 @@ import { EFFORT } from "./model-picker";
 type Blueprint = hermesRoutines.Blueprint;
 type CronJob = hermesRoutines.CronJob;
 type CronJobFields = hermesRoutines.CronJobFields;
+type CronJobChanges = hermesRoutines.CronJobChanges;
 const { HermesRoutines, RoutineNotFoundError, taggedName } = hermesRoutines;
 
 export const EVERY_DAY: Weekday[] = [0, 1, 2, 3, 4, 5, 6];
@@ -273,6 +274,10 @@ export function blueprintValues(
   return out;
 }
 
+/** The job field that sets the page a routine watches, or clears it for null. */
+const watchField = (watch: string | null | undefined): CronJobChanges =>
+  watch === undefined ? {} : { monitor_url: watch ?? "" };
+
 /** The job fields that set a routine's check, or clear it for null. */
 async function checkFields(
   hub: HermesHub,
@@ -400,10 +405,11 @@ async function applyRoutine(
         ...(input.timezone ? { timezone: input.timezone } : {}),
       };
       if (from.kind === "own") {
-        const job = await routines.create(profile, {
-          ...fields,
-          prompt: from.instruction,
-        });
+        const job = await routines.create(
+          profile,
+          { ...fields, prompt: from.instruction },
+          watchField(input.watch),
+        );
         return { op, value: await one(job) };
       }
       const template = (await routines.blueprints(profile)).find(
@@ -411,7 +417,10 @@ async function applyRoutine(
       );
       if (!template) throw new RoutineNotFoundError();
       const values = blueprintValues(template, { values: from.values, when: input.when, deliver });
-      const job = await routines.createFromBlueprint(profile, from.key, values, fields);
+      const job = await routines.createFromBlueprint(profile, from.key, values, {
+        ...fields,
+        ...watchField(input.watch),
+      });
       return { op, value: await one(job) };
     }
     case "update": {
@@ -432,7 +441,7 @@ async function applyRoutine(
         quietFailures =
           result !== "review" && tokens(before.failure_deliver).some((token) => token !== "local");
       }
-      const fields: CronJobFields = {
+      const fields: CronJobChanges = {
         ...(input.name !== undefined ? { name: taggedName(profile, input.name) } : {}),
         ...(input.instruction !== undefined ? { prompt: input.instruction } : {}),
         ...(input.when ? { schedule: toHermesSchedule(input.when) } : {}),
@@ -440,6 +449,7 @@ async function applyRoutine(
         ...(deliver !== undefined ? { deliver } : {}),
         ...(quietFailures ? { failure_deliver: "local" } : {}),
         ...pinFields(input),
+        ...watchField(input.watch),
         ...(await checkFields(hub, profile, input.check)),
       };
       const job = await routines.update(profile, input.routineId, fields);

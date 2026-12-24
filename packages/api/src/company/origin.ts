@@ -13,7 +13,6 @@ import {
   askerId,
   askerOf,
   authorityOf,
-  recordAuthority,
   recordNewAuthority,
   standingBehind,
   standingOf,
@@ -28,7 +27,7 @@ import {
   runTeammateAction,
 } from "./ability-dispatch";
 import { notesFolder, requireApart } from "./apart";
-import { holdsBotChat, keepResultPrivate } from "./routine-results";
+import { holdsBotChat } from "./routine-results";
 import { activeBinding } from "./bindings";
 import type { Run, Sender } from "./callbacks";
 import { BOT_CHAT, holderOf, solePerson } from "@novogent/auth/conversations";
@@ -502,15 +501,12 @@ export async function noteDelivery(
 }
 
 /**
- * Hermes's own tools make routines and cards without Novogent. The plugin asks before such a call
- * and names what it made, so that work also runs for the person behind the turn.
+ * Hermes's own tools make cards and stop or run routines without Novogent. The plugin asks before
+ * such a call and names the card it made, so that work also runs for the person behind the turn.
  */
 export const workArgs = z.discriminatedUnion("op", [
-  z.strictObject({
-    op: z.literal("may_schedule"),
-    /** The routine the call rewrites; absent for a new one and for a call that changes no words. */
-    id: z.string().regex(routineHooks.JOB_ID).optional(),
-  }),
+  /** A call on the Bot's routines that changes no words of one. */
+  z.strictObject({ op: z.literal("may_schedule") }),
   /** A run now of the routine, with words of this turn's beside its own. */
   z.strictObject({ op: z.literal("may_start"), id: z.string().regex(routineHooks.JOB_ID) }),
   z.strictObject({ op: z.literal("may_hand"), assignee: profileNameSchema }),
@@ -524,7 +520,6 @@ export const workArgs = z.discriminatedUnion("op", [
     as: z.enum(["use", "steer", "parent"]),
   }),
   z.strictObject({ op: z.literal("may_list") }),
-  z.strictObject({ op: z.literal("scheduled"), id: z.string().regex(routineHooks.JOB_ID) }),
   z.strictObject({ op: z.literal("handed"), id: z.string().regex(kanban.CARD_ID) }),
 ]);
 
@@ -532,6 +527,21 @@ const noCard = (id: string) => new ToolRefusal(`No card ${id} that this turn may
 
 /** Work that runs with nobody there, which speaks for nobody else's; a shared chat has its writer. */
 const isRun = ({ person, work }: BotCaller) => !person && work !== undefined && !work.shared;
+
+/**
+ * Whether a Bot's run would change a routine somebody else stands behind: its words come from what
+ * the run read, and that person asked for none of them. A person's own turn takes a routine over.
+ */
+export async function anothersRoutine(
+  source: ServerContext,
+  caller: BotCaller,
+  botId: string,
+  routineId: string,
+): Promise<boolean> {
+  if (!isRun(caller)) return false;
+  const person = await routinePerson(source, botId, routineId);
+  return person !== null && person !== askerOf({ session: null, bot: caller });
+}
 
 /**
  * Refuses a card the turn's person could not open themselves, in the words of one that is gone. A
@@ -583,18 +593,9 @@ export async function noteWork(
   const standing = standingOf({ session: null, bot: caller });
   const asker = askerId(standing);
   switch (args.op) {
-    case "may_schedule": {
+    case "may_schedule":
       await requireHandover(source, caller, botId);
-      if (!args.id) break;
-      const person = isRun(caller) ? await routinePerson(source, botId, args.id) : null;
-      if (person !== null && person !== asker)
-        throw new ToolRefusal(
-          "Another person set this routine, so this work does not change it. Say in your result what should change.",
-        );
-      // Before the change: a run that starts meanwhile must not carry new words with old rights.
-      await recordAuthority(db, { kind: "routine", botId, routineId: args.id }, standing);
       break;
-    }
     case "may_start":
       await requireHandover(source, caller, botId);
       // One run with other words does not change whose the routine is. Novogent's own reviews have
@@ -624,11 +625,6 @@ export async function noteWork(
         throw new ToolRefusal(
           "The board also holds other people's work. List the cards this turn may see with run_novogent_action, action board.list.",
         );
-      break;
-    case "scheduled":
-      // First, so a routine whose result could not be kept private is left with nobody behind it.
-      await keepResultPrivate(source, botId, args.id, asker);
-      await recordNewAuthority(db, { kind: "routine", botId, routineId: args.id }, standing);
       break;
     case "handed":
       await recordNewAuthority(

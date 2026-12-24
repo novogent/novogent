@@ -6,6 +6,12 @@ import type { PromptEvent } from "./events";
 
 export type ApprovalChoice = "once" | "session" | "always" | "deny";
 
+/** Hermes's own kinds of approval; `schedule` and `schedule_edit` are a routine to save or change. */
+const APPROVAL_KINDS = ["command", "access", "network", "schedule", "schedule_edit"] as const;
+export type ApprovalKind = (typeof APPROVAL_KINDS)[number];
+/** An approval's kind as Hermes names it; one Novogent does not know is asked for as a command. */
+export const approvalKind = z.enum(APPROVAL_KINDS).nullish().catch(null);
+
 /** Something a Bot waits on a person for: an approval, a question or a value only a person has. */
 export type Ask =
   | {
@@ -14,7 +20,7 @@ export type Ask =
       sessionId: string;
       choices: ApprovalChoice[];
       /** What the step touches; `screen` is an action on the Bot's own computer, `command` its line. */
-      target: "command" | "access" | "network" | "screen";
+      target: ApprovalKind | "screen";
       command?: string;
       description?: string;
       toolName?: string;
@@ -82,7 +88,7 @@ const approvalParams = z.object({
   allow_permanent: z.boolean().nullish(),
   allow_session: z.boolean().nullish(),
   tool_name: nullishString,
-  kind: z.enum(["command", "access", "network"]).nullish(),
+  kind: approvalKind,
   path: nullishString,
   access: z.enum(["read", "read_write"]).nullish(),
   host: nullishString,
@@ -130,11 +136,14 @@ function approvalChoices(
 // Hermes asks for a desktop action through its command gate, naming it "computer_use: <action>".
 const SCREEN_ACTION = /^computer_use:\s*/;
 
-/** An approval's command, or the action on the Bot's computer when Hermes's line names one. */
-function commandAsk(command: string | null | undefined): {
-  target: "command" | "screen";
-  command?: string;
-} {
+/** What an approval is about, with its command or the action on the Bot's computer Hermes's line names. */
+function approvalAsk(
+  kind: ApprovalKind | null | undefined,
+  command: string | null | undefined,
+): { target: ApprovalKind | "screen"; command?: string } {
+  // A routine's line is Hermes's name for its own tool; the description says what would be saved.
+  if (kind === "schedule" || kind === "schedule_edit") return { target: kind };
+  if (kind && kind !== "command") return { target: kind, ...(command ? { command } : {}) };
   if (command && SCREEN_ACTION.test(command))
     return { target: "screen", command: command.replace(SCREEN_ACTION, "") };
   return { target: "command", ...(command ? { command } : {}) };
@@ -152,9 +161,7 @@ export function askFromRequest(request: RawServerRequest): Ask | null {
         id,
         sessionId: p.data.session_id,
         choices: approvalChoices(p.data.choices, p.data.allow_session, p.data.allow_permanent),
-        ...(p.data.kind && p.data.kind !== "command"
-          ? { target: p.data.kind, ...(p.data.command ? { command: p.data.command } : {}) }
-          : commandAsk(p.data.command)),
+        ...approvalAsk(p.data.kind, p.data.command),
         ...(p.data.description ? { description: p.data.description } : {}),
         ...(p.data.tool_name ? { toolName: p.data.tool_name } : {}),
         ...(p.data.path ? { path: p.data.path } : {}),
@@ -254,7 +261,7 @@ export function askFromPrompt(sessionId: string, prompt: PromptEvent, now = Date
       id,
       sessionId,
       choices: approvalChoices(prompt.choices),
-      ...commandAsk(prompt.command),
+      ...approvalAsk(prompt.approvalKind, prompt.command),
       ...(prompt.description ? { description: prompt.description } : {}),
       ...expiresAt,
     };

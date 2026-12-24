@@ -8,7 +8,11 @@ export function approvalTitle(
   | "asks.approval.folder"
   | "asks.approval.folderWrite"
   | "asks.approval.site"
-  | "asks.approval.screen" {
+  | "asks.approval.screen"
+  | "asks.approval.schedule"
+  | "asks.approval.scheduleEdit" {
+  if (ask.target === "schedule") return "asks.approval.schedule";
+  if (ask.target === "schedule_edit") return "asks.approval.scheduleEdit";
   if (ask.target === "screen") return "asks.approval.screen";
   if (ask.target === "access")
     return ask.readWrite ? "asks.approval.folderWrite" : "asks.approval.folder";
@@ -16,11 +20,19 @@ export function approvalTitle(
   return "asks.approval.command";
 }
 
-/** The command or path an approval shows, made readable: one command per line, home as "~". */
+const aboutRoutine = (ask: Extract<Ask, { kind: "approval" }>) =>
+  ask.target === "schedule" || ask.target === "schedule_edit";
+
+/** Why the Bot asks; a routine's description is what the card shows instead of a command. */
+export const approvalReason = (ask: Extract<Ask, { kind: "approval" }>): string | undefined =>
+  aboutRoutine(ask) ? undefined : ask.description;
+
+/** The command, path or routine an approval shows, made readable: one command per line, home as "~". */
 export function approvalPreview(ask: Extract<Ask, { kind: "approval" }>): string | undefined {
   if (ask.target === "access") return ask.path?.replace(/^\/(home|Users)\/[^/]+/, "~");
   if (ask.target === "network") return ask.host;
   if (ask.target === "screen") return ask.command?.trim() || undefined;
+  if (aboutRoutine(ask)) return ask.description?.trim() || undefined;
   const command = ask.command?.trim();
   if (!command) return undefined;
   return command.replace(/\s+(&&|\|\||;)\s+/g, " $1\n");

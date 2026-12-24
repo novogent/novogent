@@ -271,6 +271,8 @@ export const routines = {
     ownZone: "The Bot’s own time zone",
     resultsTo: "Results go to",
     alsoTo: "{{result}}, and {{channels}}",
+    watches: "Watches",
+    watchesPage: "{{page}}. A run wakes the Bot only when this page changed.",
     runsFirst: "Runs first",
     runsFirstOutside: "{{file}} (set outside Novogent)",
     runsFirstChanged:

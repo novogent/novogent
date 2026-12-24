@@ -855,7 +855,7 @@ test("a routine set up in chat runs at its time, and its result shows in the Bot
   };
   try {
     await settleChat(page, fixtures.bora);
-    // The fake model sets it up the way a Bot does when the person names no place for results.
+    // The Bot sets it up with Novogent's own action and reviews each result in its chat.
     const composer = page.locator("#composer");
     await composer.fill(`Every minute, please [[scenario: routine-soon ${name}]]`);
     await composer.press("Enter");
