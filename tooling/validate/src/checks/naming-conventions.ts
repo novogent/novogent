@@ -14,7 +14,7 @@ import {
  *
  * Source file names are kebab-case (`bot-face.tsx`, `use-bot-chat.ts`), so a name reads the same
  * in every import, on case-insensitive file systems and in `pnpm ctx` output. Framework
- * convention names are exempt: Expo Router `_layout` and `+not-found` under `apps/native/app/`,
+ * convention names are exempt: Expo Router `_layout`, `+not-found` and `[param]` under `apps/native/app/`,
  * TanStack Router `__root`, pathless `_layout` and `$param` files under `apps/web/src/routes/`, as
  * are dotted tool files (`vite.config.ts`, `chat.test.ts`), declarations, `index` and generated
  * output.

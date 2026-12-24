@@ -56,6 +56,29 @@ export function classify(first, second) {
   return ownerOf(first) === ownerOf(second) ? "local" : "cross-owner";
 }
 
+/** What reads, changes or follows the company's data or the device, whichever app draws it. */
+const dataLogic =
+  /\buse(?:Query|InfiniteQuery|Mutation|Effect|SyncExternalStore)\(|\b(?:client|orpc)\.|\bawait\b|\.then\(/;
+
+/**
+ * Whether a clone is only the same layout on the web and on the phone. The two draw one screen with
+ * the same component names from two libraries, and core, which both share, holds no component. A
+ * fragment that also reads or changes data has an owner there (`packages/core/src/queries`).
+ */
+export function isSharedLayout(first, second, text) {
+  const apps = new Set([ownerOf(first), ownerOf(second)]);
+  return apps.has("apps/web") && apps.has("apps/native") && !dataLogic.test(text);
+}
+
+/** The clone's lines as its first file has them. */
+function textOf(root, clone) {
+  const from = clone.firstStart - 1;
+  return readFileSync(join(root, clone.first), "utf8")
+    .split("\n")
+    .slice(from, from + clone.lines)
+    .join("\n");
+}
+
 /** Clones grouped by kind and owner pair, largest duplicated line count first. */
 export function summarize(clones) {
   const groups = new Map();
@@ -98,14 +121,15 @@ export function shrunk(current, baseline) {
 /**
  * Compares the current exact-clone fingerprints with the baseline. A clone
  * absent from the baseline fails, and a baseline fingerprint no longer found
- * fails too, so the baseline only shrinks.
+ * fails too, so the baseline only shrinks. `layouts` counts the new clones that
+ * are only a screen's layout on both apps, which do not fail.
  */
-export function compareFingerprints(current, baseline, newClones = []) {
+export function compareFingerprints(current, baseline, newClones = [], layouts = 0) {
   const errors = newClones.map(
     (clone) =>
       `new clone (${clone.lines} lines): ${clone.first}:${clone.firstStart} <-> ${clone.second}:${clone.secondStart}; move the shared logic to its owner instead of copying it`,
   );
-  let added = 0;
+  let added = -layouts;
   let stale = 0;
   for (const [key, count] of current) added += Math.max(0, count - (baseline.get(key) ?? 0));
   for (const [key, count] of baseline) stale += Math.max(0, count - (current.get(key) ?? 0));
@@ -241,11 +265,11 @@ function main(args) {
     writeFingerprints(join(repository, baselinePath), kept);
     return void process.stdout.write(`${baselinePath}: ${kept.size} fingerprints remain.\n`);
   }
-  const result = compareFingerprints(
-    current,
-    baseline,
-    clones.filter((clone) => clone.isNew),
+  const found = clones.filter((clone) => clone.isNew);
+  const copied = found.filter(
+    (clone) => !isSharedLayout(clone.first, clone.second, textOf(repository, clone)),
   );
+  const result = compareFingerprints(current, baseline, copied, found.length - copied.length);
   if (json) process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
   else if (result.ok)
     process.stdout.write(

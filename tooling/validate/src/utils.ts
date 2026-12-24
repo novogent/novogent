@@ -86,15 +86,15 @@ export const isNodeBuiltin = (specifier: string): boolean =>
   builtinModules.includes(getPackageName(specifier));
 
 /**
- * Files exempt from the kebab-case file-name rule: framework convention names (Expo Router `_layout`
- * and `+not-found` under `apps/native/app/`, TanStack Router `__root`, `_layout` and `$param` under
+ * Files exempt from the kebab-case file-name rule: framework convention names (Expo Router `_layout`,
+ * `+not-found` and `[param]` under `apps/native/app/`, TanStack Router `__root`, `_layout` and `$param` under
  * `apps/web/src/routes/`), dotted tool configuration, declarations, tests and generated output.
  */
 export const isNamingExempt = (relativePath: string): boolean => {
   const name = basename(relativePath);
   const stem = name.slice(0, name.indexOf("."));
   const isExpoRouterFile =
-    /^apps\/[^/]+\/app\//.test(relativePath) && (stem.startsWith("_") || stem.startsWith("+"));
+    /^apps\/[^/]+\/app\//.test(relativePath) && /^(?:[_+]|\[.+\]$)/.test(stem);
   const isTanStackRouterFile =
     /^apps\/[^/]+\/src\/routes\//.test(relativePath) &&
     (stem.startsWith("_") || stem.startsWith("$"));

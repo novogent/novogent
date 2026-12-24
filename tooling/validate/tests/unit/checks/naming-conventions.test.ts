@@ -8,6 +8,7 @@ describe("naming-conventions", () => {
     for (const path of [
       "apps/native/app/_layout.tsx",
       "apps/native/app/+not-found.tsx",
+      "apps/native/app/(app)/board/[cardId].tsx",
       "apps/web/src/routes/__root.tsx",
       "apps/web/src/routes/_auth/bots/$botId.tsx",
       "apps/web/vite.config.ts",

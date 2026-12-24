@@ -7,6 +7,7 @@ import { test } from "node:test";
 import {
   classify,
   compareFingerprints,
+  isSharedLayout,
   ownerOf,
   runJscpd,
   shrunk,
@@ -60,6 +61,16 @@ test("a new clone fails with its location", () => {
   const result = compareFingerprints(counts({ a: 1, c: 1 }), counts({ a: 1 }), [clone]);
   assert.equal(result.ok, false);
   assert.match(result.errors[0], /new clone \(12 lines\): x\.ts:3 <-> y\.ts:9/);
+});
+
+test("a screen's layout may stand on the web and the phone, what it reads may not", () => {
+  const [native, web] = ["apps/native/components/a.tsx", "apps/web/src/components/a.tsx"];
+  const layout = `<Card title={t("a")}><Row label={name} onPress={open} /></Card>`;
+  assert.equal(isSharedLayout(native, web, layout), true);
+  assert.equal(isSharedLayout(native, web, `useQuery(orpc.bots.list.queryOptions());`), false);
+  assert.equal(isSharedLayout(web, "apps/web/src/components/b.tsx", layout), false);
+  const passed = compareFingerprints(counts({ a: 1, c: 1 }), counts({ a: 1 }), [], 1);
+  assert.equal(passed.ok, true);
 });
 
 test("another copy of a baselined fragment fails", () => {
