@@ -1,15 +1,15 @@
 import type { AppRouterClient } from "@novogent/api/routers/index";
 import { LIVE_SOCKET_PATH, LIVE_STREAMS } from "@novogent/api/schemas/live-socket";
 import { liveSocketLink, watchSilence } from "@novogent/core";
+import { workspaceQueryClient } from "@novogent/core/queries";
 import { createORPCClient, DynamicLink } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
-import { QueryClient } from "@tanstack/react-query";
 
 import { SERVER_URL } from "../lib/server-url";
 
 /** A failed query without its own error state is told in a toast (components/query-errors.tsx). */
-export const queryClient = new QueryClient();
+export const queryClient = workspaceQueryClient();
 
 function rpcLink(keepalive: boolean) {
   return new RPCLink({

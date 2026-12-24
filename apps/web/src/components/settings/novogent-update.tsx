@@ -81,7 +81,7 @@ export function NovogentUpdatePanel() {
   const { state, actions, checks, automatic, status, last } = useNovogentUpdate();
   const found = state.data;
   if (!found)
-    return state.isPending && !state.isPaused ? (
+    return state.isPending ? (
       <ListSkeleton rows={2} />
     ) : (
       <LoadError message={t("settings.updates.loadFailed")} onRetry={() => void state.refetch()} />

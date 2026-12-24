@@ -105,7 +105,7 @@ export function useNewGroup({
   const memberNames = joinNames(chosen.map((bot) => machines.get(bot.id)?.botName ?? bot.name));
   const full = picked.length >= GROUP_MAX_MEMBERS;
   const missing = pair ? 0 : Math.max(0, GROUP_MIN_MEMBERS - picked.length);
-  const checkFailed = multiple && (eligibility.isError || eligibility.isPaused);
+  const checkFailed = multiple && eligibility.isError;
   const unavailable = new Set(eligibility.data?.unavailable);
   const unsupported = new Set(eligibility.data?.unsupported);
   const problem = (bot: Bot) => {

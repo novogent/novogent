@@ -16,7 +16,7 @@ import { NoteRow } from "./server-parts";
 export function KeepAwake({ home }: { home: string }) {
   const { t } = useTranslation();
   const { query, busy, value, options, set, line } = useKeepAwake(home);
-  if (query.isError || query.isPaused)
+  if (query.isError)
     return <LoadError message={t("settings.loadError")} onRetry={() => void query.refetch()} />;
   if (query.isPending) return <ListSkeleton rows={3} />;
   if (!query.data.applies)

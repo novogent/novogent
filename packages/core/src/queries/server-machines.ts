@@ -41,7 +41,7 @@ export function usePluginLine(machine: Machine): string {
     retry: 1,
     meta: { ownErrorState: true },
   });
-  if (capabilities.isError || capabilities.isPaused) return t("settings.machines.pluginFailed");
+  if (capabilities.isError) return t("settings.machines.pluginFailed");
   const parts: string[] = [t("settings.server.plugin")];
   if (capabilities.isPending || capabilities.isFetching) {
     parts.push(t("settings.server.checking"));

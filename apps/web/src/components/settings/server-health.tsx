@@ -128,7 +128,7 @@ function ConfigIssues({ home, bots }: HealthProps) {
 function SecurityCheck({ home }: { home: string }) {
   const { t, i18n } = useTranslation();
   const { query, last, running, run, summary, when } = useSecurityAudit(home);
-  if (query.isError || query.isPaused) {
+  if (query.isError) {
     return <LoadError message={t("settings.loadError")} onRetry={() => void query.refetch()} />;
   }
   return (

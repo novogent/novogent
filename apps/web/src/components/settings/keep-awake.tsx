@@ -13,7 +13,7 @@ import { ListGroup, NoteRow } from "./list";
 export function KeepAwake({ home }: { home: string }) {
   const { t } = useTranslation();
   const { query: state, busy, value, options, set, line } = useKeepAwake(home);
-  if (state.isError || state.isPaused) {
+  if (state.isError) {
     return <LoadError message={t("settings.loadError")} onRetry={() => void state.refetch()} />;
   }
   if (state.isPending) return <ListSkeleton rows={3} />;

@@ -2,7 +2,13 @@ import { companyMain } from "@novogent/api/schemas/bot-id";
 import type { ConfigIssues, LogLevelChoice, LogSource } from "@novogent/api/schemas/health";
 import type { Pressure, ServerStatus } from "@novogent/api/schemas/settings";
 import { useTranslation } from "@novogent/i18n";
-import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  onlineManager,
+  skipToken,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import type { RosterState } from "../react/use-roster.ts";
@@ -63,13 +69,13 @@ export function useDiagnosis({ primary, defaultBot, choice: { home } }: ServerHo
   // A second gateway probe during discovery consumes the last HTTP connection on a cold desktop.
   // Once status settles, also check whether the server can attach to this Hermes.
   const reach = useHermesReach(primary && !status.isPending);
-  const failed = status.isError || status.isPaused || (primary && reach.data?.reachable === false);
+  const failed = status.isError || (primary && reach.data?.reachable === false);
   return {
     status,
     capabilities,
     failed,
     /** The primary's Hermes is out of reach, which its owner may repair. */
-    offline: failed && primary && !status.isPaused,
+    offline: failed && primary && onlineManager.isOnline(),
     retry: () => {
       void status.refetch();
       void capabilities.refetch();
@@ -123,7 +129,6 @@ export function useConfigIssues(home: string, bots: readonly { id: string; name:
     query,
     failed:
       query.isError ||
-      query.isPaused ||
       issues.some(({ botId }) => !names.has(botId)) ||
       inCodex.some((botId) => !names.has(botId)),
     issues,
@@ -234,12 +239,10 @@ export function useServerWorkspaces(show: (url: string) => void | Promise<void>)
   const list = useQuery({
     ...orpc.workspaces.list.queryOptions(),
     ...quietly,
-    networkMode: "always",
     retry: false,
   });
   const open = useMutation({
     retry: false,
-    networkMode: "always",
     mutationFn: async (id: string) => {
       const { url } = await client.workspaces.open({ id });
       await show(url);
@@ -316,7 +319,7 @@ export function useServerLog({ choice, primary, bots, defaultBot }: ServerHome) 
     levels: LEVELS.map((value) => ({ value, label: t(`settings.logs.levels.${value}`) })),
     typed,
     setTyped,
-    failed: log.isError || log.isPaused || (ofHermes && !botId && choice.status !== "loading"),
+    failed: log.isError || (ofHermes && !botId && choice.status !== "loading"),
     refresh: () => (ofHermes && !botId ? choice.retry() : void log.refetch()),
   };
 }

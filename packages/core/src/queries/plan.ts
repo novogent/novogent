@@ -244,7 +244,6 @@ export function usePlanPlacement(
   });
   const failed =
     query.isError ||
-    query.isPaused ||
     (roster.status !== "ready" && roster.status !== "loading") ||
     (query.isSuccess &&
       !query.isPlaceholderData &&

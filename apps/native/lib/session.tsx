@@ -8,14 +8,19 @@ import {
   wakeLiveStreams,
 } from "@novogent/core";
 import { cookieAfter, cookieHeader } from "@novogent/core/cookies";
-import { type Api, ApiProvider, useQueryFailures } from "@novogent/core/queries";
+import {
+  type Api,
+  ApiProvider,
+  useQueryFailures,
+  workspaceQueryClient,
+} from "@novogent/core/queries";
 import { useToast } from "@novogent/ui-native/components/toast";
 import { createORPCClient, DynamicLink } from "@orpc/client";
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import {
   focusManager,
   onlineManager,
-  QueryClient,
+  type QueryClient,
   QueryClientProvider,
 } from "@tanstack/react-query";
 import { addNetworkStateListener } from "expo-network";
@@ -70,9 +75,10 @@ function open(workspace: Workspace, personId: string, kept: string, onLost: () =
   const { id } = workspace;
   const door = doorOf(workspace);
   let cookie = kept;
-  // The sign-in goes nowhere while the address is being asked for.
+  // The sign-in goes nowhere while the address is being asked for. The app names no origin: the
+  // server takes one as a browser's and lets only its own pages call.
   const headers = (): Record<string, string> =>
-    door.origin() ? { cookie: cookieHeader(cookie), origin: APP_ORIGIN } : { origin: APP_ORIGIN };
+    door.origin() ? { cookie: cookieHeader(cookie) } : {};
   const address = () => door.origin() ?? workspace.origin;
   const socket = (path: string) => {
     if (!door.origin()) throw new TypeError("Network request failed");
@@ -83,7 +89,8 @@ function open(workspace: Workspace, personId: string, kept: string, onLost: () =
       options: { headers: Record<string, string> },
     ) => WebSocket;
     return new Socket(`${address().replace(/^http/, "ws")}${path}`, undefined, {
-      headers: headers(),
+      // Without one the phone names the server's address, which is not always one the server knows.
+      headers: { ...headers(), origin: APP_ORIGIN },
     });
   };
   const requests = requestLink(door.wait, {
@@ -112,7 +119,7 @@ function open(workspace: Workspace, personId: string, kept: string, onLost: () =
     workspace,
     client,
     orpc: createTanstackQueryUtils(client),
-    queryClient: new QueryClient(),
+    queryClient: workspaceQueryClient(),
     storage,
     url: (path) => `${address()}${path}`,
     headers,

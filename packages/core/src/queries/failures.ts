@@ -1,5 +1,5 @@
 import { useTranslation } from "@novogent/i18n";
-import { useQueryClient, type Query } from "@tanstack/react-query";
+import { onlineManager, useQueryClient, type Query } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 import type { Notice } from "./api.ts";
@@ -28,6 +28,8 @@ export function useQueryFailures(tell: (notice: Notice & { id: string }) => void
         if (event.type !== "updated" || event.action.type !== "error") return;
         const { query } = event;
         if (shownByReaders(query)) return;
+        // Offline, a page that already shows its data has lost nothing worth a message.
+        if (query.state.data !== undefined && !onlineManager.isOnline()) return;
         tell({
           id: query.queryHash,
           tone: "error",

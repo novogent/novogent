@@ -37,6 +37,7 @@ export * from "./chat-pins.ts";
 export * from "./chat-restore.ts";
 export * from "./chat-room.ts";
 export * from "./chat-words.ts";
+export * from "./client.ts";
 export * from "./clock.ts";
 export * from "./company.ts";
 export * from "./company-hub.ts";
