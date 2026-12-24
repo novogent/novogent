@@ -279,21 +279,19 @@ test("a Bot is made from scratch, edited, exported, brought back in and deleted"
 
     await test.step("how hard it thinks is kept on the Bot", async () => {
       await page.locator("main section button").first().click(ACT);
-      const deep = sheet(page).getByRole("radiogroup").first().getByRole("radio").nth(2);
+      const deep = sheet(page).locator('section[aria-labelledby="model-thinking"] label').nth(2);
       // The level shows before the server has it, so the reload below waits for the save.
       const saved = page.waitForResponse(
         (response) => response.url().endsWith("/rpc/models/setThinking") && response.ok(),
       );
       await deep.click(ACT);
-      await expect(deep).toHaveAttribute("aria-checked", "true");
+      await expect(deep.getByRole("radio")).toBeChecked();
       await saved;
       await page.keyboard.press("Escape");
       await expect(sheet(page)).toHaveCount(0);
       await page.reload();
       await page.locator("main section button").first().click(ACT);
-      await expect(
-        sheet(page).getByRole("radiogroup").first().getByRole("radio").nth(2),
-      ).toHaveAttribute("aria-checked", "true", { timeout: 60_000 });
+      await expect(deep.getByRole("radio")).toBeChecked({ timeout: 60_000 });
       await page.keyboard.press("Escape");
     });
 

@@ -1447,6 +1447,11 @@ test.describe("what a person hides, pins and widens", () => {
     await expect.poll(width).toBeGreaterThan(usual + 100);
     await kept;
     await page.goto("/settings/profile");
-    await expect(page.locator("#settings-chat-width input:checked")).toHaveValue("full");
+    const setting = page.locator("#settings-chat-width input:checked");
+    await expect(setting).toHaveValue("full");
+    // The workspace button's panel holds the same choice.
+    await page.locator('[data-menu="company-switcher"]').click();
+    await page.locator('[data-account="chat-width"] label:has(input[value="wide"])').click();
+    await expect(setting).toHaveValue("wide");
   });
 });
