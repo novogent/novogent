@@ -404,6 +404,21 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     forget: account,
     addLine: filtered(OWN_RECORD),
   },
+  // Only the person who sent the Bot to a call reads what comes of it.
+  meetings: {
+    page: see,
+    card: see,
+    setUp: owner,
+    upcoming: assign,
+    start: assign,
+    leave: filtered(OWN_RECORD),
+    get: filtered(OWN_RECORD),
+    seen: filtered(OWN_RECORD),
+    write: filtered("the caller's own calls, on a Bot they may give work"),
+    addTasks: filtered(OWN_RECORD),
+    forgetWords: filtered(OWN_RECORD),
+    delete: filtered(OWN_RECORD),
+  },
   routineOffers: {
     list: filtered(BY_BOT),
     offer: filtered(BY_BOT),

@@ -59,6 +59,7 @@ import { data } from "./data";
 import { bringOver } from "./bring-over";
 import { lessons } from "./lessons";
 import { mail } from "./mail";
+import { meetings } from "./meetings";
 import { rules } from "./rules";
 import { readyJobs } from "./ready-jobs";
 import { phone } from "./phone";
@@ -123,6 +124,7 @@ export const en = {
   bringOver,
   lessons,
   mail,
+  meetings,
   rules,
   data,
   phone,

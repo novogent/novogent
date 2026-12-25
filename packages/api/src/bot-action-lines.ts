@@ -680,6 +680,24 @@ export const ACTION_LINES: {
       addLine: "Add one line you learned from how the person rewrote your draft.",
     },
   },
+  meetings: {
+    about:
+      "Notes of a Google Meet call, which a person has you take on your page /bots/<your id>/meetings. Only their own device starts one, and only they read the notes.",
+    actions: {
+      page: "Read the page; only a person's own device does.",
+      card: "Read the call shown in the person's chat; only their own device does.",
+      setUp: "Bring what a call needs; only an owner's own device does.",
+      upcoming: "List the calls in the person's calendar; only their own device does.",
+      start: "Send you to a call; only a person's own device does.",
+      leave: "Take you out of a call; only the person's own device does.",
+      get: "Read a call's notes and words; only the person's own device does.",
+      seen: "Close the card of an ended call; only the person's own device does.",
+      write: "Write the notes after they failed; only the person's own device does.",
+      addTasks: "Make cards of a call's tasks; only the person's own device does.",
+      forgetWords: "Delete a call's words; only the person's own device does.",
+      delete: "Delete a call with its notes; only the person's own device does.",
+    },
+  },
   routineOffers: {
     about:
       "Routines you suggest: a card with a name, a time and your reason, which a person sets up with one press.",

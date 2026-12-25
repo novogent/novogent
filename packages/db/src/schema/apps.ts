@@ -153,7 +153,8 @@ export const appAskLimit = sqliteTable("app_ask_limit", {
  * What the model calls of apps' pages used, summed per local day (`2026-12-09`), app, person, Bot,
  * model service and model. A call is counted on the row with an empty service and model before it
  * runs and moves to its model's row with its cost once it answered. `cost` is Hermes's estimate in
- * US dollars. Reading a person's sent mail counts here too, under `SENT_MAIL` in place of an app.
+ * US dollars. Reading a person's sent mail and writing the notes of a call count here too, each under a
+ * name of its own in place of an app.
  */
 export const appAskUsage = sqliteTable(
   "app_ask_usage",

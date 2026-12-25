@@ -7,6 +7,7 @@ import type { AppAskAction, AppAskResult } from "./app-ask-actions";
 import type { AppSourceAction, AppSourceResult } from "./app-source-actions";
 import type { SentMailAction, SentMailResult } from "./sent-mail-actions";
 import type { MailAction, MailResult } from "./mail-actions";
+import type { MeetingAction, MeetingResult } from "./meeting-actions";
 
 import type { BoardAction, BoardResult } from "./board-actions";
 import type { RoomCopyAction, RoomCopyResult } from "./room-copy-actions";
@@ -281,6 +282,19 @@ export async function runMailAction<T extends MailAction>(
     result.op === action.op;
   const reply = await atBot(source, id, { kind: "mail", action }, signal);
   if (reply.kind !== "mail" || !isAnswer(reply.result)) throw new BindingError("mismatch");
+  return reply.result;
+}
+
+export async function runMeetingAction<T extends MeetingAction>(
+  source: CompanySource,
+  id: string,
+  action: T,
+  signal?: AbortSignal,
+): Promise<Extract<MeetingResult, { op: T["op"] }>> {
+  const isAnswer = (result: MeetingResult): result is Extract<MeetingResult, { op: T["op"] }> =>
+    result.op === action.op;
+  const reply = await atBot(source, id, { kind: "meeting", action }, signal);
+  if (reply.kind !== "meeting" || !isAnswer(reply.result)) throw new BindingError("mismatch");
   return reply.result;
 }
 

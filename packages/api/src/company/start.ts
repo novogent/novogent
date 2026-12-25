@@ -36,6 +36,7 @@ import { followStandingWork } from "./standing-work";
 import type { TurnMoment } from "./turn";
 import { keepWorkPlace, publishWorkPlace } from "./work-place";
 import { followMemoryNames } from "../memory/names";
+import { followMeetings } from "./meetings";
 import { repairDesk } from "../waiting/start";
 
 /** Hold callbacks until this connection has acknowledged the current policy and budget. */
@@ -166,6 +167,7 @@ export function startCompany(
   });
   const waits = waitDesk(options);
   waits.start();
+  const stopMeetings = followMeetings(options, options.log);
   const opening = (async () => {
     try {
       const hub = await options.hermes();
@@ -341,6 +343,7 @@ export function startCompany(
       cards.stop();
       reminders.stop();
       colleagues.stop();
+      stopMeetings();
       await waits.stop();
       await channel?.close();
     },

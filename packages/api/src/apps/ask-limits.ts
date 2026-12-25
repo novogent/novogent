@@ -1,6 +1,7 @@
 import type { Database } from "@novogent/db";
 import { entryMoment, recordChange, type Actor, type Tx } from "@novogent/db/audit";
 import { appAskLimit, appAskUsage } from "@novogent/db/schema/apps";
+import type { memoryModel } from "@novogent/hermes";
 import { and, eq, gte, ne, or } from "drizzle-orm";
 
 import { addedUsage, localDay, meteredUsageRow, type MeteredUsageRow } from "../company/usage";
@@ -86,24 +87,42 @@ export async function askedToday(db: Reader, app: string, userId: string | null,
   return {
     all: sum((row) => row.app === app),
     person: sum((row) => row.app === app && row.userId === userId),
-    everywhere: sum((row) => row.userId === userId && row.app !== SENT_MAIL),
+    everywhere: sum((row) => row.userId === userId && !OWN_READING.has(row.app)),
   };
 }
 
 /**
- * Where a reading of a person's sent mail stands among the calls of apps: a name no app can have,
- * because of its space. It counts for the company's budget and takes nothing from a day's limits,
- * since a person starts each reading and one opens a fixed number of conversations.
+ * Model calls outside an app that count among those of apps: under a name no app can have, because
+ * of its space. They count for the company's budget and take nothing from a day's limits, since a
+ * person starts each one and it reads a bounded text: 30 conversations of sent mail, or one call.
  */
 export const SENT_MAIL = "sent mail";
+export const MEETING_NOTES = "meeting notes";
+const OWN_READING: ReadonlySet<string> = new Set([SENT_MAIL, MEETING_NOTES]);
 
-export function countSentMail(
+/** Counts one such call; `app` says for what. */
+export function countOwnReading(
   db: Database,
-  used: Omit<typeof appAskUsage.$inferInsert, "day" | "app" | "calls">,
+  app: typeof SENT_MAIL | typeof MEETING_NOTES,
+  { userId, bot }: { userId: string; bot: string },
+  { service, model, usage }: { service: string; model: string; usage: memoryModel.ModelCallUsage },
   now = Date.now(),
 ): Promise<void> {
   return db.transaction((tx) =>
-    add(tx, { ...used, app: SENT_MAIL, day: localDay(now, 0), calls: 1 }),
+    add(tx, {
+      app,
+      userId,
+      bot,
+      service,
+      model,
+      inputTokens: usage.input_tokens,
+      outputTokens: usage.output_tokens,
+      cacheReadTokens: usage.cache_read_tokens,
+      reasoningTokens: usage.reasoning_tokens,
+      cost: usage.cost_usd ?? 0,
+      day: localDay(now, 0),
+      calls: 1,
+    }),
   );
 }
 

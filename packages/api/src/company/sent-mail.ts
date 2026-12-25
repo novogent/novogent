@@ -7,7 +7,7 @@ import { hostedAccount } from "@novogent/db/schema/waiting";
 import type { sentMail } from "@novogent/hermes";
 import { and, desc, eq } from "drizzle-orm";
 
-import { countSentMail } from "../apps/ask-limits";
+import { countOwnReading, SENT_MAIL } from "../apps/ask-limits";
 import type { Access } from "../access/access";
 import type { HostedAccount } from "../schemas/hosted-apps";
 import { START_APPS } from "../schemas/routine-starts";
@@ -118,8 +118,11 @@ export async function styleFor(db: Reader, userId: string, about = ""): Promise<
 
 // Whose mailbox it is
 
-/** The mail accounts on the Bot's computer that this person signed in to. */
-async function signedInBy(db: Reader, botId: string, userId: string) {
+/** An app a person connects an account of, whose own account is asked for here. */
+type OwnApp = (typeof START_APPS)["mail" | "calendar"];
+
+/** The accounts of the app on the Bot's computer that this person signed in to. */
+async function signedInBy(db: Reader, botId: string, userId: string, app: OwnApp) {
   const { installationId } = await activeBinding(db, botId);
   return db
     .select({ id: hostedAccount.id, state: hostedAccount.state })
@@ -127,16 +130,32 @@ async function signedInBy(db: Reader, botId: string, userId: string) {
     .where(
       and(
         eq(hostedAccount.installationId, installationId),
-        eq(hostedAccount.app, START_APPS.mail),
+        eq(hostedAccount.app, app),
         eq(hostedAccount.signedInBy, userId),
       ),
     );
 }
 
-async function mailAccounts(source: CompanySource, botId: string, signal?: AbortSignal) {
+async function accountsOf(source: CompanySource, botId: string, app: OwnApp, signal?: AbortSignal) {
   const read = await readHostedApps(source, botId, signal);
   const accounts = read.available ? read.accounts : [];
-  return accounts.filter(({ app, state }) => app === START_APPS.mail && state !== "waiting");
+  return accounts.filter((account) => account.app === app && account.state !== "waiting");
+}
+
+/** The working accounts of the app on this Bot's computer that are the person's own. */
+export async function ownAccounts(
+  source: CompanySource,
+  userId: string,
+  botId: string,
+  app: OwnApp,
+  signal?: AbortSignal,
+): Promise<HostedAccount[]> {
+  const [accounts, mine] = await Promise.all([
+    accountsOf(source, botId, app, signal),
+    signedInBy(source.db, botId, userId, app),
+  ]);
+  const own = new Set(mine.map(({ id }) => id));
+  return accounts.filter((account) => standsOf(account, accounts, own) === "own");
 }
 
 function standsOf(
@@ -156,8 +175,8 @@ export async function mailboxesFor(context: Asker, userId: string, signal?: Abor
     [...context.access.bots("assign")].map(async (botId): Promise<Mailbox[]> => {
       try {
         const [accounts, mine] = await Promise.all([
-          mailAccounts(context, botId, signal),
-          signedInBy(context.db, botId, userId),
+          accountsOf(context, botId, START_APPS.mail, signal),
+          signedInBy(context.db, botId, userId, START_APPS.mail),
         ]);
         const own = new Set(mine.map(({ id }) => id));
         return accounts.map((account) => ({
@@ -186,17 +205,14 @@ export async function ownMailbox(
   { botId, accountId }: { botId: string; accountId: string },
 ): Promise<{ alias: string | null; label: string } | null> {
   context.access.require(botId, "assign");
-  const accounts = await mailAccounts(context, botId);
-  const account = accounts.find(({ id }) => id === accountId);
-  if (!account) return null;
-  const own = new Set((await signedInBy(context.db, botId, userId)).map(({ id }) => id));
-  if (standsOf(account, accounts, own) !== "own") return null;
-  return { alias: account.name, label: account.label };
+  const own = await ownAccounts(context, userId, botId, START_APPS.mail);
+  const account = own.find(({ id }) => id === accountId);
+  return account ? { alias: account.name, label: account.label } : null;
 }
 
 /** Whether the person has a working mailbox of their own on this Bot's computer. */
 export async function hasOwnMailbox(db: Reader, botId: string, userId: string): Promise<boolean> {
-  return (await signedInBy(db, botId, userId)).some(({ state }) => state === "ok");
+  return (await signedInBy(db, botId, userId, START_APPS.mail)).some(({ state }) => state === "ok");
 }
 
 // Readings
@@ -348,20 +364,7 @@ export async function keepReading(
   { userId, job, botId }: Running & { botId: string },
   reading: Ended,
 ): Promise<void> {
-  if (reading.used) {
-    const { service, model, usage } = reading.used;
-    await countSentMail(db, {
-      userId,
-      bot: botId,
-      service,
-      model,
-      inputTokens: usage.input_tokens,
-      outputTokens: usage.output_tokens,
-      cacheReadTokens: usage.cache_read_tokens,
-      reasoningTokens: usage.reasoning_tokens,
-      cost: usage.cost_usd ?? 0,
-    });
-  }
+  if (reading.used) await countOwnReading(db, SENT_MAIL, { userId, bot: botId }, reading.used);
   if (reading.state === "failed") {
     await fail(db, { userId, job }, reading.reason);
     return;
