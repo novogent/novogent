@@ -59,6 +59,7 @@ import { ASK_BUTTON } from "./ask-card";
 import { SettledWaits } from "./kept-answers";
 import { BringBack, ItemLater, PutOffList } from "./put-off";
 import { DueReminders, RemindersAhead } from "./reminders";
+import { ReachedLimits } from "./reached-limits";
 import { Repairs } from "./repairs";
 import { useWaitItems } from "./use-for-you";
 
@@ -84,7 +85,7 @@ export function ForYouScreen({ open }: { open?: string }) {
   const { t } = useTranslation();
   const wide = useWide();
   const waiting = useWaitItems();
-  const { decisions, loading, boardUnread, count, asks, items, later, repairs, reminders } =
+  const { decisions, loading, boardUnread, count, asks, items, later, repairs, limits, reminders } =
     waiting;
   const { repairsUnread, rereadRepairs } = waiting;
   const [filter, setFilter] = useState<Filter>("all");
@@ -155,6 +156,7 @@ export function ForYouScreen({ open }: { open?: string }) {
         <SecurityUpdateNotice />
         <SettledWaits />
         <Repairs repairs={repairs} />
+        <ReachedLimits limits={limits} />
         <DueReminders reminders={reminders.due} />
         {decisions.isError || repairsUnread ? (
           <LoadError
@@ -177,6 +179,7 @@ export function ForYouScreen({ open }: { open?: string }) {
           repairsUnread ||
           boardUnread ||
           repairs.length > 0 ||
+          limits.length > 0 ||
           reminders.due.length > 0 ? null : (
             <NothingWaits />
           )

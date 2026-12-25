@@ -7,7 +7,8 @@ import { companyDirectory, type CompanySource } from "../company/installations";
 import { budgetDesk } from "../company/budget";
 import { parseMember } from "../company/organization";
 import { companyUsage } from "../company/usage";
-import { usageByWork, workCost } from "../company/work-cost";
+import { namesOfWork, usageByWork, workCost } from "../company/work-cost";
+import { workLimitDesk } from "../company/work-limits";
 import { refreshWorkUsage } from "../company/work-usage";
 import { memoryUsageOver } from "../memory/model";
 import { noSuchBot, type Access } from "../access/access";
@@ -27,6 +28,12 @@ import {
   workUsageInputSchema,
   workUsageSchema,
 } from "../schemas/work-cost";
+import {
+  limitScopeSchema,
+  setLimitInputSchema,
+  workLimitsSchema,
+  type LimitScope,
+} from "../schemas/work-limits";
 
 async function requireMember(context: CompanySource, id: string) {
   const { bots, complete } = await companyDirectory(context);
@@ -37,6 +44,12 @@ async function requireMember(context: CompanySource, id: string) {
 /** Whoever sets budgets sets them for the Bots they see; one whose Bot is gone stays an owner's. */
 function requireSeen(access: Access, botId: string | null) {
   if (botId !== null && !access.owner && !access.sees(botId)) throw noSuchBot();
+}
+
+/** As {@link requireSeen}, for a Bot or the Bot that leads a team. */
+function requireLimitScope(access: Access, { botId, team }: LimitScope) {
+  const lead = team ? parseMember(team) : null;
+  requireSeen(access, botId ?? (lead?.kind === "bot" ? lead.ref : null));
 }
 
 /** The period's usage as the caller reads it: a member without the Bots they do not see. */
@@ -119,6 +132,41 @@ export const budgetRouter = {
           : { limitCents: input.limitCents, warnPercent: input.warnPercent },
       );
       return budgetFor(context.access, { ...(await desk.state()), canEdit: true });
+    }),
+
+  /**
+   * The limits on work: starts without a person in 24 hours, and the use of a Bot, a team or the
+   * workspace in a day or a week, with what waits for them now.
+   */
+  limits: protectedProcedure
+    .output(workLimitsSchema)
+    .handler(async ({ context }) =>
+      workLimitDesk(context).view(context.access, await namesOfWork(context)),
+    ),
+
+  /**
+   * Sets a limit on work; `amount` null turns the one on starts off and removes one on use. The
+   * change is an audit entry with its undo and applies at once.
+   */
+  setLimit: personProcedure
+    .input(setLimitInputSchema)
+    .output(workLimitsSchema)
+    .handler(async ({ context, input }) => {
+      const { amount, period, ...scope } = input;
+      requireLimitScope(context.access, scope);
+      if (scope.botId && amount !== null) await requireMember(context, scope.botId);
+      const desk = workLimitDesk(context);
+      await desk.set(context.actor, scope, { amount, period });
+      return desk.view(context.access, await namesOfWork(context));
+    }),
+
+  /** Allows half as much again until the period of a reached limit ends; false when none waits. */
+  allowMore: personProcedure
+    .input(limitScopeSchema)
+    .output(z.object({ allowed: z.boolean() }))
+    .handler(async ({ context, input }) => {
+      requireLimitScope(context.access, input);
+      return { allowed: await workLimitDesk(context).allowMore(context.actor, input) };
     }),
 
   /** Record the pause immediately. The state reports which machines have confirmed it. */

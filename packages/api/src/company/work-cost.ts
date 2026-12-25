@@ -117,7 +117,9 @@ async function homesOfBots(db: Database): Promise<Map<string, string[]>> {
   return homes;
 }
 
-type CardIdOf = (row: Row) => string | null;
+/** The Bot, the kind and the id that say which piece of work a row is of. */
+type WorkRef = Pick<Row, "botId" | "kind" | "workId">;
+type CardIdOf = (row: WorkRef) => string | null;
 
 /** The company's id of a row's card, wherever it lay then; null for one no board has listed yet. */
 async function cardIds(db: Database): Promise<CardIdOf> {
@@ -162,7 +164,7 @@ class Names {
     private readonly cardId: CardIdOf,
   ) {}
 
-  async of(row: Row): Promise<Named> {
+  async of(row: WorkRef): Promise<Named> {
     // Hermes keeps nothing of a Bot that was removed, so there is nothing left to open.
     const here = await activeBinding(this.source.db, row.botId).catch(() => null);
     const lasting = row.kind === "group" || (row.kind === "card" && this.cardId(row) !== null);
@@ -179,7 +181,7 @@ class Names {
     return (this.sole ??= solePerson(db).then((id) => id !== null && id === access.person?.id));
   }
 
-  private async routine({ botId, workId }: Row): Promise<Named> {
+  private async routine({ botId, workId }: WorkRef): Promise<Named> {
     if (!this.source.access.may(botId, "assign")) return closed("private");
     const found = await runRoutineAction(this.source, botId, {
       op: "get",
@@ -193,7 +195,7 @@ class Names {
   }
 
   /** The right follows whoever holds the card now, as on the board. */
-  private async card(row: Row): Promise<Named> {
+  private async card(row: WorkRef): Promise<Named> {
     const { access } = this.source;
     const id = this.cardId(row) ?? (await this.unlisted(row));
     if (!id) return closed("gone");
@@ -208,7 +210,7 @@ class Names {
   }
 
   /** The id of a card no board has listed yet, on the computer its Bot is on. */
-  private async unlisted({ botId, workId }: Row): Promise<string | null> {
+  private async unlisted({ botId, workId }: WorkRef): Promise<string | null> {
     const { db } = this.source;
     const { installationId } = await activeBinding(db, botId);
     const home = (await companyHomes(db)).find((each) => each.id === installationId);
@@ -228,7 +230,7 @@ class Names {
     }
   }
 
-  private async conversation({ botId, kind, workId }: Row): Promise<Named> {
+  private async conversation({ botId, kind, workId }: WorkRef): Promise<Named> {
     const { access, db } = this.source;
     const { person } = access;
     if (!person || !access.may(botId, "talk")) return closed("private");
@@ -258,6 +260,14 @@ class Names {
     this.topics.set(botId, read);
     return read;
   }
+}
+
+export type WorkNamer = (work: WorkRef) => Promise<Named>;
+
+/** Names pieces of work for one caller, and says whether they may open them. */
+export async function namesOfWork(source: Reader): Promise<WorkNamer> {
+  const names = new Names(source, await cardIds(source.db));
+  return (work) => names.of(work);
 }
 
 /**

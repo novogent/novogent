@@ -23,6 +23,7 @@ COUNTERS = {
     "input": "input_tokens",
     "output": "output_tokens",
     "cache_read": "cache_read_tokens",
+    "cache_write": "cache_write_tokens",
     "reasoning": "reasoning_tokens",
     "estimated": "estimated_cost_usd",
     "actual": "actual_cost_usd",

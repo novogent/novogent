@@ -55,6 +55,14 @@ export const EQUAL_FAILURES = 5;
 const OFFER_MS = DAY_MS;
 
 const PARKED = "Waiting for its Bot's AI account, which a person has to put right.";
+const PARKED_LIMIT = "Waiting for room under the owners' limit on work without a person.";
+
+/** The Bots whose unattended work waits for the owners' limit, each with when it may go on. */
+export interface Allowance {
+  since: number;
+  bots: ReadonlyMap<string, Date | null>;
+}
+const ROOM: Allowance = { since: 0, bots: new Map() };
 
 type CronRun = hermesRoutines.CronRun;
 
@@ -79,6 +87,9 @@ export interface WaitingSources {
   ): Promise<{ name: string; state: "ok" | "signIn" | "down" | "off" | "unknown" }[]>;
   tryConnection(botId: string, name: string): Promise<RepairCheck>;
   plan(botId: string): Promise<BotPlan | null>;
+  allowance(): Promise<Allowance>;
+  /** The starts refused since then, by `<bot>\n<kind>\n<work>`. */
+  refusedSince(since: number): Promise<Map<string, Date>>;
   /** Whether nothing else holds the Bot: a pause, its budget or its plan's reserve. */
   mayStart(botId: string): Promise<boolean>;
   setRoutine(botId: string, id: string, on: boolean, skipMissed?: boolean): Promise<void>;
@@ -146,6 +157,11 @@ export class RepairDesk extends CompanyDesk {
     });
   }
 
+  /** Looks now at what the owners' limit holds, without asking every account again. */
+  hurry(): Promise<void> {
+    return this.exclusive(() => this.pass());
+  }
+
   private async pass(): Promise<void> {
     if (this.now() - this.connectionsRead >= READ_EVERY_MS) {
       this.connectionsRead = this.now();
@@ -156,8 +172,9 @@ export class RepairDesk extends CompanyDesk {
     const { routines, offline } = await this.sources.routines();
     await this.each(routines, (routine) => this.judge(routine));
     await this.readAccounts(routines);
-    await this.holdWork(routines);
-    await this.releaseWork(routines, new Set(offline), began);
+    const allowance = await this.sources.allowance().catch(() => ROOM);
+    await this.holdWork(routines, allowance);
+    await this.releaseWork(routines, new Set(offline), began, allowance);
     await this.each(await this.open(), (row) => this.ask(row));
   }
 
@@ -782,7 +799,8 @@ export class RepairDesk extends CompanyDesk {
   /** Switches the routine off and keeps why; a routine that could not be switched off is not held. */
   private async hold(
     { botId, id, name, nextRunAt }: Routine,
-    why: Pick<HoldRow, "cause"> & Partial<Pick<HoldRow, "repairId" | "times" | "reason" | "until">>,
+    why: Pick<HoldRow, "cause"> &
+      Partial<Pick<HoldRow, "repairId" | "times" | "reason" | "until" | "dueAt">>,
   ): Promise<boolean> {
     const place = { botId, kind: "routine" as const, workId: id };
     const [held] = await this.db
@@ -790,8 +808,8 @@ export class RepairDesk extends CompanyDesk {
       .values({
         ...place,
         name,
-        ...why,
         dueAt: nextRunAt === null ? null : new Date(nextRunAt),
+        ...why,
         at: new Date(this.now()),
       })
       .onConflictDoNothing()
@@ -824,10 +842,14 @@ export class RepairDesk extends CompanyDesk {
     return limits;
   }
 
-  private async holdWork(routines: readonly Routine[]): Promise<void> {
+  private async holdWork(routines: readonly Routine[], allowance: Allowance): Promise<void> {
     const open = await this.open();
     const limits = await this.limits();
-    if (open.length === 0 && limits.size === 0) return;
+    if (open.length === 0 && limits.size === 0 && allowance.bots.size === 0) return;
+    const refused =
+      allowance.bots.size > 0
+        ? await this.sources.refusedSince(allowance.since)
+        : new Map<string, Date>();
     const sources = new Map(
       (await this.db.select().from(routineWatch)).map((row) => [
         routineKey(row.botId, row.routineId),
@@ -844,6 +866,16 @@ export class RepairDesk extends CompanyDesk {
       if (lost) return this.hold(routine, { cause: "connection", repairId: lost });
       const out = await this.outFor(botId, model);
       if (out) return this.hold(routine, { cause: "account", repairId: out });
+      const room = allowance.bots.get(botId);
+      if (room !== undefined) {
+        // Hermes counts a refused run as done, so that one is what waits.
+        const missed = refused.get(`${botId}\nroutine\n${id}`);
+        return this.hold(routine, {
+          cause: "allowance",
+          until: room,
+          ...(missed ? { dueAt: missed } : {}),
+        });
+      }
       if (limits.size === 0 || nextRunAt === null) return;
       const account = await this.accountOf(botId);
       const service = model?.service ?? account?.service;
@@ -853,20 +885,26 @@ export class RepairDesk extends CompanyDesk {
         return this.hold(routine, { cause: "limit", until });
     });
     const accounts = open.filter((row) => row.kind === "account" && !row.covered);
-    if (accounts.length === 0) return;
+    if (accounts.length === 0 && allowance.bots.size === 0) return;
     await this.each(await this.sources.bots(), async (botId) => {
-      const repairId = await this.outFor(botId, null);
-      if (!repairId) return;
+      const repairId = accounts.length > 0 ? await this.outFor(botId, null) : null;
+      const room = allowance.bots.get(botId);
+      if (!repairId && room === undefined) return;
+      const why = repairId
+        ? { cause: "account" as const, repairId }
+        : { cause: "allowance" as const, until: room };
       for (const card of await this.sources.waitingCards(botId)) {
         const place = { botId, kind: "card" as const, workId: card };
         const [held] = await this.db
           .insert(workHold)
-          .values({ ...place, cause: "account", repairId, at: new Date(this.now()) })
+          .values({ ...place, ...why, at: new Date(this.now()) })
           .onConflictDoNothing()
           .returning();
         // Somebody started this card all the same.
         if (!held) continue;
-        const parked = await this.sources.park(botId, card, PARKED).catch(() => false);
+        const parked = await this.sources
+          .park(botId, card, repairId ? PARKED : PARKED_LIMIT)
+          .catch(() => false);
         if (parked) this.changed();
         else await this.db.delete(workHold).where(holdAt(place));
       }
@@ -877,6 +915,7 @@ export class RepairDesk extends CompanyDesk {
     routines: readonly Routine[],
     offline: ReadonlySet<string>,
     began: number,
+    allowance: Allowance,
   ): Promise<void> {
     const listed = new Map(routines.map((each) => [routineKey(each.botId, each.id), each]));
     const open = new Set((await this.open()).map((row) => row.id));
@@ -900,13 +939,20 @@ export class RepairDesk extends CompanyDesk {
         }
       }
       if (state === "trying" || cause === "failures") return;
+      const room = allowance.bots.get(botId);
+      if (cause === "allowance" && room !== undefined && room?.getTime() !== until?.getTime()) {
+        await this.db.update(workHold).set({ until: room }).where(holdAt(hold));
+        this.changed();
+      }
       const over =
-        cause === "limit"
-          ? !until || (until.getTime() <= this.now() && (await this.limitOver(hold)))
-          : !repairId || !open.has(repairId) || (await this.movedAway(hold, routine));
+        cause === "allowance"
+          ? room === undefined
+          : cause === "limit"
+            ? !until || (until.getTime() <= this.now() && (await this.limitOver(hold)))
+            : !repairId || !open.has(repairId) || (await this.movedAway(hold, routine));
       if (!over) return;
       if (state === "passed") return drop();
-      if (!(await this.sources.mayStart(botId))) return;
+      if (room !== undefined || !(await this.sources.mayStart(botId))) return;
       if (hold.kind === "card") {
         // Its own row would count as something else that holds the card.
         await drop();
@@ -941,12 +987,14 @@ export class RepairDesk extends CompanyDesk {
   }
 
   /** Switches the routine on again. A run whose time passed meanwhile happens once, unless skipped. */
-  private async start(routine: Routine, { dueAt, skip }: HoldRow): Promise<void> {
+  private async start(routine: Routine, { dueAt, skip, cause, at }: HoldRow): Promise<void> {
     const { botId, id, schedule, ifMissed } = routine;
     const late = dueAt !== null && dueAt.getTime() <= this.now();
     const once = schedule.kind === "once";
+    // The limit refused this run as it began, so Hermes holds it for done.
+    const refused = cause === "allowance" && late && dueAt < at;
     // Hermes catches a late run up by itself, but not for a one-off or a routine that leaves runs out.
-    const byHand = late && !skip && (once || ifMissed === "skip");
+    const byHand = late && !skip && (once || refused || ifMissed === "skip");
     if (!late || !once) await this.sources.setRoutine(botId, id, true, late && (skip || byHand));
     if (byHand) await this.sources.runNow(botId, id);
   }

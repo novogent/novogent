@@ -381,9 +381,11 @@ export type NoteFact =
       botName: string;
       team: string;
       teamName: string;
-      event: "warned" | "stopped";
+      event: "warned" | "stopped" | "waits";
       spentCents: number;
       limitCents: number;
+      /** With `waits`: a limit on work was reached, and unattended work waits for it. */
+      limit?: { of: "starts" | "day" | "week"; used: number; allowed: number };
       plan: { name: string; left: number } | null;
     }
   /**

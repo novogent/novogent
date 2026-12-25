@@ -337,6 +337,8 @@ export function hearsOf(
     case "card":
       return worksWith(access, fact.botId);
     case "budget":
+      // Only who may change a limit on work can do anything about it.
+      if (fact.limit && !access.allows("budget")) return false;
       if (fact.botId) return access.sees(fact.botId);
       return fact.team === "" || access.seesMember(fact.team);
   }

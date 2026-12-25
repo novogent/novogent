@@ -310,6 +310,26 @@ export function useChangeText({ botName, money, number, setting: known }: Change
         ? t("company.changes.memberUndo", { name, member })
         : t("company.changes.member", { name, member });
     }
+    if (entry.subject === "limit") {
+      if (entry.of === "starts")
+        return entry.undoes
+          ? t("company.changes.startsLimitUndo", { name })
+          : t("company.changes.startsLimit", { name });
+      const whose =
+        entry.team !== null
+          ? memberName(entry, entry.team)
+          : entry.botId !== null
+            ? botName(entry.botId)
+            : null;
+      if (whose === null)
+        return entry.undoes
+          ? t("company.changes.useLimitUndo", { name })
+          : t("company.changes.useLimit", { name });
+      const names = { name, whose };
+      return entry.undoes
+        ? t("company.changes.useLimitOfUndo", names)
+        : t("company.changes.useLimitOf", names);
+    }
     if (entry.team !== null) {
       const team = memberName(entry, entry.team);
       return entry.undoes
@@ -441,6 +461,16 @@ export function useChangeText({ botName, money, number, setting: known }: Change
             percent: entry.after.warnPercent,
           })
         : t("company.changes.budgetNone");
+    if (entry.subject === "limit") {
+      const { after } = entry;
+      if (!after || after.amount === null) return t("company.changes.limitNone");
+      const amount = number(after.amount + after.extra);
+      return entry.of === "starts"
+        ? t("company.changes.startsValues", { amount })
+        : t(after.period === "week" ? "company.changes.useWeek" : "company.changes.useDay", {
+            amount,
+          });
+    }
     return joinList(
       entry.fields.filter(isPolicyField).map((field) => t(`company.changes.fields.${field}`)),
       i18n.language,
@@ -467,6 +497,9 @@ export function useUndoLogged(handedOver: (queryClient: QueryClient, left: numbe
       } else if (result.subject === "budget") {
         void queryClient.invalidateQueries({ queryKey: orpc.budget.state.key() });
         tell({ text: t("company.changes.undoneBudgetToast") });
+      } else if (result.subject === "limit") {
+        void queryClient.invalidateQueries({ queryKey: orpc.budget.limits.key() });
+        tell({ text: t("company.changes.undoneLimitToast") });
       } else if (result.subject === "autonomy") {
         void queryClient.invalidateQueries({ queryKey: orpc.company.autonomy.key() });
         tell({ text: t("company.changes.undoneAutonomyToast") });

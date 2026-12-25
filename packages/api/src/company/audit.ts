@@ -53,6 +53,7 @@ import { SHARED_CONVERSATION } from "@novogent/auth/shared-conversations";
 import { settingRecordSchema } from "../schemas/hermes-settings";
 import { ANSWER_SUBJECT } from "./answers";
 import { scopeOfRule, writeRuleIn } from "./budget";
+import { limitValues, scopeOfLimit, WORK_LIMIT, writeLimitIn } from "./work-limits";
 import { AUTONOMY, restoreAutonomyIn } from "./autonomy";
 import { writeDatasetIn } from "./data";
 import { writeGoalIn, writeProjectIn } from "./goals";
@@ -219,8 +220,9 @@ async function personNames(
       for (const id of [...(person ? [person] : []), ...people]) ids.add(id);
       continue;
     }
-    if (entry.subject === "budget" || entry.subject === AUTONOMY) {
-      const { team } = scopeOfRule(entry.subjectId);
+    if (entry.subject === "budget" || entry.subject === AUTONOMY || entry.subject === WORK_LIMIT) {
+      const { team } =
+        entry.subject === WORK_LIMIT ? scopeOfLimit(entry.subjectId) : scopeOfRule(entry.subjectId);
       if (team?.startsWith("person:")) ids.add(team.slice("person:".length));
       continue;
     }
@@ -352,6 +354,20 @@ export async function listAudit(
           names: team && known ? { [team]: known } : {},
           before: budgetValues(entry.before),
           after: budgetValues(entry.after),
+        };
+      }
+      case WORK_LIMIT: {
+        const { of, botId, team } = scopeOfLimit(entry.subjectId);
+        const known = team ? people.get(team) : undefined;
+        return {
+          ...base,
+          subject: "limit",
+          of,
+          botId,
+          team,
+          names: team && known ? { [team]: known } : {},
+          before: limitValues(entry.before),
+          after: limitValues(entry.after),
         };
       }
       case AUTONOMY: {
@@ -702,6 +718,7 @@ export async function latestOf(
 export type UndoneChange =
   | { subject: "policy"; change: PolicyChange }
   | ({ subject: "budget" } & BudgetScope)
+  | { subject: "limit" }
   | { subject: "autonomy" }
   | { subject: "goal" }
   | { subject: "project" }
@@ -781,6 +798,12 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
         const scope = scopeOfRule(entry.subjectId);
         await writeRuleIn(tx, actor, scope, budgetValues(entry.before), { undoes: entry.id });
         return { subject: "budget", ...scope };
+      }
+      if (entry.subject === WORK_LIMIT) {
+        await writeLimitIn(tx, actor, entry.subjectId, limitValues(entry.before), {
+          undoes: entry.id,
+        });
+        return { subject: "limit" };
       }
       if (entry.subject === "goal") {
         // A goal that did not exist before the change goes back to not showing: it is archived.

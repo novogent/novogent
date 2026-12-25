@@ -4,6 +4,7 @@ import { test, type TestContext } from "node:test";
 import type { Database } from "@novogent/db";
 import { boardRoute, workLink } from "@novogent/db/schema/goals";
 import { botBinding, hermesInstallation } from "@novogent/db/schema/installations";
+import { workHour } from "@novogent/db/schema/limits";
 import { workUsage as record } from "@novogent/db/schema/work-usage";
 import { createTestDatabase } from "@novogent/db/testing";
 import { HermesApiError, HermesHub } from "@novogent/hermes";
@@ -14,7 +15,7 @@ import type { UsageHistory, UsageLine } from "../schemas/budget";
 import { botIdOf } from "./identity";
 import { bindTestProfiles } from "./identity.fixtures";
 import { usageByWork, workCost } from "./work-cost";
-import { refreshWorkUsage } from "./work-usage";
+import { refreshWorkUsage, unreadWork } from "./work-usage";
 
 const DAY = 86_400_000;
 
@@ -40,6 +41,7 @@ function session(id: string, cost: number, over: Record<string, unknown> = {}, a
         input: 100,
         output: 10,
         cache_read: 0,
+        cache_write: 0,
         reasoning: 0,
         estimated: cost,
         actual: null,
@@ -116,6 +118,34 @@ const history = (botId: string, all: UsageLine): UsageHistory => ({
 });
 
 const rows = (db: Database) => db.select().from(record);
+
+test("an hour counts what was read and written new, never the text read again from the cache", async (t) => {
+  const { db, state, source } = await fixture(t);
+  const now = Date.now();
+  const at = (input: number, cacheRead: number, cacheWrite: number) => {
+    const made = session("run", 0, { source: "cron", routine: "weekly" });
+    const used = made.used.map((row) => ({
+      ...row,
+      input,
+      cache_read: cacheRead,
+      cache_write: cacheWrite,
+    }));
+    return { ...made, used };
+  };
+  const tokens = async () =>
+    (await db.select().from(workHour)).reduce((sum, row) => sum + row.tokens, 0);
+  state.sessions = [at(100, 5000, 20)];
+  await refreshWorkUsage(source, undefined, { now });
+  assert.equal(await tokens(), 130);
+  state.sessions = [at(150, 9000, 20)];
+  await refreshWorkUsage(source, undefined, { now: now + 60_000 });
+  assert.equal(await tokens(), 180);
+  assert.deepEqual(unreadWork(db), []);
+  state.down = true;
+  await refreshWorkUsage(source, undefined, { now: now + 120_000 });
+  assert.equal(await tokens(), 180, "a figure that cannot be read changes nothing");
+  assert.ok(unreadWork(db).length > 0);
+});
 
 test("the record keeps one row for each session, follows its counters and outlives a lost link", async (t) => {
   const { db, state, source } = await fixture(t);

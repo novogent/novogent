@@ -91,6 +91,15 @@ export const notifications: Catalog["notifications"] = {
     teamBudget: "{{name}} ekibinin bütçesi",
     teamBudgetWarned: "Ekip bu ayki {{limit}} bütçesinin {{spent}} kadarını harcadı",
     teamBudgetStopped: "Ekip durdu: bu ayki {{limit}} bütçesinin {{spent}} kadarını harcadı",
+    limitTitle: "Rutinler ve görevler bekliyor",
+    limitHidden: "Bir iş sınırı doldu",
+    limitStarts_one:
+      "24 saatte kendiliğinden başlayan {{count}} iş sınırı doldurdu. Sohbetler sürüyor.",
+    limitStarts_other:
+      "24 saatte kendiliğinden başlayan {{count}} iş sınırı doldurdu. Sohbetler sürüyor.",
+    limitBot: "{{name}} kullanım sınırına ulaştı. Sohbetler sürüyor.",
+    limitTeam: "Bir ekip kullanım sınırına ulaştı. Sohbetler sürüyor.",
+    limitCompany: "Bot’lar çalışma alanının kullanım sınırına ulaştı. Sohbetler sürüyor.",
     budgetWarnedHidden: "Bu ayki bütçesine yaklaştı",
     budgetStoppedHidden: "Bu ayki bütçesi dolduğu için durdu",
     planTitle: "{{name}} aboneliği",

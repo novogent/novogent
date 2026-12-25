@@ -105,6 +105,13 @@ const ENGLISH: Record<NoteKey, string> = {
     "The team spent {{spent}} of its {{limit}} budget this month",
   "notifications.note.teamBudgetStopped":
     "The team stopped: it spent {{spent}} of its {{limit}} budget this month",
+  "notifications.note.limitTitle": "Routines and tasks wait",
+  "notifications.note.limitHidden": "A limit on work was reached",
+  "notifications.note.limitStarts":
+    "{{count}} starts without a person in 24 hours reached the limit. Chats go on.",
+  "notifications.note.limitBot": "{{name}} reached the limit on its use. Chats go on.",
+  "notifications.note.limitTeam": "A team reached the limit on its use. Chats go on.",
+  "notifications.note.limitCompany": "The Bots reached the workspace’s limit on use. Chats go on.",
 };
 
 const t: NoteTranslate = (key, values = {}) =>
@@ -428,6 +435,15 @@ test("a budget's note names the Bot, the team or the company and the amounts in 
   assert.deepEqual(noteText(plan, t, shown), {
     title: "ChatGPT subscription",
     body: "9% left. The Bots on it stopped, to keep the rest for you",
+  });
+  const waits: NoteFact = {
+    ...stopped,
+    event: "waits",
+    limit: { of: "day", used: 9, allowed: 8 },
+  };
+  assert.deepEqual(noteText(waits, t, shown), {
+    title: "Routines and tasks wait",
+    body: "Ada reached the limit on its use. Chats go on.",
   });
   assert.deepEqual(noteText(stopped, t, shown), {
     title: "Ada",

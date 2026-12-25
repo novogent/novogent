@@ -228,6 +228,8 @@ const tagOf = (fact: NoteFact) => {
     case "reminder":
       return `novogent-reminder-${fact.id}`;
     case "budget":
+      if (fact.limit)
+        return `novogent-limit-${fact.limit.of}-${fact.team || fact.botId || "company"}`;
       return `novogent-budget-${fact.plan ? "plan" : fact.team ? `team-${fact.team}` : fact.botId || "company"}`;
     case "card":
       return `novogent-card-${fact.cardId}`;
@@ -318,7 +320,7 @@ const hrefOf = (fact: NoteFact) => {
           : chatHref(place.botId, place.topic, fact.rowId);
     }
     case "budget":
-      return "/company/budget";
+      return fact.limit ? "/waiting" : "/company/budget";
     case "card":
       return "/company";
   }

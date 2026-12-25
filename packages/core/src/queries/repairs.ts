@@ -155,6 +155,10 @@ export function useRoutineWait() {
         const when = until(wait);
         return when ? t("routines.waits.limit", { when }) : t("routines.waits.limitSoon");
       }
+      case "allowance": {
+        const when = until(wait);
+        return when ? t("routines.waits.allowance", { when }) : t("routines.waits.allowanceSoon");
+      }
       case "failures":
         return t("routines.waits.failures", { count: wait.times ?? 0 });
     }

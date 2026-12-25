@@ -4,10 +4,11 @@ import { botIdSchema } from "./bots";
 
 /**
  * Why a routine waits. `account`: its AI account cannot be used. `connection`: one it reads is
- * signed out. `limit`: until the plan's limit ends. `failures`: it failed for one cause too often.
+ * signed out. `limit`: until the plan's limit ends. `allowance`: until there is room under the owners'
+ * limit on work without a person. `failures`: it failed for one cause too often.
  */
 export const routineWaitSchema = z.object({
-  cause: z.enum(["account", "connection", "limit", "failures"]),
+  cause: z.enum(["account", "connection", "limit", "allowance", "failures"]),
   /** What a person calls the account or how Hermes names the connection; empty for the others. */
   name: z.string(),
   since: z.number(),

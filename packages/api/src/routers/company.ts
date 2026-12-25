@@ -42,6 +42,7 @@ import { AnswerNotUndoable, undoAnswer } from "../company/answers";
 import { requireApart } from "../company/apart";
 import { joinCompany, joinFailed } from "../company/bots";
 import { budgetDesk } from "../company/budget";
+import { workLimitDesk } from "../company/work-limits";
 import { readAutonomy, setAutonomy } from "../company/autonomy";
 import {
   autonomySchema,
@@ -369,6 +370,7 @@ export const companyRouter = {
         z.object({
           subject: z.enum([
             "budget",
+            "limit",
             "goal",
             "project",
             "dataset",
@@ -542,6 +544,10 @@ export const companyRouter = {
       if (undone.subject === "budget") {
         await budgetDesk(context).applyNow();
         return { subject: "budget" as const };
+      }
+      if (undone.subject === "limit") {
+        await workLimitDesk(context).applyNow();
+        return { subject: "limit" as const };
       }
       if (undone.subject === "member") {
         organizationDesk(context).changedElsewhere();

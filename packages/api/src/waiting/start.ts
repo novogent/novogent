@@ -8,6 +8,7 @@ import {
 import { activeBinding, BindingError } from "../company/bindings";
 import { budgetDesk, budgetHermes, cardHeld } from "../company/budget";
 import { directoryParts, type CompanySource } from "../company/installations";
+import { workLimitDesk } from "../company/work-limits";
 import { notifierFor } from "../push/notifier";
 import { listRoutines, toRun } from "../routers/routines";
 import { RepairDesk, RoutineGone } from "./desk";
@@ -25,6 +26,7 @@ export function repairDesk(context: CompanySource): RepairDesk {
   const { db, hermes, installations } = context;
   const source: CompanySource = { db, hermes, installations };
   const control = () => budgetHermes(source);
+  const limits = workLimitDesk(source);
   const desk = new RepairDesk({
     db,
     routines: async () => (await listRoutines(source)).listing,
@@ -55,6 +57,8 @@ export function repairDesk(context: CompanySource): RepairDesk {
       if (reply.op !== "health") throw new BindingError("mismatch");
       return reply.health === "ok" ? "works" : "refused";
     },
+    allowance: () => limits.waiting(),
+    refusedSince: (since) => limits.refusedSince(since),
     plan: (botId) => control().plan(botId),
     mayStart: (botId) => budgetDesk(source).canStart(botId),
     async setRoutine(botId, routineId, on, skipMissed) {
@@ -82,6 +86,8 @@ export function repairDesk(context: CompanySource): RepairDesk {
     // @allow-console
     log: (line) => console.error(line),
   });
+  // What waits is held and released at once, not with the next look.
+  limits.whenMoved(() => void desk.hurry().catch(() => undefined));
   desks.set(db, desk);
   return desk;
 }

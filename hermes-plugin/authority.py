@@ -69,6 +69,8 @@ def gate(session_id="", turn_id="", tool_name="", **_kwargs):
         policy = _policy(root)
         acts = {"acts": True} if tool_name in turns.ACTING else {}
         run = turns.current_run()
+        # The server counts the turns nobody started, and refuses them past the owners' limit.
+        starts = {} if tool_name else {"starts": True}
         # Without a grant an ordinary turn goes on while the server is away.
         needed = bool(policy or acts or run)
         if policy is None and not ((acts or run or not tool_name) and company.is_open(root)):
@@ -76,7 +78,7 @@ def gate(session_id="", turn_id="", tool_name="", **_kwargs):
         while True:
             answer = company.call_server(
                 root, "check_authority", company._profile(),
-                {"revision": policy[0] if policy else None, **acts},
+                {"revision": policy[0] if policy else None, **acts, **starts},
                 session=session_id or None, turn=turn_id or None, run=run,
                 # A busy server may answer late, and a call that needs a verdict ends without one.
                 timeout=15 if acts else max(5, until - time.monotonic()) if needed else 5,
@@ -85,6 +87,8 @@ def gate(session_id="", turn_id="", tool_name="", **_kwargs):
             match answer:
                 case {"ok": True, "result": {"allowed": False, "withdrawn": True}}:
                     return {"action": "block", "message": WITHDRAWN if run else CHAT_WITHDRAWN}
+                case {"ok": True, "result": {"allowed": False, "waits": str(why)}} if why.strip():
+                    return {"action": "block", "message": why}
                 case {"ok": True, "result": {"allowed": True, **fields}, **extra} if not fields and not extra:
                     if now == policy:
                         return None

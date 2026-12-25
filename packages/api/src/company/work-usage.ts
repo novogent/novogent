@@ -1,7 +1,8 @@
 import type { Database } from "@novogent/db";
+import { workHour } from "@novogent/db/schema/limits";
 import { workUsage as record } from "@novogent/db/schema/work-usage";
 import { workUsage } from "@novogent/hermes";
-import { lt, max } from "drizzle-orm";
+import { and, eq, lt, max, sql } from "drizzle-orm";
 
 import type { CompanySource } from "./installations";
 import { measurements } from "./usage";
@@ -33,6 +34,35 @@ async function everyPage(
   }
 }
 
+const HOUR_MS = 60 * 60_000;
+/** Five weeks tell a usual day apart from this one. */
+const KEEP_HOURS_MS = 35 * DAY_MS;
+
+/** What a limit on use counts: text read again from the cache is left out. */
+const newTokens = (row: {
+  inputTokens: number;
+  outputTokens: number;
+  cacheWriteTokens: number | null;
+}) => row.inputTokens + row.outputTokens + (row.cacheWriteTokens ?? 0);
+
+/**
+ * What a session used since it was read last, and in which hour. One read for the first time counts
+ * where it began, so older sessions make a history and never a busy today.
+ */
+function grown(
+  row: typeof record.$inferInsert,
+  before: typeof record.$inferSelect | undefined,
+): { hour: Date; tokens: number } {
+  const at = before ? row.activeAt : row.startedAt;
+  const now = { ...row, cacheWriteTokens: row.cacheWriteTokens ?? null };
+  // A row from before cache writes were read says nothing about how many there were.
+  const known = before && before.cacheWriteTokens === null ? { ...now, cacheWriteTokens: 0 } : now;
+  return {
+    hour: new Date(Math.floor(at.getTime() / HOUR_MS) * HOUR_MS),
+    tokens: Math.max(0, newTokens(known) - (before ? newTokens(before) : 0)),
+  };
+}
+
 async function keep(db: Database, botId: string, sessions: readonly SessionWork[]): Promise<void> {
   const rows = sessions.map(({ startedAt, endedAt, activeAt, ...rest }) => ({
     ...rest,
@@ -45,11 +75,24 @@ async function keep(db: Database, botId: string, sessions: readonly SessionWork[
   await db.transaction(
     async (tx) => {
       for (const row of rows) {
-        const { botId: _bot, sessionId: _session, ...set } = row;
+        const { botId: _bot, sessionId, ...set } = row;
+        const [before] = await tx
+          .select()
+          .from(record)
+          .where(and(eq(record.botId, botId), eq(record.sessionId, sessionId)));
         await tx
           .insert(record)
           .values(row)
           .onConflictDoUpdate({ target: [record.botId, record.sessionId], set });
+        const { hour, tokens } = grown(row, before);
+        if (tokens === 0) continue;
+        await tx
+          .insert(workHour)
+          .values({ botId, hour, kind: row.kind, workId: row.workId, tokens })
+          .onConflictDoUpdate({
+            target: [workHour.botId, workHour.hour, workHour.kind, workHour.workId],
+            set: { tokens: sql`${workHour.tokens} + ${tokens}` },
+          });
       }
     },
     { behavior: "immediate" },
@@ -81,10 +124,22 @@ async function refresh(context: CompanySource, botId: string | undefined, now: n
     },
     botId,
   );
+  const missed = unread.get(db) ?? new Set<string>();
+  for (const [id, sessions] of read)
+    if (sessions) missed.delete(id);
+    else if (botId === undefined || botId === id) missed.add(id);
+  for (const id of missed) if (!read.has(id)) missed.delete(id);
+  unread.set(db, missed);
   // A Bot out of reach keeps what is known of it.
   for (const [id, sessions] of read) if (sessions?.length) await keep(db, id, sessions);
   await db.delete(record).where(lt(record.startedAt, new Date(now - KEEP_MS)));
+  await db.delete(workHour).where(lt(workHour.hour, new Date(now - KEEP_HOURS_MS)));
 }
+
+const unread = new WeakMap<Database, Set<string>>();
+
+/** The Bots whose use could not be read the last time. */
+export const unreadWork = (db: Database): string[] => [...(unread.get(db) ?? [])];
 
 interface Reading {
   at: number;

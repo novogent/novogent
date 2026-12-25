@@ -87,7 +87,13 @@ export type NoteKey =
   | "notifications.note.budgetStoppedHidden"
   | "notifications.note.teamBudget"
   | "notifications.note.teamBudgetWarned"
-  | "notifications.note.teamBudgetStopped";
+  | "notifications.note.teamBudgetStopped"
+  | "notifications.note.limitTitle"
+  | "notifications.note.limitHidden"
+  | "notifications.note.limitStarts"
+  | "notifications.note.limitBot"
+  | "notifications.note.limitTeam"
+  | "notifications.note.limitCompany";
 
 /** Looks a note string up in the device's language, filling its `{{values}}`. */
 export type NoteTranslate = (key: NoteKey, values?: Record<string, string | number>) => string;
@@ -356,6 +362,23 @@ export function noteText(
           body: hideContent
             ? t("notifications.note.planStoppedHidden")
             : clip(t("notifications.note.planStopped", { left: String(fact.plan.left) })),
+        };
+      if (fact.limit)
+        return {
+          title: t("notifications.note.limitTitle"),
+          body: hideContent
+            ? t("notifications.note.limitHidden")
+            : clip(
+                fact.limit.of === "starts"
+                  ? t("notifications.note.limitStarts", { count: fact.limit.used })
+                  : fact.botId
+                    ? t("notifications.note.limitBot", { name: oneLine(fact.botName) })
+                    : t(
+                        fact.team
+                          ? "notifications.note.limitTeam"
+                          : "notifications.note.limitCompany",
+                      ),
+              ),
         };
       const team = fact.team !== "";
       const company = fact.botId === "" && !team;

@@ -64,15 +64,26 @@ class AuthorityTest(unittest.TestCase):
             self.server.call_args_list,
             [
                 mock.call(
-                    self.root, "check_authority", "ada", {"revision": revision},
+                    self.root, "check_authority", "ada", {"revision": revision, **starts},
                     session="warm", turn=None, run=None, timeout=mock.ANY,
                 )
-                for revision in (REVISION, REVISION, NEXT)
+                for revision, starts in (
+                    (REVISION, {"starts": True}), (REVISION, {}), (NEXT, {"starts": True}),
+                )
             ],
         )
         # A busy server's late answer still counts, and Hermes gives up on a hook after 30 s.
         for call in self.server.call_args_list:
             self.assertTrue(10 < call.kwargs["timeout"] <= module("authority").SETTLE_S)
+
+    def test_a_start_past_the_owners_limit_ends_with_the_reason_and_no_model_call(self):
+        self.publish()
+        self.server.return_value = {"ok": True, "result": {"allowed": False, "waits": "Wait until noon."}}
+        self.assertEqual(self.turn(session_id="run"), {"action": "block", "message": "Wait until noon."})
+        self.server.return_value = {"ok": True, "result": {"allowed": False, "waits": " "}}
+        self.assertEqual(
+            self.turn(session_id="run")["message"], module("authority").REFUSAL,
+        )
 
     def test_an_ordinary_turn_without_a_grant_waits_only_briefly(self):
         (self.root / "novogent" / company.channel.CHANNEL_FILE).write_text("{}", encoding="utf-8")

@@ -1,4 +1,5 @@
 import { botIdSchema } from "@novogent/api/schemas/bots";
+import { workLimitValuesSchema } from "@novogent/api/schemas/limit-values";
 import { permissionsSchema } from "@novogent/api/schemas/people";
 import { pictureSchema } from "@novogent/api/schemas/picture";
 import { timezoneSchema } from "@novogent/api/schemas/time-zone";
@@ -430,6 +431,17 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
     names: z.record(z.string(), z.string()),
     before: budgetValuesSchema.nullable(),
     after: budgetValuesSchema.nullable(),
+  }),
+  z.object({
+    ...auditEntryBase,
+    /** A limit on work: on starts without a person, or on the use of whom `botId` or `team` names. */
+    subject: z.literal("limit"),
+    of: z.enum(["starts", "use"]),
+    botId: botIdSchema.nullable(),
+    team: z.string().nullable(),
+    names: z.record(z.string(), z.string()),
+    before: workLimitValuesSchema.nullable(),
+    after: workLimitValuesSchema.nullable(),
   }),
   z.object({
     ...auditEntryBase,

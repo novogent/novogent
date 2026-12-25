@@ -14,18 +14,21 @@ import {
 } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton, MainAction } from "@novogent/ui/components/button";
+import { Segmented } from "@novogent/ui/components/segmented";
 import { cn } from "@novogent/ui/lib/utils";
 import { ArrowUpRight, Minus, Plus } from "lucide-react";
 import {
   useEffect,
   useId,
   useRef,
+  useState,
   type FormEvent,
   type KeyboardEvent,
   type ReactNode,
 } from "react";
 
 import { Sheet } from "@/components/bot-page/sheet";
+import { UseLimitEditor } from "@/components/company/work-limits";
 import { usePlanOf } from "@/components/company/plan-use";
 import { PlanLine } from "@/components/settings/plan-line";
 import { Notice } from "@/components/states";
@@ -285,6 +288,7 @@ export function BudgetEditor({
   const { scope, name } = subject;
   const form = useBudgetEditor({ state, scope, stays: variant === "panel", onDone });
   const { rule, spend, amountError, warnError, warnPercent } = form;
+  const [measure, setMeasure] = useState<"money" | "use">("money");
   const amountId = useId();
   const amountField = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -428,6 +432,28 @@ export function BudgetEditor({
       </div>
     );
 
+  const choice = (
+    <Segmented<"money" | "use">
+      legend={t("company.budget.limits.measure")}
+      value={measure}
+      onChange={setMeasure}
+      className="mt-4"
+      options={(["money", "use"] as const).map((value) => ({
+        value,
+        label: t(`company.budget.limits.${value}`),
+        name: t(`company.budget.limits.${value}`),
+      }))}
+    />
+  );
+  if (measure === "use")
+    return (
+      <div className="flex flex-1 flex-col">
+        {head}
+        {choice}
+        <UseLimitEditor state={state} scope={scope} onDone={onDone} />
+      </div>
+    );
+
   const well =
     "relative flex h-11 min-w-0 flex-1 items-center rounded-lg bg-fill-1 focus-within:outline-2 focus-within:outline-focus-ring";
   const field =
@@ -442,6 +468,7 @@ export function BudgetEditor({
   return (
     <form onSubmit={onSave} data-budget-editor="" className="flex flex-1 flex-col" noValidate>
       {head}
+      {choice}
       {stopped}
       <label htmlFor={amountId} className="mt-4 text-caption text-ink-3 compact:text-footnote">
         {t("company.budget.sheet.amount")}

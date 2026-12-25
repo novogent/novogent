@@ -136,7 +136,7 @@ export interface BudgetHermes {
 }
 
 /** The Bots a rule covers among `bots`: every one, the rule's Bot, or the team's. */
-function coveredBy(
+export function coveredBy(
   rule: { botId: string | null; team: string | null },
   bots: readonly string[],
   lines: ReadonlyMap<string, string | null>,

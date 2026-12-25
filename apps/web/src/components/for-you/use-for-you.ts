@@ -1,4 +1,5 @@
 import {
+  useReachedLimits,
   useReminders,
   useRepairs,
   useWaiting,
@@ -15,14 +16,16 @@ import { useShell } from "@/components/shell/shell-context";
 function useWithOwn<T extends { count: number }>(waiting: T) {
   const { repairs, unread: repairsUnread, reread: rereadRepairs } = useRepairs();
   const open = repairs.filter((repair) => !repair.fixed).length;
+  const limits = useReachedLimits();
   const reminders = useReminders();
   return {
     ...waiting,
     repairs,
     repairsUnread,
     rereadRepairs,
+    limits,
     reminders,
-    count: waiting.count + open + reminders.due.length,
+    count: waiting.count + open + limits.length + reminders.due.length,
   };
 }
 

@@ -825,6 +825,11 @@ export const ACTION_LINES: {
       workCost:
         "Read why a routine, card, project, group or chat cost so much: runs, models, helpers.",
       set: "Set or remove a monthly budget (spending limit) of the company, a team or a Bot.",
+      limits:
+        "Read the limits on work, which also hold on a subscription: starts without a person in 24 hours, and tokens a day or week.",
+      setLimit:
+        "Limit starts without a person (of: starts) or the tokens a Bot, a team or the company uses in a day or week (of: use).",
+      allowMore: "Let work that waits for a reached limit go on: half as much again for now.",
       pauseAll: "Pause the whole company: stop every Bot's work.",
       resumeAll: "End the company-wide pause.",
       resume: "Let a Bot its budget stopped work again.",
@@ -1052,6 +1057,7 @@ export const READ_FIRST: Readonly<Record<string, string>> = {
   "accounts.addKey": "references/settings.md",
   "accounts.setBackups": "references/settings.md",
   "budget.set": "references/settings.md",
+  "budget.setLimit": "references/settings.md",
   "messaging.telegramStart": "references/settings.md",
   "messaging.whatsAppStart": "references/settings.md",
   "backups.turnOn": "references/settings.md",

@@ -15,6 +15,7 @@ import { reminderDesk } from "../company/reminders";
 import { reportDesk } from "../company/reports";
 import { seenDesk } from "../company/seen";
 import { viewDesk } from "../company/views";
+import { workLimitDesk } from "../company/work-limits";
 import { ruleDesk } from "../company/rules";
 import { datasetDesk } from "../company/data";
 import { hears } from "../apps/collections";
@@ -42,6 +43,7 @@ function followCompany(context: Context, emit: Emit): () => void {
   const releases = [
     decisionDesk(context).subscribe(() => emit({ type: "company", topic: "decisions" })),
     budgetDesk(context).subscribe(() => emit({ type: "company", topic: "budget" })),
+    workLimitDesk(context).subscribe(() => emit({ type: "company", topic: "budget" })),
     goalDesk(context).subscribe(() => emit({ type: "company", topic: "goals" })),
     organizationDesk(context).subscribe(() => emit({ type: "company", topic: "organization" })),
     reportDesk(db).subscribe(() => emit({ type: "company", topic: "reports" })),

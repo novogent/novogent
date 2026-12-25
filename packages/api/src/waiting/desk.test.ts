@@ -40,6 +40,9 @@ async function setup(t: TestContext) {
     /** What differs in the Bot's account, and whether the Bot was deleted. */
     own: {} as { service?: string; name?: string },
     gone: false,
+    /** What the owners' limit holds, and the starts it refused. */
+    waiting: new Map<string, Date | null>(),
+    refused: new Map<string, Date>(),
   };
   const listed = async () => {
     const waits = await routineWaits(db);
@@ -103,6 +106,8 @@ async function setup(t: TestContext) {
       return [{ name: "gmail", state: world.connection }];
     },
     tryConnection: async () => "unknown",
+    allowance: async () => ({ since: now, bots: world.waiting }),
+    refusedSince: async () => world.refused,
     plan: async () => null,
     mayStart: async () => true,
     async setRoutine(_botId, id, on, skipMissed) {
@@ -305,6 +310,21 @@ test("nothing waits while Hermes cannot say how the account and the connections 
   await w.later(MINUTE);
   await w.later(DAY);
   assert.deepEqual([w.switched, w.told], [[], []]);
+});
+
+test("a routine past the owners' limit waits, and the run it refused happens once afterwards", async (t) => {
+  const w = await setup(t);
+  w.add("r1", "Price check");
+  w.add("r2", "News");
+  w.world.waiting.set(BOT, null);
+  w.world.refused.set(`${BOT}\nroutine\nr1`, new Date(w.now()));
+  await w.later(MINUTE);
+  assert.deepEqual(w.switched.toSorted(), ["r1 off", "r2 off"]);
+  assert.equal((await routineWaits(w.db)).get(`${BOT}\nr1`)?.cause, "allowance");
+  w.world.waiting.clear();
+  await w.later(MINUTE);
+  assert.deepEqual(w.switched.slice(2).toSorted(), ["r1 on later", "r2 on"]);
+  assert.deepEqual(w.started, ["r1"]);
 });
 
 test("a run due before the limit ends waits for it, and one a person skipped is left out", async (t) => {

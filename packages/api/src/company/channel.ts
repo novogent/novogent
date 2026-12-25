@@ -45,7 +45,7 @@ import { botIdOf, companyBot, discoverBots } from "./identity";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { readFile, stat, unlink, utimes } from "node:fs/promises";
 
-import { company, type HermesHub } from "@novogent/hermes";
+import { company, teammates, type HermesHub } from "@novogent/hermes";
 import type { CallSession } from "@novogent/memory";
 import { z } from "zod";
 
@@ -96,6 +96,7 @@ import { publishArgs, reportDesk } from "./reports";
 import { onboardingNote } from "./onboarding";
 import { rulesNote } from "./rules";
 import { askTeammate, teammateArgs } from "./teammates";
+import { workLimitDesk } from "./work-limits";
 import {
   MEMORY_OPS,
   MEMORY_ROUTE,
@@ -131,9 +132,14 @@ const toolCall = z.discriminatedUnion("name", [
     name: z.literal("check_authority"),
     /**
      * `revision` is null on a home the company does not manage from here. `acts` is for a call that
-     * will take the rights behind the turn, which is tied to its start now.
+     * will take the rights behind the turn, which is tied to its start now. `starts` is for a turn
+     * as it begins, which counts for the owners' limit when no person started it.
      */
-    args: z.strictObject({ revision: z.uuid().nullable(), acts: z.boolean().optional() }),
+    args: z.strictObject({
+      revision: z.uuid().nullable(),
+      acts: z.boolean().optional(),
+      starts: z.boolean().optional(),
+    }),
   }),
   z.object({ name: z.literal("note_work"), args: workArgs }),
   z.object({ name: z.literal("note_message"), args: messageArgs }),
@@ -184,6 +190,24 @@ async function workOfRun(
   // Whether a message may go out never waits on this record.
   const id = await workerCardId(source, botId, run.id).catch(() => null);
   return id === null ? null : { kind: "card", id };
+}
+
+/** Why a turn nobody started has to wait for the owners' limit; null when it may run. */
+async function startWaits(
+  source: CompanySource,
+  botId: string,
+  {
+    turn,
+    chat,
+    run,
+  }: { turn: string; chat: string | null | undefined; run: Run | null | undefined },
+  proof: PluginOrigin["proof"],
+): Promise<string | null> {
+  const desk = workLimitDesk(source);
+  // A run is one start however many turns it takes, and each has a session of its own.
+  if (run) return desk.admit(botId, { turn: chat ?? turn, kind: run.kind, workId: run.id });
+  if (teammates.deliveryOf(await proof("starting")) === null) return null;
+  return desk.admit(botId, { turn, kind: "teammate", workId: "" });
 }
 
 const callSchema = pluginEnvelope.extend({ profile: profileNameSchema });
@@ -639,6 +663,13 @@ async function runTool(
       // A turn that could not be tied yet stays untied, and then acts for nobody.
       if (call.args.acts && chat && turn)
         await tieTurn(options.db, { botId: profile, session: chat, turn }, proof).catch(() => {});
+      if (call.args.starts && turn) {
+        // A count that cannot be kept never stops a Bot.
+        const waits = await startWaits(options, profile, { turn, chat, run }, proof).catch(
+          () => null,
+        );
+        if (waits) return { allowed: false, waits };
+      }
       return { allowed: true };
     }
     case "note_work":

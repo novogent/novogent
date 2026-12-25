@@ -12,6 +12,7 @@ const call = {
   input: 80,
   output: 30,
   cache_read: 10,
+  cache_write: 4,
   reasoning: 5,
   estimated: 0.4,
   actual: null,
