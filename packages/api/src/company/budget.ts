@@ -56,6 +56,7 @@ import {
 import type { NoteFact } from "../schemas/notifications";
 import type { MissedRoutines, WorkPlea } from "../schemas/pleas";
 import { CompanyDesk } from "./desk";
+import { heldByPlan } from "./plan-marks";
 import { cardStands } from "./standing-work";
 import { profileName } from "./identity";
 import { leadsOf, parseMember, reportingLines } from "./organization";
@@ -238,7 +239,10 @@ export function budgetHermes(context: CompanySource): BudgetHermes {
     release: async (botId, card) => {
       // Parked twice: the person it runs for may have lost the right to give this work meanwhile.
       const { installationId } = await activeBinding(context.db, botId);
-      if (!(await cardStands(context.db, { installationId, cardId: card }, botId))) return;
+      const at = { installationId, cardId: card };
+      if (!(await cardStands(context.db, at, botId))) return;
+      // Its plan was stopped while it was parked, and only the plan's own Resume starts it again.
+      if (await heldByPlan(context.db, at)) return;
       await run(botId, { op: "release", card });
     },
     enabledRoutines: async (botId) => {

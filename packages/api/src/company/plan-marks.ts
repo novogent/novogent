@@ -1,11 +1,30 @@
 import { boardRoute } from "@novogent/db/schema/goals";
 import { planPart, workPlan } from "@novogent/db/schema/work-plans";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNotNull } from "drizzle-orm";
 
 import type { BoardCard } from "../schemas/board";
 import type { CompanySource } from "./installations";
 
 const OVER: ReadonlySet<string> = new Set(["done", "archived"]);
+
+/** Whether a stopped plan holds the card, which Hermes knows by `cardId` on that computer. */
+export async function heldByPlan(
+  db: Pick<CompanySource["db"], "select">,
+  at: { installationId: string; cardId: string },
+): Promise<boolean> {
+  const [held] = await db
+    .select({ id: planPart.cardId })
+    .from(planPart)
+    .innerJoin(boardRoute, eq(boardRoute.id, planPart.cardId))
+    .where(
+      and(
+        eq(boardRoute.installationId, at.installationId),
+        eq(boardRoute.cardId, at.cardId),
+        isNotNull(planPart.held),
+      ),
+    );
+  return held !== undefined;
+}
 
 /**
  * Each card's place in the plan it is a part of, counted from the cards the board shows; `offline`

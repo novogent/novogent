@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 
+import { boardRoute } from "@novogent/db/schema/goals";
 import { workPlan } from "@novogent/db/schema/work-plans";
 import { call, ORPCError } from "@orpc/server";
 import { eq } from "drizzle-orm";
@@ -17,6 +18,7 @@ import {
   planNote,
 } from "../company/work-plans";
 import { planBoard } from "../company/plan-board.fixtures";
+import { heldByPlan } from "../company/plan-marks";
 import { readPlanMark } from "../company/decision-mark";
 import { appRouter } from "./index";
 
@@ -90,6 +92,19 @@ test("Stop holds the open parts, and a person who sees none of them is refused",
     rows.map(({ status }) => status),
     ["done", "ready", "todo"],
   );
+});
+
+test("a stopped plan holds its cards until Resume, or until a person moves one", async (t) => {
+  const { cardId, mert, source } = await handedOver(t);
+  const [route] = await source.db.select().from(boardRoute).where(eq(boardRoute.id, cardId));
+  assert.ok(route);
+  const at = { installationId: route.installationId, cardId: route.cardId };
+  assert.equal(await heldByPlan(source.db, at), false);
+  const plan = await call(appRouter.workPlans.ofCard, { cardId }, mert);
+  await call(appRouter.workPlans.stop, { id: plan!.id }, mert);
+  assert.equal(await heldByPlan(source.db, at), true);
+  await call(appRouter.board.move, { id: cardId, to: "ready" }, mert);
+  assert.equal(await heldByPlan(source.db, at), false);
 });
 
 test("a part on the Bot that hands over, or after a later part, is refused", async (t) => {

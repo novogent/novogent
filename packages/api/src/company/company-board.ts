@@ -7,6 +7,7 @@ import {
   type CardHandoff,
   type CardLocation,
 } from "@novogent/db/schema/goals";
+import { planPart } from "@novogent/db/schema/work-plans";
 import { ORPCError } from "@orpc/server";
 import { and, eq } from "drizzle-orm";
 import {
@@ -563,6 +564,8 @@ export function moveCard(
         : {}),
     });
     if (input.to === "ready") await leaveCheck(source, home, input.id, id);
+    // Somebody took the card up by itself, so a stop of its plan holds it no more.
+    await source.db.update(planPart).set({ held: null }).where(eq(planPart.cardId, input.id));
     return refreshed(source, input.id, home, true);
   });
 }
