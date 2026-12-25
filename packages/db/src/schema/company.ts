@@ -46,6 +46,8 @@ export const operatingPolicy = sqliteTable("operating_policy", {
   approvalMode: text("approval_mode", { enum: APPROVAL_MODES }).notNull(),
   /** A Bot's message to someone outside the company waits as a draft a person sends or cancels. */
   holdSends: integer("hold_sends", { mode: "boolean" }).notNull().default(false),
+  /** A send with a link, address or number its Bot has not read is held back once, to look again. */
+  checkSends: integer("check_sends", { mode: "boolean" }).notNull().default(false),
   /** The percent of every subscription Bots leave unused; with 0 they may use all of it. */
   planReserve: integer("plan_reserve").notNull().default(0),
   /** Bots think only with services a plan covers, so no model call is billed on its own. */

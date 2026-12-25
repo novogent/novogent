@@ -8,6 +8,7 @@ const now = sql`(cast(unixepoch('subsecond') * 1000 as integer))`;
 /** The morning brief, something a person should come back to, or a date coming up. */
 export const BOT_CARD_KINDS = ["brief", "follow_up", "deadline"] as const;
 export const BOT_CARD_RATINGS = ["helpful", "not_helpful"] as const;
+export const BOT_CARD_REASONS = ["known", "not_mine", "small"] as const;
 
 /**
  * A card a Bot raised for the company's people with `raise_card`. It shows from `show_at` until a
@@ -38,6 +39,12 @@ export const botCard = sqliteTable(
     forUser: text("for_user"),
     rating: text("rating", { enum: BOT_CARD_RATINGS }),
     ratedBy: text("rated_by").references(() => user.id, { onDelete: "set null" }),
+    ratedAt: integer("rated_at", { mode: "timestamp_ms" }),
+    /** Why it did not help, and the person's own sentence on it. */
+    reason: text("reason", { enum: BOT_CARD_REASONS }),
+    reasonNote: text("reason_note"),
+    /** The Bot raises fewer from this card on, because nobody answered its cards for two weeks. */
+    quieter: integer("quieter", { mode: "boolean" }).default(false).notNull(),
     postponed: integer("postponed").default(0).notNull(),
     doneAt: integer("done_at", { mode: "timestamp_ms" }),
     doneBy: text("done_by").references(() => user.id, { onDelete: "set null" }),
