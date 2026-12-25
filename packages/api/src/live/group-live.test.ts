@@ -83,4 +83,34 @@ test("the roster, lead, pending work and history keep the original Bot after its
   );
   assert.equal(reply?.item.kind, "reply");
   assert.equal(reply.item.botId, ada);
+
+  const event = (seq: number, kind: string, payload: object) => ({
+    event_id: `e${seq}`,
+    seq,
+    kind,
+    actor: { kind: "gateway" },
+    created_at: 0,
+    payload,
+  });
+  const settled = (seq: number, member_id: string, task_id: string, passed: boolean) =>
+    event(seq, "turn.settled", { member_id, task_id, passed, discussion_event_id: "d1" });
+  const notes = readEntries(
+    [
+      event(2, "room.assignment", {
+        task_id: "t1",
+        lead_member_id: member.member_id,
+        member_ids: [other.member_id],
+      }),
+      settled(3, member.member_id, "t1", true),
+      settled(4, other.member_id, "t2", true),
+      settled(5, member.member_id, "t3", false),
+      event(6, "room.activity", { status: "settled", discussion_event_id: "d1" }),
+    ],
+    room,
+  ).flatMap(({ item }) => (item.kind === "note" ? [[item.note, item.botId]] : []));
+  assert.deepEqual(notes, [
+    ["assigned", ada],
+    ["passed", bora],
+    ["ended", undefined],
+  ]);
 });

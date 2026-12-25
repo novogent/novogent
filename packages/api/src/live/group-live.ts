@@ -119,7 +119,18 @@ const memberPayload = z.object({
   task_id: z.string().nullish(),
   discussion_event_id: z.string().nullish(),
 });
-const memberRef = z.object({ member_id: z.string().nullish(), error: z.string().nullish() });
+const memberRef = z.object({
+  member_id: z.string().nullish(),
+  error: z.string().nullish(),
+  discussion_event_id: z.string().nullish(),
+});
+const settledPayload = z.object({
+  member_id: z.string(),
+  discussion_event_id: z.string(),
+  task_id: z.string(),
+  passed: z.literal(true),
+});
+const assignmentPayload = z.object({ task_id: z.string() });
 const activityPayload = z.object({
   status: z.string(),
   discussion_event_id: z.string().nullish(),
@@ -196,9 +207,11 @@ function readEntry(event: groups.HermesRoomEvent, botOf: BotOf): ReadEntry | nul
       return note({ note: "stopped" });
     case "room.activity": {
       const payload = activityPayload.safeParse(event.payload);
-      if (!payload.success || payload.data.status !== "bounded") return null;
+      if (!payload.success) return null;
+      const { status } = payload.data;
+      if (status !== "bounded" && status !== "settled") return null;
       return note({
-        note: "paused",
+        note: status === "bounded" ? "paused" : "ended",
         ...(payload.data.discussion_event_id
           ? { discussion: payload.data.discussion_event_id }
           : {}),
@@ -210,6 +223,12 @@ function readEntry(event: groups.HermesRoomEvent, botOf: BotOf): ReadEntry | nul
         ? note({ note: "continued", discussion: payload.data.discussion_event_id })
         : null;
     }
+    case "turn.settled": {
+      const payload = settledPayload.safeParse(event.payload);
+      const botId = payload.success ? botOf(payload.data.member_id) : undefined;
+      if (!payload.success || !botId) return null;
+      return note({ note: "passed", botId, discussion: payload.data.discussion_event_id });
+    }
     case "turn.failed":
     case "member.unavailable": {
       const payload = memberRef.safeParse(event.payload);
@@ -218,6 +237,9 @@ function readEntry(event: groups.HermesRoomEvent, botOf: BotOf): ReadEntry | nul
       return note({
         note: event.kind === "turn.failed" ? "failed" : "unavailable",
         ...(botId ? { botId } : {}),
+        ...(payload.success && payload.data.discussion_event_id
+          ? { discussion: payload.data.discussion_event_id }
+          : {}),
         ...(detail ? { detail: detail.slice(0, 240) } : {}),
       });
     }
@@ -291,7 +313,21 @@ export function readEntries(
   room: groups.HermesRoom,
 ): ReadEntry[] {
   const botOf = botsOf(room);
-  return events.flatMap((event) => readEntry(event, botOf) ?? []);
+  // Hermes books a lead's hand-off as a pass of the lead, right after the hand-off itself.
+  const handOffs = new Set(
+    events.flatMap((event) => {
+      if (event.kind !== "room.assignment") return [];
+      const payload = assignmentPayload.safeParse(event.payload);
+      return payload.success ? [payload.data.task_id] : [];
+    }),
+  );
+  return events.flatMap((event) => {
+    if (event.kind === "turn.settled") {
+      const payload = settledPayload.safeParse(event.payload);
+      if (payload.success && handOffs.has(payload.data.task_id)) return [];
+    }
+    return readEntry(event, botOf) ?? [];
+  });
 }
 
 /**

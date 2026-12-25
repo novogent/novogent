@@ -270,7 +270,7 @@ export function RoomScreen({ groupId }: { groupId: string }) {
             <RosterMachines value={machines}>
               <RoomThread
                 groupId={groupId}
-                entries={entries}
+                rows={view.rows}
                 members={view.speakers}
                 mentions={members}
                 paused={view.paused}

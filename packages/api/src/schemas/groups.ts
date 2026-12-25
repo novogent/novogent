@@ -54,7 +54,8 @@ export type GroupInfo = z.infer<typeof groupInfoSchema>;
  * One thing in a group's conversation, in the order it happened. `said` is the person's message, or
  * a routine's post; `reply` is a member's message with the steps it took for it; `note` is what the
  * group itself says (stopped, paused at its limit, a member who could not answer, a new name, who a
- * message was handed to, other Bots in it, a Continue used). `seq` orders everything.
+ * message was handed to, other Bots in it, a Continue used, a member who had nothing to add, the
+ * end of a round). `seq` orders everything.
  */
 export const groupItemSchema = z.discriminatedUnion("kind", [
   z.object({
@@ -98,6 +99,8 @@ export const groupItemSchema = z.discriminatedUnion("kind", [
       "renamed",
       "assigned",
       "members",
+      "passed",
+      "ended",
     ]),
     /** The member the note is about; on `assigned`, the lead who handed the message on. */
     botId: botIdSchema.optional(),

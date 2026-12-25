@@ -172,6 +172,8 @@ export function useRoomNoteWords(members: readonly MemberView[]) {
         case "paused":
           return t("groups.notes.paused", { count });
         case "continued":
+        case "passed":
+        case "ended":
           return null;
       }
     },

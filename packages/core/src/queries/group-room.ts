@@ -19,6 +19,7 @@ import { checkGroupFiles } from "../groups/files.ts";
 import { nextSpeakers, pausedRound, roomLine } from "../groups/lines.ts";
 import { mentionWord, outgoingText } from "../groups/mentions.ts";
 import { memberFace, membersLive, roomTimeline } from "../groups/room.ts";
+import { roomRows } from "../groups/rounds.ts";
 import { useGroupRoom, type GroupUpload } from "../groups/use-group-room.ts";
 import type { GroupsState } from "../groups/use-groups.ts";
 import type { MachineText } from "../roster-words.ts";
@@ -75,6 +76,17 @@ export function useRoom({
   const former = useFormerMembers(room.items, members);
   const speakers = useMemo(() => [...labelled, ...former], [labelled, former]);
   const entries = useMemo(() => roomTimeline(room, members), [room, members]);
+  const people = room.group?.audience?.people;
+  const rows = useMemo(
+    () =>
+      roomRows(
+        entries,
+        room.items,
+        members,
+        (people ?? []).map((person) => person.name),
+      ),
+    [entries, room.items, members, people],
+  );
   const live = useMemo(() => membersLive(room), [room]);
   const paused = useMemo(
     () => pausedRound(room.items, room.status?.maxContinues ?? 0),
@@ -216,6 +228,8 @@ export function useRoom({
     /** Everyone who speaks in the room, Bots no longer in the group included. */
     speakers,
     entries,
+    /** The entries with each ended round put together. */
+    rows,
     paused,
     line,
     /** Who has the floor now. */

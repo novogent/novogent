@@ -422,7 +422,8 @@ export function roomTimeline(state: RoomState, members: readonly Mentionable[]):
         break;
       }
       case "note": {
-        if (item.note === "continued") break;
+        // `roomRows` draws what these say.
+        if (item.note === "continued" || item.note === "passed" || item.note === "ended") break;
         const discussion = item.note === "paused" ? item.discussion : undefined;
         const count = discussion
           ? state.items.filter((each) => each.kind === "reply" && each.discussion === discussion)

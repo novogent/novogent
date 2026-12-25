@@ -148,6 +148,10 @@ export const groups = {
     routine: "From the routine {{name}}",
     routineUnnamed: "From a routine",
     approveFailed: "Your answer didn’t reach the group. Try again.",
+    quiet_one: "{{names}} read it and had nothing to add.",
+    quiet_other: "{{names}} read it and had nothing to add.",
+    folded_one: "{{names}} worked this out, {{count}} message",
+    folded_other: "{{names}} worked this out, {{count}} messages",
   },
   sheet: {
     open: "Group info",

@@ -150,6 +150,10 @@ export const groups: Catalog["groups"] = {
     routine: "{{name}} rutininden",
     routineUnnamed: "Bir rutinden",
     approveFailed: "Cevabın gruba ulaşmadı. Tekrar dene.",
+    quiet_one: "{{names}} okudu, ekleyecek bir şeyi yoktu.",
+    quiet_other: "{{names}} okudu, ekleyecek bir şeyleri yoktu.",
+    folded_one: "{{names}} bunu kendi aralarında çözdü, {{count}} mesaj",
+    folded_other: "{{names}} bunu kendi aralarında çözdü, {{count}} mesaj",
   },
   sheet: {
     open: "Grup bilgisi",

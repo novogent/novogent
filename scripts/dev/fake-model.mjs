@@ -64,6 +64,8 @@
 //              Good morning]]") and hands the recording over as a MEDIA line, as a voice note
 //   assign     as a group's lead, hands the message to the handles after the scenario
 //              ("[[scenario: assign bora]]"); a member who takes it says "I take it from here."
+//   talk       in a group, the two handles after the scenario settle something between them in four
+//              replies ("[[scenario: talk ada bora]]") and every other member passes
 //   decide     records the decision after the scenario with the company plugin's record_decision
 //              ("[[scenario: decide Chose the cheaper host]]") and repeats what the tool answered
 //   escalate   brings the decision after the scenario to a person with the company plugin's
@@ -454,6 +456,29 @@ function scenario(
       return lastUser.includes("You are the lead of this room.")
         ? [{ text: JSON.stringify({ assign: (arg ?? "").split(/\s+/).filter(Boolean) }) }]
         : [{ text: "I take it from here." }];
+    case "talk": {
+      const [first, second] = (arg ?? "").split(/\s+/);
+      const self = /You are @(\S+?),/.exec(lastUser)?.[1];
+      // Only the newest lines reach a member, so each reply but the last names the scenario again.
+      const go = `[[scenario: talk ${first} ${second}]]`;
+      if (self === first)
+        return [
+          {
+            text: lastUser.includes("the hall is free")
+              ? `@${second} thanks, then book it. ${go}`
+              : `@${second} take the venue. ${go}`,
+          },
+        ];
+      if (self !== second) return [{ text: "(pass)" }];
+      if (lastUser.includes("then book it")) return [{ text: "The hall is booked for Friday." }];
+      return [
+        {
+          text: lastUser.includes("take the venue")
+            ? `@${first} the hall is free. ${go}`
+            : "(pass)",
+        },
+      ];
+    }
     case "escalate":
     case "escalate-incomplete": {
       const [title, minutes, card, choices, detail, cost, money] = (arg ?? "")

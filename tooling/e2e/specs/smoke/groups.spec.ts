@@ -197,6 +197,26 @@ test("naming nobody asks all three, each as itself; @ asks one, and its steps st
   });
 });
 
+test("a finished round folds what Bots said to each other and names who had nothing to add", async ({
+  page,
+}) => {
+  await openGroup(page);
+  await send(page, "Find a hall [[scenario: talk ada bora]]");
+  const fold = log(page).locator("[data-fold]").last();
+  await expect(fold).toHaveAttribute("data-fold", "3", { timeout: 120_000 });
+  await expect(log(page).getByText("The hall is booked for Friday.")).toBeVisible();
+  await expect(log(page).locator('[data-note="quiet"]').last()).toHaveAttribute(
+    "data-bots",
+    fixtures.main,
+  );
+  await page.reload();
+  await expect(fold).toHaveAttribute("data-fold", "3", { timeout: 60_000 });
+  const inside = fold.getByText("take the venue");
+  await expect(inside).toBeHidden();
+  await fold.locator("button").first().press("Enter");
+  await expect(inside).toBeVisible();
+});
+
 test("each member answers from its own memory", async ({ page }) => {
   await openGroup(page);
   const said = (bot: string, text: string) =>

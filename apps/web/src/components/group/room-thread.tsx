@@ -1,12 +1,12 @@
 import { groupView } from "@novogent/api/schemas/group-id";
 import { personId } from "@novogent/api/schemas/person";
-import { timeHeader, type PausedRound, type RoomEntry } from "@novogent/core";
+import { timeHeader, type PausedRound, type RoomEntry, type RoomRow } from "@novogent/core";
 import { useRoomNoteWords, type MemberView } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Spinner } from "@novogent/ui/components/spinner";
 import { AlertCircle, CalendarClock, Play, RotateCw } from "lucide-react";
-import { memo, useMemo } from "react";
+import { memo, useMemo, type ReactNode } from "react";
 
 import { Markdown } from "@/components/chat/markdown";
 import { Mentions } from "@/components/chat/mention";
@@ -22,6 +22,7 @@ import {
 import { TakeMark } from "@/components/chat/taking";
 import { finishedReply, TurnView, type TurnContext } from "@/components/chat/turn";
 
+import { FoldRow, QuietLine } from "./fold-row";
 import { MessageFiles, PendingFiles } from "./message-files";
 
 type Section = Extract<RoomEntry, { kind: "section" }>;
@@ -166,7 +167,7 @@ function RoomTime({ at, now, language }: { at: number; now: number; language: st
 /** The group's conversation, oldest first. */
 export const RoomThread = memo(function RoomThread({
   groupId,
-  entries,
+  rows,
   members,
   mentions,
   paused,
@@ -180,7 +181,7 @@ export const RoomThread = memo(function RoomThread({
   onEarlier,
 }: {
   groupId: string;
-  entries: RoomEntry[];
+  rows: readonly RoomRow[];
   /** Everyone who speaks in it, Bots no longer in the group included. */
   members: readonly MemberView[];
   mentions: readonly MemberView[];
@@ -197,16 +198,131 @@ export const RoomThread = memo(function RoomThread({
 }) {
   const { t, i18n } = useTranslation();
   const self = useReaderMark();
-  const pictures = usePeoplePictures(
-    entries.some((entry) => entry.kind === "person" && entry.from),
-  );
-  const writerOf = (entry: RoomEntry | undefined) =>
+  const pictures = usePeoplePictures(rows.some((entry) => entry.kind === "person" && entry.from));
+  const writerOf = (entry: RoomRow | undefined) =>
     entry?.kind === "person" ? (entry.from?.id ?? self.id) : null;
   const now = Date.now();
   const place = useMemo(() => ({ chat: groupView(groupId) }), [groupId]);
-  const latestReply = entries
+  const latestReply = rows
     .flatMap((entry) => (entry.kind === "section" ? entry.turns : []))
     .findLast(finishedReply)?.id;
+  const draw = (entry: RoomRow, before: RoomRow | undefined): ReactNode => {
+    switch (entry.kind) {
+      case "time":
+        return <RoomTime key={entry.id} at={entry.at} now={now} language={i18n.language} />;
+      case "person": {
+        const from = entry.from?.id === self.id ? null : entry.from;
+        return (
+          <TakeMark key={entry.id} id={entry.id}>
+            <div data-role="user" className="group flex flex-col items-end gap-1.5">
+              {writerOf(before) === writerOf(entry) ? null : (
+                <PersonSpeaker
+                  name={from ? from.name : self.name}
+                  picture={from ? (pictures.get(personId(from.id)) ?? null) : self.picture}
+                />
+              )}
+              {entry.files ? (
+                <MessageFiles
+                  groupId={groupId}
+                  messageId={entry.files.messageId}
+                  files={entry.files.list}
+                />
+              ) : entry.pendingFiles ? (
+                <PendingFiles files={entry.pendingFiles} />
+              ) : null}
+              {entry.text ? (
+                <PersonBubble
+                  waiting={entry.pending === "sending"}
+                  failed={entry.pending === "failed"}
+                  text={entry.text}
+                />
+              ) : null}
+              {entry.text && !entry.pending ? (
+                <div
+                  data-message-actions
+                  className="-me-2 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 has-[[data-popup-open]]:opacity-100 pointer-coarse:opacity-100 pointer-coarse:[&_button]:size-11"
+                >
+                  <MessageMenu message={{ rowId: null, role: "user", text: entry.text }} />
+                </div>
+              ) : null}
+              {entry.pending === "sending" ? (
+                <span className="inline-flex items-center gap-1 text-caption text-ink-2">
+                  <Spinner className="size-3" />
+                  {t("chat.sending")}
+                </span>
+              ) : entry.pending === "failed" && entry.pendingId ? (
+                <span className="flex items-center gap-1 text-caption">
+                  <AlertCircle aria-hidden className="size-3.5 text-danger" />
+                  <span className="text-danger">{t("chat.notSent")}</span>
+                  <Button
+                    variant="accent"
+                    size="sm"
+                    icon={<RotateCw aria-hidden />}
+                    onClick={() => onRetrySend(entry.pendingId ?? "")}
+                  >
+                    {t("chat.sendAgain")}
+                  </Button>
+                  <Button
+                    variant="quiet"
+                    size="sm"
+                    onClick={() => onTakeBack(entry.pendingId ?? "")}
+                  >
+                    {t("chat.editUnsent")}
+                  </Button>
+                </span>
+              ) : null}
+              {entry.audienceChanged ? (
+                <p role="alert" className="text-end text-caption text-ink-2">
+                  {t("groups.people.changed")}
+                </p>
+              ) : null}
+            </div>
+          </TakeMark>
+        );
+      }
+      case "routine":
+        return (
+          <article key={entry.id} className="flex flex-col gap-2 rounded-xl bg-fill-1 px-4 py-3">
+            <p className="flex items-center gap-2 text-footnote font-medium text-ink-2">
+              <CalendarClock aria-hidden className="size-4" />
+              {entry.name
+                ? t("groups.notes.routine", { name: entry.name })
+                : t("groups.notes.routineUnnamed")}
+            </p>
+            <Markdown text={entry.text} at={entry.at} />
+          </article>
+        );
+      case "section":
+        return (
+          <SpeakerSection
+            key={entry.id}
+            section={entry}
+            member={members.find((member) => member.id === entry.botId)}
+            latestReply={latestReply}
+            onQuote={onQuote}
+          />
+        );
+      case "fold":
+        return (
+          <FoldRow key={entry.id} fold={entry} members={members}>
+            {entry.entries.map((inside, index) => draw(inside, entry.entries[index - 1]))}
+          </FoldRow>
+        );
+      case "quiet":
+        return <QuietLine key={entry.id} botIds={entry.botIds} members={members} />;
+      case "note":
+        return (
+          <NoteLine
+            key={entry.id}
+            entry={entry}
+            members={members}
+            paused={paused}
+            onContinue={onContinue}
+            continuing={continuing}
+          />
+        );
+    }
+  };
   return (
     <MessagePlaceContext.Provider value={place}>
       <Mentions.Provider value={mentions}>
@@ -218,118 +334,7 @@ export const RoomThread = memo(function RoomThread({
               </Button>
             </div>
           ) : null}
-          {entries.map((entry, index) => {
-            switch (entry.kind) {
-              case "time":
-                return <RoomTime key={entry.id} at={entry.at} now={now} language={i18n.language} />;
-              case "person": {
-                const from = entry.from?.id === self.id ? null : entry.from;
-                return (
-                  <TakeMark key={entry.id} id={entry.id}>
-                    <div data-role="user" className="group flex flex-col items-end gap-1.5">
-                      {writerOf(entries[index - 1]) === writerOf(entry) ? null : (
-                        <PersonSpeaker
-                          name={from ? from.name : self.name}
-                          picture={from ? (pictures.get(personId(from.id)) ?? null) : self.picture}
-                        />
-                      )}
-                      {entry.files ? (
-                        <MessageFiles
-                          groupId={groupId}
-                          messageId={entry.files.messageId}
-                          files={entry.files.list}
-                        />
-                      ) : entry.pendingFiles ? (
-                        <PendingFiles files={entry.pendingFiles} />
-                      ) : null}
-                      {entry.text ? (
-                        <PersonBubble
-                          waiting={entry.pending === "sending"}
-                          failed={entry.pending === "failed"}
-                          text={entry.text}
-                        />
-                      ) : null}
-                      {entry.text && !entry.pending ? (
-                        <div
-                          data-message-actions
-                          className="-me-2 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 has-[[data-popup-open]]:opacity-100 pointer-coarse:opacity-100 pointer-coarse:[&_button]:size-11"
-                        >
-                          <MessageMenu message={{ rowId: null, role: "user", text: entry.text }} />
-                        </div>
-                      ) : null}
-                      {entry.pending === "sending" ? (
-                        <span className="inline-flex items-center gap-1 text-caption text-ink-2">
-                          <Spinner className="size-3" />
-                          {t("chat.sending")}
-                        </span>
-                      ) : entry.pending === "failed" && entry.pendingId ? (
-                        <span className="flex items-center gap-1 text-caption">
-                          <AlertCircle aria-hidden className="size-3.5 text-danger" />
-                          <span className="text-danger">{t("chat.notSent")}</span>
-                          <Button
-                            variant="accent"
-                            size="sm"
-                            icon={<RotateCw aria-hidden />}
-                            onClick={() => onRetrySend(entry.pendingId ?? "")}
-                          >
-                            {t("chat.sendAgain")}
-                          </Button>
-                          <Button
-                            variant="quiet"
-                            size="sm"
-                            onClick={() => onTakeBack(entry.pendingId ?? "")}
-                          >
-                            {t("chat.editUnsent")}
-                          </Button>
-                        </span>
-                      ) : null}
-                      {entry.audienceChanged ? (
-                        <p role="alert" className="text-end text-caption text-ink-2">
-                          {t("groups.people.changed")}
-                        </p>
-                      ) : null}
-                    </div>
-                  </TakeMark>
-                );
-              }
-              case "routine":
-                return (
-                  <article
-                    key={entry.id}
-                    className="flex flex-col gap-2 rounded-xl bg-fill-1 px-4 py-3"
-                  >
-                    <p className="flex items-center gap-2 text-footnote font-medium text-ink-2">
-                      <CalendarClock aria-hidden className="size-4" />
-                      {entry.name
-                        ? t("groups.notes.routine", { name: entry.name })
-                        : t("groups.notes.routineUnnamed")}
-                    </p>
-                    <Markdown text={entry.text} at={entry.at} />
-                  </article>
-                );
-              case "section":
-                return (
-                  <SpeakerSection
-                    key={entry.id}
-                    section={entry}
-                    member={members.find((member) => member.id === entry.botId)}
-                    latestReply={latestReply}
-                    onQuote={onQuote}
-                  />
-                );
-              case "note":
-                return (
-                  <NoteLine
-                    key={entry.id}
-                    entry={entry}
-                    members={members}
-                    paused={paused}
-                    onContinue={onContinue}
-                    continuing={continuing}
-                  />
-                );
-            }
-          })}
+          {rows.map((row, index) => draw(row, rows[index - 1]))}
         </div>
       </Mentions.Provider>
     </MessagePlaceContext.Provider>
