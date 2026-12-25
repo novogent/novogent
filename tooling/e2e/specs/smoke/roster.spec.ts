@@ -616,3 +616,38 @@ test("the gallery shows every Bot as a card, the main Bot first, and a card for 
   await card(page, fixtures.bora).click();
   await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.bora}/about$`));
 });
+
+test.describe("a chat's row under a finger", () => {
+  test.use({ viewport: PHONE, hasTouch: true, isMobile: true });
+
+  test("holding a row opens its menu and stays on the list, and a tap opens the chat", async ({
+    page,
+  }) => {
+    await openHome(page);
+    const row = botLink(page, fixtures.ada);
+    const menu = page.getByRole("menu");
+    // A trial click waits until a row that is still sliding in stands where it stays.
+    await row.click({ trial: true });
+    const box = await row.boundingBox();
+    if (!box) throw new Error("The row is not on screen.");
+    const finger = [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }];
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: "touchStart" | "touchEnd") =>
+      cdp.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: type === "touchStart" ? finger : [],
+      });
+
+    await touch("touchStart");
+    await expect(menu).toBeVisible();
+    await touch("touchEnd");
+    await expect(menu.getByRole("menuitem").first()).toBeVisible();
+    await expect(page, "the lift does not follow the row's link").toHaveURL(/\/$/);
+    expect(describeViolations(await scanAccessibility(page))).toBe("");
+
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+    await row.tap();
+    await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.ada}$`));
+  });
+});
