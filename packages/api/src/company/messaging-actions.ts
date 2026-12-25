@@ -1,5 +1,6 @@
 import {
   channelRules,
+  mailSenders,
   messaging,
   pairing,
   type BotConnection,
@@ -40,7 +41,7 @@ export const messagingAction = z.discriminatedUnion("op", [
   checkInputSchema
     .omit({ botId: true })
     .strict()
-    .extend({ op: z.literal("check") }),
+    .extend({ op: z.literal("check"), canManage: z.boolean() }),
   channelInputSchema
     .omit({ botId: true })
     .strict()
@@ -413,6 +414,10 @@ async function overview(hub: HermesHub, bot: BotConnection, canManage: boolean) 
     wa?.restart === "needed" ? wa.updatedAt : 0,
   );
   const restarted = restartedAt.get(bot) ?? 0;
+  const mail = others.find(({ id, state }) => id === mailSenders.EMAIL && state === "on");
+  // Hermes says it is connected, so only the plugin's word shows that no mail gets through.
+  if (mail && (await mailSenders.dropsAllMail(hub, profile).catch(() => false)))
+    mail.dropsAllMail = true;
   const settling = [telegram, whatsapp, ...others].some((channel) => channel.state === "starting");
   const ids = [...messaging.CHANNELS, ...others.map(({ id }) => id)];
   const inUse = platforms.filter(({ id, enabled }) => enabled && ids.includes(id));
@@ -451,6 +456,47 @@ async function restart(hub: HermesHub, bot: BotConnection, lifetime?: AbortSigna
 function saved(bot: BotConnection, hotServed: boolean) {
   if (!hotServed) savedAt.set(bot, Date.now());
   return { ok: true, restart: hotServed ? "none" : "needed" } as const;
+}
+
+/**
+ * After a save of the email account, finds the name its mail server signs with, unless the change
+ * itself named or removed one. The save stands when the mailbox cannot be read: the page then says
+ * that no mail gets through, and a check looks again. True when nothing waits for a restart.
+ */
+async function learnAfterSave(
+  hub: HermesHub,
+  bot: BotConnection,
+  { platform, enabled, values, clear }: Extract<MessagingAction, { op: "savePlatform" }>,
+  lifetime?: AbortSignal,
+): Promise<boolean> {
+  const changed = [...Object.keys(values), ...clear];
+  const touched = enabled === true || changed.some((key) => !BOT_FIELD.test(key));
+  if (platform !== mailSenders.EMAIL || enabled === false || !touched) return true;
+  if (changed.includes(mailSenders.MAIL_SERVER_KEY)) return true;
+  requireCurrent(hub, bot, lifetime);
+  const moved = changed.some((key) => mailSenders.MAIL_ACCOUNT_KEYS.includes(key));
+  return mailSenders.learnMailServer(hub, bot.profile, moved).then(
+    ({ hotServed }) => hotServed,
+    () => true,
+  );
+}
+
+async function check(
+  hub: HermesHub,
+  bot: BotConnection,
+  { channel, canManage }: Extract<MessagingAction, { op: "check" }>,
+): Promise<ChannelCheck> {
+  const found = toCheck(await messaging.checkChannel(hub, bot.profile, channel));
+  if (channel !== mailSenders.EMAIL) return found;
+  if (["off", "incomplete", "gateway_off", "not_yet", "failing"].includes(found.verdict))
+    return found;
+  if (canManage) {
+    const learned = await mailSenders.learnMailServer(hub, bot.profile).catch(() => null);
+    if (learned && !learned.hotServed) savedAt.set(bot, Date.now());
+    if (learned) return learned.known ? found : { verdict: "senders_unknown" };
+  }
+  const drops = await mailSenders.dropsAllMail(hub, bot.profile);
+  return drops ? { verdict: "senders_unknown" } : found;
 }
 
 async function savePlatform(
@@ -506,13 +552,15 @@ async function savePlatform(
   requireCurrent(hub, bot, lifetime);
   try {
     const ruled = rules ? await channelRules.writeRules(hub, bot.profile, platform, rules) : [];
-    const { hotServed, owners } = await messaging.savePlatform(hub, bot.profile, platform, {
+    const written = await messaging.savePlatform(hub, bot.profile, platform, {
       enabled,
       env: values,
       clear,
       ...(owner === undefined ? {} : { owner }),
       ...(removeOwner === undefined ? {} : { removeOwner }),
     });
+    const { owners } = written;
+    const hotServed = (await learnAfterSave(hub, bot, action, lifetime)) && written.hotServed;
     // What takes something away holds at once, not from the next restart.
     const takes = enabled === false || removeOwner !== undefined;
     // The gateway reads its own rules only when it starts, whatever the platform picked up.
@@ -558,7 +606,7 @@ export async function executeMessaging(
         return { op, result: saved(bot, hotServed) };
       }
       case "check":
-        return { op, ...toCheck(await messaging.checkChannel(hub, profile, action.channel)) };
+        return { op, ...(await check(hub, bot, action)) };
       case "turnOff": {
         hub.channelSetups[action.channel].cancel(profile);
         const { hotServed } = await messaging.turnOffChannel(hub, profile, action.channel);

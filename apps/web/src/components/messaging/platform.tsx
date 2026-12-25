@@ -67,6 +67,16 @@ export function PlatformScreen({
       {platform.shared ? (
         <Notice className="mt-6">{t("messaging.shared", { channel: platform.name })}</Notice>
       ) : null}
+      {platform.dropsAllMail ? (
+        <Notice tone="warning" data-drops-mail className="mt-6 text-start">
+          {t("messaging.platform.dropsAllMail", {
+            name: bot.name,
+            setting:
+              platform.fields.find(({ key }) => key === "EMAIL_AUTHSERV_ID")?.label ??
+              "EMAIL_AUTHSERV_ID",
+          })}
+        </Notice>
+      ) : null}
       {live ? <CheckChannel botId={bot.id} channel={platform.id} name={bot.name} /> : null}
       <div className="mt-8 w-full space-y-6 text-start">
         <PlatformRows botId={bot.id} platform={platform} canManage={canManage} />

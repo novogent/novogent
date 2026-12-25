@@ -456,6 +456,36 @@ test("WhatsApp asks which number, gets a code ready, shows it, and finishes or f
   await expect(page.locator('main [role="alert"]')).toBeVisible({ timeout: 30_000 });
 });
 
+test("an email account that drops every mail says so until a check finds its mail server", async ({
+  page,
+  capture,
+}) => {
+  const email = (dropsAllMail: boolean) => ({
+    ...discord,
+    id: "email",
+    name: "Email",
+    homeChannel: null,
+    dropsAllMail,
+    fields: [field("EMAIL_AUTHSERV_ID", { label: "Mail server name" })],
+  });
+  let drops = true;
+  await guard(page);
+  await page.route(OVERVIEW, (route) => answer(route, overview({ platforms: [email(drops)] })));
+  await page.route(CHECK, (route) => {
+    drops = false;
+    return answer(route, { verdict: "listed" });
+  });
+  await open(page, "?platform=email");
+  await expect(page.locator("[data-drops-mail]")).toContainText("Mail server name");
+  await page.locator("main [data-check]").press("Enter");
+  await expect(page.locator("[data-drops-mail]")).toHaveCount(0);
+  await capture("messaging-email-drops-mail", async (each) => {
+    await mock(each, { overview: overview({ platforms: [email(true)] }) });
+    await open(each, "?platform=email");
+    await expect(each.locator("[data-drops-mail]")).toBeVisible();
+  });
+});
+
 test("another app is set up from the settings Hermes declares, and a refused value shows Hermes's words at its field", async ({
   page,
   capture,

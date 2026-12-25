@@ -463,6 +463,27 @@ export async function limitAllSenders(hub: HermesHub, profile: string): Promise<
 
 const updatedSchema = z.object({ ok: z.literal(true), hot_served: z.boolean().nullish() });
 
+/** The bare write behind `savePlatform`; true when the running gateway picked it up by itself. */
+export async function writePlatform(
+  hub: HermesHub,
+  profile: string,
+  platform: string,
+  change: { enabled?: boolean; env?: Record<string, string>; clear?: readonly string[] },
+): Promise<boolean> {
+  const result = await hub.api.request("PUT", `/api/messaging/platforms/${platform}`, {
+    profile,
+    body: {
+      ...(change.enabled === undefined ? {} : { enabled: change.enabled }),
+      env: change.env ?? {},
+      clear_env: change.clear ?? [],
+      profile,
+    },
+    schema: updatedSchema,
+    timeoutMs: SLOW_MS,
+  });
+  return result.hot_served === true;
+}
+
 /**
  * Writes a platform's switch and settings into the profile; `enabled` left out keeps it as it is.
  * Values go to Hermes only; Hermes logs the names of the keys it wrote, never their values.
@@ -489,18 +510,7 @@ export async function savePlatform(
       change.enabled === false
         ? []
         : await limitSenders(hub, profile, platform, change.owner, change.removeOwner);
-    const result = await hub.api.request("PUT", `/api/messaging/platforms/${platform}`, {
-      profile,
-      body: {
-        ...(change.enabled === undefined ? {} : { enabled: change.enabled }),
-        env: change.env ?? {},
-        clear_env: change.clear ?? [],
-        profile,
-      },
-      schema: updatedSchema,
-      timeoutMs: SLOW_MS,
-    });
-    return { hotServed: result.hot_served === true, owners };
+    return { hotServed: await writePlatform(hub, profile, platform, change), owners };
   } catch (error) {
     // A managed Hermes refuses every write the same way, whatever the values: not theirs to fix.
     if (refusedWith(error, 400, 409) && !error.managed)

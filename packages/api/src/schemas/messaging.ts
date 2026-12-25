@@ -69,6 +69,8 @@ export const platformSchema = z.object({
   hermesSays: z.string().nullable(),
   /** The chat Hermes sends a Bot's routine results to on this platform. */
   homeChannel: z.string().nullable(),
+  /** Email only: Hermes cannot tell yet who wrote a mail, so it drops every one. */
+  dropsAllMail: z.boolean().optional(),
   /** The superadmin's only: everyone else gets an empty list. */
   fields: z.array(platformFieldSchema),
 });
@@ -266,6 +268,8 @@ export const channelCheckSchema = z.object({
     "paired",
     /** Connected, but nobody can get through yet. */
     "nobody",
+    /** Email: connected, but Hermes cannot tell who wrote a mail and drops every one. */
+    "senders_unknown",
     "connected",
     "off",
     "incomplete",

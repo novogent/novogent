@@ -73,6 +73,8 @@ export const messaging: Catalog["messaging"] = {
     home: "Ana sohbet",
     homeNote: "Hermes rutin sonuçlarını buraya gönderir.",
     guide: "{{platform}} kurulum rehberi",
+    dropsAllMail:
+      "{{name}} Bot’una henüz hiçbir e-posta ulaşmıyor. Birkaç e-posta görmeden bir e-postanın gerçekten kimden geldiğini anlayamaz. İki farklı e-posta sağlayıcısından en az üç e-posta gönder, sonra Kontrol et’e bas. Bu mesaj kalırsa Ayarlar’daki “{{setting}}” alanını kurulum rehberinde anlatıldığı gibi doldur.",
     settings: "Ayarlar",
     settingsNote:
       "Hermes bunları yalnızca bu Bot için saklar. Kaydedilen bir anahtar bir daha gösterilmez.",
@@ -165,6 +167,8 @@ export const messaging: Catalog["messaging"] = {
     listed: "Bağlı. {{name}} Bot’una yalnızca kurulduğu kişiler yazabilir.",
     paired: "Bağlı. İzin verdiğin kişiler {{name}} Bot’una yazabilir.",
     nobody: "Bağlı ama henüz kimse ulaşamıyor. Aşağıdan birine izin ver.",
+    senders_unknown:
+      "Bağlı ama {{name}} Bot’una henüz hiçbir e-posta ulaşmıyor, çünkü bir e-postanın gerçekten kimden geldiğini anlayamıyor. İki farklı e-posta sağlayıcısından birkaç e-posta gönder, sonra yine kontrol et.",
     connected: "Bağlı.",
     off: "Kapalı.",
     incomplete: "Kurulum bitmemiş.",

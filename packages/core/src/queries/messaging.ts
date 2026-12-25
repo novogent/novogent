@@ -183,7 +183,13 @@ export function useMessagingGateway(botId: string) {
 export function useChannelCheck(botId: string, channel: string, name: string) {
   const { t } = useTranslation();
   const { orpc } = useApi();
-  const check = useMutation(orpc.messaging.check.mutationOptions());
+  const queryClient = useQueryClient();
+  const check = useMutation(
+    orpc.messaging.check.mutationOptions({
+      // A check of email can set right what kept every mail out.
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: orpc.messaging.overview.key() }),
+    }),
+  );
   return {
     checking: check.isPending,
     check: () => check.mutate({ botId, channel }),

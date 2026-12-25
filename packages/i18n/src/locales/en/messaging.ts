@@ -69,6 +69,8 @@ export const messaging = {
     home: "Home chat",
     homeNote: "Hermes sends routine results here.",
     guide: "{{platform}} setup guide",
+    dropsAllMail:
+      "No mail reaches {{name}} yet. It can’t tell who a mail is really from until it has seen a few. Send it at least three mails from two different email providers, then press Check. If this message stays, fill in “{{setting}}” under Settings as the setup guide describes.",
     settings: "Settings",
     settingsNote: "Hermes keeps these for this Bot only. A saved key is never shown again.",
     advanced_one: "{{count}} more setting",
@@ -159,6 +161,8 @@ export const messaging = {
     listed: "Connected. Only the people it was set up for can message {{name}}.",
     paired: "Connected. People you allow can message {{name}}.",
     nobody: "Connected, but nobody can get through yet. Allow someone below.",
+    senders_unknown:
+      "Connected, but no mail reaches {{name}} yet, because it can’t tell who a mail is really from. Send it a few from two different email providers, then check again.",
     connected: "Connected.",
     off: "It’s off.",
     incomplete: "The setup isn’t finished.",

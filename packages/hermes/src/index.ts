@@ -154,6 +154,7 @@ export * as botModels from "./models";
 export * as workUsage from "./work-usage";
 export * as setup from "./setup";
 export * as channelRules from "./channel-rules";
+export * as mailSenders from "./mail-senders";
 export * as messaging from "./messaging";
 export * as pairing from "./pairing";
 export * as display from "./display";

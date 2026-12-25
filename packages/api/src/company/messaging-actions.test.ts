@@ -388,6 +388,45 @@ test("a new address is refused until the change gives the saved credential again
   assert.deepEqual(mail.saves[0]?.clear_env, []);
 });
 
+/** An email account whose mail server's name Novogent's plugin finds, or does not. */
+async function withMail(t: TestContext, name: string | null) {
+  const mail = await withPlatform(t, { id: "email", enabled: true });
+  const { request } = mail.hub.api;
+  const searches: unknown[] = [];
+  mail.hub.api.request = async (method, path, input) => {
+    if (path === "/api/plugins/novogent/email/receiver") {
+      searches.push((input.body as { search: unknown }).search);
+      return input.schema.parse({ state: name ? "found" : "missing", name });
+    }
+    if (path === "/api/messaging/platforms/email/test")
+      return input.schema.parse({ ok: true, state: "connected", auth_posture: "allowlist" });
+    return request.call(mail.hub.api, method, path, input);
+  };
+  const check = async () => {
+    const action = { op: "check", channel: "email", canManage: true };
+    const reply = await executeMessaging(mail.hub, "default", messagingAction.parse(action));
+    assert.ok(reply.op === "check");
+    return reply.verdict;
+  };
+  return { ...mail, searches, check };
+}
+
+test("a saved email account gets its mail server's name, without which Hermes drops every mail", async (t) => {
+  const { saves, save, searches, check } = await withMail(t, "mx.example.test");
+  const values = { EMAIL_ADDRESS: "bot@example.test", EMAIL_PASSWORD: randomUUID() };
+  assert.deepEqual(await save("person", { values }), { ok: true, restart: "none" });
+  assert.deepEqual(searches, ["again"], "a new address can be behind another server");
+  assert.deepEqual(saves.at(-1)?.env, { EMAIL_AUTHSERV_ID: "mx.example.test" });
+  assert.equal(await check(), "listed");
+});
+
+test("an email account whose mail server is not known yet says that no mail gets through", async (t) => {
+  const { saves, save, check } = await withMail(t, null);
+  await save("person", { values: { EMAIL_IMAP_HOST: "imap.example.test" } });
+  assert.deepEqual(saves.at(-1)?.clear_env, ["EMAIL_AUTHSERV_ID"], "the old server's name goes");
+  assert.equal(await check(), "senders_unknown");
+});
+
 test("a change that lets somebody in writes nothing until the Bot keeps its people apart", async (t) => {
   const outcome = async (card: Record<string, unknown>, change: Record<string, unknown>) => {
     const { saves, save } = await withPlatform(t, { ...mattermost, ...card });

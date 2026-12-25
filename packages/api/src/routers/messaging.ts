@@ -385,7 +385,10 @@ export const messagingRouter = {
       return { ok: true as const };
     }),
 
-  /** Hermes's own check of one channel or platform. */
+  /**
+   * Hermes's own check of one channel or platform. An owner's check of email also finds and saves
+   * the name its mail server signs with, without which Hermes drops every mail.
+   */
   check: protectedProcedure
     .input(checkInputSchema)
     .output(channelCheckSchema)
@@ -393,7 +396,11 @@ export const messagingRouter = {
       const reply = await runMessagingAction(
         context,
         input.botId,
-        { op: "check", channel: input.channel },
+        {
+          op: "check",
+          channel: input.channel,
+          canManage: context.person?.superadmin === true,
+        },
         signal,
       );
       if (reply.op !== "check") throw new BindingError("mismatch");

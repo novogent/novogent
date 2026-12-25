@@ -51,6 +51,7 @@ import {
   isWorking,
   kanban,
   keys,
+  mailSenders,
   learning,
   novogentPlugin,
   NoSuchBot,
@@ -1329,6 +1330,9 @@ for (const name of ["default", profile])
   if (surveyed.bots[name]?.commands !== false || surveyed.bots[name].browser === null)
     fail(`where ${name} works could not be told: ${JSON.stringify(surveyed.bots[name])}`);
 console.log(`where Bots work: ${JSON.stringify(surveyed)}`);
+if (await mailSenders.dropsAllMail(hub, profile))
+  fail(`${profile} has no email account, yet the plugin says it drops every mail`);
+console.log("email: the plugin says how a Bot's mail server stands");
 
 // `novogent update` has the running gateway load the plugin again; Hermes keeps `reload-plugins`
 // internal, so every Hermes version must pass this.
