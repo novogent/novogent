@@ -115,6 +115,8 @@ export async function setPlansOnly(hub: HermesHub, on: boolean): Promise<void> {
       : services.includes(entry.provider ?? "");
   const main = plans.find((row) => row.is_current) ?? plans.find((row) => row.models.length > 0);
   const model = main?.is_current ? found.options.model : main?.models[0];
+  // The model the helper jobs are on by now stays the one named, or switching off would not know it.
+  const kept = stored?.helper && services.includes(stored.helper.provider) ? stored.helper : null;
   const state: PlansOnly = {
     services,
     addresses: found.endpoints.map((each) => each.base_url).filter(privateAddress),
@@ -126,7 +128,7 @@ export async function setPlansOnly(hub: HermesHub, on: boolean): Promise<void> {
       })),
       keepsGoing: overage === "keepGoing",
     },
-    helper: main && model ? { provider: main.slug, model } : null,
+    helper: kept ?? (main && model ? { provider: main.slug, model } : null),
   };
   await writeCompanyFile(hub, FILE, `${JSON.stringify(state)}\n`);
   if (!backups.entries.every(covered))

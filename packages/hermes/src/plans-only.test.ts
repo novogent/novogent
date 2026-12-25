@@ -24,6 +24,7 @@ function hermes(home: string) {
     auxiliary: {},
   };
   const helpers = new Map<string, { provider: string; model: string }>();
+  const main = { model: "gpt-5.5" };
   const request = async (
     method: string,
     path: string,
@@ -36,7 +37,7 @@ function hermes(home: string) {
       switch (`${method} ${path}`) {
         case "GET /api/model/options":
           return {
-            model: "gpt-5.5",
+            model: main.model,
             provider: "openai-codex",
             providers: [
               {
@@ -91,13 +92,13 @@ function hermes(home: string) {
     api: { request },
     listBots: async () => [{ name: "default" }],
   } as unknown as HermesHub;
-  return { hub, config, helpers };
+  return { hub, config, helpers, main };
 }
 
 test("only plans are left to back up and help, and switching it off puts the rest back", async (t) => {
   const home = await mkdtemp(join(tmpdir(), "novogent-plans-"));
   t.after(() => rm(home, { recursive: true, force: true }));
-  const { hub, config, helpers } = hermes(home);
+  const { hub, config, helpers, main } = hermes(home);
   const before = [...config.fallback_providers];
 
   await setPlansOnly(hub, true);
@@ -112,6 +113,9 @@ test("only plans are left to back up and help, and switching it off puts the res
   assert.ok(plan);
   assert.equal(billsPerCall({ ...plan, slug: CLAUDE_PLAN }, found), false);
 
+  // The main Bot has another model by the time the services are read again.
+  main.model = "gpt-5.5-mini";
+  await setPlansOnly(hub, true);
   await setPlansOnly(hub, false);
   assert.deepEqual(config.fallback_providers, before);
   assert.equal(helpers.get("vision")?.provider, "auto");
