@@ -31,6 +31,8 @@ export const botAction = sqliteTable(
     call: text("call"),
     /** A routine or a board card started the turn, not a person's message. */
     unattended: integer("unattended", { mode: "boolean" }).default(false).notNull(),
+    /** The board card the turn works on, by its company id; null for any other turn. */
+    card: text("card"),
     /** Set on the first call of a turn that Hermes refused as a repeat: how often it was made. */
     repeated: integer("repeated"),
     /** When the tool ran, as the plugin saw it. */
@@ -39,5 +41,6 @@ export const botAction = sqliteTable(
   (table) => [
     index("bot_action_bot_idx").on(table.botId, table.at),
     index("bot_action_at_idx").on(table.at),
+    index("bot_action_card_idx").on(table.card, table.at),
   ],
 );
