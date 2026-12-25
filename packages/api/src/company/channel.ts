@@ -32,6 +32,7 @@ import {
   type TurnRef,
 } from "./origin";
 import { viewerOf, worksWithBots } from "../access/filters";
+import { mailOfDelivery } from "../mail/desk";
 import { askerOf, standingOf } from "../access/authority";
 import {
   pluginEnvelope,
@@ -210,7 +211,9 @@ async function startWaits(
   const desk = workLimitDesk(source);
   // A run is one start however many turns it takes, and each has a session of its own.
   if (run) return desk.admit(botId, { turn: chat ?? turn, kind: run.kind, workId: run.id });
-  if (teammates.deliveryOf(await proof("starting")) === null) return null;
+  const delivery = teammates.deliveryOf(await proof("starting"));
+  // A mail is its writer's own message, which `MAILS_AN_HOUR` bounds.
+  if (delivery === null || (await mailOfDelivery(source.db, delivery)) !== undefined) return null;
   return desk.admit(botId, { turn, kind: "teammate", workId: "" });
 }
 

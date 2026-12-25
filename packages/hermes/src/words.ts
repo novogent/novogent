@@ -63,7 +63,7 @@ export const namesFolderFiles = (text: string): boolean => FOLDER_REFERENCE.test
 // The words Hermes and Novogent put around what is not the person's own; `company/decision-mark.ts`,
 // `lookout/mark.ts` and `voice-note.ts` in `packages/api` read theirs back.
 const SERVER_MARK =
-  /\[(?=Novogent (?:decision|answer|secret|scan|settings|carry|wait|plan) |User message\]|Internal notification, not user input\]|The user sent an image~)/gi;
+  /\[(?=Novogent (?:decision|answer|secret|scan|settings|carry|wait|plan|mail) |User message\]|Internal notification, not user input\]|The user sent an image~)/gi;
 const COMPOSED_MARK = /\[(?=Novogent note |User sent audio:)/gi;
 const FILE_CONTEXT = /--- (?=Attached Context ---)/gi;
 

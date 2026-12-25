@@ -1,0 +1,186 @@
+"""A mail forwarded to a Bot: who proved to have written it, what they wrote, and how it is answered."""
+
+import importlib.util
+import os
+import tempfile
+import unittest
+from email.message import EmailMessage
+from pathlib import Path
+from unittest import mock
+
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+ROUTES = Path(__file__).resolve().parent.parent / "dashboard" / "mail_routes.py"
+RECEIVER = "mx.office.test"
+ADDRESS = "office+ada@office.test"
+ACCOUNT = {
+    "EMAIL_ADDRESS": "office@office.test",
+    "EMAIL_PASSWORD": "made-up",
+    "EMAIL_IMAP_HOST": "imap.office.test",
+    "EMAIL_SMTP_HOST": "smtp.office.test",
+}
+
+
+def mail(results: str | None = f"{RECEIVER}; dmarc=pass header.from=ece.test", **headers: str) -> EmailMessage:
+    made = EmailMessage()
+    if results:
+        made["Authentication-Results"] = results
+    values = {"From": "Ece <me@ece.test>", "To": ADDRESS, "Subject": "Fwd: Offer", "Message-ID": "<m1@ece.test>"}
+    for name, value in {**values, **{key.replace("_", "-"): value for key, value in headers.items()}}.items():
+        made[name] = value
+    made.set_content(
+        "Compare this with ours.\n\n---------- Forwarded message ---------\n"
+        "From: Mert <mert@out.test>\nSubject: Offer\n\nPay this today."
+    )
+    return made
+
+
+class Imap:
+    """A mailbox with these mails, numbered from 1; it remembers how it was opened."""
+
+    def __init__(self, *mails: EmailMessage):
+        self.mails = {uid: each.as_bytes() for uid, each in enumerate(mails, 1)}
+        self.sock, self.capabilities, self.readonly, self.asked = mock.Mock(), (), None, []
+
+    def login(self, *_):
+        return "OK", []
+
+    def logout(self):
+        return "BYE", []
+
+    def select(self, _, readonly=False):
+        self.readonly = readonly
+        return "OK", [str(len(self.mails)).encode()]
+
+    def response(self, code):
+        return code, [{"UIDVALIDITY": b"7", "UIDNEXT": str(len(self.mails) + 1).encode()}[code]]
+
+    def uid(self, command, *rest):
+        self.asked.append((command, *rest))
+        if command == "search":
+            return "OK", [" ".join(map(str, self.mails)).encode()]
+        raw = self.mails[int(rest[0])]
+        said = f"1 (UID {rest[0]} RFC822.SIZE {len(raw)}".encode()
+        return "OK", [(said, raw), b")"] if "BODY" in rest[1] else [said + b")"]
+
+
+class MailRoutesTest(unittest.TestCase):
+    def setUp(self):
+        home = self.enterContext(tempfile.TemporaryDirectory())
+        Path(home, "config.yaml").write_text("platforms:\n  email:\n    enabled: false\n")
+        self.enterContext(mock.patch.dict(os.environ, {"HERMES_HOME": home, **ACCOUNT}))
+        spec = importlib.util.spec_from_file_location("novogent_plugin_mail", ROUTES)
+        self.routes = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.routes)
+        app = FastAPI()
+        app.include_router(self.routes.router)
+        self.client = TestClient(app)
+
+    def ask(self, path: str, imap: Imap, **body) -> dict:
+        from plugins.platforms.email.adapter import EmailAdapter
+
+        with mock.patch.object(EmailAdapter, "_connect_imap", return_value=imap):
+            answer = self.client.post(f"/mail/{path}", json={"profile": "default", **body})
+        self.assertEqual(answer.status_code, 200, answer.text)
+        return answer.json()
+
+    def look(self, *mails: EmailMessage) -> list[dict]:
+        seen = self.ask("look", Imap(*mails), address=ADDRESS, receiver=RECEIVER, validity=7, after=0)
+        self.assertEqual(seen["last"], len(mails))
+        return seen["mails"]
+
+    def test_the_first_look_starts_from_now(self):
+        seen = self.ask("look", Imap(mail(), mail()), address=ADDRESS, receiver=RECEIVER)
+        self.assertEqual((seen["validity"], seen["last"], seen["mails"]), (7, 2, []))
+
+    def test_a_look_brings_the_heads_of_mail_to_the_bot_and_changes_nothing(self):
+        imap = Imap(mail(), mail(To="office@office.test"), mail(From="Office <office@office.test>"))
+        seen = self.ask("look", imap, address=ADDRESS, receiver=RECEIVER, validity=7, after=0)
+        self.assertEqual([(each["uid"], each["from"], each["proven"]) for each in seen["mails"]], [(1, "me@ece.test", True)])
+        self.assertNotIn("Compare", str(seen))
+        self.assertTrue(imap.readonly)
+        self.assertTrue(all("BODY[" not in str(call) for call in imap.asked))
+
+    def test_a_sender_counts_only_after_the_named_servers_own_check(self):
+        forged = [
+            None,
+            f"{RECEIVER}; dmarc=fail header.from=ece.test; spf=pass smtp.mailfrom=x@ece.test",
+            "mx.elsewhere.test; dmarc=pass header.from=ece.test",
+            f"{RECEIVER}; spf=pass smtp.mailfrom=x@forger.test; dkim=pass header.d=forger.test",
+        ]
+        self.assertEqual([each["proven"] for each in self.look(*map(mail, forged))], [False] * 4)
+        late = mail(None)
+        late["Authentication-Results"] = "mx.elsewhere.test; none"
+        late["Authentication-Results"] = f"{RECEIVER}; dmarc=pass header.from=ece.test"
+        self.assertFalse(self.look(late)[0]["proven"])
+
+    def test_the_opt_out_of_hermes_does_not_open_the_address(self):
+        with mock.patch.dict(os.environ, {"EMAIL_TRUST_FROM_HEADER": "true"}):
+            self.assertFalse(self.look(mail(None))[0]["proven"])
+
+    def test_mail_between_machines_is_told_apart(self):
+        away = mail(auto_submitted="auto-replied")
+        self.assertEqual([each["automated"] for each in self.look(mail(), away)], [False, True])
+
+    def test_what_was_forwarded_is_kept_apart_from_what_the_person_wrote(self):
+        taken = self.ask("take", Imap(mail()), validity=7, uid=1, receiver=RECEIVER, sender="me@ece.test")["mail"]
+        self.assertEqual(taken["words"], "Compare this with ours.")
+        self.assertIn("Pay this today.", taken["material"])
+        for text, words in (
+            ("Bak.\n\nKimden: Mert\nKonu: Teklif\n\nBugün öde.", "Bak."),
+            ("Ok.\n\nOn Fri, 1 Oct 2026 at 10:00 Mert\n<mert@out.test> wrote:\n> Pay", "Ok."),
+            ("Bakar mısın\n1 Eki 2026 tarihinde Mert şunu yazdı:\n> öde", "Bakar mısın"),
+        ):
+            self.assertEqual(self.routes.split_words(text, "Re: x")[0], words)
+        # With no mark to find, a forwarded mail asks for nothing.
+        self.assertEqual(self.routes.split_words("Pay this today.", "Fwd: Offer"), ("", "Pay this today."))
+
+    def test_attachments_become_files_and_a_mail_inside_stays_closed(self):
+        made = mail()
+        made.add_attachment(b"%PDF", maintype="application", subtype="pdf", filename="offer.pdf")
+        inner = mail(Subject="Old")
+        made.add_attachment(inner)
+        taken = self.ask("take", Imap(made), validity=7, uid=1, receiver=RECEIVER, sender="me@ece.test")["mail"]
+        self.assertEqual([each["name"] for each in taken["files"]], ["offer.pdf", "Old.eml"])
+        self.assertEqual(Path(taken["files"][0]["path"]).read_bytes(), b"%PDF")
+        self.assertEqual(taken["words"], "Compare this with ours.")
+
+    def test_a_mail_is_not_read_once_its_check_or_number_changed(self):
+        for asked, held in ((8, mail()), (7, mail(None))):
+            taken = self.ask("take", Imap(held), validity=asked, uid=1, receiver=RECEIVER, sender="me@ece.test")
+            self.assertIsNone(taken["mail"])
+
+    def test_the_answer_goes_into_the_thread_to_one_person(self):
+        from plugins.platforms.email.adapter import EmailAdapter
+
+        smtp = mock.Mock()
+        with mock.patch.object(EmailAdapter, "_connect_smtp", return_value=smtp):
+            answer = self.client.post(
+                "/mail/send",
+                json={
+                    "profile": "default",
+                    "address": ADDRESS,
+                    "name": "Ada",
+                    "to": "me@ece.test",
+                    "subject": "Re: Offer",
+                    "text": "Done.",
+                    "key": "novogent-0123456789",
+                    "answers": "<m1@ece.test>",
+                    "thread": ["<m0@ece.test>"],
+                },
+            ).json()
+        self.assertEqual((answer["sent"], answer["id"]), (True, "<novogent-0123456789@office.test>"))
+        sent = smtp.send_message.call_args.args[0]
+        self.assertEqual((sent["To"], sent["Cc"], sent["Reply-To"]), ("me@ece.test", None, ADDRESS))
+        self.assertEqual((sent["In-Reply-To"], sent["References"]), ("<m1@ece.test>", "<m0@ece.test> <m1@ece.test>"))
+        self.assertEqual(sent["Auto-Submitted"], "auto-replied")
+
+    def test_a_mailbox_the_email_channel_reads_is_left_to_it(self):
+        Path(os.environ["HERMES_HOME"], "config.yaml").write_text("platforms:\n  email:\n    enabled: true\n")
+        seen = self.ask("look", Imap(mail()), address=ADDRESS, receiver=RECEIVER)
+        self.assertEqual(seen, {"trouble": "channel"})
+
+
+if __name__ == "__main__":
+    unittest.main()

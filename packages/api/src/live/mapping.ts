@@ -34,6 +34,7 @@ import {
   readOfferMark,
   readScanMark,
   readSecretMark,
+  readMailMark,
   readPlanMark,
   readWaitMark,
   type OfferMark,
@@ -795,6 +796,18 @@ export function toHistoryItem(stored: TranscriptRow, index: number): HistoryItem
       at,
       via: "plan",
       plan,
+    };
+  const mail = unsigned ? readMailMark(raw) : null;
+  if (mail)
+    return {
+      kind: "message",
+      id,
+      rowId: row.row_id ?? null,
+      role: "user",
+      text: "",
+      at,
+      via: "mail",
+      mail,
     };
   // A reply that only says the Bot stays silent is no message, as Hermes's live reply shows it.
   const read =

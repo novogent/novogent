@@ -1055,6 +1055,8 @@ export const companyChangeSchema = z.object({
     "reminders",
     "later",
     "colleagues",
+    /** A Bot's mail address, what it got and the addresses people write from. */
+    "mail",
     /** Who may work with which Bot, or which Bots write to each other: any list can be another. */
     "access",
   ]),

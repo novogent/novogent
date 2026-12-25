@@ -58,6 +58,7 @@ import { views } from "./views";
 import { data } from "./data";
 import { bringOver } from "./bring-over";
 import { lessons } from "./lessons";
+import { mail } from "./mail";
 import { rules } from "./rules";
 import { readyJobs } from "./ready-jobs";
 import { phone } from "./phone";
@@ -121,6 +122,7 @@ export const en = {
   views,
   bringOver,
   lessons,
+  mail,
   rules,
   data,
   phone,

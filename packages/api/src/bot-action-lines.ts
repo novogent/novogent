@@ -895,6 +895,26 @@ export const ACTION_LINES: {
         "End the introduction of the person you talk with, who came with an invitation.",
     },
   },
+  mail: {
+    about:
+      "A Bot's own mail address, to which people of the company forward mail that becomes work. Only their own devices reach their addresses and the list of mail from others.",
+    actions: {
+      address:
+        "Read the mail address of a Bot, whether its mailbox can be read, and from which addresses of the person a mail starts work.",
+      setUp:
+        "Give a Bot a mail address with a mailbox the owner has. The person types its password with request_secret. `address` is what people write to when it is not the mailbox itself.",
+      turnOff: "Take a Bot's mail address away; the mailbox keeps its mail.",
+      others: "List the mail to a Bot that started nothing.",
+      deleteOther: "Delete a mail from that list.",
+      addSender: "Send the writer of a listed mail a link that makes the address a person's.",
+      mine: "List the addresses the person writes to Bots from.",
+      addMine: "Send a link that confirms an address of the person's.",
+      removeMine: "Remove an address of the person's.",
+      confirm: "Confirm an address with the link that was sent to it.",
+      notices: "List mail in the person's name that started nothing or got no answer.",
+      seeNotice: "Put one of these away.",
+    },
+  },
   messaging: {
     about:
       "Messaging apps (Telegram, WhatsApp, Slack, Discord and every other platform Hermes offers): connect, settings, people allowed to message Bots, the gateway.",

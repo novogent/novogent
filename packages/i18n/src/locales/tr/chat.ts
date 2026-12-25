@@ -299,6 +299,7 @@ export const chat: Catalog["chat"] = {
     answer: "Bir cevap geri alındı",
     carry: "Yarım kalan cevaba devam ediyor",
     wait: "Bu sohbetteki bir bekleme bitti",
+    mail: "Bir e-posta geldi",
     plan: "Bir planın bütün parçaları durdu",
     planNamed: "“{{title}}” durdu, {{total}} parçadan {{done}} tanesi bitti",
     secret: {

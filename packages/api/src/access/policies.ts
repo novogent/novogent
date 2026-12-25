@@ -545,6 +545,20 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
   },
   // Which of the conversations a caller reads is asked in `company/channel-chats.ts`.
   channelChats: { list: see, read: see, search: see },
+  mail: {
+    address: see,
+    setUp: owner,
+    turnOff: owner,
+    others: owner,
+    deleteOther: owner,
+    addSender: owner,
+    mine: filtered(OWN_RECORD),
+    addMine: filtered(OWN_RECORD),
+    removeMine: filtered(OWN_RECORD),
+    confirm: filtered(OWN_RECORD),
+    notices: filtered(OWN_RECORD),
+    seeNotice: filtered(OWN_RECORD),
+  },
   messaging: {
     overview: manage,
     setups: manage,

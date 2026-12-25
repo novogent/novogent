@@ -50,6 +50,7 @@ export function closeEndedAccess(restoredFile: string, liveFile: string): boolea
           : ""
       }`,
     );
+    closeMail(db, known);
     db.exec(`DELETE FROM main.primary_bot WHERE NOT EXISTS (
       SELECT 1 FROM main.bot_access AS a WHERE a.user_id = primary_bot.user_id
         AND a.bot_id = primary_bot.bot_id AND a.can_message = 1)`);
@@ -59,6 +60,35 @@ export function closeEndedAccess(restoredFile: string, liveFile: string): boolea
     // Closing a connection with an uncommitted transaction rolls every change back.
     db.close();
   }
+}
+
+/**
+ * A mail starts work only from an address the replaced company still counts as that person's, and
+ * for a Bot that still has the address. Each mailbox is looked at from now on, and what was under
+ * way when the backup was made ends, so no mail is worked on or answered a second time.
+ */
+function closeMail(db: DatabaseSync, known: boolean): void {
+  db.exec(
+    `DELETE FROM main.person_mail${
+      known
+        ? ` WHERE NOT EXISTS (SELECT 1 FROM live.person_mail AS l
+        WHERE l.user_id = person_mail.user_id AND l.address = person_mail.address
+          AND l.confirmed_at IS NOT NULL)`
+        : ""
+    }`,
+  );
+  db.exec(
+    `DELETE FROM main.bot_mailbox${
+      known
+        ? ` WHERE NOT EXISTS (SELECT 1 FROM live.bot_mailbox AS l
+        WHERE l.bot_id = bot_mailbox.bot_id AND l.address = bot_mailbox.address
+          AND l.mailbox = bot_mailbox.mailbox)`
+        : ""
+    }`,
+  );
+  db.exec("UPDATE main.bot_mailbox SET uid_validity = NULL, last_uid = NULL");
+  db.exec(`UPDATE main.bot_mail SET state = 'failed', failure = 'work', given = NULL
+    WHERE state IN ('waiting', 'working', 'sending')`);
 }
 
 /** Records in the restored copy the outside senders and webhooks the same restore closed. */

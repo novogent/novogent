@@ -29,6 +29,7 @@ import { appDesk } from "../apps/desk";
 import type { Context } from "../context";
 import { signedInProcedure } from "../index";
 import { laterDesk } from "../later/send";
+import { mailDesk } from "../mail/start";
 import { forCaller } from "../live/for-caller";
 import { groupsWatch } from "../live/group-live";
 import { companyRoster } from "../live/company-roster";
@@ -71,6 +72,7 @@ function followCompany(context: Context, emit: Emit): () => void {
       if (userId === context.session?.user.id) emit({ type: "company", topic: "later" });
     }),
     waitDesk(context).subscribe(() => emit({ type: "company", topic: "waits" })),
+    mailDesk(context).subscribe(() => emit({ type: "company", topic: "mail" })),
     viewDesk(db).subscribe(() => emit({ type: "company", topic: "views" })),
     appDesk(db).subscribe(() => emit({ type: "company", topic: "apps" })),
     ruleDesk(db).subscribe(() => emit({ type: "company", topic: "rules" })),

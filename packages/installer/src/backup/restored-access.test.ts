@@ -121,6 +121,29 @@ test("a restore gives back no access that ended after its backup, and records wh
   assert.equal(saved.db.prepare("SELECT count(*) AS n FROM audit_entry").get()?.n, 7);
 });
 
+test("a restore brings back no mail address that was taken away, and answers no mail twice", (t) => {
+  const given = `${people}
+    INSERT INTO person_mail (user_id, address, sent_at, confirmed_at) VALUES
+      ('ece', 'ece@out.test', 1, 1), ('mert', 'mert@out.test', 1, 1);
+    INSERT INTO bot_mailbox (bot_id, address, mailbox, receiver, uid_validity, last_uid) VALUES
+      ('b~1', 'office+ada@office.test', 'office@office.test', 'mx.office.test', 7, 3),
+      ('b~2', 'office+bora@office.test', 'office@office.test', 'mx.office.test', 7, 3);
+    INSERT INTO bot_mail (id, bot_id, uid_validity, uid, thread, sender, subject, user_id, state)
+      VALUES ('m-1', 'b~1', 7, 3, '[]', 'ece@out.test', 'Offer', 'ece', 'waiting');`;
+  const saved = company(t, given);
+  const live = company(
+    t,
+    `${given} DELETE FROM person_mail WHERE user_id = 'mert';
+    DELETE FROM bot_mailbox WHERE bot_id = 'b~2';`,
+  );
+  closeEndedAccess(saved.file, live.file);
+  const one = (sql: string) => saved.db.prepare(sql).get();
+  assert.equal(one("SELECT group_concat(address) AS held FROM person_mail")?.held, "ece@out.test");
+  assert.equal(one("SELECT group_concat(bot_id) AS held FROM bot_mailbox")?.held, "b~1");
+  assert.equal(one("SELECT last_uid FROM bot_mailbox")?.last_uid, null);
+  assert.equal(one("SELECT state FROM bot_mail")?.state, "failed");
+});
+
 test("a restore keeps ended what a Bot was allowed from now on and lost since the backup", (t) => {
   const given = `${people}
     INSERT INTO decision (id, kind, actor_kind, actor_id, bot_id, status, choice, settled_by_kind,

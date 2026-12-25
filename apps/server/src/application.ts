@@ -13,6 +13,7 @@ import { teamModels } from "@novogent/api/company/team-models";
 import { viewDesk } from "@novogent/api/company/views";
 import { deviceDesk } from "@novogent/api/devices/desk";
 import { laterDesk } from "@novogent/api/later/send";
+import { mailDesk } from "@novogent/api/mail/start";
 import { keepAwakeDesk } from "@novogent/api/keep-awake";
 import { watchStream } from "@novogent/api/live/stream";
 import { BOT_IMAGE_ROUTE, serveBotImage } from "@novogent/api/bot-image";
@@ -314,6 +315,7 @@ export async function workspaceApplication(
     const awake = keepAwakeDesk(db, hermes, { log });
     const carryOn = carryOnDesk({ db, installations, hermes });
     const later = laterDesk(serverContext, log);
+    const mail = mailDesk(serverContext, log);
     let push: ReturnType<typeof startPush> | undefined;
     let keepingAwake: Promise<void> | undefined;
     let stopBackups: (() => void) | undefined;
@@ -338,6 +340,7 @@ export async function workspaceApplication(
         stopVersions = followHandedOver(serverContext, log);
         push = startPush(services);
         carryOn.start().catch((error: unknown) => log(`carry on: ${String(error)}`));
+        mail.start();
         // Messages held for a stopped Bot go once its stop ends, which this desk tells of.
         budgetDesk(serverContext).subscribe(() => later.hurry());
         // A Bot that moves to another team takes that team's model.
@@ -359,6 +362,7 @@ export async function workspaceApplication(
         deviceDesk(db).close();
         carryOn.stop();
         later.stop();
+        void mail.stop();
         stopBackups?.();
         stopReleases?.();
         stopRenewing?.();

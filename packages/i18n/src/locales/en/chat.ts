@@ -301,6 +301,7 @@ export const chat = {
     answer: "An answer was taken back",
     carry: "Carrying on with the reply that stopped",
     wait: "A wait in this chat ended",
+    mail: "A mail came in",
     plan: "Every part of a plan has stopped",
     planNamed: "“{{title}}” has stopped, {{done}} of {{total}} done",
     secret: {

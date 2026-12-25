@@ -168,6 +168,7 @@ export * as workUsage from "./work-usage";
 export * as setup from "./setup";
 export * as channelRules from "./channel-rules";
 export * as mailSenders from "./mail-senders";
+export * as mailAddress from "./mail-address";
 export * as messaging from "./messaging";
 export * as neverRules from "./never-rules";
 export * as signIns from "./sign-ins";

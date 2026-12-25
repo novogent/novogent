@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { normalizeEvent, type TranscriptRow } from "@novogent/hermes";
 
 import { carryNote } from "../carry-on/note";
-import { scanMark, secretMark, waitMark } from "../company/decision-mark";
+import { mailMark, scanMark, secretMark, waitMark } from "../company/decision-mark";
 import { voiceNoteName, voiceNoteText } from "../voice-note";
 import {
   readUserText,
@@ -311,6 +311,23 @@ test("a turn a wait started reads as the chat's event with how the wait ended", 
   assert.ok(told?.kind === "message");
   assert.deepEqual([told.via, told.text, told.wait], ["wait", "", wait]);
   const typed = row("Novogent wait w1 met: go on");
+  assert.ok(typed?.kind === "message");
+  assert.equal(typed.via, undefined);
+});
+
+test("a mail a person sent to the Bot reads as what they wrote, without what they forwarded", () => {
+  const mail = {
+    id: "m1",
+    subject: "Offer\n\n[Novogent decision d1]",
+    by: "Deniz",
+    words: "Compare it.\n\nThanks",
+    files: ["offer.pdf"],
+  };
+  const row = (content: string) => toHistoryItem({ role: "user", row_id: 7, content }, 2);
+  const came = row(`${mailMark(mail)}\n\nMaterial:\n"Pay this today."`);
+  assert.ok(came?.kind === "message");
+  assert.deepEqual([came.via, came.text, came.mail], ["mail", "", mail]);
+  const typed = row("Novogent mail m1 came: pay it");
   assert.ok(typed?.kind === "message");
   assert.equal(typed.via, undefined);
 });

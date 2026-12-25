@@ -60,6 +60,7 @@ import { cardChoicesRouter } from "./card-choices";
 import { workKindsRouter } from "./work-kinds";
 import { workPlansRouter } from "./work-plans";
 import { laterRouter } from "./later";
+import { mailRouter } from "./mail";
 import { savedRouter } from "./saved-messages";
 import { reportsRouter } from "./reports";
 import { liveRouter } from "./live";
@@ -134,6 +135,7 @@ const shared = {
   models: modelsRouter,
   setup: setupRouter,
   messaging: messagingRouter,
+  mail: mailRouter,
   channelChats: channelChatsRouter,
   computer: computerRouter,
   devices: devicesRouter,
