@@ -11,6 +11,9 @@ export async function choose(page: Page, field: Locator, value: string): Promise
   await expect(field).toHaveAttribute("aria-expanded", "true");
   const list = await field.getAttribute("aria-controls");
   if (!list) throw new Error("The select opened no list.");
+  // A long list is a dialog around its search field; a screen reader says the dialog's name.
+  if ((await page.locator(`[id="${list}"]`).getAttribute("role")) === "dialog")
+    await expect(page.locator(`[id="${list}"]`)).toHaveAccessibleName(/\S/);
   await page.locator(`[id="${list}"] [role="option"][data-value="${value}"]`).click();
   await expect(field).toHaveAttribute("aria-expanded", "false");
   await expect(page.locator(`[id="${list}"]`)).toBeHidden();

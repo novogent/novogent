@@ -5,7 +5,7 @@ import { useDialogContainer } from "./hooks/use-dialog-container";
 import { useUiWords } from "./hooks/use-ui-words";
 import { cn } from "./lib/utils";
 import { CheckIcon, ChevronDownIcon, SearchIcon } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 
 /** One choice of a `Select`; its label is what the trigger shows and what typing finds. */
 export interface SelectOption<Value extends string> {
@@ -249,6 +249,9 @@ function SearchedSelect<Value extends string>({
   const values = useMemo(() => options.map((option) => option.value), [options]);
   const aligned = anyLead(options);
   const [query, setQuery] = useState("");
+  const ownId = useId();
+  const triggerId = id ?? ownId;
+  const [label, setLabel] = useState<string>();
   return (
     <ComboboxPrimitive.Root<Value>
       items={values}
@@ -265,7 +268,12 @@ function SearchedSelect<Value extends string>({
       }}
       inputValue={query}
       onInputValueChange={setQuery}
-      onOpenChange={onOpenChange}
+      onOpenChange={(open) => {
+        const trigger = open ? document.getElementById(triggerId) : null;
+        if (trigger instanceof HTMLButtonElement)
+          setLabel(trigger.labels[0]?.textContent.trim() || words.search);
+        onOpenChange(open);
+      }}
       autoHighlight
       name={name}
       disabled={disabled}
@@ -273,7 +281,7 @@ function SearchedSelect<Value extends string>({
     >
       <ComboboxPrimitive.Trigger
         ref={layer.ref}
-        id={id}
+        id={triggerId}
         data-name={name}
         data-value={value ?? undefined}
         {...aria}
@@ -299,6 +307,10 @@ function SearchedSelect<Value extends string>({
         >
           <ComboboxPrimitive.Popup
             data-slot="select-content"
+            // A list with a search field is a dialog, which Base UI leaves without a name. Naming
+            // it by the trigger would read the trigger's value, so it takes the field's own label.
+            aria-label={aria["aria-label"] ?? label}
+            aria-labelledby={aria["aria-labelledby"]}
             className={cn(POPUP, "flex max-h-[min(var(--available-height),26rem)] flex-col")}
           >
             <label className="mb-1 flex h-10 flex-none items-center gap-2 rounded-md bg-fill-1 px-2.5">
