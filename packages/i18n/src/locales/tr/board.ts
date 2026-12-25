@@ -49,6 +49,22 @@ export const board: Catalog["board"] = {
   openedAt: "{{time}} açıldı",
   dayAt: "{{day}} {{time}}",
   comesBackAt: "{{time}} zamanına ertelendi",
+  untouched: {
+    line_one: "Buna bir haftadır kimse dokunmadı",
+    line_other: "Buna {{count}} haftadır kimse dokunmadı",
+    keep: "Kalsın",
+    kept: "Görev sırada kalıyor.",
+  },
+  archive: {
+    title: "Arşiv",
+    hint: "Biten bir görev, bitişinden iki hafta sonra buraya gelir. Geri getirmek için görevi aç.",
+    search: "Arşivde ara",
+    empty: "Arşivde henüz bir şey yok.",
+    unfinished: "Bitmeden kaldırıldı",
+    more_one: "Bir görev daha var. Bulmak için kelime yaz.",
+    more_other: "{{count}} görev daha var. Bulmak için kelime yaz.",
+    loadError: "Arşiv yüklenemedi.",
+  },
   more: "Pano için diğer seçenekler",
   many: {
     select: "Görev seç",

@@ -25,6 +25,7 @@ import {
 } from "../company/appearance";
 import { companyZone, serverZone } from "../company/clock";
 import { moveReviews } from "../company/review-prompts";
+import { undoPlanPrice } from "../company/plan-prices";
 import { replacedToolPrices, setToolPrices } from "../company/tool-prices";
 import { repairDesk } from "../waiting/start";
 import { undoRoutineEdit } from "./routines";
@@ -57,6 +58,7 @@ import { goalDesk } from "../company/goals";
 import { isHandOver, undoHandOver } from "../company/handover";
 import { changeInstructions, replacedInstructions } from "../company/instructions";
 import { organizationDesk, ReportingCycle } from "../company/organization";
+import { undoArchived } from "../company/finished-cards";
 import { undoSkill } from "../company/skills";
 import {
   AlreadySettled,
@@ -93,7 +95,7 @@ import {
   workPlaceSchema,
 } from "../schemas/work-place";
 import { appDesk } from "../apps/desk";
-import { personProcedure, protectedProcedure, superadminProcedure } from "../index";
+import { personProcedure, protectedProcedure, signature, superadminProcedure } from "../index";
 import { botIdSchema } from "../schemas/bots";
 import {
   answerInputSchema,
@@ -392,6 +394,7 @@ export const companyRouter = {
             "routine",
             "routineEdit",
             "toolPrice",
+            "planPrice",
             "workPlace",
             "view",
             "rule",
@@ -405,6 +408,8 @@ export const companyRouter = {
         }),
         /** `left`: parts of the hand-over changed since, or memory facts it could not reach. */
         z.object({ subject: z.literal("handover"), left: z.number().int().nonnegative() }),
+        /** `left`: tasks that stay in the archive, because a Bot works on one that waits for them. */
+        z.object({ subject: z.literal("cardsArchived"), left: z.number().int().nonnegative() }),
       ]),
     )
     .errors({ NOT_FOUND: {}, NOT_UNDOABLE: { status: 409 }, TOO_LONG: tooLong })
@@ -502,6 +507,23 @@ export const companyRouter = {
         throw error;
       });
       if (edited) return { subject: "routineEdit" as const };
+      const archived = await undoArchived(
+        context,
+        context.actor,
+        input.id,
+        signature(context),
+      ).catch((error: unknown) => {
+        if (error instanceof NotUndoable) throw errors.NOT_UNDOABLE();
+        throw error;
+      });
+      if (archived) return { subject: "cardsArchived" as const, ...archived };
+      const plan = await undoPlanPrice(context.db, context.actor, input.id).catch(
+        (error: unknown) => {
+          if (error instanceof NotUndoable) throw errors.NOT_UNDOABLE();
+          throw error;
+        },
+      );
+      if (plan) return { subject: "planPrice" as const };
       const prices = await replacedToolPrices(context.db, input.id).catch((error: unknown) => {
         if (error instanceof NotUndoable) throw errors.NOT_UNDOABLE();
         throw error;

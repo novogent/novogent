@@ -196,7 +196,7 @@ async function perform(hub: HermesHub, profile: string, action: BoardAction): Pr
     case "readBoard":
       return { op, outcome: { value: await kanban.readBoard(api) } };
     case "listCards":
-      return { op, outcome: { value: await kanban.listCards(api) } };
+      return { op, outcome: { value: await kanban.listCards(api, { archived: true }) } };
     case "readCardDetail":
       return { op, outcome: { value: await kanban.readCardDetail(api, action.id) } };
     case "updateCard": {

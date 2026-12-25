@@ -99,7 +99,8 @@ export function Handling({ card }: { card: CardView }) {
   return <HandlingChoice surface="ground" value={handling} onChange={set} />;
 }
 
-function PutOffSheet({
+/** Asks until when a task waits. */
+export function PutOffSheet({
   until,
   onOpenChange,
   onPick,

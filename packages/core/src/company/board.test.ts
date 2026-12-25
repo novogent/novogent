@@ -80,6 +80,7 @@ test("a card offers the moves Hermes allows from where it stands, and an undone 
   assert.equal(restoreTarget("scheduled"), "scheduled");
   assert.equal(restoreTarget("todo"), "todo");
   assert.equal(restoreTarget("done"), "done");
+  assert.equal(restoreTarget("archived"), "archived");
 });
 
 test("a Bot's tasks are its cards not done yet, waiting on a person before the ones not started", () => {

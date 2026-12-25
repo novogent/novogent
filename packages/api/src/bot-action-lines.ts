@@ -938,6 +938,7 @@ export const ACTION_LINES: {
       sendBack:
         "Send a finished card back to the Bot that did it, with what is wrong; later cards start over.",
       undoSendBack: "Put a card sent back, and the finished ones after it, back to done.",
+      archive: "Search the archived cards (tasks), newest first.",
       changeMany: "Move, give to a Bot or archive several cards (tasks) at once.",
       undoMany: "Take back a change of several cards, except on those that changed since.",
       reportCheck:

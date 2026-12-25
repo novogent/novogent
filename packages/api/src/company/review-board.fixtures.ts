@@ -11,6 +11,7 @@ const patchSchema = z.object({
   status: z.string().optional(),
   assignee: z.string().optional(),
   body: z.string().optional(),
+  priority: z.number().optional(),
   result: z.string().nullish(),
   summary: z.string().optional(),
   block_reason: z.string().optional(),
@@ -62,6 +63,7 @@ export async function reviewBoard(t: TestContext) {
     const claimed = detail(id).events.findLast(({ kind }) => kind === "claimed");
     const inReview = before === "blocked" && claimed?.payload?.source_status === "review";
     task.status = inReview && status === "ready" ? "review" : status;
+    if (status === "done") task.completed_at = tick();
     if ((before === "done" || before === "archived") && !["done", "archived"].includes(status))
       for (const child of new Set(laterOf(id))) {
         const later = detail(child).task;
@@ -124,6 +126,7 @@ export async function reviewBoard(t: TestContext) {
       if (patch.assignee !== undefined) card.task.assignee = patch.assignee || null;
       if (patch.body !== undefined) card.task.body = patch.body;
       if (patch.result !== undefined) card.task.result = patch.result;
+      if (patch.priority !== undefined) event(id, "reprioritized", { priority: patch.priority });
       if (patch.status) setStatus(id, patch.status);
     } else if (unread.has(id)) throw new HermesApiError("database is locked", 503);
     return input.schema.parse(card);

@@ -18,6 +18,7 @@ import { decisionDesk } from "./decisions";
 import { workspaceFile, writePromptFile } from "./files";
 import { followData } from "./data";
 import { goalDesk } from "./goals";
+import { followFinished } from "./finished-cards";
 import { followOverdue } from "./overdue";
 import { organizationDesk, type OrganizationFile } from "./organization";
 import { heldSendsFile, readPolicy, renderConduct, renderPolicy } from "./policy";
@@ -157,6 +158,7 @@ export function startCompany(
       const waiting = repairDesk(options);
       const lookAtData = followData(options, options.log);
       const lookForOverdue = followOverdue(options, options.log);
+      const lookForFinished = followFinished(options, options.log);
       const writePrompts = async () => {
         const { policy } = await readPolicy(options.db);
         await writePromptFile(hub, "operating-policy.md", renderPolicy(policy));
@@ -280,6 +282,7 @@ export function startCompany(
           await lookAtRoutines();
           await lookAtData();
           await lookForOverdue();
+          await lookForFinished();
         },
         log: options.log,
       });

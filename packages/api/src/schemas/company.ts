@@ -681,6 +681,12 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
     name: z.string(),
     fields: z.array(routineEditFieldSchema),
   }),
+  /** Finished tasks the server put into the archive, or the ones brought back by the undo of that. */
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("cardsArchived"),
+    titles: z.array(z.string()),
+  }),
   /** A file put into an app or taken away; its name may be private and is not listed. */
   z.object({
     ...auditEntryBase,

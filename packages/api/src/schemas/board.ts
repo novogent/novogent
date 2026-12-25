@@ -85,8 +85,17 @@ export const boardCardSchema = z.object({
   createdAt: z.number().nullable(),
   startedAt: z.number().nullable(),
   completedAt: z.number().nullable(),
+  /** When anybody last did something with a card up next that three weeks have passed by (ms). */
+  untouchedSince: z.number().optional(),
 });
 export type BoardCard = z.infer<typeof boardCardSchema>;
+
+/** Cards of the archive, newest first, and how many there are in all. */
+export const archivedCardsSchema = z.object({
+  cards: z.array(boardCardSchema),
+  total: z.number().int().nonnegative(),
+});
+export type ArchivedCards = z.infer<typeof archivedCardsSchema>;
 
 export const boardSchema = z.object({
   offline: z.array(z.uuid()),

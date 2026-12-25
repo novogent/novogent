@@ -21,6 +21,7 @@ import {
   removeFromCard,
   unlinkCard,
 } from "../company/company-board";
+import { archivedCards } from "../company/finished-cards";
 import { changeCards, moveSeen, undoCards } from "../company/many-cards";
 import { uploadName } from "../files/upload-names";
 import { protectedProcedure, signature, signedInProcedure } from "../index";
@@ -117,6 +118,12 @@ export const boardRouter = {
   list: protectedProcedure
     .output(boardSchema)
     .handler(async ({ context }) => boardFor(context.access, await companyBoard(context))),
+
+  /** The archived cards whose title or result holds the words, newest first. */
+  archive: protectedProcedure
+    .input(z.object({ query: z.string().trim().max(200).default("") }))
+    .output(archivedCardsSchema)
+    .handler(({ context, input }) => archivedCards(context, input.query)),
 
   /** One card with what it asks for, what came of it, its comments, history and links. */
   card: protectedProcedure

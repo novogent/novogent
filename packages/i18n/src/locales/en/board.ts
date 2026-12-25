@@ -47,6 +47,22 @@ export const board = {
   openedAt: "Opened {{time}}",
   dayAt: "{{day}} {{time}}",
   comesBackAt: "Put off until {{time}}",
+  untouched: {
+    line_one: "Nobody has touched this for one week",
+    line_other: "Nobody has touched this for {{count}} weeks",
+    keep: "Keep",
+    kept: "The task stays up next.",
+  },
+  archive: {
+    title: "Archive",
+    hint: "A finished task moves here two weeks after it ended. Open one to bring it back.",
+    search: "Search the archive",
+    empty: "Nothing is in the archive yet.",
+    unfinished: "Put away before it was finished",
+    more_one: "One more task. Type words to find it.",
+    more_other: "{{count}} more tasks. Type words to find one.",
+    loadError: "Couldn't load the archive.",
+  },
   more: "More for the board",
   many: {
     select: "Select tasks",

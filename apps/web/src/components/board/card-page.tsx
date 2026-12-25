@@ -62,6 +62,7 @@ import { PersonMark } from "@/components/person-mark";
 import { Menu, MenuContent, MenuTrigger } from "@/components/shell/menu";
 import { EmptyState, HermesSays, ListSkeleton, LoadError, Notice } from "@/components/states";
 
+import { Untouched } from "./archive";
 import { AddCardWait, CardFiles, Handling, Plan } from "./card-plan";
 import { CheckFields, CheckStory, DoneWhen } from "./check";
 import { useBoardBots } from "./live";
@@ -723,6 +724,7 @@ function CardBody({ card, bots, place }: { card: CardView; bots: Bot[]; place: P
           bot={bot}
         />
       ) : null}
+      {card.untouchedSince === undefined ? null : <Untouched card={card} />}
       {held ? (
         <Notice role="status" className="mt-4" icon={<Clock strokeWidth={2} />}>
           {t(`board.events.held.${held}`)}

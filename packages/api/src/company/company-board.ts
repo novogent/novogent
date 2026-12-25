@@ -39,6 +39,7 @@ import {
   PRIORITY,
   stepBefore,
   toCard,
+  touchedAt,
 } from "./board";
 import type { BoardAction, BoardResult } from "./board-actions";
 import { checksWithMaker, makerOf, returnsToMaker, setCheck, setMaker, withCheck } from "./checks";
@@ -164,11 +165,44 @@ async function viewAt(source: CompanySource, where: CardLocation) {
   const card = presentCard(detail, owner, at);
   for (const link of card.links) link.id = (await registerCard(source, home, link.id)).id;
   if (assignee && !card.botId) card.leftBy = null;
-  return { card, handed: kanban.handedToReview(detail) };
+  return { card, handed: kanban.handedToReview(detail), touched: touchedAt(detail) };
+}
+
+/** How long a card up next stays without a word before it asks what to do with it. */
+export const UNTOUCHED_MS = 21 * 24 * 60 * 60_000;
+/** Another program can touch a card too, so what was read is read again after a while. */
+const TOUCH_KEPT_MS = 10 * 60_000;
+const touches = new WeakMap<CompanySource["db"], Map<string, { at: number; read: number }>>();
+
+/** Only a card up next that is old enough can have been left alone that long. */
+const mayBeLeft = (card: BoardCard, now: number) =>
+  card.status === "ready" && !card.transferTo && now - (card.createdAt ?? now) >= UNTOUCHED_MS;
+
+/**
+ * Marks the cards up next that nobody touched for three weeks. Hermes's board does not say when a
+ * card last changed, so an old one is read by itself. Every read of a card keeps that moment, and
+ * every change of one here ends with a read.
+ */
+async function withUntouched(source: CompanySource, cards: BoardCard[], now: number) {
+  await Promise.all(
+    cards
+      .filter((card) => mayBeLeft(card, now))
+      .map(async (card) => {
+        const known = touches.get(source.db)?.get(card.id);
+        const at =
+          known && now - known.read < TOUCH_KEPT_MS
+            ? known.at
+            : await companyCard(source, card.id).then(
+                ({ untouchedSince }) => untouchedSince ?? now,
+                () => now,
+              );
+        if (now - at >= UNTOUCHED_MS) card.untouchedSince = at;
+      }),
+  );
 }
 export async function companyCard(source: CompanySource, id: string): Promise<CardView> {
   const row = await findRoute(source, id);
-  const { card: read, handed } = await viewAt(source, row);
+  const { card: read, handed, touched } = await viewAt(source, row);
   const current = await withCheck(source.db, { ...read, id }, row.installationId);
   current.sends = await countSends(source.db, { kind: "card", id });
   // Hermes keeps the words of whoever finished the card, which is the Bot that checked it.
@@ -198,6 +232,13 @@ export async function companyCard(source: CompanySource, id: string): Promise<Ca
     });
   }
   current.commentCount = current.comments.length;
+  const now = Date.now();
+  const kept = touches.get(source.db) ?? new Map<string, { at: number; read: number }>();
+  touches.set(source.db, kept);
+  if (mayBeLeft(current, now)) {
+    kept.set(id, { at: touched, read: now });
+    if (now - touched >= UNTOUCHED_MS) current.untouchedSince = touched;
+  } else kept.delete(id);
   return current;
 }
 
@@ -981,11 +1022,23 @@ async function boards(source: CompanySource, includeArchived: boolean) {
 export async function companyWork(source: CompanySource) {
   const { cards, offline } = await boards(source, true);
   if (!cards.length && offline.length) throw new BindingError("unreachable");
-  return cards.map(({ id, status }) => ({ id, status }));
+  // Finished work stays finished in what is counted from it, wherever its card lies.
+  return cards.map(({ id, status, completedAt }) => ({
+    id,
+    status: status === "archived" && completedAt !== null ? "done" : status,
+  }));
+}
+
+/** The cards put away, on every board that answers. */
+export async function companyArchive(source: CompanySource): Promise<BoardCard[]> {
+  const { cards, offline } = await boards(source, true);
+  if (!cards.length && offline.length) throw new BindingError("unreachable");
+  return cards.filter(({ status }) => status === "archived");
 }
 
 export async function companyBoard(source: CompanySource): Promise<Board> {
   const { cards, offline } = await boards(source, false);
+  await withUntouched(source, cards, Date.now());
   return {
     offline,
     columns: BOARD_COLUMNS.map((status) => ({

@@ -153,6 +153,11 @@ export function useChangeText({ botName, money, number, setting: known }: Change
         ? t("company.changes.routineOn", names)
         : t("company.changes.routinePaused", { ...names, count: entry.times ?? 0 });
     }
+    if (entry.subject === "planPrice")
+      return t(entry.after ? "company.changes.planPrice" : "company.changes.planPriceGone", {
+        name,
+        service: (entry.after ?? entry.before)?.name ?? "",
+      });
     if (entry.subject === "toolPrice") {
       const names = {
         name,
@@ -168,6 +173,10 @@ export function useChangeText({ botName, money, number, setting: known }: Change
       return entry.undoes
         ? t("company.changes.routineEditUndo", names)
         : t("company.changes.routineEdit", names);
+    }
+    if (entry.subject === "cardsArchived") {
+      const count = entry.titles.length;
+      return t(`company.changes.cardsArchived${entry.undoes ? "Undo" : ""}`, { name, count });
     }
     if (entry.subject === "answer") {
       const names = { name, bot: botName(entry.botId) };
@@ -396,8 +405,23 @@ export function useChangeText({ botName, money, number, setting: known }: Change
         : entry.bot
           ? t("rules.scope.onlyBot", { name: botName(entry.bot) })
           : t("rules.scope.company");
+    if (entry.subject === "planPrice")
+      return entry.after
+        ? new Intl.NumberFormat(i18n.resolvedLanguage ?? i18n.language, {
+            style: "currency",
+            currency: entry.after.currency,
+          }).format(entry.after.amount / 100)
+        : null;
     if (entry.subject === "toolPrice")
       return t("company.changes.toolPrices", { count: entry.tools });
+    if (entry.subject === "cardsArchived") {
+      const named = entry.titles.slice(0, 3);
+      const rest = entry.titles.length - named.length;
+      return joinList(
+        rest > 0 ? [...named, t("company.changes.cardsMore", { count: rest })] : named,
+        i18n.language,
+      );
+    }
     if (entry.subject === "routineEdit")
       return joinList(
         entry.fields.map((field) => t(`company.changes.routineFields.${field}`)),
@@ -544,12 +568,23 @@ export function useUndoLogged(handedOver: (queryClient: QueryClient, left: numbe
       } else if (result.subject === "routine") {
         void queryClient.invalidateQueries({ queryKey: orpc.routines.key() });
         tell({ text: t("company.changes.undoneRoutineToast") });
+      } else if (result.subject === "planPrice") {
+        void queryClient.invalidateQueries({ queryKey: orpc.budget.plans.key() });
+        tell({ text: t("company.changes.undonePlanPriceToast") });
       } else if (result.subject === "toolPrice") {
         void queryClient.invalidateQueries({ queryKey: orpc.connections.prices.key() });
         tell({ text: t("company.changes.undoneToolPriceToast") });
       } else if (result.subject === "routineEdit") {
         void queryClient.invalidateQueries({ queryKey: orpc.routines.key() });
         tell({ text: t("company.changes.undoneRoutineEditToast") });
+      } else if (result.subject === "cardsArchived") {
+        void queryClient.invalidateQueries({ queryKey: orpc.board.key() });
+        tell({
+          text:
+            result.left > 0
+              ? t("company.changes.undoneCardsPartToast", { count: result.left })
+              : t("company.changes.undoneCardsToast"),
+        });
       } else if (result.subject === "workPlace") {
         void queryClient.invalidateQueries({ queryKey: orpc.company.workPlace.key() });
         tell({ text: t("company.changes.undoneOwnComputerToast") });

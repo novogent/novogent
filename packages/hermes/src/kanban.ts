@@ -308,9 +308,13 @@ export interface Board {
   assignees: string[];
 }
 
-/** The whole board but its archived cards, as Hermes groups it. */
-export async function readBoard(api: Pick<HermesApi, "request">): Promise<Board> {
+/** The whole board as Hermes groups it; its archived cards only when asked for. */
+export async function readBoard(
+  api: Pick<HermesApi, "request">,
+  { archived = false }: { archived?: boolean } = {},
+): Promise<Board> {
   const { columns, assignees } = await api.request("GET", `${BASE}/board`, {
+    ...(archived ? { query: { include_archived: true } } : {}),
     schema: z.object({
       columns: z.array(z.object({ name: z.string(), tasks: z.array(boardCardSchema) })),
       assignees: z.array(z.string()).nullish(),
@@ -322,9 +326,12 @@ export async function readBoard(api: Pick<HermesApi, "request">): Promise<Board>
   };
 }
 
-/** Every card on the board that is not archived, newest first. */
-export async function listCards(api: Pick<HermesApi, "request">): Promise<KanbanCard[]> {
-  const { columns } = await readBoard(api);
+/** Every card on the board, newest first; the archived ones only when asked for. */
+export async function listCards(
+  api: Pick<HermesApi, "request">,
+  options?: { archived?: boolean },
+): Promise<KanbanCard[]> {
+  const { columns } = await readBoard(api, options);
   return columns
     .flatMap((column) => column.cards)
     .sort((a, b) => (b.created_at ?? 0) - (a.created_at ?? 0));

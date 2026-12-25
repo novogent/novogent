@@ -120,6 +120,17 @@ const oncePerHold = (events: CardEvent[]): CardEvent[] =>
     return !(event.kind === "held" && before?.kind === "held" && before.detail === event.detail);
   });
 
+/** What Hermes writes on a waiting card by itself, pass after pass. */
+const IDLE: ReadonlySet<string> = new Set(["respawn_guarded", "skipped_nonspawnable"]);
+
+/** When something last happened to a card that was more than Hermes passing by (ms). */
+export const touchedAt = ({ task, events, comments }: kanban.CardDetail): number =>
+  Math.max(
+    task.created_at ?? 0,
+    ...events.filter(({ kind }) => !IDLE.has(kind)).map(({ created_at }) => created_at),
+    ...comments.map(({ created_at }) => created_at),
+  ) * 1000;
+
 /** Hermes's event kinds the card page names; the rest is Hermes's bookkeeping. */
 function toEvent(owner: OwnerAt, event: kanban.CardDetail["events"][number]): CardEvent | null {
   const payload = event.payload ?? {};

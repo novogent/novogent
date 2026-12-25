@@ -11,8 +11,15 @@ import { BotFace } from "@/components/bot-face";
 import { SelectionToolbar } from "@/components/selection-toolbar";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/shell/menu";
 
-/** What the board does beside its tasks: picking several at once. */
-export function BoardMenu({ onSelect }: { onSelect: () => void }) {
+/** What the board does beside its tasks: picking several at once, and the ones put away. */
+export function BoardMenu({
+  onSelect,
+  onArchive,
+}: {
+  /** Left out while the board has nothing to pick. */
+  onSelect?: () => void;
+  onArchive: () => void;
+}) {
   const { t } = useTranslation();
   return (
     <Menu>
@@ -25,8 +32,13 @@ export function BoardMenu({ onSelect }: { onSelect: () => void }) {
         <Ellipsis aria-hidden strokeWidth={2.2} />
       </MenuTrigger>
       <MenuContent align="end">
-        <MenuItem data-action="select-cards" icon={<ListChecks aria-hidden />} onClick={onSelect}>
-          {t("board.many.select")}
+        {onSelect ? (
+          <MenuItem data-action="select-cards" icon={<ListChecks aria-hidden />} onClick={onSelect}>
+            {t("board.many.select")}
+          </MenuItem>
+        ) : null}
+        <MenuItem data-action="open-archive" icon={<Archive aria-hidden />} onClick={onArchive}>
+          {t("board.archive.title")}
         </MenuItem>
       </MenuContent>
     </Menu>

@@ -38,6 +38,7 @@ import {
   useBoardTicks,
 } from "../index.ts";
 import { useApi } from "./api.ts";
+import { useCardNote } from "./card-note.ts";
 import { useCheckProblem } from "./board-check.ts";
 import { errorCodeOf } from "./error-key.ts";
 
@@ -381,12 +382,14 @@ export function useBoardColumns(bots: readonly Bot[]) {
 export function useCardFacts(card: BoardCard, around: CardAround) {
   const { t } = useTranslation();
   const when = useWhen();
+  const note = useCardNote();
   const target = cardTarget(card);
   const bot = target ? around.bots.get(target) : undefined;
   return {
     bot,
     name: bot?.name ?? (target ? t("board.unknownBot") : t("board.onNobody")),
     reason: card.transferTo ? t("board.card.transferPending") : around.reasons.get(card.id),
+    note: note(card),
     time: when.card(card),
   };
 }

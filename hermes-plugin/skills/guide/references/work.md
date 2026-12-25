@@ -53,6 +53,7 @@ A card can say when it is done and name a Bot that checks it before it counts as
 - A run that starts after a failed one may begin with what the earlier attempts sent. Do not send those again. Where it says that nothing shows how a send ended, look in the place it would have arrived first.
 - On a card you were given, go through "Is it done?" in `references/request.md`, finish with `kanban_complete` and put the result in its summary, or block it with the reason as "Ask on a card" says. That is your report; the Bot that gave you the card hears it from the board.
 - Use `ask_teammate` with the company Bot ID from `bots.list` across machines, from a topic or from a private chat. In Bot Chat use `message_agent` for a teammate on your machine; when it is refused, use `ask_teammate`. Ask one question with the context it needs. The message shows in that Bot's chat with the person you act for, who reads it too, so send few and never a string of corrections; correct your own work instead.
+- A finished card goes to the archive 14 days after it ended. `board.archive` finds it by its words.
 - A comment on a card is read when the card's Bot next opens it. To reach a Bot now, ask it.
 - Report a result only after the tool that produced it has answered, and quote what it returned.
 - When the work needs a skill, a rule, a plugin or a Bot the company does not have, `references/extend.md` says which to add and how.

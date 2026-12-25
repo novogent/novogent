@@ -19,7 +19,7 @@ import { Button, IconButton, iconButtonVariants, MainAction } from "@novogent/ui
 import { FilterPills } from "@novogent/ui/components/filter-pills";
 import { cn } from "@novogent/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
-import { Ellipsis, Plus, TriangleAlert } from "lucide-react";
+import { Clock, Ellipsis, Plus, TriangleAlert } from "lucide-react";
 import {
   useEffect,
   useLayoutEffect,
@@ -36,6 +36,7 @@ import { useWide } from "@/components/shell/browser";
 import { Menu, MenuContent, MenuTrigger } from "@/components/shell/menu";
 import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states";
 
+import { ArchiveSheet } from "./archive";
 import { CARD_PANEL, CardPanel } from "./card-page";
 import { BoardDrag, useCardDrag, useColumnDrop } from "./drag";
 import { useBoardBots } from "./live";
@@ -72,6 +73,16 @@ type Pick = (card: BoardCard, to: CardMove) => void;
 function dropState(drop: { dragging: boolean; takes: boolean; over: boolean }) {
   if (!drop.dragging) return undefined;
   return drop.over ? "over" : drop.takes ? "takes" : "refuses";
+}
+
+/** What went without a word for a while, in one quiet line. */
+function Note({ text }: { text: string }) {
+  return (
+    <span data-card-note className="mt-2 flex items-start gap-1.5 text-footnote text-ink-2">
+      <Clock aria-hidden className="mt-px size-4 shrink-0" strokeWidth={2} />
+      <span className="min-w-0 text-pretty">{text}</span>
+    </span>
+  );
 }
 
 /** What a card waits for, in a warning box; `size` sets the wide card's or the phone card's. */
@@ -160,7 +171,7 @@ function WideCard({
 }) {
   const { t } = useTranslation();
   const [menu, setMenu] = useState(false);
-  const { bot, name, reason, time } = useCardFacts(card, around);
+  const { bot, name, reason, note, time } = useCardFacts(card, around);
   return (
     <CardItem card={card} many={many} className="group/card relative rounded-xl">
       <Link
@@ -202,6 +213,7 @@ function WideCard({
             {card.summary}
           </span>
         ) : null}
+        {note ? <Note text={note} /> : null}
         {card.progress ? (
           <span className="mt-2.5 flex items-center gap-2">
             <PartsBar done={card.progress.done} total={card.progress.total} />
@@ -467,7 +479,7 @@ function PhoneCard({
   many: ManyCards;
 }) {
   const { t } = useTranslation();
-  const { bot, name, reason, time } = useCardFacts(card, around);
+  const { bot, name, reason, note, time } = useCardFacts(card, around);
   return (
     <CardItem card={card} many={many} className="relative rounded-3xl">
       <Link
@@ -498,6 +510,7 @@ function PhoneCard({
           </span>
         ) : null}
         {reason ? <Reason text={reason} size="phone" /> : null}
+        {note ? <Note text={note} /> : null}
         <span className="mt-3 flex items-center gap-2.5 text-caption text-ink-3">
           <StatusChip status={card.status} className="h-6 bg-fill-1 px-2.25 text-ink" />
           {card.progress ? (
@@ -649,6 +662,7 @@ export function BoardScreen({
     team.bots,
   );
   const [adding, setAdding] = useState(false);
+  const [archive, setArchive] = useState(false);
   const [blockingId, setBlockingId] = useState<string | null>(null);
   const [returning, setReturning] = useState<{ id: string; title: string } | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -656,6 +670,13 @@ export function BoardScreen({
   const many = useManyCards(cards, team.bots);
   useBoardLive();
   const showActions = size > 0 || partial;
+  // An empty board can still have an archive.
+  const menu = (
+    <BoardMenu
+      onSelect={size > 0 ? () => many.start() : undefined}
+      onArchive={() => setArchive(true)}
+    />
+  );
   const cardSearch = useCardSearch(!wide && size > 0);
   const phone = phoneColumns(columns, cardSearch.searched, around, search.column);
 
@@ -680,34 +701,38 @@ export function BoardScreen({
       field={cardSearch.field}
       search={cardSearch.search}
       aside={
-        wide && showActions ? (
+        wide ? (
           <span className="flex items-center gap-2">
-            <BoardMenu onSelect={() => many.start()} />
-            <MainAction
-              data-action="add-card"
-              icon={<Plus aria-hidden />}
-              onClick={() => setAdding(true)}
-            >
-              {t("board.add")}
-            </MainAction>
+            {menu}
+            {showActions ? (
+              <MainAction
+                data-action="add-card"
+                icon={<Plus aria-hidden />}
+                onClick={() => setAdding(true)}
+              >
+                {t("board.add")}
+              </MainAction>
+            ) : null}
           </span>
         ) : undefined
       }
       actions={
-        !wide && showActions ? (
+        wide ? undefined : (
           <>
-            <BoardMenu onSelect={() => many.start()} />
-            <IconButton
-              variant="primary"
-              size="lg"
-              label={t("board.add")}
-              data-action="add-card"
-              onClick={() => setAdding(true)}
-            >
-              <Plus aria-hidden strokeWidth={2} />
-            </IconButton>
+            {menu}
+            {showActions ? (
+              <IconButton
+                variant="primary"
+                size="lg"
+                label={t("board.add")}
+                data-action="add-card"
+                onClick={() => setAdding(true)}
+              >
+                <Plus aria-hidden strokeWidth={2} />
+              </IconButton>
+            ) : null}
           </>
-        ) : undefined
+        )
       }
     >
       {partial ? (
@@ -799,6 +824,7 @@ export function BoardScreen({
           </div>
         </BoardDrag>
       )}
+      {archive ? <ArchiveSheet onClose={() => setArchive(false)} /> : null}
       {adding ? (
         <NewCardSheet open onOpenChange={(open) => !open && setAdding(false)} bots={team.bots} />
       ) : null}

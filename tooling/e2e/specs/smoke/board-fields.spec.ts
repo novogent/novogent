@@ -119,6 +119,17 @@ test("several tasks are picked and archived at once, and one Undo brings them ba
   await expect.poll(statuses).toEqual(["archived", "archived"]);
   await page.locator("[data-sonner-toast]").first().locator("[data-action]").click();
   await expect.poll(statuses).toEqual(["ready", "ready"]);
+
+  // The archive holds a card put away, found by its words.
+  await rpc(stack, "board/move", { id: ids[1], to: "archived" }, cookies);
+  await page.locator('[data-action="board-menu"]').click();
+  await page.locator('[data-action="open-archive"]').click();
+  const archive = page.getByRole("dialog");
+  await archive.locator('input[name="archive-search"]').fill(`pick two ${tag}`);
+  await expect(archive.locator("[data-archived]")).toHaveCount(1);
+  await expect(archive.locator(`[data-archived="${ids[1]}"]`)).toBeVisible();
+  await archive.locator("[data-archived]").click();
+  await expect(page).toHaveURL(new RegExp(`/board/${ids[1]}`));
 });
 
 test("sending finished work back names the later tasks first, and Undo puts them back", async ({

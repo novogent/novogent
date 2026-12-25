@@ -61,14 +61,13 @@ export function cardMoves(status: CardStatus): CardMove[] {
 }
 
 /**
- * Where undoing an archive puts a card back: where it stood, except that only Hermes's dispatcher
+ * Where undoing a move puts a card back: where it stood, except that only Hermes's dispatcher
  * starts work, so a card it was running or checking goes back up next, and a blocked card is
  * parked for later, since Hermes blocks only a card that is ready or running.
  */
 export function restoreTarget(previous: CardStatus): CardMove {
   if (previous === "running" || previous === "review") return "ready";
   if (previous === "blocked" || previous === "scheduled") return "scheduled";
-  if (previous === "archived") return "todo";
   return previous;
 }
 
