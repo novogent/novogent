@@ -215,6 +215,9 @@ export const ACTION_LINES: {
       setEnabled: "Turn one of a Bot's connections on or off.",
       tools: "List a connection's tools and which of them a Bot gets.",
       setTools: "Choose which of a connection's tools a Bot gets.",
+      prices: "Read what one use of a connection's tools costs and what they cost this month.",
+      setPrices:
+        "Set what one use of a connection's tool costs, in dollars or the service's credits, so it counts in the Bot's budget.",
       remove: "Remove a connection from a Bot.",
       apps: "List the everyday apps Hermes connects through Nous Research, such as Gmail, Google Calendar and Slack, and the accounts every Bot on this computer can use.",
       appTools: "List what a Bot can read, change and delete in an everyday app.",

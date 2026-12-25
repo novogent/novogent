@@ -15,6 +15,7 @@ import {
 } from "../schemas/actions";
 import type { HistoryItem } from "../schemas/chat";
 import { repeatDesk } from "./repeats";
+import { chargeCalls } from "./tool-charges";
 
 // A Bot's actions (ADR-024): each tool call Hermes ran, sent in batches by the plugin's
 // `post_tool_call` hook (hermes-plugin/actions.py) and kept for BOT_ACTION_DAYS.
@@ -82,6 +83,7 @@ export async function recordActions(
   now = Date.now(),
 ): Promise<void> {
   const repeated = await repeatDesk(db).note(botId, args.actions);
+  await chargeCalls(db, botId, args.actions, now);
   await db.insert(botAction).values(
     args.actions.map((action, index) => ({
       id: randomUUID(),

@@ -11,6 +11,7 @@ import { namesOfWork, usageByWork, workCost } from "../company/work-cost";
 import { workLimitDesk } from "../company/work-limits";
 import { refreshWorkUsage } from "../company/work-usage";
 import { readPolicy } from "../company/policy";
+import { toolUsageOver } from "../company/tool-charges";
 import { leaveWorth, worthALook } from "../company/worth";
 import { memoryUsageOver } from "../memory/model";
 import { noSuchBot, type Access } from "../access/access";
@@ -64,9 +65,10 @@ async function usageOver(
   days: UsageWindow,
 ): Promise<UsageHistory> {
   const { access, db } = context;
+  const tools = await toolUsageOver(db, days);
   const metered = access.owner
-    ? { memory: await memoryUsageOver(db, days), apps: await appUsageOver(db, days) }
-    : undefined;
+    ? { memory: await memoryUsageOver(db, days), apps: await appUsageOver(db, days), tools }
+    : { memory: [], apps: [], tools };
   return companyUsage(context, days, Date.now(), metered, (id) => access.sees(id));
 }
 

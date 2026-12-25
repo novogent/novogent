@@ -14,7 +14,7 @@ import {
   type WorthItem,
 } from "../schemas/worth";
 import { reviewOf } from "./reports";
-import { sumOf } from "./work-cost";
+import { rowsOf, sumOf } from "./work-cost";
 
 // Work that costs and nobody uses (ADR-024). Runs and costs come from the records of Hermes's
 // sessions; that a result was opened is Novogent's own fact and never says by whom.
@@ -147,10 +147,7 @@ export async function worthALook(
 ): Promise<WorthItem[]> {
   const since = new Date(now - SPAN_MS);
   const [used, first, watches, said, openings, left] = await Promise.all([
-    db
-      .select()
-      .from(workUsage)
-      .where(gte(workUsage.startedAt, new Date(now - 4 * SPAN_MS))),
+    rowsOf(db, gte(workUsage.startedAt, new Date(now - 4 * SPAN_MS))),
     db
       .select({
         botId: workUsage.botId,

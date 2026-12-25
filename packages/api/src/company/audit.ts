@@ -68,6 +68,7 @@ import { restoreRuleIn, RULE_SUBJECT, RuleNotFound, type RuleEffects } from "./r
 import { entryMoment, recordChange, type Actor } from "@novogent/db/audit";
 import { PERSON_COMPUTER, personComputerKind } from "../devices/record";
 import { editedFields, ROUTINE_EDIT, routineEditSchema } from "./routine-edits";
+import { pricedConnection, priceValues, TOOL_PRICE } from "./tool-prices";
 import { NOVOGENT_UPDATE, updateChangeSchema } from "../schemas/updates";
 import { workPlaceValueSchema, type WorkPlaceValue } from "../schemas/work-place";
 import { checkLength, DEFAULT_POLICY, writePolicy, type PolicyChange } from "./policy";
@@ -626,6 +627,14 @@ export async function listAudit(
           times,
         };
       }
+      case TOOL_PRICE:
+        return {
+          ...base,
+          undoable: base.undoable && entry.undoes === null,
+          subject: TOOL_PRICE,
+          ...pricedConnection(entry.subjectId),
+          tools: Object.keys(priceValues(entry.after)?.prices ?? {}).length,
+        };
       case ROUTINE_EDIT: {
         const [before, after] = [entry.before, entry.after].map((value) =>
           routineEditSchema.parse(value),
@@ -799,6 +808,7 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
           "handover",
           HERMES_SETTING,
           ROUTINE_EDIT,
+          TOOL_PRICE,
           CHANNEL_OWNER,
           SHARED_CONVERSATION,
           RESTORED_SENDERS,

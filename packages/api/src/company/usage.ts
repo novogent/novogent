@@ -141,7 +141,12 @@ export async function companyUsage(
   context: CompanySource,
   days: UsageWindow,
   now = Date.now(),
-  metered: { memory: readonly MeteredUsageRow[]; apps: readonly MeteredUsageRow[] } = {
+  metered: {
+    memory: readonly MeteredUsageRow[];
+    apps: readonly MeteredUsageRow[];
+    /** Priced calls of the Bots' tools, which are no model calls. */
+    tools?: readonly { botId: string; day: string; cost: number; calls: number }[];
+  } = {
     memory: [],
     apps: [],
   },
@@ -210,6 +215,18 @@ export async function companyUsage(
     if (day) add(day, row.line);
     if (row.line.calls > 0 && row.line.cost === 0) unpriced = true;
   }
+  const tools = { cost: 0, calls: 0 };
+  for (const row of metered.tools ?? []) {
+    if (!counts(row.botId)) continue;
+    tools.cost += row.cost;
+    tools.calls += row.calls;
+    total.cost += row.cost;
+    const day = byDay.get(row.day);
+    if (day) day.cost += row.cost;
+    let bot = byBot.find(({ botId }) => botId === row.botId);
+    if (!bot) byBot.push((bot = { botId: row.botId, ...empty() }));
+    bot.cost += row.cost;
+  }
   return {
     days,
     total,
@@ -224,6 +241,7 @@ export async function companyUsage(
     byModel: [...byModel.values()].sort(biggestFirst),
     byBot: byBot.sort(biggestFirst),
     ...sums,
+    ...(tools.calls > 0 ? { tools } : {}),
     unpriced,
     missing,
   };

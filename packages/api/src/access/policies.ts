@@ -212,6 +212,8 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     setEnabled: owner,
     tools: manage,
     setTools: owner,
+    prices: manage,
+    setPrices: owner,
     remove: owner,
     // An account of these is reached by every Bot on the computer, so only an owner changes one.
     apps: manage,

@@ -135,6 +135,33 @@ export const connections = {
     none: "{{service}} offers no tools.",
     saved: "{{service}} tools changed for {{name}}",
   },
+  prices: {
+    title: "What one use costs",
+    set: "Set prices",
+    change: "Change the prices",
+    empty:
+      "For a service that charges for each use, such as pictures or videos. What {{name}} uses then counts in its spend and budget.",
+    spent: "Your estimate. {{cost}} this month.",
+    usd: "Dollars",
+    credit: "Credits",
+    unit: "How {{service}} counts",
+    creditUsd: "Price of one credit, in dollars",
+    each: "Price of one {{tool}} call",
+    note: "Leave a tool empty if it costs nothing. A call that fails isn’t counted.",
+    expert: "For experts",
+    chatLimit: "Stop at this much inside one chat",
+    chatLimitNote:
+      "Off while empty. Past it Hermes asks you in the chat each time, and refuses in a routine.",
+    invalid: "Enter a price above 0, such as 0.10.",
+    needsCredit: "Enter what one credit costs in dollars.",
+    save: "Save",
+    cancel: "Cancel",
+    saved: "The prices are saved.",
+    undo: "Undo",
+    failed: "The prices could not be saved. Try again.",
+    credits_one: "{{count}} credit",
+    credits_other: "{{count}} credits",
+  },
   failure: {
     notAllowed: "This service doesn’t let Hermes sign in to it yet.",
     insecure:

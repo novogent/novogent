@@ -435,6 +435,15 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
   }),
   z.object({
     ...auditEntryBase,
+    /** What one use of a connection's tools costs; null while none has a price. */
+    subject: z.literal("toolPrice"),
+    botId: z.string(),
+    connection: z.string(),
+    /** How many of its tools have a price now. */
+    tools: z.number().int().nonnegative(),
+  }),
+  z.object({
+    ...auditEntryBase,
     /** A limit on work: on starts without a person, or on the use of whom `botId` or `team` names. */
     subject: z.literal("limit"),
     of: z.enum(["starts", "use"]),

@@ -74,6 +74,8 @@ export interface MonthSpend {
   total: number;
   byModel: Record<string, number>;
   unpriced: UnpricedModel[];
+  /** The part of `total` its priced tool calls made. */
+  tools?: number;
 }
 
 const keptSchema = z.object({

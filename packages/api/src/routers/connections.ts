@@ -7,6 +7,7 @@ import {
   cancelConnection,
   connectionStatus,
 } from "../company/connection-returns";
+import { forgetToolPrices, setToolPrices, toolPricesOf } from "../company/tool-prices";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
@@ -40,6 +41,7 @@ import {
   hostedSignInSchema,
   hostedToolSchema,
 } from "../schemas/hosted-apps";
+import { setToolPricesSchema, toolPricesSchema } from "../schemas/tool-prices";
 import { connectionsOut } from "../waiting/holds";
 import { repairDesk } from "../waiting/start";
 import { botIdSchema } from "../schemas/bots";
@@ -237,6 +239,7 @@ export const connectionsRouter = {
         signal,
       );
       if (reply.op !== "remove") throw new BindingError("mismatch");
+      await forgetToolPrices(context.db, input);
       return { removed: reply.removed };
     }),
 
@@ -272,6 +275,24 @@ export const connectionsRouter = {
       );
       if (reply.op !== "chooseTools") throw new BindingError("mismatch");
       return { saved: reply.saved };
+    }),
+
+  /** What one use of each of a connection's tools costs, as an owner says, and this month's sum. */
+  prices: protectedProcedure
+    .input(connectionInput)
+    .output(toolPricesSchema)
+    .handler(({ context, input }) => toolPricesOf(context.db, input)),
+
+  /**
+   * Prices a connection's tools, or takes the prices away with `values` null. Each finished call
+   * then adds to the Bot's spend, so budgets warn and stop on it. An audit entry with its undo.
+   */
+  setPrices: superadminProcedure
+    .input(setToolPricesSchema)
+    .output(toolPricesSchema)
+    .handler(async ({ context, input: { values, ...connection } }) => {
+      await setToolPrices(context, context.actor, connection, values);
+      return toolPricesOf(context.db, connection);
     }),
 
   /** The apps Hermes connects through Nous Research, and the accounts the Bot's computer has. */

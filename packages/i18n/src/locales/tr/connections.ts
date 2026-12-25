@@ -134,6 +134,33 @@ export const connections: Catalog["connections"] = {
     none: "{{service}} hiç araç sunmuyor.",
     saved: "{{name}} için {{service}} araçları değişti",
   },
+  prices: {
+    title: "Bir kullanım kaça mal oluyor",
+    set: "Fiyat belirle",
+    change: "Fiyatları değiştir",
+    empty:
+      "Resim ya da video gibi, her kullanım için ücret alan hizmetlere. {{name}} ne kullanırsa harcamasına ve bütçesine eklenir.",
+    spent: "Senin tahminin. Bu ay {{cost}}.",
+    usd: "Dolar",
+    credit: "Kredi",
+    unit: "{{service}} neyle sayıyor",
+    creditUsd: "Bir kredinin dolar fiyatı",
+    each: "Bir {{tool}} çağrısının fiyatı",
+    note: "Ücretsiz aracı boş bırak. Başarısız çağrı sayılmaz.",
+    expert: "Uzmanlar için",
+    chatLimit: "Tek sohbette bu kadarda dur",
+    chatLimitNote:
+      "Boşken kapalıdır. Aşılınca Hermes sohbette her seferinde sana sorar, rutinde ise reddeder.",
+    invalid: "0’dan büyük bir fiyat gir, örneğin 0,10.",
+    needsCredit: "Bir kredinin kaç dolar olduğunu gir.",
+    save: "Kaydet",
+    cancel: "Vazgeç",
+    saved: "Fiyatlar kaydedildi.",
+    undo: "Geri al",
+    failed: "Fiyatlar kaydedilemedi. Yeniden dene.",
+    credits_one: "{{count}} kredi",
+    credits_other: "{{count}} kredi",
+  },
   failure: {
     notAllowed: "Bu hizmet Hermes’in giriş yapmasına henüz izin vermiyor.",
     insecure:

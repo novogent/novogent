@@ -149,6 +149,26 @@ export async function setServerTools(
   });
 }
 
+/**
+ * Sets how much a chat may spend on a server before Hermes asks, with what each call costs. One
+ * value Hermes cannot read turns the whole server off, so the caller sends checked numbers alone.
+ */
+export async function setChatLimit(
+  api: Pick<HermesApi, "request">,
+  profile: string,
+  name: string,
+  { limit, unit, costs }: { limit: number; unit: string; costs: Record<string, number> },
+): Promise<void> {
+  if (![limit, ...Object.values(costs)].every((value) => Number.isFinite(value) && value >= 0))
+    throw new RangeError("A cost is a number of 0 or more");
+  const policy = { tool_costs: costs, spend_limit: limit, cost_unit: unit };
+  await api.request("PUT", "/api/config", {
+    profile,
+    body: { config: { mcp_servers: { [name]: policy } }, profile },
+    schema: okSchema,
+  });
+}
+
 /** Adds a server by its address; a key, when given, is kept in the profile's `.env` only. */
 export async function addServerByAddress(
   api: HermesApi,

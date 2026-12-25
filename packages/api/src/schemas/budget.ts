@@ -50,6 +50,8 @@ export const botSpendSchema = z.object({
    * measures or stops it.
    */
   unpriced: z.array(z.object({ model: z.string(), service: z.string() })),
+  /** The part of `spent` its tools that bill per use made, at an owner's prices; absent at none. */
+  tools: z.number().nonnegative().optional(),
   /**
    * Which budget stops it now, or none. Its own names the stop first, then a team's, then the
    * company's, since the narrowest budget is the one to raise.
@@ -180,6 +182,8 @@ export const usageHistorySchema = z.object({
   memory: usageLineSchema,
   /** The model calls apps' pages asked for, which no Bot makes either (ADR-028). */
   apps: usageLineSchema,
+  /** Finished calls of tools an owner priced; their cost is in the totals, their calls are not. */
+  tools: z.object({ cost: z.number().nonnegative(), calls: count }).optional(),
   /** Some calls cost nothing to Hermes: a plan that includes them, or a model without a price. */
   unpriced: z.boolean(),
   /** Bots whose usage Hermes could not give. */

@@ -5,6 +5,7 @@ import { memoryUsage } from "@novogent/db/schema/memory";
 import { eq, gte } from "drizzle-orm";
 
 import { latestPause } from "./pause";
+import { withToolSpend } from "./tool-charges";
 import { monthOf, monthSpend, storedReading, type MonthSpend, type UsageReading } from "./spend";
 
 type Reader = Pick<Database, "select">;
@@ -59,8 +60,9 @@ export async function currentSpend(db: Reader, month: string) {
     const baseline = row.month === month ? row.baseline : row.latest;
     spends.set(stored.botId, monthSpend(month, row.latest, baseline));
   }
+  const all = await withToolSpend(db, month, spends);
   const metered = await meteredSpend(db, month);
-  return { spends, metered, total: companyTotal(spends, metered) };
+  return { spends: all, metered, total: companyTotal(all, metered) };
 }
 
 /** Why the company starts no model call of its own now: work is paused, or its budget is spent. */

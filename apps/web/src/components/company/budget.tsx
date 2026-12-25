@@ -353,7 +353,7 @@ export function BudgetEditor({
       <h3 className="text-caption text-ink-3 compact:text-footnote">
         {t("company.budget.sheet.byModel")}
       </h3>
-      {spend.byModel.length === 0 && spend.unpriced.length === 0 ? (
+      {spend.byModel.length === 0 && spend.unpriced.length === 0 && !spend.tools ? (
         <p className="text-footnote text-ink-2 compact:text-subhead">
           {t("company.budget.sheet.noSpend")}
         </p>
@@ -370,6 +370,17 @@ export function BudgetEditor({
               </span>
             </li>
           ))}
+          {spend.tools ? (
+            <li
+              data-tool-spend
+              className="flex min-h-7 items-center gap-3 text-footnote compact:text-subhead"
+            >
+              <span className="min-w-0 flex-1 truncate">{t("company.usage.tools")}</span>
+              <span className="shrink-0 text-ink-2 tabular-nums">
+                {money(Math.round(spend.tools * 100))}
+              </span>
+            </li>
+          ) : null}
           {spend.unpriced.map(({ model, service }) => {
             const plan = planOf(service);
             return (

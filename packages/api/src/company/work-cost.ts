@@ -39,6 +39,7 @@ import { companyHomes, type CompanySource } from "./installations";
 import { namedReview } from "./reports";
 import { requireRoom, roomFor } from "./rooms";
 import { sharedTopic } from "./shared";
+import { withToolCharges } from "./tool-charges";
 import { localDay } from "./usage";
 import { refreshWorkUsage } from "./work-usage";
 
@@ -281,12 +282,9 @@ export async function usageByWork(
 ): Promise<WorkUsage> {
   const { access, db } = source;
   const { days, missing, total } = history;
-  const rows = (
-    await db
-      .select()
-      .from(record)
-      .where(gt(record.startedAt, new Date(now - days * DAY_MS)))
-  ).filter((row) => access.sees(row.botId) && !missing.includes(row.botId));
+  const rows = (await rowsOf(db, gt(record.startedAt, new Date(now - days * DAY_MS)))).filter(
+    (row) => access.sees(row.botId) && !missing.includes(row.botId),
+  );
 
   const lines = new Map<WorkGroup, WorkLine>(WORK_GROUPS.map((kind) => [kind, empty()]));
   const lineOf = (kind: WorkGroup) => lines.get(kind) ?? empty();
@@ -434,7 +432,9 @@ function costOf(
   };
 }
 
-const rowsOf = (db: Database, where: SQL | undefined) => db.select().from(record).where(where);
+/** Sessions of the record, each with what its priced tool calls cost. */
+export const rowsOf = async (db: Database, where: SQL | undefined): Promise<Row[]> =>
+  withToolCharges(db, await db.select().from(record).where(where));
 
 /** The rows of the cards at `places`; a card's id is only its own on the board of its computer. */
 async function cardRows(db: Database, places: readonly CardLocation[]): Promise<Row[]> {

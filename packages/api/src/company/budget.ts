@@ -31,6 +31,7 @@ import {
 } from "./meter";
 import { latestPause, recordPause, rootPauses, type PauseTarget, type RootState } from "./pause";
 import { companySpend } from "./usage";
+import { withToolSpend } from "./tool-charges";
 import { refreshWorkUsage } from "./work-usage";
 import { notifierFor } from "../push/notifier";
 import {
@@ -552,7 +553,8 @@ export class BudgetDesk extends CompanyDesk {
       if (stored.month === month && kept?.month === before) spends.set(stored.botId, kept.spend);
     }
     const metered = await meteredSpend(this.db, before);
-    if (spends.size === 0 && metered.memory + metered.apps === 0) return null;
+    const all = await withToolSpend(this.db, before, spends);
+    if (all.size === 0 && metered.memory + metered.apps === 0) return null;
     const [rules, stops, warnedRows] = await Promise.all([
       this.rulesAt(monthStart(month)),
       this.db
@@ -570,7 +572,7 @@ export class BudgetDesk extends CompanyDesk {
       month: before,
       rules: rules.map((rule) => ({ ...rule.scope, ...rule.values })),
       ...(await this.spendView(
-        spends,
+        all,
         metered,
         stops,
         lines,
@@ -640,6 +642,7 @@ export class BudgetDesk extends CompanyDesk {
         .map(([model, spent]) => ({ model, spent }))
         .sort((a, b) => b.spent - a.spent),
       unpriced: spend.unpriced,
+      ...(spend.tools ? { tools: spend.tools } : {}),
       stoppedBy: stopper.get(botId)?.by ?? null,
       stopTeam: stopper.get(botId)?.team ?? null,
       stopPlan: planView(stopper.get(botId)?.plan ?? null),
@@ -835,7 +838,9 @@ export class BudgetDesk extends CompanyDesk {
     const month = monthOf(at);
     const rules = await this.db.select().from(budgetRule);
     const { spends, total, metered } = await currentSpend(this.db, month);
-    const meteredTotal = metered.memory + metered.apps;
+    // Neither they nor priced tool calls come with a Bot's reading, whose change is told by itself.
+    const tools = [...spends.values()].reduce((sum, spend) => sum + (spend.tools ?? 0), 0);
+    const meteredTotal = metered.memory + metered.apps + tools;
     if (meteredTotal !== this.lastMetered) this.changed();
     this.lastMetered = meteredTotal;
     const bots = await hermes.bots();

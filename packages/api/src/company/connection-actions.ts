@@ -17,6 +17,7 @@ import {
   connectionNameSchema,
   connectionOperationSchema,
   connectionToolChoiceSchema,
+  connectionToolNameSchema,
   connectionToolsSchema,
   botConnectionSchema,
   connectResultSchema,
@@ -145,6 +146,14 @@ export const connectionAction = z.discriminatedUnion("op", [
     connection,
     ...connectionToolChoiceSchema.shape,
   }),
+  /** Hermes's own stop inside one chat, for a connection whose calls cost something; 0 is none. */
+  z.strictObject({
+    op: z.literal("chatLimit"),
+    connection,
+    limit: z.number().nonnegative(),
+    unit: z.enum(["USD", "credits"]),
+    costs: z.record(connectionToolNameSchema, z.number().nonnegative()),
+  }),
   z.strictObject({ op: z.literal("operation"), operationId }),
   z.strictObject({ op: z.literal("respond"), operationId, answer: connectionAnswerSchema }),
 ]);
@@ -179,6 +188,7 @@ export const connectionResult = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("remove"), removed: z.boolean() }),
   z.strictObject({ op: z.literal("tools"), offer: connectionToolsSchema }),
   z.strictObject({ op: z.literal("chooseTools"), saved: z.boolean() }),
+  z.strictObject({ op: z.literal("chatLimit"), saved: z.literal(true) }),
   z.strictObject({ op: z.literal("operation"), card: connectionOperationSchema.nullable() }),
   z.strictObject({ op: z.literal("respond"), settled: z.boolean() }),
 ]);
@@ -313,6 +323,18 @@ export async function executeConnection(
         if (!server) throw new ORPCError("NOT_FOUND");
         const filter = mcp.toolFilter(server.filter, { on, off, later });
         await mcp.setServerTools(hub.api, profile, name, filter);
+        mcp.refreshServers(bot);
+        return { op, saved: true };
+      }
+      case "chatLimit": {
+        const { connection: name, ...policy } = input;
+        const server = (await mcp.botServers(hub.api, profile)).find((s) => s.name === name);
+        // A connection that is gone holds no limit any more, so taking one off it is done.
+        if (!server && policy.limit === 0) return { op, saved: true };
+        if (!server) throw new ORPCError("NOT_FOUND");
+        // What a plugin brings is the plugin's to set up.
+        if (server.plugin) throw new ORPCError("BAD_REQUEST");
+        await mcp.setChatLimit(hub.api, profile, name, policy);
         mcp.refreshServers(bot);
         return { op, saved: true };
       }

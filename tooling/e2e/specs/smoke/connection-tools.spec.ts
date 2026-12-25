@@ -59,6 +59,23 @@ test("a tool turned off on a connection's page stays off, and all come back with
     await expect(tools(page).first()).toHaveAttribute("aria-checked", "false");
     await page.locator("[data-action=all-tools-on]").click();
     await expect.poll(excluded, { timeout: 30_000 }).toBe(false);
+
+    // What one use costs: a wrong price is refused, a right one is kept and shown.
+    await page.locator("#connection-prices").click();
+    const price = page.locator('[data-price-form] input[name^="price-"]').first();
+    await expect(price).toBeVisible({ timeout: 90_000 });
+    await price.fill("-1");
+    await expect(price).toHaveAttribute("aria-invalid", "true");
+    await price.fill("0.25");
+    await page.locator('[data-price-form] button[type="submit"]').click();
+    await expect(page.locator("[data-connection-prices]")).toContainText("25", { timeout: 30_000 });
+    const kept = (await rpc(
+      stack,
+      "connections/prices",
+      { botId: fixtures.ada, connection },
+      cookies,
+    )) as { values: { prices: Record<string, number> } | null };
+    expect(Object.values(kept.values?.prices ?? {})).toEqual([0.25]);
   } finally {
     await rpc(stack, "connections/remove", { botId: fixtures.ada, connection }, cookies);
   }

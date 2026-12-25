@@ -57,7 +57,7 @@ export function failureCause(failure: Failure, reason: string): string {
 }
 
 /** Hermes's own way to put a connection's name into the names of its tools. */
-const inToolName = (name: string) => name.replace(/[^A-Za-z0-9_]/g, "_");
+export const inToolName = (name: string) => name.replace(/[^A-Za-z0-9_]/g, "_");
 
 /** The web, as a source beside the Bot's connections. */
 export const WEB = "";

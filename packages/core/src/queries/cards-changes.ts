@@ -12,7 +12,7 @@ import { joinList, useTranslation } from "@novogent/i18n";
 import { ORPCError } from "@orpc/client";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 
-import { keepsLine, memberOf, platformName, readableName } from "../index.ts";
+import { connectionName, keepsLine, memberOf, platformName, readableName } from "../index.ts";
 import { useApi } from "./api.ts";
 import type { NameOfBot } from "./decisions.ts";
 
@@ -152,6 +152,16 @@ export function useChangeText({ botName, money, number, setting: known }: Change
       return entry.on
         ? t("company.changes.routineOn", names)
         : t("company.changes.routinePaused", { ...names, count: entry.times ?? 0 });
+    }
+    if (entry.subject === "toolPrice") {
+      const names = {
+        name,
+        service: connectionName(entry.connection),
+        bot: botName(entry.botId),
+      };
+      return entry.undoes
+        ? t("company.changes.toolPriceUndo", names)
+        : t("company.changes.toolPrice", names);
     }
     if (entry.subject === "routineEdit") {
       const names = { name, routine: entry.name, bot: botName(entry.botId) };
@@ -386,6 +396,8 @@ export function useChangeText({ botName, money, number, setting: known }: Change
         : entry.bot
           ? t("rules.scope.onlyBot", { name: botName(entry.bot) })
           : t("rules.scope.company");
+    if (entry.subject === "toolPrice")
+      return t("company.changes.toolPrices", { count: entry.tools });
     if (entry.subject === "routineEdit")
       return joinList(
         entry.fields.map((field) => t(`company.changes.routineFields.${field}`)),
@@ -532,6 +544,9 @@ export function useUndoLogged(handedOver: (queryClient: QueryClient, left: numbe
       } else if (result.subject === "routine") {
         void queryClient.invalidateQueries({ queryKey: orpc.routines.key() });
         tell({ text: t("company.changes.undoneRoutineToast") });
+      } else if (result.subject === "toolPrice") {
+        void queryClient.invalidateQueries({ queryKey: orpc.connections.prices.key() });
+        tell({ text: t("company.changes.undoneToolPriceToast") });
       } else if (result.subject === "routineEdit") {
         void queryClient.invalidateQueries({ queryKey: orpc.routines.key() });
         tell({ text: t("company.changes.undoneRoutineEditToast") });

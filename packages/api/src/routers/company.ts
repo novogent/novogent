@@ -25,6 +25,7 @@ import {
 } from "../company/appearance";
 import { companyZone, serverZone } from "../company/clock";
 import { moveReviews } from "../company/review-prompts";
+import { replacedToolPrices, setToolPrices } from "../company/tool-prices";
 import { repairDesk } from "../waiting/start";
 import { undoRoutineEdit } from "./routines";
 import { isZone } from "../schemas/time-zone";
@@ -390,6 +391,7 @@ export const companyRouter = {
             "channelOwner",
             "routine",
             "routineEdit",
+            "toolPrice",
             "workPlace",
             "view",
             "rule",
@@ -500,6 +502,25 @@ export const companyRouter = {
         throw error;
       });
       if (edited) return { subject: "routineEdit" as const };
+      const prices = await replacedToolPrices(context.db, input.id).catch((error: unknown) => {
+        if (error instanceof NotUndoable) throw errors.NOT_UNDOABLE();
+        throw error;
+      });
+      if (prices) {
+        const { values, ...connection } = prices;
+        await setToolPrices(context, context.actor, connection, values, input.id).catch(
+          (error: unknown) => {
+            // A Bot or a connection that is gone cannot have Hermes's stop back.
+            const gone =
+              (error instanceof ORPCError && error.code === "NOT_FOUND") ||
+              (error instanceof BindingError &&
+                (error.reason === "unknown" || error.reason === "removed"));
+            if (gone) throw errors.NOT_UNDOABLE();
+            throw error;
+          },
+        );
+        return { subject: "toolPrice" as const };
+      }
       const ownComputer = await turnedOnWorkPlace(context.db, input.id).catch((error: unknown) => {
         if (error instanceof NotUndoable) throw errors.NOT_UNDOABLE();
         throw error;

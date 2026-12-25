@@ -16,6 +16,7 @@ import { ButtonRow, ListGroup, Row } from "@/components/settings/list";
 import { Notice } from "@/components/states";
 
 import { ConnectionMark } from "./connection-mark";
+import { ConnectionPrices } from "./connection-prices";
 import { ConnectionTools } from "./connection-tools";
 import { openSignInWindow } from "./sign-in-window";
 
@@ -214,6 +215,13 @@ function Manage({
         name={name}
         connection={connection.name}
         canChange={canChange}
+      />
+      <ConnectionPrices
+        botId={botId}
+        name={name}
+        connection={connection.name}
+        canChange={canChange}
+        chatLimit={!connection.managed}
       />
     </div>
   ) : null;

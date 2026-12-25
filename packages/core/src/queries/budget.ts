@@ -733,7 +733,10 @@ export function useUsageWords(usage: UsageHistory, botName: NameOfBot) {
   });
   const services = new Map(usage.byService.map((each) => [each.service, each.name]));
   return {
-    used: usage.total.calls > 0 || usage.total.tokens.input + usage.total.tokens.output > 0,
+    used:
+      usage.total.calls > 0 ||
+      usage.total.tokens.input + usage.total.tokens.output > 0 ||
+      usage.tools !== undefined,
     total: { cost: numbers.cost(usage.total.cost), tokens: tokens(usage.total) },
     services: usage.byService.map((each) =>
       row(each.service || "none", each.name || t("company.usage.unknownService"), each),
@@ -748,9 +751,21 @@ export function useUsageWords(usage: UsageHistory, botName: NameOfBot) {
     ),
     bots: usage.byBot.map((each) => row(each.botId, botName(each.botId), each)),
     /** The memory service's and the apps' own model calls, which no Bot makes. */
-    others: (["memory", "apps"] as const).flatMap((of) =>
-      usage[of].calls > 0 ? [row(of, t(`company.usage.${of}`), usage[of])] : [],
-    ),
+    others: [
+      ...(["memory", "apps"] as const).flatMap((of) =>
+        usage[of].calls > 0 ? [row(of, t(`company.usage.${of}`), usage[of])] : [],
+      ),
+      ...(usage.tools
+        ? [
+            {
+              key: "tools",
+              title: t("company.usage.tools"),
+              subtitle: t("company.usage.toolCalls", { count: usage.tools.calls }),
+              detail: numbers.cost(usage.tools.cost),
+            },
+          ]
+        : []),
+    ],
     missing:
       usage.missing.length > 0
         ? t("company.usage.missing", {
