@@ -169,6 +169,7 @@ async function say(
   const busy = page.getByRole("log").locator('article[aria-busy="true"]');
   // A connection the Bot offers holds its turn until the person answers; this one has no account.
   const notNow = page.getByRole("log").getByRole("button", { name: /^(Not now|Şimdi değil)$/ });
+  let still = 0;
   // The turn is over when the Bot has answered and nothing has been running for a few seconds.
   let quiet = 0;
   let turn: Turn | null = null;
@@ -176,13 +177,15 @@ async function say(
     .poll(
       async () => {
         // A history read that stalls once is not the Bot's judgment; the turn counts as still going.
-        if (await notNow.count())
+        const read = await latestTurn(stack, cookies, botId, text, topic).catch(() => undefined);
+        if (read === undefined) return (quiet = 0);
+        // Other cards have the same button and hold nothing, so only a turn that stands still counts.
+        still = !read?.reply && read?.steps.length === turn?.steps.length ? still + 1 : 0;
+        if (still >= 10 && (await notNow.count()))
           await notNow
             .last()
             .click({ timeout: 2_000 })
-            .catch(() => {});
-        const read = await latestTurn(stack, cookies, botId, text, topic).catch(() => undefined);
-        if (read === undefined) return (quiet = 0);
+            .catch(() => undefined);
         turn = read;
         const idle = (await busy.count()) === 0 && Boolean(turn?.reply);
         quiet = idle ? quiet + 1 : 0;
