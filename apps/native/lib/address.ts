@@ -6,7 +6,13 @@ import { fetch } from "expo/fetch";
 import { z } from "zod";
 
 import { findServer } from "@/lib/server";
-import { forgetSession, moveWorkspace, sessionOf, type Workspace } from "@/lib/workspaces";
+import {
+  forgetSession,
+  knownWorkspace,
+  moveWorkspace,
+  sessionOf,
+  type Workspace,
+} from "@/lib/workspaces";
 
 // A workspace may answer at a home address and at one outside. A certificate proves the outside
 // one. A home address proves nothing: on another network another machine holds it. So the sign-in
@@ -138,23 +144,15 @@ function createDoor(id: string, latest: () => Workspace): Door {
   };
 }
 
-interface Known {
-  door: Door;
-  workspace: Workspace;
-}
-const doors = new Map<string, Known>();
+const doors = new Map<string, Door>();
 
 /** The door of a workspace, one for as long as the app lives. */
 export function doorOf(workspace: Workspace): Door {
-  const known = doors.get(workspace.id);
-  if (known) {
-    known.workspace = workspace;
-    return known.door;
-  }
-  const entry: Known = {
-    workspace,
-    door: createDoor(workspace.id, () => entry.workspace),
-  };
-  doors.set(workspace.id, entry);
-  return entry.door;
+  const { id } = workspace;
+  const known = doors.get(id);
+  if (known) return known;
+  // Read anew each time: the server may have told the phone of another address since.
+  const door = createDoor(id, () => knownWorkspace(id) ?? workspace);
+  doors.set(id, door);
+  return door;
 }
