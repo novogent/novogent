@@ -187,6 +187,7 @@ export function routinesNote(list: RoutineList, companyPaused = false): Routines
   if (!list.scheduler.running) return { kind: "notRunning" };
   if (companyPaused) return { kind: "paused" };
   const on = live.filter((r) => r.status === "on");
-  if (on.some((r) => r.failing)) return { kind: "failing" };
+  if (on.some((r) => r.failing) || live.some((r) => r.waits && r.waits.cause !== "limit"))
+    return { kind: "failing" };
   return on.length ? { kind: "on", count: on.length } : { kind: "paused" };
 }

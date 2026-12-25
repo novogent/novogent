@@ -27,6 +27,7 @@ import { followStandingWork } from "./standing-work";
 import type { TurnMoment } from "./turn";
 import { keepWorkPlace, publishWorkPlace } from "./work-place";
 import { followMemoryNames } from "../memory/names";
+import { repairDesk } from "../waiting/start";
 
 /** Hold callbacks until this connection has acknowledged the current policy and budget. */
 export async function startCompanion(services: PluginServices, id: string, home: RemoteHome) {
@@ -147,6 +148,7 @@ export function startCompany(
       const newBots = followNewBots(options, hub, { log: options.log });
       const lookForDepartures = followDepartures(options, options.log);
       const lookAtRoutines = followRoutineReports(options, options.log);
+      const waiting = repairDesk(options);
       const lookAtData = followData(options, options.log);
       const lookForOverdue = followOverdue(options, options.log);
       const writePrompts = async () => {
@@ -266,6 +268,9 @@ export function startCompany(
             options.log("company: Hermes had lost the rule on where Bots work, and has it again");
           await newBots.look();
           await lookForDepartures();
+          await waiting.look().catch((error: unknown) => {
+            options.log(`company: what waits was not looked at (${String(error)})`);
+          });
           await lookAtRoutines();
           await lookAtData();
           await lookForOverdue();

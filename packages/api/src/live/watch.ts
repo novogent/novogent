@@ -51,6 +51,11 @@ export interface WatchSources {
   }>;
   /** A routine's newest run with what the Bot wrote; null when it has none. */
   latestRun(botId: string, routineId: string, signal: AbortSignal): Promise<RoutineRun | null>;
+  /**
+   * Whether the newest run failed over an account or a connection whose repair is told already;
+   * null while that cannot be said yet.
+   */
+  explained(routine: Routine): Promise<boolean | null>;
   /** What a turn there answered, by its stored row; null for a person, the board or anything else. */
   turnSource(
     botId: string,
@@ -523,6 +528,9 @@ export class BotWatch {
   private async landed(routine: Routine, memory: RoutineMemory, botName: string): Promise<boolean> {
     const about = { botId: routine.botId, botName, routineId: routine.id, routine: routine.name };
     if (routine.lastRun?.outcome === "failed" && routine.failing?.kind === "run") {
+      // What an open repair stands for is told once, there.
+      const explained = await this.sources.explained(routine);
+      if (explained !== false) return explained === true;
       if (!memory.failing) {
         this.tell({
           kind: "note",
@@ -533,17 +541,32 @@ export class BotWatch {
       memory.failing = true;
       return true;
     }
-    memory.failing = false;
-    if (routine.lastRun?.outcome !== "ok") return true;
-    // A result delivered to the Bot Chat is told as the Bot's reply there; one sent to a messaging
-    // platform already reached the person there.
-    if (routine.delivery.chat || routine.delivery.channels.length > 0) return true;
+    if (routine.lastRun?.outcome !== "ok") {
+      memory.failing = false;
+      return true;
+    }
     const run = await this.sources
       .latestRun(routine.botId, routine.id, this.lifetime.signal)
       .catch(() => null);
-    if (this.lifetime.signal.aborted || !run || run.outcome === "running") return false;
+    if (this.lifetime.signal.aborted) return false;
+    // A result delivered to the Bot Chat is told as the Bot's reply there; one sent to a messaging
+    // platform already reached the person there.
+    const elsewhere = routine.delivery.chat || routine.delivery.channels.length > 0;
+    if (!run || run.outcome === "running") return elsewhere;
     if (memory.lastRunId === run.id) return true;
     memory.lastRunId = run.id;
+    if (run.outcome === "unchecked") {
+      if (!memory.failing && !(await this.sources.explained(routine)))
+        this.tell({
+          kind: "note",
+          eventId: JSON.stringify(["unchecked", routine.botId, routine.id, run.id]),
+          fact: { kind: "routineFailed", ...about, reason: "", unchecked: run.source ?? "" },
+        });
+      memory.failing = true;
+      return true;
+    }
+    memory.failing = false;
+    if (elsewhere) return true;
     // A quiet run (the Bot answered that it had nothing to report) says nothing.
     if (run.outcome !== "ok" || !run.output) return true;
     this.tell({

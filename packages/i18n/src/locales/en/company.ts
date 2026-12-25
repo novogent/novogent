@@ -1301,6 +1301,12 @@ export const company = {
     settingOff: "off",
     settingEmpty: "empty",
     undoneHermesSettingToast: "Undone. The setting is back as it was before.",
+    routinePaused_one:
+      "{{name}} paused “{{routine}}” of {{bot}} after it failed {{count}} time for the same cause",
+    routinePaused_other:
+      "{{name}} paused “{{routine}}” of {{bot}} after it failed {{count}} times for the same cause",
+    routineOn: "{{name}} switched “{{routine}}” of {{bot}} on again",
+    undoneRoutineToast: "Undone. The routine is on again.",
     channelOwner: "{{name}} let {{id}} decide for {{bot}} on {{platform}}",
     channelOwnerRemoved: "{{name}} stopped {{id}} from deciding for {{bot}} on {{platform}}",
     channelAccount: "{{name}} said {{id}} on {{platform}} is their own account, for {{bot}}",

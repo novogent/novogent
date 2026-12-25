@@ -6,6 +6,7 @@ import { standingBehind, type Asker } from "../access/authority";
 import { listRoutines, toRun } from "../routers/routines";
 import type { ReportVerdict, Routine } from "../schemas/routines";
 import { runRoutineAction } from "./ability-dispatch";
+import { repairDesk } from "../waiting/start";
 import { cardEnded, createCompanyCard } from "./company-board";
 import type { CompanySource } from "./installations";
 import { botsAbove, nearestWorker } from "./leads";
@@ -71,7 +72,12 @@ async function findingOf(
   const { lastRun, failing, nextRunAt } = routine;
   if (failing?.kind === "run" || failing?.kind === "delivery") {
     const when = failing.at ?? lastRun?.at ?? 0;
-    if (when > seen) return { kind: "failed", at: when, text: failing.reason };
+    // Only a person can put an account or a sign-in right, and they were asked.
+    if (when > seen) {
+      const explained = await repairDesk(source).explains(routine);
+      if (explained === null) return "wait";
+      if (!explained) return { kind: "failed", at: when, text: failing.reason };
+    }
   }
   if (late && nextRunAt !== null && nextRunAt > seen)
     return { kind: "missing", at: nextRunAt, text: "" };

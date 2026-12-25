@@ -25,12 +25,14 @@ import {
 } from "../company/appearance";
 import { companyZone, serverZone } from "../company/clock";
 import { moveReviews } from "../company/review-prompts";
+import { repairDesk } from "../waiting/start";
 import { isZone } from "../schemas/time-zone";
 import {
   EntryNotFound,
   isAnswer,
   listAudit,
   NotUndoable,
+  pausedRoutine,
   replacedChannelOwner,
   replacedHermesSetting,
   turnedOnWorkPlace,
@@ -383,6 +385,7 @@ export const companyRouter = {
             "skill",
             "hermesSetting",
             "channelOwner",
+            "routine",
             "workPlace",
             "view",
             "rule",
@@ -472,6 +475,15 @@ export const companyRouter = {
           },
         );
         return { subject: "hermesSetting" as const };
+      }
+      const paused = await pausedRoutine(context.db, input.id).catch((error: unknown) => {
+        if (error instanceof NotUndoable) throw errors.NOT_UNDOABLE();
+        throw error;
+      });
+      if (paused) {
+        const back = await repairDesk(context).undoPause(context.actor, paused, input.id);
+        if (!back) throw errors.NOT_UNDOABLE();
+        return { subject: "routine" as const };
       }
       const ownComputer = await turnedOnWorkPlace(context.db, input.id).catch((error: unknown) => {
         if (error instanceof NotUndoable) throw errors.NOT_UNDOABLE();

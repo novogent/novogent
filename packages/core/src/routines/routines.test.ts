@@ -440,6 +440,23 @@ test("the Bot page's note: none yet, not running, failing, how many are on, or p
     routinesNote(list([routine({ failing: { kind: "run", at: 1, times: 2, reason: "" } })])),
     { kind: "failing" },
   );
+  const waits = (cause: "account" | "limit") => ({
+    cause,
+    name: "OpenAI",
+    since: 1,
+    until: null,
+    dueAt: null,
+    skip: false,
+    times: null,
+    reason: null,
+  });
+  assert.deepEqual(routinesNote(list([routine({ waits: waits("account") })])), {
+    kind: "failing",
+  });
+  assert.deepEqual(routinesNote(list([routine({ waits: waits("limit") })])), {
+    kind: "on",
+    count: 1,
+  });
 });
 
 test("a check line names a file and its arguments, and an unchanged one is not sent", () => {

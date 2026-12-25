@@ -4,6 +4,7 @@ import { botIdSchema } from "./bots";
 import { cronFields, isMonthDay } from "./cron-line";
 import { previewRefSchema } from "./file-ref";
 import { modelPickSchema, thinkingSchema } from "./models";
+import { routineWaitSchema } from "./repairs";
 import { secret } from "./secret";
 import { timezoneSchema } from "./time-zone";
 
@@ -225,6 +226,8 @@ export const routineSchema = z.object({
       changed: z.boolean(),
     })
     .nullable(),
+  /** Why Novogent keeps it from running now, and until what; absent while nothing does. */
+  waits: routineWaitSchema.optional(),
   /** The page read before each run, whose Bot is woken only when it changed. */
   watch: z.string().nullable(),
   /**
@@ -278,7 +281,7 @@ export const routineRunSchema = z.object({
    * `quiet`: the Bot found nothing worth saying, so nothing was sent. `skipped`: its check found
    * nothing new, so the Bot was not woken. `missed`: no run started when it was due. `stopped`:
    * somebody or Hermes ended it on its way. `undelivered`: it has a result, which did not arrive
-   * everywhere it goes.
+   * everywhere it goes. `unchecked`: the Bot found nothing to say, but could not read `source`.
    */
   outcome: z.enum([
     "running",
@@ -289,8 +292,11 @@ export const routineRunSchema = z.object({
     "missed",
     "stopped",
     "undelivered",
+    "unchecked",
     "unknown",
   ]),
+  /** The connection an `unchecked` run could not read, as Hermes names it; empty for the web. */
+  source: z.string().optional(),
   /** When a run that started 15 minutes or more late was due; for a missed one, its first time. */
   dueAt: z.number().optional(),
   /** How many times in a row passed without a run; only for a missed one. */

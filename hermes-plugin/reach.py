@@ -115,6 +115,7 @@ FREE_ACTIONS = frozenset(f"{area}.{name}" for area, names in {
     "people": "list setPermissions setOpen",
     "pins": "list add remove",
     "remoteAccess": "status",
+    "repairs": "list checkAgain dismiss",
     "reports": "state report scorecard",
     "roster": "refresh setPrimary search sections.create sections.rename sections.remove "
               "sections.restore sections.file",

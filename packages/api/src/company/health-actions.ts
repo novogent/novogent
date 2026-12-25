@@ -2,7 +2,15 @@ import { createHash } from "node:crypto";
 import { stat } from "node:fs/promises";
 import { hostname } from "node:os";
 import { isAbsolute } from "node:path";
-import { hermesHealth, hermesStatus, templates, type HermesHub } from "@novogent/hermes";
+import {
+  accounts,
+  HermesApiError,
+  hermesHealth,
+  hermesStatus,
+  memoryModel,
+  templates,
+  type HermesHub,
+} from "@novogent/hermes";
 import { z } from "zod";
 
 import { profileNameSchema } from "../schemas/bots";
@@ -15,6 +23,17 @@ import {
 import { serverStatusSchema, type ServerStatus } from "../schemas/settings";
 import { BindingError } from "./bindings";
 
+const accountPart = z.string().min(1).max(256);
+/** The service and model a Bot's own turns run on, and the services that step in when it fails. */
+const botAccountSchema = z.strictObject({
+  service: z.string(),
+  name: z.string(),
+  model: z.string().nullable(),
+  signInExpired: z.boolean(),
+  backups: z.array(z.string()),
+});
+export type BotAccount = z.infer<typeof botAccountSchema>;
+
 /** The binding supplies the profile. A companion never reads the company server's service log. */
 export const healthAction = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("resources") }),
@@ -24,6 +43,8 @@ export const healthAction = z.discriminatedUnion("op", [
   serverLogInputSchema.options[1].omit({ botId: true }).extend({ op: z.literal("serverLog") }),
   z.strictObject({ op: z.literal("securityAudit") }),
   z.strictObject({ op: z.literal("runSecurityAudit") }),
+  z.strictObject({ op: z.literal("account") }),
+  z.strictObject({ op: z.literal("tryAccount"), service: accountPart, model: accountPart }),
 ]);
 export type HealthAction = z.infer<typeof healthAction>;
 
@@ -50,6 +71,8 @@ export const healthResult = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("serverLog"), value: z.array(z.string()) }),
   z.strictObject({ op: z.literal("securityAudit"), value: securityAuditSchema }),
   z.strictObject({ op: z.literal("runSecurityAudit"), value: securityAuditSchema }),
+  z.strictObject({ op: z.literal("account"), value: botAccountSchema.nullable() }),
+  z.strictObject({ op: z.literal("tryAccount"), value: z.enum(["works", "refused", "unknown"]) }),
 ]);
 export type HealthResult = z.infer<typeof healthResult>;
 
@@ -129,6 +152,26 @@ export async function maintenanceResources(install: HermesHub["install"]) {
   );
 }
 
+/** The answers with which a service says that this account or model will not do. */
+const REFUSALS = new Set([400, 401, 402, 403, 404, 409]);
+
+/** One tiny call on the account; no backup takes over, so its answer is the account's own. */
+async function tryAccount(hub: HermesHub, service: string, model: string) {
+  try {
+    await memoryModel.chat(
+      hub.api,
+      { service, model },
+      { messages: [{ role: "user", content: "Answer with the word yes." }], max_tokens: 16 },
+    );
+    return "works" as const;
+  } catch (error) {
+    if (!(error instanceof HermesApiError)) return "unknown" as const;
+    // A busy account has credit and a good key; it only has to wait.
+    if (error.status === 429) return "works" as const;
+    return REFUSALS.has(error.status) ? ("refused" as const) : ("unknown" as const);
+  }
+}
+
 async function applyHealth(
   hub: HermesHub,
   profile: string,
@@ -178,6 +221,10 @@ async function applyHealth(
       }
       return { op, value: auditReport(audit) };
     }
+    case "account":
+      return { op, value: await accounts.botAccount(hub, profile) };
+    case "tryAccount":
+      return { op, value: await tryAccount(hub, action.service, action.model) };
   }
 }
 

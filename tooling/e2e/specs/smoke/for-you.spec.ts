@@ -100,6 +100,81 @@ test("the tab bar opens For you, with what waits or the Bots at ease, and Work w
   await expect(work).toHaveAttribute("aria-current", "page");
 });
 
+test("a refused key and a lost sign-in are one card each, and what failed is offered once it works", async ({
+  page,
+  capture,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const at = Date.now();
+  const waits = { botId: fixtures.ada, routineId: "brief", name: "Morning brief" };
+  const repair = (over: object) => ({
+    botId: fixtures.ada,
+    covered: false,
+    since: at,
+    askedAt: at,
+    fixed: false,
+    routines: [waits],
+    cards: 0,
+    ...over,
+  });
+  const lost = {
+    id: "connection:smoke",
+    kind: "connection",
+    cause: "signIn",
+    name: "gmail",
+    service: null,
+  };
+  // A development Hermes has no account that runs out, so the server's list is answered here.
+  let fixed = false;
+  const answer = (each: Page) =>
+    each.route(/\/rpc\/repairs\/list/, (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          json: fixed
+            ? [repair({ ...lost, fixed })]
+            : [
+                repair({
+                  id: "account:smoke",
+                  kind: "account",
+                  cause: "key",
+                  name: "OpenRouter",
+                  service: "openrouter",
+                }),
+                repair(lost),
+              ],
+        }),
+      }),
+    );
+  const open = async (each: Page) => {
+    await answer(each);
+    await each.goto("/waiting");
+    await expect(each.locator("#for-you-repairs [data-repair]").first()).toBeVisible({
+      timeout: 60_000,
+    });
+  };
+  await open(page);
+  const key = page.locator('[data-repair="key"]');
+  await expect(key).toContainText("OpenRouter");
+  await expect(key).toContainText("Morning brief");
+  await expect(key.locator('[data-action="fix"]')).toHaveAttribute(
+    "href",
+    "/settings/models?service=openrouter",
+  );
+  const signIn = page.locator('[data-repair="signIn"]');
+  await expect(signIn).toContainText("Gmail");
+  await expect(signIn.locator('button[data-action="fix"]')).toBeEnabled();
+  await expect(page.locator("#for-you-empty")).toHaveCount(0);
+  await capture("for-you-repairs", open);
+
+  fixed = true;
+  await page.reload();
+  const works = page.locator('[data-repair="fixed"]');
+  await expect(works.locator('[data-action="run-now"]')).toHaveCount(1, { timeout: 60_000 });
+  await expect(works.locator('[data-action="leave"]')).toBeEnabled();
+});
+
 test("the menu at a tab page's start opens every page the rail has, and closes on the way", async ({
   page,
   capture,

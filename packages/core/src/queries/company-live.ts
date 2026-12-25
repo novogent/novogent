@@ -10,6 +10,7 @@ import {
   useDecisionTicks,
   useGoalTicks,
   useOrganizationTicks,
+  useRepairTicks,
   useRuleTicks,
   useViewTicks,
 } from "../index.ts";
@@ -83,4 +84,10 @@ export function useCompanyLive(): void {
     void queryClient.invalidateQueries({ queryKey: orpc.apps.key() });
   }, [orpc, queryClient]);
   useAppTicks({ client, onChange: apps });
+  const repairs = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: orpc.repairs.key() });
+    void queryClient.invalidateQueries({ queryKey: orpc.routines.key() });
+    void queryClient.invalidateQueries({ queryKey: orpc.connections.overview.key() });
+  }, [orpc, queryClient]);
+  useRepairTicks({ client, onChange: repairs });
 }

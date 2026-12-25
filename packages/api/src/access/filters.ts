@@ -295,6 +295,8 @@ export function hearsOf(
   if (fact.kind === "decision" && fact.forOwner && access.owner) return true;
   if (fact.kind === "rule" || fact.kind === "rulesWaiting")
     return fact.forOwner ? access.owner : fact.forUser === access.person?.id;
+  if (fact.kind === "repair")
+    return access.owner && (fact.forOwner === true || fact.forUser === access.person?.id);
   if ("forUser" in fact && fact.forUser !== access.person?.id) return false;
   if (OF_USE.has(fact.kind) && !access.uses(fact.botId)) return false;
   if ("onCard" in fact && !access.may(fact.botId, "assign")) return false;

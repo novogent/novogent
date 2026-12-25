@@ -1,6 +1,7 @@
 import type { ListedRun, Routine } from "@novogent/api/schemas/routines";
 import { readableLine, routineKey } from "@novogent/core";
 import {
+  useRoutineWait,
   useRoutineWords,
   useBotRoutines,
   waitingOn,
@@ -134,17 +135,23 @@ export function RoutinesPanel({
 function RoutineRow({ routine }: { routine: Routine }) {
   const { t } = useTranslation();
   const words = useRoutineWords();
-  const failing = routine.failing !== null && routine.status === "on";
+  const failing =
+    routine.waits !== undefined
+      ? routine.waits.cause !== "limit"
+      : routine.failing !== null && routine.status === "on";
   const next = routine.status === "on" ? words.next(routine) : null;
+  const waits = useRoutineWait();
   const state = routine.running
     ? t("routines.card.running")
-    : routine.status === "paused"
-      ? t("routines.card.paused")
-      : routine.status === "done"
-        ? t("routines.card.done")
-        : next
-          ? t("routines.card.next", { when: next })
-          : null;
+    : routine.waits
+      ? waits.line(routine.waits)
+      : routine.status === "paused"
+        ? t("routines.card.paused")
+        : routine.status === "done"
+          ? t("routines.card.done")
+          : next
+            ? t("routines.card.next", { when: next })
+            : null;
   return (
     <Link
       to="/bots/$botId/routines/$routineId"

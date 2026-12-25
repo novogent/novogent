@@ -43,6 +43,9 @@ test("a row shows the most pressing state: signing in, then a failed check, then
   assert.equal(connectionRowStatus(on, "ok", false), "ok");
   assert.equal(connectionRowStatus({ enabled: false, managed: false }, "down", false), "off");
   assert.equal(connectionRowStatus({ enabled: true, managed: true }, undefined, false), "managed");
+  // What Hermes met the last time stands until a check says otherwise.
+  assert.equal(connectionRowStatus({ ...on, out: "signin" }, undefined, false), "signin");
+  assert.equal(connectionRowStatus({ ...on, out: "signin" }, "ok", false), "ok");
 });
 
 test("an address refusal tells a page on plain http to use https, and others that the service refused", () => {

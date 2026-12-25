@@ -12,6 +12,8 @@ import { companyRoster } from "./company-roster";
 import { groupsWatch } from "./group-live";
 import { streamFrom } from "./stream";
 import type { WatchSources } from "./watch";
+import { withSources } from "../waiting/runs";
+import { repairDesk } from "../waiting/start";
 
 /** How far back a finished turn's own message is looked for: a long turn stores many steps after it. */
 const TURN_PAGES = 4;
@@ -90,9 +92,22 @@ export function companyWatch(source: CompanySource): WatchSources {
         { op: "runs", routineId, limit: 5 },
         signal,
       );
-      const runs = reply.op === "runs" ? reply.value.map(toRun) : [];
-      return runs.find((run) => run.outcome !== "missed") ?? null;
+      const read = reply.op === "runs" ? reply.value : [];
+      const newest = read.find((run) => toRun(run).outcome !== "missed");
+      if (!newest) return null;
+      const run = { ...toRun(newest), botId };
+      // The instruction only matters for a quiet run that used nothing at all.
+      const asked =
+        run.outcome === "quiet" && newest.usedTools === false
+          ? await runRoutineAction(source, botId, { op: "get", routineId }, signal)
+          : null;
+      const [checked] = await withSources(source.db, [run], () => ({
+        usedTools: newest.usedTools,
+        instruction: asked?.op === "get" ? (asked.value.job.prompt ?? null) : null,
+      }));
+      return checked ?? run;
     },
+    explained: (routine) => repairDesk(source).explains(routine),
     async turnSource(botId, session, userRowId, signal) {
       let cursor: string | undefined;
       for (let page = 0; page < TURN_PAGES; page += 1) {

@@ -147,6 +147,12 @@ export function useChangeText({ botName, money, number, setting: known }: Change
         ? t("company.changes.restoredUndo", { name, count: entry.people })
         : t("company.changes.restored", { count: entry.people });
     if (entry.subject === "restoredSenders") return t("company.changes.restoredSenders");
+    if (entry.subject === "routine") {
+      const names = { name, routine: entry.name, bot: botName(entry.botId) };
+      return entry.on
+        ? t("company.changes.routineOn", names)
+        : t("company.changes.routinePaused", { ...names, count: entry.times ?? 0 });
+    }
     if (entry.subject === "answer") {
       const names = { name, bot: botName(entry.botId) };
       if (entry.kind === "value") return t("company.changes.answerValue", names);
@@ -344,6 +350,7 @@ export function useChangeText({ botName, money, number, setting: known }: Change
       entry.subject === "app" ||
       entry.subject === "appRecord" ||
       entry.subject === "appUpload" ||
+      entry.subject === "routine" ||
       entry.subject === "botLink"
     )
       return "";
@@ -478,6 +485,9 @@ export function useUndoLogged(handedOver: (queryClient: QueryClient, left: numbe
         // The rules of a messaging app are logged as settings.
         void queryClient.invalidateQueries({ queryKey: orpc.messaging.overview.key() });
         tell({ text: t("company.changes.undoneHermesSettingToast") });
+      } else if (result.subject === "routine") {
+        void queryClient.invalidateQueries({ queryKey: orpc.routines.key() });
+        tell({ text: t("company.changes.undoneRoutineToast") });
       } else if (result.subject === "workPlace") {
         void queryClient.invalidateQueries({ queryKey: orpc.company.workPlace.key() });
         tell({ text: t("company.changes.undoneOwnComputerToast") });

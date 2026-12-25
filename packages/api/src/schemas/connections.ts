@@ -32,6 +32,8 @@ export const botConnectionSchema = z.object({
   enabled: z.boolean(),
   /** Set when a plugin brought the connection: a person only chooses its tools. */
   managed: z.boolean(),
+  /** It needs a sign-in, or its service did not answer, when Hermes last used it. */
+  out: z.enum(["signin", "down"]).optional(),
 });
 export type BotConnection = z.infer<typeof botConnectionSchema>;
 

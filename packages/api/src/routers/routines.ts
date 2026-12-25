@@ -43,9 +43,13 @@ import {
   resultOf,
   saveReportsTo,
   saveResult,
+  waitOf,
   withDecisions,
   type StoredResults,
 } from "../routines/results";
+import { forgetWaits } from "../waiting/holds";
+import { withSources, type Looked } from "../waiting/runs";
+import { repairDesk } from "../waiting/start";
 import { botIdSchema } from "../schemas/bots";
 import { cronFields } from "../schemas/cron-line";
 import {
@@ -174,13 +178,16 @@ const LAST_OUTCOME: Record<string, LastOutcome> = {
 export function toRoutine(
   botId: string,
   job: CronJob,
-  { check, waits }: { check: Routine["check"]; waits?: true } = { check: null },
+  { check, waits: gated }: { check: Routine["check"]; waits?: true } = { check: null },
   stored: StoredResults = new Map(),
 ): Routine {
+  const off = job.enabled === false || job.state === "paused";
+  const waits = off ? waitOf(stored, botId, job.id) : undefined;
   const status: Routine["status"] =
     job.state === "completed"
       ? "done"
-      : job.enabled === false || job.state === "paused"
+      : // One that waits for something else is still on: it goes on by itself.
+        off && (!waits || waits.cause === "failures")
         ? "paused"
         : "on";
   const reads = hermesRoutines.readsFirst(job);
@@ -219,7 +226,8 @@ export function toRoutine(
     timezone: job.timezone || null,
     status,
     running: Boolean(job.live_execution),
-    nextRunAt: status === "on" ? ms(job.next_run_at) : null,
+    ...(waits ? { waits } : {}),
+    nextRunAt: status === "on" && !waits ? ms(job.next_run_at) : null,
     lastRun: lastAt === null ? null : { at: lastAt, outcome: LAST_OUTCOME[lastStatus] ?? null },
     failing,
     delivery,
@@ -231,7 +239,7 @@ export function toRoutine(
       (job.catch_up ?? (job.schedule?.kind !== "once" && job.grace_minutes == null))
         ? "run"
         : "skip",
-    onlyAfterChanges: waits ?? false,
+    onlyAfterChanges: gated ?? false,
     remembers: reads.own,
     startsFrom: reads.others[0] ?? null,
     createdAt: ms(job.created_at),
@@ -576,6 +584,23 @@ async function change(
   return toRoutine(botId, job, value, await readResults(context.db));
 }
 
+/** Does what a person asked of a routine, whose own word ends a wait; a failed try puts it back. */
+async function personTurns<T>(
+  context: Context,
+  botId: string,
+  routineId: string,
+  act: "on" | "off" | "run",
+  run: (held: boolean) => Promise<T>,
+): Promise<T> {
+  const { held, restore } = await repairDesk(context).personActs(botId, routineId, act);
+  try {
+    return await run(held);
+  } catch (error) {
+    await restore();
+    throw error;
+  }
+}
+
 const botInput = z.object({ botId: botIdSchema });
 
 /** Routines are work given to a Bot, so whoever may give it work reads them. */
@@ -634,14 +659,19 @@ export const routinesRouter = {
     .handler(async ({ context, input, signal }) => {
       const { botId, ...fields } = input;
       const { value } = await request(context, botId, { op: "runs", ...fields }, signal);
-      return withDecisions(
+      // The instruction is only needed to tell a run that looked at nothing from a quiet one.
+      const asked = value.some((run) => run.usedTools === false)
+        ? await request(context, botId, { op: "get", routineId: fields.routineId }, signal)
+        : null;
+      const read = await withSources(
         context.db,
-        await withPages(
-          context,
-          botId,
-          value.map((run) => ({ ...toRun(run), botId })),
-        ),
+        value.map((run) => ({ ...toRun(run), botId })),
+        (run) => ({
+          usedTools: value.find(({ id }) => id === run.id)?.usedTools ?? null,
+          instruction: asked?.value.job.prompt ?? null,
+        }),
       );
+      return withDecisions(context.db, await withPages(context, botId, read));
     }),
 
   /** Apply the time window and limit once across the selected Bots. */
@@ -663,11 +693,16 @@ export const routinesRouter = {
       );
       const stored = await readResults(context.db);
       const out: ListedRun[] = [];
+      const looked = new Map<string, Looked>();
       for (const { botId, jobs } of parts) {
         for (const item of jobs) {
           const { job } = item;
           const routine = toRoutine(botId, job, item, stored);
           for (const run of item.runs) {
+            looked.set(`${botId}\n${run.id}`, {
+              usedTools: run.usedTools,
+              instruction: job.prompt ?? null,
+            });
             out.push({
               ...toRun(run),
               botId,
@@ -683,7 +718,12 @@ export const routinesRouter = {
         .filter((run) => since === undefined || (run.endedAt ?? run.startedAt ?? 0) >= since)
         .sort((a, b) => (b.endedAt ?? b.startedAt ?? 0) - (a.endedAt ?? a.startedAt ?? 0))
         .slice(0, input.limit);
-      const pages = await Promise.all(recent.map((run) => withPages(context, run.botId, [run])));
+      const read = await withSources(
+        context.db,
+        recent,
+        (run) => looked.get(`${run.botId}\n${run.id}`) ?? { usedTools: null, instruction: null },
+      );
+      const pages = await Promise.all(read.map((run) => withPages(context, run.botId, [run])));
       return withDecisions(context.db, pages.flat());
     }),
 
@@ -795,8 +835,26 @@ export const routinesRouter = {
     .errors(errors)
     .handler(({ context, input, signal }) => {
       const { botId, ...fields } = input;
-      return change(context, botId, { op: "setOn", ...fields }, signal);
+      return personTurns(context, botId, fields.routineId, fields.on ? "on" : "off", (held) =>
+        change(
+          context,
+          botId,
+          { op: "setOn", ...fields, ...(held && fields.on ? { skipMissed: true as const } : {}) },
+          signal,
+        ),
+      );
     }),
+
+  /**
+   * Leaves out the run that waits for the plan's limit to end, an account or a sign-in, or takes
+   * that back; the routine goes on after it. `saved` is false when no run waits any more.
+   */
+  skipWaiting: protectedProcedure
+    .input(routineRefSchema.extend({ skip: z.boolean() }))
+    .output(z.object({ saved: z.boolean() }))
+    .handler(async ({ context, input }) => ({
+      saved: await repairDesk(context).skip(input.botId, input.routineId, input.skip),
+    })),
 
   /**
    * Runs a routine now, besides its schedule; the result lands in the Bot's chat as usual. Hermes
@@ -809,10 +867,18 @@ export const routinesRouter = {
     .handler(async ({ context, input, signal }) => {
       const { botId, routineId } = input;
       const { value: found } = await request(context, botId, { op: "get", routineId }, signal);
-      if (found.job.enabled === false)
-        await change(context, botId, { op: "setOn", routineId, on: true }, signal);
-      const { value } = await request(context, botId, { op: "runNow", routineId }, signal);
-      return value;
+      return personTurns(context, botId, routineId, "run", async (held) => {
+        if (found.job.enabled === false)
+          await change(
+            context,
+            botId,
+            // This run is the one that waited, so Hermes does not catch up another.
+            { op: "setOn", routineId, on: true, ...(held ? { skipMissed: true as const } : {}) },
+            signal,
+          );
+        const { value } = await request(context, botId, { op: "runNow", routineId }, signal);
+        return value;
+      });
     }),
 
   /**
@@ -840,6 +906,7 @@ export const routinesRouter = {
       await forgetResult(context.db, botId, routineId).catch(() => undefined);
       await forgetAuthority(context.db, { kind: "routine", botId, routineId });
       await forgetHookSecret(context.db, { botId, routineId });
+      await forgetWaits(context.db, botId, routineId);
       return value;
     }),
 

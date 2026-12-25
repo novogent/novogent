@@ -53,6 +53,11 @@ const LOOK: Record<Outcome, { label: string; dot: string; bar: string }> = {
     dot: "bg-warning",
     bar: "h-full bg-success",
   },
+  unchecked: {
+    label: "routines.runs.uncheckedStatus",
+    dot: "border-[1.5px] border-warning",
+    bar: "h-2/5 bg-warning",
+  },
   unknown: {
     label: "routines.runs.unknownStatus",
     dot: "border-[1.5px] border-ink-3",

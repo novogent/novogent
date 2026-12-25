@@ -79,7 +79,13 @@ export const routineAction = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("runs"), routineId, limit: z.number().int().min(1).max(50) }),
   /** The routine whose result started a turn in the Bot's own chat, by its delivery there. */
   z.strictObject({ op: z.literal("resultOf"), key: z.string().regex(/^[0-9a-f]{64}$/) }),
-  z.strictObject({ op: z.literal("setOn"), routineId, on: z.boolean() }),
+  z.strictObject({
+    op: z.literal("setOn"),
+    routineId,
+    on: z.boolean(),
+    /** Leaves out the run whose time passed while the routine was off. */
+    skipMissed: z.literal(true).optional(),
+  }),
   z.strictObject({ op: z.literal("runNow"), routineId }),
   z.strictObject({ op: z.literal("stop"), routineId }),
   z.strictObject({ op: z.literal("remove"), routineId }),
@@ -421,7 +427,7 @@ async function applyRoutine(
       return {
         op,
         value: await one(
-          await routines.setEnabled(profile, input.routineId, input.on),
+          await routines.setEnabled(profile, input.routineId, input.on, input.skipMissed),
           input.routineId,
         ),
       };

@@ -40,6 +40,8 @@ import {
   hostedSignInSchema,
   hostedToolSchema,
 } from "../schemas/hosted-apps";
+import { connectionsOut } from "../waiting/holds";
+import { repairDesk } from "../waiting/start";
 import { botIdSchema } from "../schemas/bots";
 
 // Connections are per Bot: Hermes keeps each profile's MCP servers and their sign-ins in that
@@ -75,6 +77,13 @@ async function listed(context: Context, botId: string, signal: AbortSignal | und
   return reply;
 }
 
+/** What waited for this sign-in goes on now instead of at the next look. */
+function signedIn(context: Context): void {
+  void repairDesk(context)
+    .check()
+    .catch(() => undefined);
+}
+
 export const connectionsRouter = {
   /** The connections Novogent offers by name and the connections this Bot has. */
   overview: protectedProcedure
@@ -83,10 +92,14 @@ export const connectionsRouter = {
     .handler(async ({ context, input, signal }) => {
       const reply = await listed(context, input.botId, signal);
       if (!reply.servers) return { available: false as const };
+      const out = await connectionsOut(context.db, input.botId);
       return {
         available: true as const,
         catalog: CONNECTION_DIRECTORY.map(({ name, signIn }) => ({ name, signIn })),
-        connections: reply.servers,
+        connections: reply.servers.map((server) => {
+          const state = server.enabled ? out.get(server.name) : undefined;
+          return state ? { ...server, out: state } : server;
+        }),
       };
     }),
 
@@ -146,6 +159,7 @@ export const connectionsRouter = {
         origin,
       });
       if (result.state === "taken") throw new BindingError("mismatch");
+      if (result.state === "connected") signedIn(context);
       return result;
     }),
 
@@ -172,7 +186,10 @@ export const connectionsRouter = {
     .input(botInput.extend({ signInId: signInIdSchema }))
     .output(signInStateSchema)
     .handler(async ({ context, input }) => {
-      return connectionStatus(context.db, context.person.id, input.botId, input.signInId);
+      const { person } = context;
+      const state = await connectionStatus(context.db, person.id, input.botId, input.signInId);
+      if (state.state === "connected") signedIn(context);
+      return state;
     }),
 
   /** Stops a sign-in, and takes away a connection that was added only for it. */

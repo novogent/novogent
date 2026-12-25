@@ -46,13 +46,15 @@ export type ConnectionRowStatus =
   | "managed";
 
 export function connectionRowStatus(
-  connection: Pick<BotConnection, "enabled" | "managed">,
+  connection: Pick<BotConnection, "enabled" | "managed" | "out">,
   health: ConnectionHealth | "checking" | undefined,
   signingIn: boolean,
 ): ConnectionRowStatus {
   if (signingIn) return "signing-in";
   if (!connection.enabled) return connection.managed ? "managed" : "off";
   if (health === "signin" || health === "down") return health;
+  // Until it is asked now, what Hermes met the last time it used it stands.
+  if (health !== "ok" && connection.out) return connection.out;
   if (health === "checking") return "checking";
   return connection.managed ? "managed" : "ok";
 }

@@ -5,6 +5,7 @@ import { botIdSchema } from "./bots";
 import { callChoicesSchema, callSettingsSchema } from "./calls";
 import type { Ask } from "./chat";
 import { conversationSchema } from "./conversation.ts";
+import type { Repair } from "./repairs";
 import { routineIdSchema } from "./routines";
 import type { RuleScope } from "./rules";
 import { isZone, wallClock } from "./time-zone";
@@ -398,6 +399,29 @@ export type NoteFact =
       routineId: string;
       routine: string;
       reason: string;
+      /** Set once it is paused: how often it failed for the same cause. */
+      paused?: number;
+      /** Set for a run that had nothing to say but could not read this source; empty: the web. */
+      unchecked?: string;
+    }
+  /**
+   * An AI account or a connection has to be put right by a person; told for the person who connected
+   * it, else for the owners. `waits`: the names of the routines that cannot run until then.
+   */
+  | {
+      kind: "repair";
+      botId: string;
+      botName: "";
+      forUser?: string;
+      forOwner?: true;
+      repairId: string;
+      about: "account" | "connection";
+      cause: Repair["cause"];
+      /** What a person calls the account, or the connection as Hermes names it. */
+      name: string;
+      /** A backup model does the work meanwhile. */
+      covered: boolean;
+      waits: string[];
     };
 
 /** What a person hears at the `needs` level: what only a person can give, and the risks. */
@@ -411,6 +435,7 @@ const NEEDS: ReadonlySet<NoteFact["kind"]> = new Set([
   "rulesWaiting",
   "budget",
   "routineFailed",
+  "repair",
   "call",
 ]);
 

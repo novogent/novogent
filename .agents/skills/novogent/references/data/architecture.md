@@ -115,6 +115,7 @@ The remaining tables, each documented where its schema file declares it:
 | [company.ts](../../../../../packages/db/src/schema/company.ts), [server.ts](../../../../../packages/db/src/schema/server.ts) | `work_place`, `server_setting` | [ADR-031](../../decisions/031-a-bot-on-the-persons-computer.md) for the place Bots work in |
 | [views.ts](../../../../../packages/db/src/schema/views.ts), [topics.ts](../../../../../packages/db/src/schema/topics.ts), [lookout.ts](../../../../../packages/db/src/schema/lookout.ts), [goals.ts](../../../../../packages/db/src/schema/goals.ts), [budget.ts](../../../../../packages/db/src/schema/budget.ts), [checks.ts](../../../../../packages/db/src/schema/checks.ts) | `chat_view`, `topic_icon`, `topic_order`, `lookout_note`, `board_route`, `company_pause_event`, `card_check`, `card_verdict` | the schema file |
 | [backup-replies.ts](../../../../../packages/db/src/schema/backup-replies.ts), [carry-on.ts](../../../../../packages/db/src/schema/carry-on.ts) | `backup_reply`, `carry_on` | the schema file |
+| [waiting.ts](../../../../../packages/db/src/schema/waiting.ts) | `repair`, `work_hold`, `routine_watch`, `connection_state` | the schema file; `RepairDesk` in [desk.ts](../../../../../packages/api/src/waiting/desk.ts) writes them |
 
 `pnpm ctx table <name>` prints a table's columns, writers and readers.
 

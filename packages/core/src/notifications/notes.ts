@@ -1,7 +1,11 @@
 import type { Ask } from "@novogent/api/schemas/chat";
 import type { NoteFact } from "@novogent/api/schemas/notifications";
 
+import { joinList } from "@novogent/i18n/languages";
+
 import { readableText } from "../chat/markdown.ts";
+import { type RepairKey, repairTitle, repairWaits } from "../company/repair-words.ts";
+import { connectionName } from "../connections/catalog.ts";
 
 /** A lock screen shows about this much of a note's text whole. */
 export const NOTE_BODY_MAX = 140;
@@ -10,6 +14,13 @@ export const NOTE_TITLE_MAX = 60;
 
 /** The strings a note is written with, all in the `notifications.note` group. */
 export type NoteKey =
+  | RepairKey
+  | "notifications.note.repair.hidden"
+  | "notifications.note.repair.covered"
+  | "notifications.note.couldNotCheck"
+  | "notifications.note.couldNotCheckWeb"
+  | "notifications.note.pausedAfter"
+  | "notifications.note.pausedAfterWhy"
   | "notifications.note.finished"
   | "notifications.note.replied"
   | "notifications.note.replyFailed"
@@ -379,13 +390,30 @@ export function noteText(
       return { title: clip(title, NOTE_TITLE_MAX), body: clip(body) };
     }
     case "routineFailed": {
-      const reason = oneLine(fact.reason);
+      const reason = hideContent ? "" : oneLine(fact.reason);
+      const body = () => {
+        if (fact.unchecked !== undefined)
+          return fact.unchecked && !hideContent
+            ? t("notifications.note.couldNotCheck", { source: connectionName(fact.unchecked) })
+            : t("notifications.note.couldNotCheckWeb");
+        if (fact.paused !== undefined) {
+          const count = fact.paused;
+          return reason
+            ? t("notifications.note.pausedAfterWhy", { count, reason })
+            : t("notifications.note.pausedAfter", { count });
+        }
+        return reason
+          ? t("notifications.note.couldNotRunWhy", { reason })
+          : t("notifications.note.couldNotRun");
+      };
+      return { title: clip(oneLine(fact.routine), NOTE_TITLE_MAX), body: clip(body()) };
+    }
+    case "repair": {
+      const covered = fact.covered ? t("notifications.note.repair.covered") : "";
+      const waits = repairWaits(fact.waits, t, (names) => joinList(names, language));
       return {
-        title: clip(oneLine(fact.routine), NOTE_TITLE_MAX),
-        body:
-          reason && !hideContent
-            ? clip(t("notifications.note.couldNotRunWhy", { reason }))
-            : t("notifications.note.couldNotRun"),
+        title: clip(repairTitle({ kind: fact.about, cause: fact.cause, name: fact.name }, t)),
+        body: clip((hideContent ? "" : waits || covered) || t("notifications.note.repair.hidden")),
       };
     }
   }

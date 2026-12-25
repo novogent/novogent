@@ -1,7 +1,16 @@
 import { onOwnDevice } from "../access/own-device";
 import { protectedProcedure, superadminProcedure } from "../index";
 import { accountActions } from "../company/account-actions";
+import type { CompanySource } from "../company/installations";
 import { runModelCommand } from "../company/model-dispatch";
+import { repairDesk } from "../waiting/start";
+
+/** An owner put an account right: what waited for it is checked and goes on. */
+function accountRepaired(context: CompanySource): void {
+  void repairDesk(context)
+    .accountsChanged()
+    .catch(() => undefined);
+}
 
 export const accountsRouter = {
   /** The services Bots think with and the main Bot's model; members read it, too. */
@@ -73,7 +82,9 @@ export const accountsRouter = {
     .output(accountActions.addKey.output)
     .errors({ KEY_UNKNOWN: { status: 404 }, KEY_REJECTED: { status: 422 } })
     .handler(async ({ context, input, signal, errors }) => {
-      return runModelCommand(context, accountActions.addKey, input, signal, errors);
+      const added = await runModelCommand(context, accountActions.addKey, input, signal, errors);
+      accountRepaired(context);
+      return added;
     }),
 
   /** Removes one key or account of a service; the last one disconnects the service. */
@@ -102,7 +113,9 @@ export const accountsRouter = {
     .output(accountActions.setBackups.output)
     .errors({ SERVICE_UNKNOWN: { status: 404 } })
     .handler(async ({ context, input, signal, errors }) => {
-      return runModelCommand(context, accountActions.setBackups, input, signal, errors);
+      const set = await runModelCommand(context, accountActions.setBackups, input, signal, errors);
+      accountRepaired(context);
+      return set;
     }),
 
   /** Disconnects a service; when the main Bot was using it, another connected one takes over. */
@@ -131,7 +144,9 @@ export const accountsRouter = {
     .input(accountActions.signInPoll.input)
     .output(accountActions.signInPoll.output)
     .handler(async ({ context, input, signal }) => {
-      return runModelCommand(context, accountActions.signInPoll, input, signal);
+      const poll = await runModelCommand(context, accountActions.signInPoll, input, signal);
+      if (poll.state === "approved") accountRepaired(context);
+      return poll;
     }),
 
   /**

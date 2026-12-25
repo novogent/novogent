@@ -1,0 +1,981 @@
+import type { Database } from "@novogent/db";
+import { entryMoment, recordChange, type Actor } from "@novogent/db/audit";
+import { botAction } from "@novogent/db/schema/actions";
+import { user } from "@novogent/db/schema/auth";
+import { backupReply } from "@novogent/db/schema/backup-replies";
+import { carryOn } from "@novogent/db/schema/carry-on";
+import {
+  connectionState,
+  repair,
+  routineWatch,
+  workHold,
+  type FailedRoutine,
+} from "@novogent/db/schema/waiting";
+import type { routines as hermesRoutines } from "@novogent/hermes";
+import { and, asc, eq, gt, isNull, ne } from "drizzle-orm";
+
+import type { BotPlan } from "../company/budget-actions";
+import { CompanyDesk } from "../company/desk";
+import type { BotAccount } from "../company/health-actions";
+import type { NoteFact } from "../schemas/notifications";
+import type { Repair, RepairCheck } from "../schemas/repairs";
+import type { Routine } from "../schemas/routines";
+import { accountCause, failureCause, readSources, WEB, type AccountCause } from "./causes";
+import { holdAt, type HoldRow, type RepairRow } from "./holds";
+
+// Work that cannot succeed waits instead of failing again and again (ADR-004: each wait has a record
+// and one press ends it). An AI account or a connection that is out is one repair, told once; the
+// routines and cards that need it are switched off and parked, and released when it works again. A
+// routine that keeps failing for one cause is paused. What cannot be read never holds anything.
+
+const MINUTE_MS = 60_000;
+const DAY_MS = 24 * 60 * MINUTE_MS;
+/** How often the work is looked at, and how often the connections and accounts are read. */
+const LOOK_EVERY_MS = MINUTE_MS;
+const READ_EVERY_MS = 5 * MINUTE_MS;
+/** A repair nobody made is told once more after this long, and then only shown. */
+const ASK_AGAIN_MS = 3 * DAY_MS;
+/** A service that does not answer is a person's matter only after this long. */
+const DOWN_MS = DAY_MS;
+/** Hermes needs a moment to use a new sign-in; until then it still reports the old state. */
+const SETTLE_MS = 2 * MINUTE_MS;
+/** How long a run that ended may take to have its history. */
+const HISTORY_MS = 10 * MINUTE_MS;
+/** Failures of one cause in a row before a routine is paused. */
+export const EQUAL_FAILURES = 5;
+/** How long a repaired item still offers to run what failed. */
+const OFFER_MS = DAY_MS;
+
+const PARKED = "Waiting for its Bot's AI account, which a person has to put right.";
+
+type CronRun = hermesRoutines.CronRun;
+
+/** The routine, or its Bot, does not exist any more. */
+export class RoutineGone extends Error {
+  override name = "RoutineGone";
+}
+
+/** What the desk reads and does in Hermes. Every call throws while the Bot is out of reach. */
+export interface WaitingSources {
+  db: Database;
+  routines(): Promise<{ routines: Routine[]; offline: string[] }>;
+  /** The Bots within reach, by company ID. */
+  bots(): Promise<string[]>;
+  installation(botId: string): Promise<string>;
+  /** The routine's newest run that started; null when it has none. */
+  latest(botId: string, routineId: string): Promise<CronRun | null>;
+  account(botId: string): Promise<BotAccount | null>;
+  tryAccount(botId: string, service: string, model: string): Promise<RepairCheck>;
+  connections(
+    botId: string,
+  ): Promise<{ name: string; state: "ok" | "signIn" | "down" | "off" | "unknown" }[]>;
+  tryConnection(botId: string, name: string): Promise<RepairCheck>;
+  plan(botId: string): Promise<BotPlan | null>;
+  /** Whether nothing else holds the Bot: a pause, its budget or its plan's reserve. */
+  mayStart(botId: string): Promise<boolean>;
+  setRoutine(botId: string, id: string, on: boolean, skipMissed?: boolean): Promise<void>;
+  runNow(botId: string, id: string): Promise<void>;
+  waitingCards(botId: string): Promise<string[]>;
+  park(botId: string, card: string, reason: string): Promise<boolean>;
+  /** Releases a card unless something else holds it too. */
+  release(botId: string, card: string): Promise<void>;
+  tell(eventId: string, fact: Extract<NoteFact, { kind: "repair" | "routineFailed" }>): void;
+  botName(botId: string): Promise<string>;
+  log(line: string): void;
+  now?: () => number;
+}
+
+const routineKey = (botId: string, id: string) => `${botId}\n${id}`;
+const connectionRepair = (botId: string, name: string) => `connection:${botId}:${name}`;
+
+/** Whether the routine runs more often than once an hour. */
+const oftenThanHourly = ({ schedule, nextRunAt, lastRun }: Routine) =>
+  schedule.kind === "every"
+    ? schedule.minutes < 60
+    : nextRunAt !== null && lastRun !== null && nextRunAt - lastRun.at < 60 * MINUTE_MS;
+
+export class RepairDesk extends CompanyDesk {
+  private tail: Promise<unknown> = Promise.resolve();
+  private next = 0;
+  private connectionsRead = 0;
+  private readonly accounts = new Map<string, { at: number; account: BotAccount | null }>();
+
+  constructor(private readonly sources: WaitingSources) {
+    super(sources.now);
+  }
+
+  private get db() {
+    return this.sources.db;
+  }
+
+  private exclusive<T>(run: () => Promise<T>): Promise<T> {
+    const work = this.tail.then(run, run);
+    this.tail = work.catch(() => undefined);
+    return work;
+  }
+
+  /** One failing piece never keeps the others from being looked at. */
+  private async each<T>(items: Iterable<T>, run: (item: T) => Promise<unknown>): Promise<void> {
+    for (const item of items)
+      await run(item).catch((error: unknown) =>
+        this.sources.log(`company: a wait was not settled (${String(error)})`),
+      );
+  }
+
+  /** Looks at every routine, account and connection, at most once in {@link LOOK_EVERY_MS}. */
+  async look(): Promise<void> {
+    if (this.now() < this.next) return;
+    this.next = this.now() + LOOK_EVERY_MS;
+    await this.exclusive(() => this.pass());
+  }
+
+  /** Looks now, after something changed that a repair may have waited for. */
+  check(): Promise<void> {
+    return this.exclusive(async () => {
+      this.accounts.clear();
+      this.connectionsRead = 0;
+      await this.pass();
+    });
+  }
+
+  private async pass(): Promise<void> {
+    if (this.now() - this.connectionsRead >= READ_EVERY_MS) {
+      this.connectionsRead = this.now();
+      await this.readConnections(await this.sources.bots());
+    }
+    const began = this.now();
+    const { routines, offline } = await this.sources.routines();
+    await this.each(routines, (routine) => this.judge(routine));
+    await this.readAccounts(routines);
+    await this.holdWork(routines);
+    await this.releaseWork(routines, new Set(offline), began);
+    await this.each(await this.open(), (row) => this.ask(row));
+  }
+
+  private open(): Promise<RepairRow[]> {
+    return this.db.select().from(repair).where(isNull(repair.closedAt));
+  }
+
+  // ── Repairs ───────────────────────────────────────────────────────────────
+
+  private async openRepair(
+    values: Pick<
+      RepairRow,
+      "id" | "kind" | "cause" | "installationId" | "botId" | "subject" | "name"
+    > & { model?: string | null; forUser?: string | null; since?: Date },
+  ): Promise<void> {
+    const now = this.now();
+    const [known] = await this.db.select().from(repair).where(eq(repair.id, values.id));
+    if (known && !known.closedAt) {
+      if (known.cause === values.cause) return;
+      await this.db.update(repair).set({ cause: values.cause }).where(eq(repair.id, known.id));
+      return this.changed();
+    }
+    const again = {
+      ...values,
+      since: values.since ?? new Date(now),
+      closedAt: null,
+      covered: false,
+      failed: [],
+      // Trouble that comes back within days was told already.
+      ...(known?.askedAt && now - known.askedAt.getTime() < ASK_AGAIN_MS
+        ? {}
+        : { askedAt: null, asked: 0 }),
+    };
+    await this.db
+      .insert(repair)
+      .values(again)
+      .onConflictDoUpdate({ target: repair.id, set: again });
+    this.changed();
+  }
+
+  /** It works again. What failed over it and has no run waiting is offered to be run. */
+  private async close(id: string): Promise<void> {
+    const [row] = await this.db.select().from(repair).where(eq(repair.id, id));
+    if (!row || row.closedAt) return;
+    const now = this.now();
+    const holds = await this.db.select().from(workHold).where(eq(workHold.repairId, id));
+    const runs = new Set(
+      holds
+        .filter((hold) => hold.state === "held" && hold.dueAt && hold.dueAt.getTime() <= now)
+        .map((hold) => routineKey(hold.botId, hold.workId)),
+    );
+    const failed = row.failed.filter((each) => !runs.has(routineKey(each.botId, each.routineId)));
+    await this.db
+      .update(repair)
+      .set({ closedAt: new Date(now), failed })
+      .where(eq(repair.id, id));
+    this.changed();
+  }
+
+  private async addFailed(id: string, routine: Routine): Promise<void> {
+    const [row] = await this.db.select().from(repair).where(eq(repair.id, id));
+    if (
+      !row ||
+      row.failed.some((each) => each.routineId === routine.id && each.botId === routine.botId)
+    )
+      return;
+    const failed: FailedRoutine[] = [
+      ...row.failed,
+      { botId: routine.botId, routineId: routine.id, name: routine.name },
+    ];
+    await this.db.update(repair).set({ failed }).where(eq(repair.id, id));
+  }
+
+  /** Tells people of an open repair: when it opens, and once more when nobody made it. */
+  private async ask(row: RepairRow): Promise<void> {
+    const now = this.now();
+    const again =
+      row.asked === 1 && !row.covered && now - (row.askedAt?.getTime() ?? now) >= ASK_AGAIN_MS;
+    if (row.asked > 0 && !again) return;
+    const asked = row.asked + 1;
+    await this.db
+      .update(repair)
+      .set({ asked, askedAt: new Date(now) })
+      .where(eq(repair.id, row.id));
+    const [holder] = row.forUser
+      ? await this.db.select({ owner: user.superadmin }).from(user).where(eq(user.id, row.forUser))
+      : [];
+    const waits = await this.waitingFor(row);
+    this.sources.tell(JSON.stringify(["repair", row.id, row.since.getTime(), asked]), {
+      kind: "repair",
+      botId: row.botId,
+      botName: "",
+      ...(holder?.owner && row.forUser ? { forUser: row.forUser } : { forOwner: true as const }),
+      repairId: row.id,
+      about: row.kind,
+      cause: row.cause,
+      name: row.name,
+      covered: row.covered,
+      waits: waits.map(({ name }) => name),
+    });
+    this.changed();
+  }
+
+  /** The routines an open repair keeps from running, or that failed over it. */
+  private async waitingFor(row: RepairRow): Promise<FailedRoutine[]> {
+    const holds = await this.db
+      .select()
+      .from(workHold)
+      .where(
+        and(
+          eq(workHold.repairId, row.id),
+          eq(workHold.kind, "routine"),
+          eq(workHold.state, "held"),
+        ),
+      )
+      .orderBy(asc(workHold.at));
+    const all = [
+      ...holds.map(({ botId, workId, name }) => ({ botId, routineId: workId, name })),
+      ...row.failed,
+    ];
+    return [...new Map(all.map((each) => [routineKey(each.botId, each.routineId), each])).values()];
+  }
+
+  /** What an owner sees: what is theirs to repair, and what just works again. */
+  async list(viewer: string): Promise<Repair[]> {
+    const rows = await this.db
+      .select({ row: repair, holderIsOwner: user.superadmin })
+      .from(repair)
+      .leftJoin(user, eq(user.id, repair.forUser))
+      .orderBy(asc(repair.since));
+    const out: Repair[] = [];
+    for (const { row, holderIsOwner } of rows) {
+      if (holderIsOwner && row.forUser !== viewer) continue;
+      const fixed = row.closedAt !== null;
+      if (
+        row.closedAt &&
+        (row.failed.length === 0 || this.now() - row.closedAt.getTime() > OFFER_MS)
+      )
+        continue;
+      const cards = await this.db
+        .select({ id: workHold.workId })
+        .from(workHold)
+        .where(
+          and(eq(workHold.repairId, row.id), eq(workHold.kind, "card"), eq(workHold.state, "held")),
+        );
+      out.push({
+        id: row.id,
+        kind: row.kind,
+        cause: row.cause,
+        botId: row.botId,
+        name: row.name,
+        service: row.kind === "account" ? row.subject : null,
+        covered: row.covered,
+        since: row.since.getTime(),
+        askedAt: row.askedAt?.getTime() ?? null,
+        fixed,
+        routines: fixed ? row.failed : await this.waitingFor(row),
+        cards: cards.length,
+      });
+    }
+    return out;
+  }
+
+  /** Asks the service itself, once; when it works, everything that waited goes on. */
+  checkAgain(id: string): Promise<RepairCheck | null> {
+    return this.exclusive(async () => {
+      this.accounts.clear();
+      await this.pass();
+      const [row] = await this.db.select().from(repair).where(eq(repair.id, id));
+      if (!row) return null;
+      if (row.closedAt) return "works";
+      const state = await this.tryOne(row);
+      if (state !== "works") return state;
+      if (row.kind === "connection")
+        await this.db
+          .update(connectionState)
+          .set({ state: "ok", since: new Date(this.now()) })
+          .where(and(eq(connectionState.botId, row.botId), eq(connectionState.name, row.subject)));
+      await this.close(id);
+      await this.pass();
+      return state;
+    });
+  }
+
+  private async tryOne(row: RepairRow): Promise<RepairCheck> {
+    if (row.kind === "connection") return this.sources.tryConnection(row.botId, row.subject);
+    const model = row.model ?? (await this.accountOf(row.botId))?.model;
+    return model ? this.sources.tryAccount(row.botId, row.subject, model) : "unknown";
+  }
+
+  /** An owner changed an account: every open repair of it is checked. */
+  async accountsChanged(): Promise<void> {
+    await this.each(
+      (await this.open()).filter((row) => row.kind === "account"),
+      (row) => this.checkAgain(row.id),
+    );
+  }
+
+  /** Takes a repaired item away without running what failed. */
+  async dismiss(id: string): Promise<boolean> {
+    const gone = await this.db
+      .update(repair)
+      .set({ failed: [] })
+      .where(and(eq(repair.id, id), ne(repair.failed, [])))
+      .returning({ closedAt: repair.closedAt });
+    if (gone.length > 0) this.changed();
+    return gone.length > 0;
+  }
+
+  // ── Connections ───────────────────────────────────────────────────────────
+
+  private async readConnections(bots: Iterable<string>): Promise<void> {
+    await this.each(bots, async (botId) => {
+      const now = new Date(this.now());
+      const read = await this.sources.connections(botId).catch(() => null);
+      if (!read) return;
+      const rows = await this.db
+        .select()
+        .from(connectionState)
+        .where(eq(connectionState.botId, botId));
+      const at = (name: string) =>
+        and(eq(connectionState.botId, botId), eq(connectionState.name, name));
+      for (const { name, state } of read) {
+        const known = rows.find((row) => row.name === name);
+        // A connection Hermes has not used since it started stays as it was last seen.
+        const found = state === "unknown" ? (known?.state ?? "ok") : state === "off" ? "ok" : state;
+        if (!known) {
+          await this.db.insert(connectionState).values({ botId, name, state: found, since: now });
+          continue;
+        }
+        const settling = now.getTime() - known.since.getTime() < SETTLE_MS;
+        if (known.state === found || (known.state === "ok" && settling)) continue;
+        await this.db.update(connectionState).set({ state: found, since: now }).where(at(name));
+        this.changed();
+      }
+      for (const { name } of rows)
+        if (!read.some((each) => each.name === name)) {
+          await this.db.delete(connectionState).where(at(name));
+          await this.close(connectionRepair(botId, name));
+        }
+      await this.repairConnections(botId);
+    });
+  }
+
+  /** Opens and closes this Bot's repairs by how its connections stand. */
+  private async repairConnections(botId: string): Promise<void> {
+    const rows = await this.db
+      .select()
+      .from(connectionState)
+      .where(eq(connectionState.botId, botId));
+    for (const { name, state, since, connectedBy } of rows) {
+      const id = connectionRepair(botId, name);
+      if (state === "ok") await this.close(id);
+      else if (state === "signIn" || this.now() - since.getTime() >= DOWN_MS)
+        await this.openRepair({
+          id,
+          kind: "connection",
+          cause: state,
+          installationId: await this.sources.installation(botId),
+          botId,
+          subject: name,
+          name,
+          forUser: state === "signIn" ? connectedBy : null,
+          since,
+        });
+    }
+  }
+
+  // ── Accounts ──────────────────────────────────────────────────────────────
+
+  /** The Bot's account, a few minutes old at most; null when Hermes could not say. */
+  private async accountOf(botId: string): Promise<BotAccount | null> {
+    const known = this.accounts.get(botId);
+    if (known && this.now() - known.at < READ_EVERY_MS) return known.account;
+    const account = await this.sources.account(botId).catch(() => null);
+    this.accounts.set(botId, { at: this.now(), account });
+    return account;
+  }
+
+  private async openAccount(
+    botId: string,
+    account: { service: string; name: string; model: string | null },
+    cause: AccountCause,
+  ): Promise<string> {
+    const installationId = await this.sources.installation(botId);
+    const model = cause === "model" ? account.model : null;
+    const id = ["account", installationId, account.service, ...(model ? [model] : [])].join(":");
+    await this.openRepair({
+      id,
+      kind: "account",
+      cause,
+      installationId,
+      botId,
+      subject: account.service,
+      name: account.name,
+      model,
+    });
+    return id;
+  }
+
+  /** Accounts whose sign-in ended, by Hermes's own word or because a backup model had to answer. */
+  private async readAccounts(routines: readonly Routine[]): Promise<void> {
+    const bots = new Set(routines.map((routine) => routine.botId));
+    const open = (await this.open()).filter((row) => row.kind === "account");
+    // While something is out, a changed model or backup must count at once.
+    if (open.length > 0) this.accounts.clear();
+    await this.each(bots, async (botId) => {
+      const account = await this.accountOf(botId);
+      if (account?.signInExpired) await this.openAccount(botId, account, "signIn");
+    });
+    const replies = await this.db
+      .select()
+      .from(backupReply)
+      .where(
+        and(
+          eq(backupReply.reason, "signIn"),
+          gt(backupReply.at, new Date(this.now() - 60 * MINUTE_MS)),
+        ),
+      );
+    await this.each(replies, async ({ botId, usual, at }) => {
+      const account = await this.accountOf(botId);
+      if (!account || account.model !== usual) return;
+      const id = `account:${await this.sources.installation(botId)}:${account.service}`;
+      const [known] = await this.db.select().from(repair).where(eq(repair.id, id));
+      if (known?.closedAt && known.closedAt > at) return;
+      await this.openAccount(botId, account, "signIn");
+    });
+    await this.each(await this.open(), async (row) => {
+      if (row.kind !== "account") return;
+      const users = await this.usersOf(row, routines, bots);
+      if (users === "none") return this.close(row.id);
+      const covered = users === "covered";
+      if (covered === row.covered) return;
+      await this.db.update(repair).set({ covered }).where(eq(repair.id, row.id));
+      this.changed();
+    });
+  }
+
+  /** Whether work waits for the account, a backup does all of it, or nothing uses it any more. */
+  private async usersOf(
+    row: RepairRow,
+    routines: readonly Routine[],
+    bots: Iterable<string>,
+  ): Promise<"waits" | "covered" | "none"> {
+    const uses = (service: string, model: string | null) =>
+      service === row.subject && (row.model === null || row.model === model);
+    let found: "covered" | "none" = "none";
+    for (const botId of new Set([row.botId, ...bots])) {
+      if ((await this.sources.installation(botId).catch(() => null)) !== row.installationId)
+        continue;
+      if (
+        routines.some(
+          ({ botId: id, model }) => id === botId && model && uses(model.service, model.model),
+        )
+      )
+        return "waits";
+      const account = await this.accountOf(botId);
+      // An account that cannot be read is not proof that nothing uses it.
+      if (!account) return "waits";
+      if (uses(account.service, account.model)) {
+        if ((await this.outFor(botId, null)) !== null) return "waits";
+        found = "covered";
+      } else if (account.backups.includes(row.subject)) found = "covered";
+    }
+    return found;
+  }
+
+  /** The repair that keeps the Bot (or a routine with a model of its own) from working; else null. */
+  private async outFor(
+    botId: string,
+    pinned: { service: string; model: string } | null,
+  ): Promise<string | null> {
+    const installationId = await this.sources.installation(botId);
+    const open = (await this.open()).filter(
+      (row) => row.kind === "account" && row.installationId === installationId,
+    );
+    if (open.length === 0) return null;
+    const out = (service: string, model: string | null) =>
+      open.find((row) => row.subject === service && (row.model === null || row.model === model));
+    if (pinned) return out(pinned.service, pinned.model)?.id ?? null;
+    const account = await this.accountOf(botId);
+    const own = account && out(account.service, account.model);
+    if (!own || account.backups.some((service) => !out(service, null))) return null;
+    return own.id;
+  }
+
+  // ── Routines' runs ────────────────────────────────────────────────────────
+
+  /**
+   * Whether the routine's newest run failed over something an open repair tells already; null while
+   * its history is not written yet.
+   */
+  explains(routine: Routine): Promise<boolean | null> {
+    return this.exclusive(() => this.judge(routine)).catch(() => false);
+  }
+
+  /** Reads what the newest run says, once for each run, and answers as {@link explains}. */
+  private async judge(routine: Routine): Promise<boolean | null> {
+    const { botId, id: routineId, lastRun, failing } = routine;
+    if (!lastRun) return false;
+    const now = this.now();
+    const [seen] = await this.db
+      .select()
+      .from(routineWatch)
+      .where(and(eq(routineWatch.botId, botId), eq(routineWatch.routineId, routineId)));
+    if (seen?.runAt && seen.runAt.getTime() >= lastRun.at) return seen.explained;
+    const failed = lastRun.outcome === "failed" && failing?.kind === "run";
+    const save = async (set: Partial<typeof routineWatch.$inferInsert>) => {
+      const values = { runAt: new Date(lastRun.at), explained: false, ...set };
+      await this.db
+        .insert(routineWatch)
+        .values({ botId, routineId, ...values })
+        .onConflictDoUpdate({
+          target: [routineWatch.botId, routineWatch.routineId],
+          set: values,
+        });
+    };
+    // A failure from before the first look says nothing about today.
+    if (!seen && failed && now - lastRun.at > DAY_MS) {
+      await save({});
+      return false;
+    }
+    const run = await this.sources.latest(botId, routineId).catch(() => null);
+    if ((!run || run.running) && now - lastRun.at < HISTORY_MS) return null;
+    const calls = run
+      ? await this.db
+          .select({ tool: botAction.tool, outcome: botAction.outcome })
+          .from(botAction)
+          .where(and(eq(botAction.botId, botId), eq(botAction.session, run.id)))
+          .orderBy(asc(botAction.at))
+      : [];
+    const names = (
+      await this.db.select().from(connectionState).where(eq(connectionState.botId, botId))
+    ).map((row) => row.name);
+    const read = readSources(calls, names);
+    const known = seen?.sources ?? [];
+    const suspects = [...read.failed, ...(failed ? [...known, ...read.reached] : [])];
+    let explained = await this.lostSignIn(
+      routine,
+      suspects.filter((name) => name !== WEB),
+    );
+    if (!failed) {
+      const sources =
+        lastRun.outcome === "ok"
+          ? [...new Set([...known, ...read.reached.filter((name) => name !== WEB)])]
+          : known;
+      await save({ explained, cause: null, failures: 0, firstAt: null, sources });
+      if (lastRun.outcome === "ok") await this.proven(routine);
+      return explained;
+    }
+    const reason = failing.reason;
+    const cause = accountCause(run?.failure ?? null, reason);
+    const counts = !explained && cause === null;
+    if (!explained && cause !== null && cause !== "limit") {
+      const account = await this.accountOf(botId);
+      const service = run?.failure?.provider ?? routine.model?.service ?? account?.service;
+      if (service) {
+        const id = await this.openAccount(
+          botId,
+          {
+            service,
+            name:
+              (service === account?.service && account.name) || run?.failure?.service || service,
+            model: run?.failure?.model ?? routine.model?.model ?? account?.model ?? null,
+          },
+          cause,
+        );
+        await this.addFailed(id, routine);
+        explained = true;
+      }
+    }
+    if (!counts) {
+      await save({ explained });
+      await this.failedAgain(routine, reason, null);
+      return explained;
+    }
+    const equal = failureCause(run?.failure ?? null, reason);
+    const same = seen?.cause === equal;
+    const failures = same ? seen.failures + 1 : 1;
+    const firstAt = (same && seen.firstAt) || new Date(lastRun.at);
+    await save({ cause: equal, failures, firstAt });
+    if (await this.failedAgain(routine, reason, failures)) return false;
+    const long = !oftenThanHourly(routine) || lastRun.at - firstAt.getTime() >= DAY_MS;
+    if (failures >= EQUAL_FAILURES && long && routine.status === "on" && !routine.waits)
+      await this.pause(routine, failures, reason);
+    return false;
+  }
+
+  /** The run used a connection whose sign-in ended, so its repair stands for the failure. */
+  private async lostSignIn(routine: Routine, names: string[]): Promise<boolean> {
+    if (names.length === 0) return false;
+    await this.readConnections([routine.botId]);
+    const open = new Set(
+      (await this.open()).filter((row) => row.cause === "signIn").map((row) => row.id),
+    );
+    const lost = [...new Set(names)]
+      .map((name) => connectionRepair(routine.botId, name))
+      .filter((id) => open.has(id));
+    for (const id of lost) await this.addFailed(id, routine);
+    return lost.length > 0;
+  }
+
+  /** A good run ends a trial, and shows that the account it ran on works. */
+  private async proven(routine: Routine): Promise<void> {
+    const at = holdAt({ botId: routine.botId, kind: "routine", workId: routine.id });
+    const [hold] = await this.db.select().from(workHold).where(at);
+    if (hold?.state === "trying") {
+      await this.db.delete(workHold).where(at);
+      this.changed();
+    }
+    if (hold?.state !== "passed" || hold.cause !== "account" || !hold.repairId) return;
+    if (routine.lastRun && routine.lastRun.at > hold.at.getTime()) await this.close(hold.repairId);
+  }
+
+  /** A routine somebody tried after its pause failed again: it is paused as before. */
+  private async failedAgain(
+    { botId, id }: Routine,
+    reason: string,
+    times: number | null,
+  ): Promise<boolean> {
+    const at = holdAt({ botId, kind: "routine", workId: id });
+    const [hold] = await this.db.select().from(workHold).where(at);
+    if (hold?.state !== "trying") return false;
+    await this.sources.setRoutine(botId, id, false);
+    await this.db
+      .update(workHold)
+      .set({ state: "held", reason, at: new Date(this.now()), ...(times ? { times } : {}) })
+      .where(at);
+    this.changed();
+    return true;
+  }
+
+  private async pause(routine: Routine, times: number, reason: string): Promise<void> {
+    const { botId, id, name } = routine;
+    if (!(await this.hold(routine, { cause: "failures", times, reason }))) return;
+    await this.db.transaction(async (tx) => {
+      await recordChange(tx, {
+        actor: { kind: "system", id: null },
+        at: await entryMoment(tx, this.now()),
+        subject: "routine",
+        subjectId: `${botId}/${id}`,
+        before: { on: true, name },
+        after: { on: false, name, times },
+        undoes: null,
+      });
+    });
+    this.sources.tell(JSON.stringify(["paused", botId, id, routine.lastRun?.at]), {
+      kind: "routineFailed",
+      botId,
+      botName: await this.sources.botName(botId),
+      routineId: id,
+      routine: name,
+      reason,
+      paused: times,
+    });
+  }
+
+  // ── Holding and releasing ─────────────────────────────────────────────────
+
+  /** Switches the routine off and keeps why; a routine that could not be switched off is not held. */
+  private async hold(
+    { botId, id, name, nextRunAt }: Routine,
+    why: Pick<HoldRow, "cause"> & Partial<Pick<HoldRow, "repairId" | "times" | "reason" | "until">>,
+  ): Promise<boolean> {
+    const place = { botId, kind: "routine" as const, workId: id };
+    const [held] = await this.db
+      .insert(workHold)
+      .values({
+        ...place,
+        name,
+        ...why,
+        dueAt: nextRunAt === null ? null : new Date(nextRunAt),
+        at: new Date(this.now()),
+      })
+      .onConflictDoNothing()
+      .returning();
+    if (!held) return false;
+    try {
+      await this.sources.setRoutine(botId, id, false);
+    } catch (error) {
+      await this.db.delete(workHold).where(holdAt(place));
+      throw error;
+    }
+    this.changed();
+    return true;
+  }
+
+  /** When the limit of each Bot's account ends, where a reply in a chat ran into it. */
+  private async limits(): Promise<Map<string, Date>> {
+    const rows = await this.db
+      .select()
+      .from(carryOn)
+      .where(and(eq(carryOn.reason, "limit"), gt(carryOn.dueAt, new Date(this.now()))));
+    const limits = new Map<string, Date>();
+    await this.each(rows, async ({ botId, dueAt }) => {
+      const account = await this.accountOf(botId);
+      if (!account || !dueAt) return;
+      const key = `${await this.sources.installation(botId)}:${account.service}`;
+      const known = limits.get(key);
+      if (!known || known < dueAt) limits.set(key, dueAt);
+    });
+    return limits;
+  }
+
+  private async holdWork(routines: readonly Routine[]): Promise<void> {
+    const open = await this.open();
+    const limits = await this.limits();
+    if (open.length === 0 && limits.size === 0) return;
+    const sources = new Map(
+      (await this.db.select().from(routineWatch)).map((row) => [
+        routineKey(row.botId, row.routineId),
+        row.sources,
+      ]),
+    );
+    const signIns = new Set(open.filter((row) => row.cause === "signIn").map((row) => row.id));
+    await this.each(routines, async (routine) => {
+      const { botId, id, model, nextRunAt } = routine;
+      if (routine.status !== "on" || routine.waits) return;
+      const lost = (sources.get(routineKey(botId, id)) ?? [])
+        .map((name) => connectionRepair(botId, name))
+        .find((each) => signIns.has(each));
+      if (lost) return this.hold(routine, { cause: "connection", repairId: lost });
+      const out = await this.outFor(botId, model);
+      if (out) return this.hold(routine, { cause: "account", repairId: out });
+      if (limits.size === 0 || nextRunAt === null) return;
+      const account = await this.accountOf(botId);
+      const service = model?.service ?? account?.service;
+      if (!service || (!model && account?.backups.length)) return;
+      const until = limits.get(`${await this.sources.installation(botId)}:${service}`);
+      if (until && nextRunAt < until.getTime())
+        return this.hold(routine, { cause: "limit", until });
+    });
+    const accounts = open.filter((row) => row.kind === "account" && !row.covered);
+    if (accounts.length === 0) return;
+    await this.each(await this.sources.bots(), async (botId) => {
+      const repairId = await this.outFor(botId, null);
+      if (!repairId) return;
+      for (const card of await this.sources.waitingCards(botId)) {
+        const place = { botId, kind: "card" as const, workId: card };
+        const [held] = await this.db
+          .insert(workHold)
+          .values({ ...place, cause: "account", repairId, at: new Date(this.now()) })
+          .onConflictDoNothing()
+          .returning();
+        // Somebody started this card all the same.
+        if (!held) continue;
+        const parked = await this.sources.park(botId, card, PARKED).catch(() => false);
+        if (parked) this.changed();
+        else await this.db.delete(workHold).where(holdAt(place));
+      }
+    });
+  }
+
+  private async releaseWork(
+    routines: readonly Routine[],
+    offline: ReadonlySet<string>,
+    began: number,
+  ): Promise<void> {
+    const listed = new Map(routines.map((each) => [routineKey(each.botId, each.id), each]));
+    const open = new Set((await this.open()).map((row) => row.id));
+    await this.each(await this.db.select().from(workHold), async (hold) => {
+      const { botId, workId, cause, state, repairId, until } = hold;
+      if (offline.has(botId)) return;
+      const routine = listed.get(routineKey(botId, workId));
+      const drop = async () => {
+        await this.db.delete(workHold).where(holdAt(hold));
+        this.changed();
+      };
+      if (hold.kind === "routine") {
+        // Deleted, finished, or switched off by a person meanwhile.
+        if (!routine || routine.status === "done") return drop();
+        if (state === "passed" && routine.status === "paused") return drop();
+        // It runs although it is held: somebody switched it on outside Novogent's own pages.
+        if (state === "held" && !routine.waits && hold.at.getTime() < began) {
+          if (cause === "failures") return drop();
+          await this.db.update(workHold).set({ state: "passed" }).where(holdAt(hold));
+          return this.changed();
+        }
+      }
+      if (state === "trying" || cause === "failures") return;
+      const over =
+        cause === "limit"
+          ? !until || (until.getTime() <= this.now() && (await this.limitOver(hold)))
+          : !repairId || !open.has(repairId) || (await this.movedAway(hold, routine));
+      if (!over) return;
+      if (state === "passed") return drop();
+      if (!(await this.sources.mayStart(botId))) return;
+      if (hold.kind === "card") {
+        // Its own row would count as something else that holds the card.
+        await drop();
+        return this.sources.release(botId, workId).catch(async (error: unknown) => {
+          await this.db.insert(workHold).values(hold).onConflictDoNothing();
+          throw error;
+        });
+      }
+      if (routine) await this.start(routine, hold);
+      return drop();
+    });
+  }
+
+  /** The Bot, or the routine's own model, no longer works on the account that is out. */
+  private async movedAway(hold: HoldRow, routine: Routine | undefined): Promise<boolean> {
+    if (hold.cause !== "account") return false;
+    const pinned = hold.kind === "routine" ? (routine?.model ?? null) : null;
+    if (!pinned && (await this.accountOf(hold.botId)) === null) return false;
+    return (await this.outFor(hold.botId, pinned)) === null;
+  }
+
+  /** Whether the plan has room again; when it does not, the wait goes on to its next reset. */
+  private async limitOver(hold: HoldRow): Promise<boolean> {
+    const plan = await this.sources.plan(hold.botId).catch(() => null);
+    if (plan?.left !== 0 || !plan.resetsAt || plan.resetsAt <= this.now()) return true;
+    await this.db
+      .update(workHold)
+      .set({ until: new Date(plan.resetsAt) })
+      .where(holdAt(hold));
+    this.changed();
+    return false;
+  }
+
+  /** Switches the routine on again. A run whose time passed meanwhile happens once, unless skipped. */
+  private async start(routine: Routine, { dueAt, skip }: HoldRow): Promise<void> {
+    const { botId, id, schedule, ifMissed } = routine;
+    const late = dueAt !== null && dueAt.getTime() <= this.now();
+    const once = schedule.kind === "once";
+    // Hermes catches a late run up by itself, but not for a one-off or a routine that leaves runs out.
+    const byHand = late && !skip && (once || ifMissed === "skip");
+    if (!late || !once) await this.sources.setRoutine(botId, id, true, late && (skip || byHand));
+    if (byHand) await this.sources.runNow(botId, id);
+  }
+
+  // ── What a person does ────────────────────────────────────────────────────
+
+  /**
+   * A person turns the routine on or off, or runs it now, while it may be waiting. Their word stands:
+   * it is not held again for the same trouble, and `run` says how a paused one is tried.
+   */
+  async personActs(
+    botId: string,
+    routineId: string,
+    act: "on" | "off" | "run",
+  ): Promise<{ held: boolean; restore(): Promise<void> }> {
+    const at = holdAt({ botId, kind: "routine", workId: routineId });
+    const [hold] = await this.db.select().from(workHold).where(at);
+    if (act === "on")
+      await this.db
+        .update(routineWatch)
+        .set({ cause: null, failures: 0, firstAt: null })
+        .where(and(eq(routineWatch.botId, botId), eq(routineWatch.routineId, routineId)));
+    if (act === "run") await this.ranAgain(botId, routineId);
+    if (!hold) return { held: false, restore: async () => undefined };
+    if (act === "off" || (act === "on" && hold.cause === "failures"))
+      await this.db.delete(workHold).where(at);
+    else
+      await this.db
+        .update(workHold)
+        .set({ state: hold.cause === "failures" ? "trying" : "passed" })
+        .where(at);
+    this.changed();
+    return {
+      held: hold.state === "held",
+      restore: async () => {
+        await this.db
+          .insert(workHold)
+          .values(hold)
+          .onConflictDoUpdate({
+            target: [workHold.botId, workHold.kind, workHold.workId],
+            set: { state: hold.state },
+          });
+        this.changed();
+      },
+    };
+  }
+
+  /** Takes a pause back: the routine is on again from its next time. False when it is gone. */
+  async undoPause(
+    actor: Actor,
+    { botId, routineId, name }: { botId: string; routineId: string; name: string },
+    entry: string,
+  ): Promise<boolean> {
+    const { restore } = await this.personActs(botId, routineId, "on");
+    try {
+      await this.sources.setRoutine(botId, routineId, true, true);
+    } catch (error) {
+      await restore();
+      if (error instanceof RoutineGone) return false;
+      throw error;
+    }
+    await this.db.transaction(async (tx) => {
+      await recordChange(tx, {
+        actor,
+        at: await entryMoment(tx, this.now()),
+        subject: "routine",
+        subjectId: `${botId}/${routineId}`,
+        before: { on: false, name },
+        after: { on: true, name },
+        undoes: entry,
+      });
+    });
+    return true;
+  }
+
+  /** Whether the run that waits is left out when the limit ends; false when none waits. */
+  async skip(botId: string, routineId: string, skip: boolean): Promise<boolean> {
+    const changed = await this.db
+      .update(workHold)
+      .set({ skip })
+      .where(
+        and(
+          holdAt({ botId, kind: "routine", workId: routineId }),
+          eq(workHold.state, "held"),
+          ne(workHold.cause, "failures"),
+        ),
+      )
+      .returning({ id: workHold.workId });
+    if (changed.length > 0) this.changed();
+    return changed.length > 0;
+  }
+
+  /** A routine run again needs no offer any more. */
+  private async ranAgain(botId: string, routineId: string): Promise<void> {
+    const rows = await this.db.select().from(repair);
+    for (const { id, failed } of rows) {
+      const left = failed.filter((each) => each.botId !== botId || each.routineId !== routineId);
+      if (left.length === failed.length) continue;
+      await this.db.update(repair).set({ failed: left }).where(eq(repair.id, id));
+      this.changed();
+    }
+  }
+}

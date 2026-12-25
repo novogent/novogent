@@ -129,6 +129,8 @@ export const callback = z.strictObject({
 });
 export const connectionAction = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("list") }),
+  /** How each connection stands as Hermes last saw it, without connecting to any. */
+  z.strictObject({ op: z.literal("states") }),
   z.strictObject({ op: z.literal("health"), connection }),
   z.strictObject({ op: z.literal("connect"), owner, origin, connection }),
   byAddress.extend({ op: z.literal("add"), owner, origin }),
@@ -153,6 +155,15 @@ export const connectionResult = z.discriminatedUnion("op", [
     op: z.literal("list"),
     servers: z.array(botConnectionSchema.strict()).nullable(),
     waiting: z.int().nonnegative(),
+  }),
+  z.strictObject({
+    op: z.literal("states"),
+    states: z.array(
+      z.strictObject({
+        name: z.string(),
+        state: z.enum(["ok", "signIn", "down", "off", "unknown"]),
+      }),
+    ),
   }),
   z.strictObject({
     op: z.literal("health"),
@@ -191,6 +202,8 @@ export async function executeConnection(
           waiting: mcp.serverSignIns(hub).waiting(bot),
         };
       }
+      case "states":
+        return { op, states: await mcp.serverStates(bot) };
       case "health": {
         const server = (await mcp.botServers(hub.api, profile)).find(
           (s) => s.name === input.connection,

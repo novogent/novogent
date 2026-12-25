@@ -7,6 +7,7 @@ import { test, type TestContext } from "node:test";
 
 import { budgetEvent, companyPauseEvent } from "@novogent/db/schema/budget";
 import { decision } from "@novogent/db/schema/company";
+import { workHold } from "@novogent/db/schema/waiting";
 import { eq } from "drizzle-orm";
 import { budget } from "@novogent/hermes";
 import { call } from "@orpc/server";
@@ -116,6 +117,11 @@ test("a local card number cannot hold the same number on another installation", 
     .where(eq(budgetEvent.kind, "stopped"));
   assert.equal(await cardHeld(db, other.id, card), true);
   assert.equal(await cardHeld(db, first.id, card, "waiting"), false);
+  await db
+    .insert(workHold)
+    .values({ botId: first.id, kind: "card", workId: "card-2", cause: "account" });
+  assert.equal(await cardHeld(db, first.id, "card-2"), true);
+  assert.equal(await cardHeld(db, other.id, "card-2"), false);
 });
 
 test("a separate pause on a companion leaves primary groups and unrelated Bots working", async (t) => {

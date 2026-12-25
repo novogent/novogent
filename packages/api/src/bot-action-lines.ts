@@ -355,6 +355,8 @@ export const ACTION_LINES: {
       settleReport:
         "Give your verdict on a routine's run you were asked to check: accept, correct, rerun, hand over or escalate.",
       setOn: "Turn a routine on, or pause it.",
+      skipWaiting:
+        "Leave out the run of a routine that waits for a usage limit, an account or a sign-in, or take that back.",
       runNow: "Run a routine now.",
       stop: "Stop a routine's run in progress; its schedule stays.",
       remove: "Delete a routine.",
@@ -483,6 +485,16 @@ export const ACTION_LINES: {
     actions: {
       goOn: "Have a Bot go on with a reply that stopped halfway.",
       end: "Keep a Bot from going on by itself with a reply that stopped halfway.",
+    },
+  },
+  repairs: {
+    about:
+      "What a person has to put right before Bots work on: an AI account without credit, a refused key, an ended sign-in.",
+    actions: {
+      list: "List what a person has to repair and the routines that wait for it.",
+      checkAgain:
+        "Ask an account or a connection again whether it works; what waited for it then goes on.",
+      dismiss: "Take away the offer to run what failed over something that works again.",
     },
   },
   lookout: {

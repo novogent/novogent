@@ -26,6 +26,7 @@ import { companyRoster } from "../live/company-roster";
 import { streamFrom } from "../live/stream";
 import { watchMenu } from "../menu";
 import { notifierFor } from "../push/notifier";
+import { repairDesk } from "../waiting/start";
 import { liveEventSchema, type LiveEvent } from "../schemas/live";
 import { companyRequests } from "./messaging";
 
@@ -52,6 +53,7 @@ function followCompany(context: Context, emit: Emit): () => void {
     appDesk(db).subscribe(() => emit({ type: "company", topic: "apps" })),
     ruleDesk(db).subscribe(() => emit({ type: "company", topic: "rules" })),
     datasetDesk(context).subscribe(() => emit({ type: "company", topic: "data" })),
+    repairDesk(context).subscribe(() => emit({ type: "company", topic: "repairs" })),
     followAccess(db, () => emit({ type: "company", topic: "access" })),
   ];
   return () => {

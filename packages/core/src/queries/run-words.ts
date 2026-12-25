@@ -1,9 +1,10 @@
 import type { RoutineRun } from "@novogent/api/schemas/routines";
 import { useTranslation } from "@novogent/i18n";
 
+import { connectionName } from "../connections/catalog.ts";
 import { useRoutineWords } from "./routines.ts";
 
-type Run = Pick<RoutineRun, "outcome" | "startedAt" | "reason" | "dueAt" | "times">;
+type Run = Pick<RoutineRun, "outcome" | "startedAt" | "reason" | "dueAt" | "times" | "source">;
 
 const MINUTE_MS = 60_000;
 
@@ -24,7 +25,10 @@ export function useRunWords() {
   return {
     /** The outcome in a word or two, where it is not simply done. */
     status: (run: Run): string | null =>
-      run.outcome === "ok" || run.outcome === "quiet" || run.outcome === "skipped"
+      run.outcome === "ok" ||
+      run.outcome === "quiet" ||
+      run.outcome === "skipped" ||
+      run.outcome === "unchecked"
         ? null
         : t(`routines.runs.${run.outcome}Status`),
     /** What stands where a run's result would be; `count` for runs in a row told as one. */
@@ -50,6 +54,10 @@ export function useRunWords() {
           return run.reason ? t("chat.run.reason", { reason: run.reason }) : null;
         case "unknown":
           return t("routines.runs.unknown");
+        case "unchecked":
+          return run.source
+            ? t("routines.runs.unchecked", { source: connectionName(run.source) })
+            : t("routines.runs.uncheckedWeb");
         default:
           return null;
       }

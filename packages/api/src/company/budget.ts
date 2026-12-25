@@ -13,6 +13,7 @@ import {
 } from "@novogent/db/schema/budget";
 import { botBinding } from "@novogent/db/schema/installations";
 import { auditEntry, decision } from "@novogent/db/schema/company";
+import { workHold } from "@novogent/db/schema/waiting";
 import type { botModels } from "@novogent/hermes";
 import { and, asc, desc, eq, gte, inArray, isNotNull, ne } from "drizzle-orm";
 
@@ -255,7 +256,10 @@ export async function activeStops(
   return [...latest.values()].filter((row) => row.kind === "stopped");
 }
 
-/** An escalation and a budget can hold the same card, even across a reassignment on its board. */
+/**
+ * An escalation, a budget and an AI account that is out can hold the same card, even across a
+ * reassignment on its board.
+ */
 export async function cardHeld(
   db: Pick<Database, "select">,
   botId: string,
@@ -273,7 +277,13 @@ export async function cardHeld(
       ),
     );
   const stopped = (await activeStops(db)).filter((stop) => stop.data?.cards?.includes(cardId));
-  const owners = [...waiting, ...stopped].flatMap((row) => (row.botId ? [row.botId] : []));
+  const parked = await db
+    .select({ botId: workHold.botId })
+    .from(workHold)
+    .where(and(eq(workHold.kind, "card"), eq(workHold.workId, cardId), eq(workHold.state, "held")));
+  const owners = [...waiting, ...stopped, ...parked].flatMap((row) =>
+    row.botId ? [row.botId] : [],
+  );
   if (!owners.length) return false;
   if (owners.includes(botId)) return true;
   const { installationId } = await activeBinding(db, botId);

@@ -5,9 +5,10 @@ import { and, asc, eq, gte, inArray, isNull, lte, ne } from "drizzle-orm";
 
 import { sentAtOnce } from "../company/standing-permissions";
 import type { Routine, RoutineResult, RoutineRun, RunDecision } from "../schemas/routines";
+import { routineWaits } from "../waiting/holds";
 
-/** What Novogent keeps of a routine: how its results show, who checks them and where that stands. */
-interface Stored extends Pick<Routine, "reportsTo" | "report"> {
+/** What Novogent keeps of a routine: how its results show, who checks them and why it waits. */
+interface Stored extends Pick<Routine, "reportsTo" | "report" | "waits"> {
   result: "card" | "list";
 }
 export type StoredResults = ReadonlyMap<string, Stored>;
@@ -17,9 +18,10 @@ const key = (botId: string, routineId: string) => `${botId}\n${routineId}`;
 
 /** What is kept of every routine that is not on the defaults. */
 export async function readResults(db: Database): Promise<StoredResults> {
-  const [settings, reports] = await Promise.all([
+  const [settings, reports, waits] = await Promise.all([
     db.select().from(routineSetting),
     db.select().from(routineReport).where(ne(routineReport.status, "clear")),
+    routineWaits(db),
   ]);
   const stored = new Map<string, Stored>();
   for (const { botId, routineId, result, reportsTo } of settings)
@@ -29,8 +31,13 @@ export async function readResults(db: Database): Promise<StoredResults> {
     if (status !== "clear" && reviewer)
       stored.set(at, { ...(stored.get(at) ?? DEFAULTS), report: { status, by: reviewer, note } });
   }
+  for (const [at, wait] of waits) stored.set(at, { ...(stored.get(at) ?? DEFAULTS), waits: wait });
   return stored;
 }
+
+/** Why Novogent keeps the routine from running; undefined while nothing does. */
+export const waitOf = (stored: StoredResults, botId: string, routineId: string) =>
+  stored.get(key(botId, routineId))?.waits;
 
 /** Who checks a routine's results and where that stands. */
 export function reportOf(

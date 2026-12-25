@@ -1,6 +1,6 @@
 import type { Routine } from "@novogent/api/schemas/routines";
 import { groupDays, groupRoutines, routineKey } from "@novogent/core";
-import { useRoutineWords, lastRunText } from "@novogent/core/queries";
+import { useRoutineWait, useRoutineWords, lastRunText } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Switch } from "@novogent/ui/components/switch";
 import { cn } from "@novogent/ui/lib/utils";
@@ -114,7 +114,11 @@ function Row({
   const words = useRoutineWords();
   const name = words.name(routine);
   const on = routine.status === "on";
-  const failing = on && !routine.running ? routine.failing : null;
+  const waits = routine.running ? undefined : routine.waits;
+  const says = useRoutineWait();
+  const failing = on && !routine.running && !waits ? routine.failing : null;
+  // A limit passes by itself; everything else needs somebody.
+  const attention = failing !== null || (waits !== undefined && waits.cause !== "limit");
   const lead = (text: string) => (showBot ? `${bot.name} · ${text}` : text);
 
   // What the row says under the name: running, paused, failing, or when it runs or how it went.
@@ -122,6 +126,9 @@ function Row({
   let tone = "text-ink-3";
   if (routine.running) {
     line = <span className="text-shimmer">{lead(t("routines.card.running"))}</span>;
+  } else if (waits) {
+    if (attention) tone = "text-ink";
+    line = lead(says.line(waits));
   } else if (routine.status === "paused" || routine.status === "done") {
     line = lead(routine.status === "paused" ? t("routines.card.paused") : t("routines.card.done"));
   } else if (failing) {
@@ -138,7 +145,7 @@ function Row({
   } else {
     line = lead(lastRunText(routine, t, words.moment));
   }
-  if (split && !failing) tone = "text-ink-2";
+  if (split && !attention) tone = "text-ink-2";
 
   // On a list of one Bot's routines its face on every row says nothing.
   const face = !showBot ? null : (
@@ -165,13 +172,14 @@ function Row({
       )}
       <span
         data-failing={failing?.kind}
+        data-waits={waits?.cause}
         className={cn(
           "flex min-w-0 items-center gap-1.5 text-caption tabular-nums compact:text-footnote",
           split ? null : "mt-px",
           tone,
         )}
       >
-        {failing ? (
+        {attention ? (
           <span
             aria-hidden
             className={cn("shrink-0 rounded-full bg-warning", split ? "size-1.5" : "size-1.75")}

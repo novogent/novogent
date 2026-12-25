@@ -114,6 +114,8 @@ function setup(initial: { snapshot?: Record<string, ChatEvent[]> } = {}) {
   let routines: Routine[] = [];
   let offline: string[] = [];
   const runs = new Map<string, RoutineRun>();
+  /** The routines whose failure an open repair stands for. */
+  const repaired = new Set<string>();
   const turnSources = new Map<string, TurnSource>();
   const sources: WatchSources = {
     subscribeRoster(listener) {
@@ -141,6 +143,7 @@ function setup(initial: { snapshot?: Record<string, ChatEvent[]> } = {}) {
     },
     routines: async () => ({ listing: { routines, offline }, owners: new Map([["bora", "Bora"]]) }),
     latestRun: async (botId, id) => runs.get(`${botId}/${id}`) ?? null,
+    explained: async ({ botId, id }) => repaired.has(`${botId}/${id}`),
     turnSource: async (botId, _session, userRowId) =>
       turnSources.get(`${botId}/${userRowId}`) ?? null,
     subscribeGroups(listener) {
@@ -158,6 +161,7 @@ function setup(initial: { snapshot?: Record<string, ChatEvent[]> } = {}) {
     watch,
     liveListeners,
     topics,
+    repaired,
     roster(bots: Member[]) {
       rosterListener?.(rosterOf(bots));
     },
@@ -721,6 +725,43 @@ test("routines: a failing routine is told once per run of failures", async () =>
   assert.ok(first?.kind === "note" && first.fact.kind === "routineFailed");
   assert.equal(first.fact.reason, "The model is out of credit");
   assert.equal(first.eventId, '["failure","ada","r1",2]');
+  w.watch.stop();
+});
+
+test("routines: a failure that a repair stands for is not told, and a run that could not look is once", async () => {
+  const w = setup();
+  w.setRoutines([routine({ id: "r1", ...landed(1, "ok") })]);
+  await w.watch.lookAtRoutines();
+  w.repaired.add("ada/r1");
+  w.setRoutines([
+    routine({
+      id: "r1",
+      ...landed(2, "failed"),
+      failing: { kind: "run", at: 2, times: 1, reason: "Signed out" },
+    }),
+  ]);
+  await w.watch.lookAtRoutines();
+  assert.deepEqual(w.told, []);
+
+  w.repaired.clear();
+  for (const at of [3, 4]) {
+    w.setRoutines([routine({ id: "r1", ...landed(at, "ok") })]);
+    w.setRun("ada", "r1", {
+      id: `run-${at}`,
+      startedAt: at,
+      endedAt: at,
+      outcome: "unchecked",
+      source: "gmail",
+      output: null,
+      reason: null,
+      decisions: [],
+    });
+    await w.watch.lookAtRoutines();
+  }
+  assert.equal(w.told.length, 1);
+  const [note] = w.told;
+  assert.ok(note?.kind === "note" && note.fact.kind === "routineFailed");
+  assert.equal(note.fact.unchecked, "gmail");
   w.watch.stop();
 });
 

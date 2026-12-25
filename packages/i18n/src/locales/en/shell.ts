@@ -46,6 +46,33 @@ export const shell = {
       reviewed: "You reviewed",
       answered: "You answered",
     },
+    repair: {
+      /** The first page or press that puts each cause right. */
+      fix: {
+        credit: "Add credit",
+        key: "Fix the key",
+        signIn: "Sign in",
+        model: "Choose a model",
+        none: "Connect",
+        down: "Open the connection",
+      },
+      checkAgain: "Check again",
+      check: {
+        works: "It works again. What waited goes on.",
+        refused: "It still doesn’t work.",
+        unknown: "Couldn’t tell whether it works. Try again in a minute.",
+      },
+      cards_one: "{{count}} task waits too.",
+      cards_other: "{{count}} tasks wait too.",
+      covered: "A backup model does the work until then.",
+      asked: "Last asked {{when}}",
+      works: "{{name}} works again",
+      failedOver: "These didn’t run because of it:",
+      runNow: "Run now",
+      runNowFor: "Run {{routine}} now",
+      leave: "Leave them",
+      notDismissed: "That didn’t work. Try again.",
+    },
     budget: {
       title: "The Bots’ spending nears its limit",
       reachedOn:

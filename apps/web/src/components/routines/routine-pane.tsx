@@ -24,7 +24,7 @@ import { useNotificationChoices } from "@/components/notifications/use-choices";
 
 import { useRoutineToggle } from "./actions";
 import { EditRoutineSheet } from "./edit-routine-sheet";
-import { CheckerChoice, FailingNote, ReportNote } from "./parts";
+import { CheckerChoice, FailingNote, ReportNote, WaitNote } from "./parts";
 import {
   AfterChangesChoice,
   IfMissedChoice,
@@ -154,7 +154,9 @@ export function RoutinePane({
         <RoutineCost routine={routine} live={routine.running || act.fast} />
       </div>
 
-      {routine.failing && on ? (
+      {routine.waits ? (
+        <WaitNote routine={routine} className="mt-3" />
+      ) : routine.failing && on ? (
         <FailingNote failing={routine.failing} botName={botName} className="mt-3" />
       ) : null}
 

@@ -1,7 +1,8 @@
 import type { Routine, RoutineList } from "@novogent/api/schemas/routines";
 import type { GalleryKey } from "@novogent/core";
-import { useBotOf } from "@novogent/core/queries";
+import { useBotOf, useRoutineWait, useSkipWaiting } from "@novogent/core/queries";
 import { joinList, useTranslation } from "@novogent/i18n";
+import { Button } from "@novogent/ui/components/button";
 import { Field } from "@novogent/ui/components/field";
 import { Select } from "@novogent/ui/components/select";
 import { cn } from "@novogent/ui/lib/utils";
@@ -12,6 +13,7 @@ import {
   CalendarCheck,
   CalendarClock,
   CookingPot,
+  Hourglass,
   Newspaper,
   PenLine,
   Sunrise,
@@ -189,6 +191,50 @@ export function FailingNote({
         <p className="font-semibold">{headline}</p>
         {failing.reason ? <p>{t("routines.failing.reason", { reason: failing.reason })}</p> : null}
         <p className="mt-1 text-ink-2">{t("routines.failing.help", { name: botName })}</p>
+      </div>
+    </div>
+  );
+}
+
+/** Why a routine waits and what ends the wait; its run can be left out while it waits. */
+export function WaitNote({ routine, className }: { routine: Routine; className?: string }) {
+  const { t } = useTranslation();
+  const says = useRoutineWait();
+  const skipping = useSkipWaiting();
+  const { waits } = routine;
+  if (!waits) return null;
+  return (
+    <div
+      data-waits={waits.cause}
+      className={cn(
+        "flex items-start gap-2.5 rounded-xl px-3.5 py-3",
+        waits.cause === "limit" ? "bg-fill-1" : "bg-warning-soft",
+        className,
+      )}
+    >
+      <Hourglass
+        className={cn(
+          "mt-px size-4.5 shrink-0",
+          waits.cause === "limit" ? "text-ink-2" : "text-warning",
+        )}
+        strokeWidth={2.1}
+        aria-hidden
+      />
+      <div className="min-w-0 flex-1 text-footnote compact:text-subhead">
+        <p className="font-semibold">{says.line(waits)}</p>
+        {waits.reason ? <p>{t("routines.failing.reason", { reason: waits.reason })}</p> : null}
+        <p className="mt-1 text-ink-2">{says.help(waits)}</p>
+        {says.skippable(waits) ? (
+          <Button
+            size="sm"
+            data-action={waits.skip ? "keep-run" : "skip-run"}
+            busy={skipping.pending(routine)}
+            onClick={() => skipping.set(routine, !waits.skip)}
+            className="mt-2"
+          >
+            {t(waits.skip ? "routines.waits.keep" : "routines.waits.skip")}
+          </Button>
+        ) : null}
       </div>
     </div>
   );

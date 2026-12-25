@@ -145,6 +145,7 @@ const TALLY = [
   ["missed", "routines.detail.tallyMissed"],
   ["stopped", "routines.detail.tallyStopped"],
   ["undelivered", "routines.detail.tallyUndelivered"],
+  ["unchecked", "routines.detail.tallyUnchecked"],
   ["quiet", "routines.detail.tallyQuiet"],
   ["skipped", "routines.detail.tallySkipped"],
   ["running", "routines.detail.tallyRunning"],

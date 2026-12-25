@@ -11,10 +11,12 @@ import { executeConnection, type callback, type ConnectionAction } from "./conne
 import type { CompanySource } from "./installations";
 import { locateProfile } from "./profile-dispatch";
 import { BindingError } from "./bindings";
+import { noteConnected } from "../waiting/holds";
 
 type Destination = Awaited<ReturnType<typeof locateProfile>>;
 interface Flow {
   owner: string;
+  connection: string;
   principal: string;
   target: Destination;
   key: string;
@@ -73,12 +75,14 @@ export async function beginConnection(
     throw new ORPCError("BAD_REQUEST", {
       message: `Open /bots/${botId}/connections on your own device to sign in.`,
     });
+  const connection = action.op === "add" ? action.name : action.connection;
+  if (result.state === "connected")
+    await noteConnected(source.db, { botId, name: connection, userId: owner });
   if (result.state !== "signing-in") return result;
   const url = new URL(result.url);
   const state = url.searchParams.get("state");
   if (!state || !["https:", "http:"].includes(url.protocol) || url.username || url.password)
     throw new BindingError("mismatch");
-  const connection = action.op === "add" ? action.name : action.connection;
   const key = keyOf(connection, state);
   const active = flows(source.db);
   const signInId = randomBytes(18).toString("base64url");
@@ -90,6 +94,7 @@ export async function beginConnection(
   }
   active.set(signInId, {
     owner,
+    connection,
     principal,
     target,
     key,
@@ -142,6 +147,8 @@ export async function connectionStatus(
   });
   if (reply.op !== "status") throw new BindingError("mismatch");
   if (reply.result.state !== "waiting") active.delete(id);
+  if (reply.result.state === "connected")
+    await noteConnected(db, { botId, name: flow.connection, userId: owner });
   return reply.result;
 }
 

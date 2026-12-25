@@ -71,6 +71,20 @@ const ENGLISH: Record<NoteKey, string> = {
   "notifications.note.botLeft.asked": "Work still depended on it. {{lead}} is sorting it out.",
   "notifications.note.botLeft.both":
     "Work moved to {{to}}. Routines: {{count}}, open tasks: {{cards}}. {{lead}} is sorting out the rest.",
+  "notifications.note.couldNotCheck": "Couldn’t check {{source}}, so there may be something new",
+  "notifications.note.couldNotCheckWeb": "Couldn’t check its source, so there may be something new",
+  "notifications.note.pausedAfter": "Paused after {{count}} failures",
+  "notifications.note.pausedAfterWhy": "Paused after {{count}} failures: {{reason}}",
+  "notifications.note.repair.credit": "{{name}} is out of credit",
+  "notifications.note.repair.key": "{{name}} doesn’t accept the key anymore",
+  "notifications.note.repair.signIn": "{{name}} needs you to sign in again",
+  "notifications.note.repair.model": "{{name}} doesn’t offer the chosen model",
+  "notifications.note.repair.none": "The Bots have no AI account to work with",
+  "notifications.note.repair.down": "{{name}} hasn’t answered for a day",
+  "notifications.note.repair.waits": "Can’t run until then: {{names}}",
+  "notifications.note.repair.waitsMore": "Can’t run until then: {{names}} and {{count}} more",
+  "notifications.note.repair.covered": "A backup model does the work until then",
+  "notifications.note.repair.hidden": "Open it to put it right",
   "notifications.note.companyBudget": "Company budget",
   "notifications.note.budgetWarned": "Spent {{spent}} of its {{limit}} budget this month",
   "notifications.note.budgetStopped": "Stopped: spent {{spent}} of its {{limit}} budget this month",
@@ -107,6 +121,26 @@ test("a reply's note is the Bot's name and the first line it wrote, as plain wor
   assert.equal(firstLine("# Weekly numbers\n\nSales went up."), "Weekly numbers");
   assert.equal(firstLine("- [x] Booked the room\n- Sent invites"), "Booked the room");
   assert.equal(firstLine("> Quoted `code` here"), "Quoted code here");
+});
+
+test("a lost sign-in names what waits for it, and hidden content leaves the names out", () => {
+  const fact: NoteFact = {
+    kind: "repair",
+    botId: "ada",
+    botName: "",
+    forOwner: true,
+    repairId: "connection:ada:gmail",
+    about: "connection",
+    cause: "signIn",
+    name: "gmail",
+    covered: false,
+    waits: ["Morning brief", "Follow-ups"],
+  };
+  assert.deepEqual(noteText(fact, t, shown), {
+    title: "Gmail needs you to sign in again",
+    body: "Can’t run until then: Morning brief, Follow-ups",
+  });
+  assert.equal(noteText(fact, t, hidden)?.body, "Open it to put it right");
 });
 
 test("code blocks, rules and table borders say nothing, so the first words after them are used", () => {

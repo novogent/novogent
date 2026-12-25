@@ -1310,6 +1310,12 @@ export const company: Catalog["company"] = {
     settingOff: "kapalı",
     settingEmpty: "boş",
     undoneHermesSettingToast: "Geri alındı. Ayar önceki haline döndü.",
+    routinePaused_one:
+      "{{name}}, {{bot}} Bot’unun “{{routine}}” rutinini aynı nedenle {{count}} kez başarısız olunca duraklattı",
+    routinePaused_other:
+      "{{name}}, {{bot}} Bot’unun “{{routine}}” rutinini aynı nedenle {{count}} kez başarısız olunca duraklattı",
+    routineOn: "{{name}}, {{bot}} Bot’unun “{{routine}}” rutinini yeniden açtı",
+    undoneRoutineToast: "Geri alındı. Rutin yeniden açık.",
     channelOwner: "{{name}}, {{platform}} üzerinde {{bot}} için karar verenlere {{id}} ekledi",
     channelOwnerRemoved:
       "{{name}}, {{platform}} üzerinde {{bot}} için karar verenlerden {{id}} çıkardı",

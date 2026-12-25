@@ -59,6 +59,7 @@ import { secretsRouter } from "./secrets";
 import { rulesRouter } from "./rules";
 import { viewsRouter } from "./views";
 import { pagesRouter } from "./pages";
+import { repairsRouter } from "./repairs";
 import { updatesRouter } from "./updates";
 import { workspacesRouter } from "./workspaces";
 
@@ -87,6 +88,7 @@ const company = {
   cards: cardsRouter,
   putOff: putOffRouter,
   carryOn: carryOnRouter,
+  repairs: repairsRouter,
   lookout: lookoutRouter,
   templates: templatesRouter,
   plans: plansRouter,

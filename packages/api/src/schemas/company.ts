@@ -640,6 +640,16 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
     recordId: z.string(),
     kind: z.enum(["created", "changed", "removed"]),
   }),
+  /** A routine Novogent paused because it kept failing for one cause, or the undo of that. */
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("routine"),
+    botId: z.string(),
+    routineId: z.string(),
+    name: z.string(),
+    on: z.boolean(),
+    times: z.number().int().nullable(),
+  }),
   /** A file put into an app or taken away; its name may be private and is not listed. */
   z.object({
     ...auditEntryBase,
@@ -898,6 +908,7 @@ export const companyChangeSchema = z.object({
     "apps",
     "rules",
     "data",
+    "repairs",
     /** Who may work with which Bot, or which Bots write to each other: any list can be another. */
     "access",
   ]),

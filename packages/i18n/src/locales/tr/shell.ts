@@ -48,6 +48,33 @@ export const shell: Catalog["shell"] = {
       reviewed: "İnceledin",
       answered: "Cevapladın",
     },
+    repair: {
+      /** The first page or press that puts each cause right. */
+      fix: {
+        credit: "Kredi ekle",
+        key: "Anahtarı düzelt",
+        signIn: "Giriş yap",
+        model: "Model seç",
+        none: "Bağla",
+        down: "Bağlantıyı aç",
+      },
+      checkAgain: "Yeniden dene",
+      check: {
+        works: "Yeniden çalışıyor. Bekleyen işler devam ediyor.",
+        refused: "Hâlâ çalışmıyor.",
+        unknown: "Çalışıp çalışmadığı anlaşılamadı. Bir dakika sonra tekrar dene.",
+      },
+      cards_one: "{{count}} görev de bekliyor.",
+      cards_other: "{{count}} görev de bekliyor.",
+      covered: "O zamana kadar işi yedek model yapıyor.",
+      asked: "Son hatırlatma: {{when}}",
+      works: "{{name}} yeniden çalışıyor",
+      failedOver: "Bu yüzden çalışamayanlar:",
+      runNow: "Şimdi çalıştır",
+      runNowFor: "{{routine}}: şimdi çalıştır",
+      leave: "Kalsın",
+      notDismissed: "Olmadı. Tekrar dene.",
+    },
     budget: {
       title: "Bot harcaması sınıra yaklaşıyor",
       reachedOn:

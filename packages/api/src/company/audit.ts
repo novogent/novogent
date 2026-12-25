@@ -175,6 +175,19 @@ function settingOf(subjectId: string): { botId: string; key: string } {
   return { botId: subjectId.slice(0, cut), key: subjectId.slice(cut + 1) };
 }
 
+/** A routine Novogent paused; the record is `<bot>/<routine>`. */
+const ROUTINE = "routine";
+const routineValues = z.object({
+  on: z.boolean(),
+  name: z.string().default(""),
+  times: z.number().int().nullable().default(null),
+});
+
+function routineOf(subjectId: string): { botId: string; routineId: string } {
+  const cut = subjectId.indexOf("/");
+  return { botId: subjectId.slice(0, cut), routineId: subjectId.slice(cut + 1) };
+}
+
 /** Who decides on a Bot's messaging channel; the record is `<bot>:<platform>:<the platform's id>`. */
 const CHANNEL_OWNER = "channelOwner";
 
@@ -581,6 +594,19 @@ export async function listAudit(
           collection: place.collection,
           recordId: place.id,
           kind: entry.before === null ? "created" : entry.after === null ? "removed" : "changed",
+        };
+      }
+      case ROUTINE: {
+        const { on, name: routine, times } = routineValues.parse(entry.after);
+        return {
+          ...base,
+          // Undoing that a routine runs again would pause it: its own switch does that.
+          undoable: base.undoable && !on,
+          subject: ROUTINE,
+          ...routineOf(entry.subjectId),
+          name: routine,
+          on,
+          times,
         };
       }
       case APP_UPLOAD: {
@@ -1031,6 +1057,18 @@ export async function replacedHermesSetting(
 ): Promise<{ botId: string; key: string; value: unknown } | null> {
   const entry = await latestEntry(db, id, HERMES_SETTING);
   return entry && { ...settingOf(entry.subjectId), value: settingValue(entry.before) };
+}
+
+/** The routine a pause of Novogent's stopped, when `id` is such an entry. */
+export async function pausedRoutine(
+  db: Pick<Database, "select">,
+  id: string,
+): Promise<{ botId: string; routineId: string; name: string } | null> {
+  const entry = await latestEntry(db, id, ROUTINE);
+  if (!entry) return null;
+  const { on, name } = routineValues.parse(entry.after);
+  if (on) throw new NotUndoable(id);
+  return { ...routineOf(entry.subjectId), name };
 }
 
 /** Undoing one strict rule set over another would set the other without the look at what it stops. */
