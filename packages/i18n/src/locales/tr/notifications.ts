@@ -53,6 +53,8 @@ export const notifications: Catalog["notifications"] = {
     calledHidden: "Seni aradı",
     wantedToCall: "Seni aramak istedi: {{reason}}",
     wantedToCallHidden: "Seni aramak istedi",
+    reminder: "Hatırlatmamı istemiştin",
+    reminderHidden: "Geri dönmek istediğin bir mesaj",
     cardHidden: "Senin için bir kartı var",
     ruleTitle: "Çalışma kuralları",
     ruleHidden: "Bir kural değişti",

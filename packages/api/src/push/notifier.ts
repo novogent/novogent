@@ -23,6 +23,7 @@ import { activeBinding, BindingError } from "../company/bindings";
 import { personZone, serverZone } from "../company/clock";
 import { openRooms } from "../company/rooms";
 import { watchHermes, type Moment } from "../live/watch";
+import { conversationPlace } from "../schemas/conversation";
 import { groupView } from "../schemas/group-id";
 import {
   inQuietHours,
@@ -224,6 +225,8 @@ const tagOf = (fact: NoteFact) => {
       return `novogent-bot-left-${fact.name}`;
     case "repair":
       return `novogent-repair-${fact.repairId}`;
+    case "reminder":
+      return `novogent-reminder-${fact.id}`;
     case "budget":
       return `novogent-budget-${fact.plan ? "plan" : fact.team ? `team-${fact.team}` : fact.botId || "company"}`;
     case "card":
@@ -255,7 +258,7 @@ const shownIn = (fact: NoteFact) => {
   }
 };
 
-/** What a note may tell without a Bot: a test, the company's or a team's budget, working rules. */
+/** What a note may tell without a Bot: a test, a budget, working rules, a person's own reminder. */
 const OF_NO_BOT: ReadonlySet<NoteFact["kind"]> = new Set([
   "test",
   "budget",
@@ -264,7 +267,17 @@ const OF_NO_BOT: ReadonlySet<NoteFact["kind"]> = new Set([
   "ruleSettled",
   "botLeft",
   "repair",
+  "reminder",
 ]);
+
+/** A Bot's chat or topic, at a stored message when one is named. */
+const chatHref = (botId: string, topic?: string | null, rowId?: number | null) => {
+  const at = new URLSearchParams();
+  if (topic) at.set("topic", topic);
+  if (rowId !== undefined && rowId !== null) at.set("row", String(rowId));
+  const page = `/bots/${encodeURIComponent(botId)}`;
+  return at.size > 0 ? `${page}?${at}` : page;
+};
 
 /** Where opening the note goes: the page of what it is about, a reply's own place in its chat. */
 const hrefOf = (fact: NoteFact) => {
@@ -272,13 +285,8 @@ const hrefOf = (fact: NoteFact) => {
     case "reply":
     case "replyFailed":
     case "ask":
-    case "call": {
-      const at = new URLSearchParams();
-      if (fact.topic !== undefined) at.set("topic", fact.topic);
-      if ("rowId" in fact && fact.rowId !== undefined) at.set("row", String(fact.rowId));
-      const page = `/bots/${encodeURIComponent(fact.botId)}`;
-      return at.size > 0 ? `${page}?${at}` : page;
-    }
+    case "call":
+      return chatHref(fact.botId, fact.topic, "rowId" in fact ? fact.rowId : null);
     case "groupReply":
       return `/groups/${encodeURIComponent(fact.room.id)}`;
     case "test":
@@ -301,6 +309,14 @@ const hrefOf = (fact: NoteFact) => {
       return fact.about === "connection"
         ? `/bots/${encodeURIComponent(fact.botId)}/connections?connection=${encodeURIComponent(fact.name)}`
         : "/waiting";
+    case "reminder": {
+      const place = conversationPlace(fact.chat);
+      return !place
+        ? "/"
+        : place.kind === "group"
+          ? `/groups/${encodeURIComponent(place.groupId)}`
+          : chatHref(place.botId, place.topic, fact.rowId);
+    }
     case "budget":
       return "/company/budget";
     case "card":

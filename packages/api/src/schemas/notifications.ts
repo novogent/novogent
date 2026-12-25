@@ -341,6 +341,17 @@ export type NoteFact =
       routines: number;
       cards: number;
     }
+  /** The time of a message the person asked to be reminded of; `chat` is its conversation's name. */
+  | {
+      kind: "reminder";
+      botId: "";
+      botName: "";
+      forUser: string;
+      id: string;
+      chat: string;
+      rowId: number | null;
+      text: string;
+    }
   /** A card the Bot raised shows on the Hub: just raised, or back after being postponed. */
   | (About & {
       kind: "card";

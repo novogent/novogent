@@ -91,6 +91,7 @@ import { FindBar } from "./find-bar";
 import { ChatHeader } from "./header";
 import { HelperCards } from "./helpers";
 import { LatestButton } from "./latest-button";
+import { MessagePlaceContext } from "./message-menu";
 import { FailureCard } from "./failure-card";
 import {
   AsideCard,
@@ -514,6 +515,7 @@ export function ChatScreen({
     ],
   );
   const drawnCtx = useDeferredValue(ctx);
+  const messagePlace = useMemo(() => ({ chat: draftKey }), [draftKey]);
   const replies = useMemo(() => chatReplies(entries, botId), [entries, botId]);
   const byReply = useReplyNotes({ botId, topic }, replies);
   const { resend } = chat;
@@ -771,26 +773,28 @@ export function ChatScreen({
               />
             ) : (
               <PinsProvider value={pins.value}>
-                <PreviewProvider value={previewChat}>
-                  <ReplyNotesContext.Provider value={replyNotes}>
-                    <Thread
-                      entries={drawn}
-                      ctx={drawnCtx}
-                      editableRow={busy ? null : editableRow}
-                      reader={reader}
-                      editingRow={compose.editingRow}
-                      onEdit={compose.edit}
-                      onRetry={compose.retry}
-                      onTakeBack={compose.takeBack}
-                      onQueued={compose.changeQueued}
-                      from={from}
-                      hasEarlier={from > 0 || chat.cursor !== null}
-                      loadingEarlier={chat.loadingOlder}
-                      onEarlier={onEarlier}
-                      spoken={voice.spoken}
-                    />
-                  </ReplyNotesContext.Provider>
-                </PreviewProvider>
+                <MessagePlaceContext.Provider value={messagePlace}>
+                  <PreviewProvider value={previewChat}>
+                    <ReplyNotesContext.Provider value={replyNotes}>
+                      <Thread
+                        entries={drawn}
+                        ctx={drawnCtx}
+                        editableRow={busy ? null : editableRow}
+                        reader={reader}
+                        editingRow={compose.editingRow}
+                        onEdit={compose.edit}
+                        onRetry={compose.retry}
+                        onTakeBack={compose.takeBack}
+                        onQueued={compose.changeQueued}
+                        from={from}
+                        hasEarlier={from > 0 || chat.cursor !== null}
+                        loadingEarlier={chat.loadingOlder}
+                        onEarlier={onEarlier}
+                        spoken={voice.spoken}
+                      />
+                    </ReplyNotesContext.Provider>
+                  </PreviewProvider>
+                </MessagePlaceContext.Provider>
               </PinsProvider>
             )}
             <div className="mt-6 flex flex-col gap-3 empty:hidden">

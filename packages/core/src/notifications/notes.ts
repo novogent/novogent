@@ -54,6 +54,8 @@ export type NoteKey =
   | "notifications.note.wantedToCall"
   | "notifications.note.wantedToCallHidden"
   | "notifications.note.cardHidden"
+  | "notifications.note.reminder"
+  | "notifications.note.reminderHidden"
   | "notifications.note.ruleTitle"
   | "notifications.note.ruleHidden"
   | "notifications.note.rule.added"
@@ -331,6 +333,11 @@ export function noteText(
       return {
         title: clip(oneLine(fact.botName), NOTE_TITLE_MAX),
         body: hideContent ? t("notifications.note.cardHidden") : clip(oneLine(fact.title)),
+      };
+    case "reminder":
+      return {
+        title: t("notifications.note.reminder"),
+        body: hideContent ? t("notifications.note.reminderHidden") : clip(oneLine(fact.text)),
       };
     case "takeover":
       return {

@@ -58,6 +58,7 @@ import { authClient } from "@/lib/auth-client";
 import { ASK_BUTTON } from "./ask-card";
 import { SettledWaits } from "./kept-answers";
 import { BringBack, ItemLater, PutOffList } from "./put-off";
+import { DueReminders, RemindersAhead } from "./reminders";
 import { Repairs } from "./repairs";
 import { useWaitItems } from "./use-for-you";
 
@@ -73,7 +74,8 @@ type Opened = Waits | { type: "decision"; key: string; id: string; view?: Decisi
  * a question, permission); on a phone each item opens as a page of its own with Back to the list.
  * `open` names the open item: `decision:<id>`, `ask:<bot>:<ask>`, `card:<id>` or
  * `request:<bot>:<platform>:<id>`.
- * What an owner has to put right before work goes on stands over the list.
+ * What an owner has to put right before work goes on stands over the list, then the messages the
+ * person asked to be reminded of; reminders still to come fold under it.
  * Later puts an open item off for this person alone, and what they put off folds under the list.
  * A warning follows while the company's spending nears its budget; when nothing waits the Bots
  * look back happy.
@@ -81,7 +83,8 @@ type Opened = Waits | { type: "decision"; key: string; id: string; view?: Decisi
 export function ForYouScreen({ open }: { open?: string }) {
   const { t } = useTranslation();
   const wide = useWide();
-  const { decisions, loading, boardUnread, count, asks, items, later, repairs } = useWaitItems();
+  const { decisions, loading, boardUnread, count, asks, items, later, repairs, reminders } =
+    useWaitItems();
   const [filter, setFilter] = useState<Filter>("all");
 
   // An ask answered here stays in the list as answered, so today's answers leave it out.
@@ -150,6 +153,7 @@ export function ForYouScreen({ open }: { open?: string }) {
         <SecurityUpdateNotice />
         <SettledWaits />
         <Repairs repairs={repairs} />
+        <DueReminders reminders={reminders.due} />
         {decisions.isError ? (
           <LoadError
             message={t("company.hub.waitingError")}
@@ -164,7 +168,10 @@ export function ForYouScreen({ open }: { open?: string }) {
         {loading && items.length === 0 ? (
           <ListSkeleton rows={3} />
         ) : nothing ? (
-          decisions.isError || boardUnread || repairs.length > 0 ? null : (
+          decisions.isError ||
+          boardUnread ||
+          repairs.length > 0 ||
+          reminders.due.length > 0 ? null : (
             <NothingWaits />
           )
         ) : wide ? (
@@ -172,6 +179,7 @@ export function ForYouScreen({ open }: { open?: string }) {
             <div className="flex min-w-0 flex-col gap-3">
               <WideList items={listed} answered={answered} current={target?.key} />
               <PutOffItems later={later} />
+              <RemindersAhead reminders={reminders.ahead} />
               <BudgetWarning />
             </div>
             <div className="min-w-0">
@@ -195,6 +203,7 @@ export function ForYouScreen({ open }: { open?: string }) {
           <PhoneList items={items} answered={answered} />
         )}
         {nothing || !wide ? <PutOffItems later={later} /> : null}
+        {nothing || !wide ? <RemindersAhead reminders={reminders.ahead} /> : null}
         {nothing || !wide ? <BudgetWarning /> : null}
       </div>
     </Page>

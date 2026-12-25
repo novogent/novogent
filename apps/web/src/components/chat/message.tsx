@@ -24,6 +24,7 @@ import { VoiceNote } from "@/components/voice/voice-note";
 
 import { BranchAction } from "./branch";
 import { Markdown } from "./markdown";
+import { MessageMenu } from "./message-menu";
 import { useChatFileDownload } from "./chat-file";
 import { usePanelFile, type PanelFile } from "./panel-file";
 import { usePin, type PinTarget } from "./pins";
@@ -309,7 +310,7 @@ export const UserMessage = memo(function UserMessage({
         // it once the bubble is tapped. Hidden, it stays readable to a screen reader.
         <div
           data-message-actions
-          className={`-me-2 flex items-center opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100 pointer-coarse:[&_button]:size-11 ${
+          className={`-me-2 flex items-center opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 has-[[data-popup-open]]:opacity-100 pointer-coarse:opacity-100 pointer-coarse:[&_button]:size-11 ${
             shown.open || !entry.text ? "" : "pointer-coarse:not-focus-within:sr-only"
           }`}
         >
@@ -336,6 +337,9 @@ export const UserMessage = memo(function UserMessage({
           >
             {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
           </IconButton>
+          {entry.text && entry.rowId !== null ? (
+            <MessageMenu message={{ rowId: entry.rowId, role: "user", text: entry.text }} />
+          ) : null}
         </div>
       ) : null}
       {entry.pending === "sending" ? (
@@ -467,7 +471,7 @@ export function ReplyActions({
       />
       <div
         className={cn(
-          "-ms-2 flex items-center pointer-coarse:[&_button]:size-11",
+          "-ms-2 flex flex-wrap items-center pointer-coarse:[&_button]:size-11",
           !latest &&
             "opacity-0 transition-opacity group-focus-within/reply:opacity-100 group-hover/reply:opacity-100 has-[[data-popup-open]]:opacity-100 pointer-coarse:opacity-100",
         )}
@@ -490,6 +494,9 @@ export function ReplyActions({
         {rowId !== null && text ? <BranchAction rowId={rowId} /> : null}
         {rowId !== null ? <ReactionPicker mine={mine} onPick={react} /> : null}
         {extra}
+        {text && rowId !== null ? (
+          <MessageMenu message={{ rowId, role: "assistant", text }} />
+        ) : null}
         {at !== null ? (
           <span className="px-1 text-caption text-ink-2 tabular-nums">
             {messageClock(at, i18n.language)}

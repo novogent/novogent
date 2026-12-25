@@ -17,6 +17,7 @@ import {
   isRefused,
   machineLabels,
   putOffsOf,
+  ReminderNews,
   restartLive,
   RosterNews,
   rosterRows,
@@ -103,6 +104,7 @@ export class CompanyFollower {
   private readonly rosterNews = new RosterNews();
   private readonly decisionNews = new DecisionNews();
   private readonly budgetNews = new BudgetNews();
+  private readonly reminderNews = new ReminderNews();
   private roster: CallerRoster | null = null;
   /** What the person put off, which the tray does not count until it is back. */
   private putOffs: PutOffs = new Map();
@@ -232,6 +234,7 @@ export class CompanyFollower {
           void this.readDecisions();
           void this.readBudget();
           void this.readPutOffs();
+          void this.readReminders();
           break;
         case "drop":
           this.connected = false;
@@ -252,6 +255,7 @@ export class CompanyFollower {
           if (signal.topic === "decisions") void this.readDecisions();
           if (signal.topic === "budget") void this.readBudget();
           if (signal.topic === "cards") void this.readPutOffs();
+          if (signal.topic === "reminders") void this.readReminders();
           break;
         case "call": {
           // No page is loaded to play a tone, so the note makes its own sound.
@@ -307,6 +311,12 @@ export class CompanyFollower {
     this.show();
   }
 
+  private async readReminders(): Promise<void> {
+    const list = await this.client.reminders.list().catch(() => null);
+    if (!list || !this.words || this.stopped) return;
+    this.say(this.reminderNews.hear(list.reminders, this.choices, this.words.t));
+  }
+
   private async readBudget(): Promise<void> {
     try {
       const state = await this.client.budget.state();
@@ -354,11 +364,15 @@ export class CompanyFollower {
       this.tell(this.rosterNews.hear(rows, this.choices, words, t), "roster");
   }
 
-  private tell(notes: readonly DesktopNote[], from: keyof CompanyFollower["first"]): void {
+  private say(notes: readonly DesktopNote[]): void {
     for (const each of notes) {
       const note = noteSchema.safeParse(each);
       if (note.success) this.options.note(note.data);
     }
+  }
+
+  private tell(notes: readonly DesktopNote[], from: keyof CompanyFollower["first"]): void {
+    this.say(notes);
     this.first[from] = true;
     if (this.first.roster && this.first.decisions && this.first.budget) this.settle();
   }

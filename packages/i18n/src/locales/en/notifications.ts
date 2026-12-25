@@ -52,6 +52,8 @@ export const notifications = {
     wantedToCall: "Wanted to call you: {{reason}}",
     wantedToCallHidden: "Wanted to call you",
     cardHidden: "Has a card for you",
+    reminder: "You asked to be reminded",
+    reminderHidden: "A message you wanted to come back to",
     ruleTitle: "Working rules",
     ruleHidden: "A rule changed",
     rule: {

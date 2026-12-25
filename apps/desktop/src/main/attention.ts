@@ -1,5 +1,6 @@
 import { botAvatarSchema, BOT_NAME_MAX, botIdSchema } from "@novogent/api/schemas/bots";
 import { budgetScopeSchema } from "@novogent/api/schemas/budget";
+import { GROUP_ID_PATTERN } from "@novogent/api/schemas/group-id";
 import { topicIdSchema } from "@novogent/api/schemas/topics";
 import type { Notification } from "electron";
 import { z } from "zod";
@@ -91,6 +92,8 @@ export const noteSchema = z.union([
   }),
   /** A budget told people or stopped Bots: a Bot's (`botId`), a team's (`team`) or the company's. */
   z.strictObject({ ...noteBase, budget: budgetScopeSchema }),
+  /** A message of a group the person asked to be reminded of. */
+  z.strictObject({ ...noteBase, groupId: z.string().regex(GROUP_ID_PATTERN) }),
 ]);
 export type Note = z.infer<typeof noteSchema>;
 
@@ -123,6 +126,7 @@ export type Rest = z.infer<typeof restSchema>;
 /** The page is constructed from validated fields, never a renderer-supplied URL. */
 export function notePath(note: Note): string {
   if ("budget" in note) return "/company/budget";
+  if ("groupId" in note) return `/groups/${encodeURIComponent(note.groupId)}`;
   if (note.decision) return `/company/decisions/${encodeURIComponent(note.decision.id)}`;
   return botChatPath(note.botId, note.topic);
 }

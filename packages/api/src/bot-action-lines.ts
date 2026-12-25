@@ -479,6 +479,15 @@ export const ACTION_LINES: {
       remove: "Bring back something the person put off.",
     },
   },
+  reminders: {
+    about: "Messages a person asked to be reminded of; only their own devices reach them.",
+    actions: {
+      list: "List the person's open reminders.",
+      set: "Remind the person of a message at a time.",
+      move: "Move a reminder to another time.",
+      done: "Close a reminder, or open it again.",
+    },
+  },
   carryOn: {
     about:
       "A reply in a Bot's chat that a usage limit or a restart stopped halfway: whether and when the Bot goes on with it. People only.",

@@ -304,6 +304,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     restore: filtered(BY_BOT),
   },
   putOff: { list: account, set: account, remove: account },
+  reminders: { list: account, set: account, move: account, done: account },
   carryOn: { goOn: chat, end: chat },
   repairs: { list: owner, checkAgain: owner, dismiss: owner },
   lookout: {

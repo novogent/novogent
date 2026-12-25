@@ -6,6 +6,7 @@ import {
   useAppTicks,
   useBudgetTicks,
   useCardTicks,
+  useCompanyTicks,
   useDataTicks,
   useDecisionTicks,
   useGoalTicks,
@@ -90,4 +91,8 @@ export function useCompanyLive(): void {
     void queryClient.invalidateQueries({ queryKey: orpc.connections.overview.key() });
   }, [orpc, queryClient]);
   useRepairTicks({ client, onChange: repairs });
+  const reminders = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: orpc.reminders.key() });
+  }, [orpc, queryClient]);
+  useCompanyTicks({ client, topic: "reminders", onChange: reminders });
 }

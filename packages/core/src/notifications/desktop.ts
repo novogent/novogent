@@ -6,12 +6,14 @@
 import type { Bot } from "@novogent/api/schemas/bots";
 import type { BotSpend, BudgetScope, BudgetState } from "@novogent/api/schemas/budget";
 import type { DecisionView } from "@novogent/api/schemas/company";
+import { conversationPlace } from "@novogent/api/schemas/conversation";
 import {
   inQuietHours,
   levelHears,
   levelOf,
   type NotificationsOverview,
 } from "@novogent/api/schemas/notifications";
+import type { Reminder } from "@novogent/api/schemas/reminders";
 
 import { budgetStanding, COMPANY_SCOPE } from "../company/budget.ts";
 import { homeRosterRow, type RosterRow, type RosterSubtitle } from "../roster.ts";
@@ -42,11 +44,13 @@ export type DesktopNote = { title: string; body: string; silent?: boolean; event
       notAsked?: string;
     }
   | { budget: BudgetScope }
+  | { groupId: string }
 );
 
 /** The page a note opens. */
 export function desktopNotePath(note: DesktopNote): string {
   if ("budget" in note) return "/company/budget";
+  if ("groupId" in note) return `/groups/${encodeURIComponent(note.groupId)}`;
   if (note.decision) return `/company/decisions/${encodeURIComponent(note.decision.id)}`;
   const chat = `/bots/${encodeURIComponent(note.botId)}`;
   return note.topic ? `${chat}?${new URLSearchParams({ topic: note.topic })}` : chat;
@@ -247,6 +251,48 @@ export class DecisionNews {
         silent,
         decision: { id: view.id, actions: text.actions ?? [] },
       });
+    }
+    return notes;
+  }
+}
+
+/** A server's clock may run this much ahead of the computer's when it says a reminder is due. */
+const CLOCK_SLACK_MS = 5000;
+
+/** A note when the time of a message the person asked to be reminded of comes. */
+export class ReminderNews {
+  private told: Set<string> | null = null;
+
+  hear(reminders: readonly Reminder[], choices: NoteChoices, t: NoteTranslate): DesktopNote[] {
+    const now = Date.now();
+    const due = reminders.filter(({ remindAt }) => remindAt <= now + CLOCK_SLACK_MS);
+    const known = this.told;
+    const keyOf = ({ id, remindAt }: Reminder) => `${id}:${remindAt}`;
+    this.told = new Set(due.map(keyOf));
+    if (!known) return [];
+    const silent = inQuietHours(choices.quietHours, now);
+    const { hideContent } = choices;
+    const notes: DesktopNote[] = [];
+    for (const reminder of due) {
+      const { id, chat, rowId, text } = reminder;
+      const place = conversationPlace(chat);
+      if (!place || known.has(keyOf(reminder))) continue;
+      const about = { botId: "", botName: "", forUser: "" } as const;
+      const said = noteText({ kind: "reminder", ...about, id, chat, rowId, text }, t, {
+        hideContent,
+      });
+      if (!said) continue;
+      const note = {
+        eventId: keyOf(reminder),
+        title: said.title,
+        body: said.body.slice(0, LINE_MAX),
+        silent,
+      };
+      notes.push(
+        place.kind === "group"
+          ? { ...note, groupId: place.groupId }
+          : { ...note, botId: place.botId, topic: place.topic },
+      );
     }
     return notes;
   }

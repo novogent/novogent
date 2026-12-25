@@ -22,6 +22,7 @@ import { followOverdue } from "./overdue";
 import { organizationDesk, type OrganizationFile } from "./organization";
 import { heldSendsFile, readPolicy, renderConduct, renderPolicy } from "./policy";
 import { rewordReviews } from "./review-prompts";
+import { reminderDesk } from "./reminders";
 import { followRoutineReports } from "./routine-reports";
 import { followStandingWork } from "./standing-work";
 import type { TurnMoment } from "./turn";
@@ -97,7 +98,8 @@ export interface CompanyLayer {
  * the look at every routine's newest run, which gives what went wrong to the Bot that answers for it;
  * the look at the data the company relies on, whose keeper gets what is out of date or new, and at
  * goals and cards that went quiet;
- * the card desk, which shows postponed cards again when their time comes; and the watch that stops
+ * the card desk, which shows postponed cards again when their time comes; the reminder desk, which
+ * tells each person of the messages they asked to be reminded of; and the watch that stops
  * work whose person may no longer give it. A Hermes that cannot be
  * reached leaves the channel closed; the plugin's tools then tell the Bot the server cannot be
  * reached. `takeChannel` takes the channel from a server already holding it (a test stack).
@@ -141,6 +143,10 @@ export function startCompany(
   ];
   const startingCards = cards.start().catch((error: unknown) => {
     options.log(`company: cards did not start (${String(error)})`);
+  });
+  const reminders = reminderDesk(options.db);
+  const startingReminders = reminders.start().catch((error: unknown) => {
+    options.log(`company: reminders did not start (${String(error)})`);
   });
   const opening = (async () => {
     try {
@@ -284,7 +290,13 @@ export function startCompany(
   return {
     channel: () => channel,
     async stop() {
-      await Promise.all([opening, startingDecisions, startingBudgets, startingCards]);
+      await Promise.all([
+        opening,
+        startingDecisions,
+        startingBudgets,
+        startingCards,
+        startingReminders,
+      ]);
       stopNames();
       await stopStanding();
       desk.stop();
@@ -292,6 +304,7 @@ export function startCompany(
       for (const release of releases) release();
       budgets.stop();
       cards.stop();
+      reminders.stop();
       await channel?.close();
     },
   };

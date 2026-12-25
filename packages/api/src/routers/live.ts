@@ -11,6 +11,7 @@ import { goalDesk } from "../company/goals";
 import { organizationDesk } from "../company/organization";
 import { pageProofs } from "../company/page-proofs";
 import { putOffDesk } from "../company/put-off";
+import { reminderDesk } from "../company/reminders";
 import { reportDesk } from "../company/reports";
 import { seenDesk } from "../company/seen";
 import { viewDesk } from "../company/views";
@@ -48,6 +49,9 @@ function followCompany(context: Context, emit: Emit): () => void {
     cardDesk(context).subscribe(() => emit({ type: "company", topic: "cards" })),
     putOffDesk(db).subscribe((userId) => {
       if (userId === context.session?.user.id) emit({ type: "company", topic: "cards" });
+    }),
+    reminderDesk(db).subscribe((userId) => {
+      if (userId === context.session?.user.id) emit({ type: "company", topic: "reminders" });
     }),
     viewDesk(db).subscribe(() => emit({ type: "company", topic: "views" })),
     appDesk(db).subscribe(() => emit({ type: "company", topic: "apps" })),

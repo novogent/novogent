@@ -7,10 +7,12 @@ import {
   DecisionNews,
   type DesktopNote,
   type NoteChoices,
+  ReminderNews,
   UNREAD_CHOICES,
 } from "../notifications/desktop.ts";
 import type { NoteTranslate } from "../notifications/notes.ts";
 import { useApi } from "./api.ts";
+import { useReminders } from "./reminders.ts";
 
 // The notes an app writes itself while it runs, where no push reaches it: the desktop app and an
 // iPhone. `notify` is undefined where the server's push tells the person instead.
@@ -52,6 +54,21 @@ export function useBudgetNews(
     const say: NoteTranslate = (key, values) => t(key, values ?? {});
     for (const note of news.current.hear(state.data, choices, botName, say, language)) notify(note);
   }, [state.data, choices, botName, t, language, notify]);
+}
+
+/** A note when the time of a message the person asked to be reminded of comes. */
+export function useReminderNews(choices: NoteChoices | undefined, notify: Notify): void {
+  const { t } = useTranslation();
+  const { due, ready } = useReminders(notify !== undefined);
+  const news = useRef<ReminderNews | null>(null);
+
+  useEffect(() => {
+    if (!notify) news.current = null;
+    if (!notify || !choices || !ready) return;
+    news.current ??= new ReminderNews();
+    const say: NoteTranslate = (key, values) => t(key, values ?? {});
+    for (const note of news.current.hear(due, choices, say)) notify(note);
+  }, [due, ready, choices, t, notify]);
 }
 
 /** A note for each decision that starts waiting while the app runs. */

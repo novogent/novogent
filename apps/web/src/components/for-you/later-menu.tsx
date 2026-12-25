@@ -57,7 +57,7 @@ export function LaterMenu({
         </MenuContent>
       </Menu>
       {picking ? (
-        <PickSheet
+        <PickMoment
           closes={closes}
           onClose={() => setPicking(false)}
           onPick={(until) => {
@@ -70,12 +70,15 @@ export function LaterMenu({
   );
 }
 
-function PickSheet({
-  closes,
+/** A day and time of the person's own, within a month; `words` in place of putting off's. */
+export function PickMoment({
+  closes = null,
+  words,
   onClose,
   onPick,
 }: {
-  closes: number | null;
+  closes?: number | null;
+  words?: { title: string; save: string; hint: string };
   onClose: () => void;
   onPick: (until: number) => void;
 }) {
@@ -101,10 +104,10 @@ function PickSheet({
     <Sheet
       open
       onOpenChange={(open) => (open ? undefined : onClose())}
-      title={t("shell.forYou.later.title")}
+      title={words?.title ?? t("shell.forYou.later.title")}
       footer={
         <Button variant="primary" size="lg" type="submit" form={formId} data-action="save-later">
-          {t("shell.forYou.later.save")}
+          {words?.save ?? t("shell.forYou.later.save")}
         </Button>
       }
     >
@@ -126,7 +129,7 @@ function PickSheet({
           role={wrong ? "alert" : undefined}
           className={cn("mt-2.5 ps-1 text-footnote", wrong ? "text-danger" : "text-ink-2")}
         >
-          {wrong ?? t("shell.forYou.later.hint")}
+          {wrong ?? words?.hint ?? t("shell.forYou.later.hint")}
         </p>
       </form>
     </Sheet>

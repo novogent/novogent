@@ -6,6 +6,7 @@ import type { Board, BoardCard } from "../schemas/board";
 import type { BudgetMonth, BudgetState } from "../schemas/budget";
 import type { Ask } from "../schemas/chat";
 import type { DecisionView } from "../schemas/company";
+import { conversationPlace } from "../schemas/conversation";
 import type { GoalsState, Measurement, WorkItem } from "../schemas/goals";
 import type { SharedConversation } from "@novogent/auth/shared-conversations";
 import type { GroupsEvent } from "../schemas/groups";
@@ -306,6 +307,10 @@ export function hearsOf(
     case "ruleSettled":
     case "test":
       return true;
+    case "reminder": {
+      const place = conversationPlace(fact.chat);
+      return place?.kind !== "chat" || access.may(place.botId, "talk");
+    }
     case "reply":
     case "replyFailed":
     case "ask":

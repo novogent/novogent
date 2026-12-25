@@ -48,6 +48,7 @@ import { goalsRouter } from "./goals";
 import { organizationRouter } from "./organization";
 import { hubRouter } from "./hub";
 import { boardRouter } from "./board";
+import { remindersRouter } from "./reminders";
 import { reportsRouter } from "./reports";
 import { liveRouter } from "./live";
 import { topicsRouter } from "./topics";
@@ -88,6 +89,7 @@ const company = {
   data: dataRouter,
   cards: cardsRouter,
   putOff: putOffRouter,
+  reminders: remindersRouter,
   carryOn: carryOnRouter,
   repairs: repairsRouter,
   lookout: lookoutRouter,
