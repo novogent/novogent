@@ -109,6 +109,7 @@ export * from "./push-notices.ts";
 export * from "./remote-access.ts";
 export * from "./repairs.ts";
 export * from "./repeats.ts";
+export * from "./send-trust.ts";
 export * from "./waits.ts";
 export * from "./work-limits.ts";
 export * from "./work-plans.ts";

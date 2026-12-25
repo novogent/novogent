@@ -300,6 +300,8 @@ export const company = {
       no: "No",
     },
     draft: {
+      trusted: "{{bot}} sends without asking: {{ways}}",
+      allowed: "Allowed from now on",
       title: "Message to {{to}}",
       mailTitle: "Email to {{to}}",
       invitationTitle: "Invitation: {{title}}",
@@ -700,6 +702,18 @@ export const company = {
     sends: {
       heading: "Outside the workspace",
       title: "Ask before a message leaves this workspace",
+      counts: {
+        title: "Held messages in the last 90 days",
+        unchanged_one: "{{count}} sent as written",
+        unchanged_other: "{{count}} sent as written",
+        changed_one: "{{count}} changed",
+        changed_other: "{{count}} changed",
+        cancelled_one: "{{count}} cancelled",
+        cancelled_other: "{{count}} cancelled",
+        waiting_one: "{{count}} not decided yet",
+        waiting_other: "{{count}} not decided yet",
+        share: "{{share}}% as written",
+      },
       footer:
         "While this is off, your Bots send emails, invitations, posts and messages on their own, and each one is listed in Decisions. Turn it on and each waits as a draft that you send or cancel; when you answer one, you can let that Bot send the same way from now on. A message in work someone outside started always waits. A Bot’s replies in a chat you connected, such as Telegram, always go out, and what a Bot sends from a browser or its own script can’t be held.",
     },

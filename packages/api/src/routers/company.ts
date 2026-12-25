@@ -123,6 +123,9 @@ import {
   type PolicyView,
 } from "../schemas/company";
 import { explainDraftInputSchema } from "../schemas/draft-basis";
+import { answerSendTrustSchema, sendTrustSchema } from "../schemas/send-trust";
+import { leaveSendTrust, readSendTrust } from "../company/send-trust";
+import { standingSend } from "../company/standing-permissions";
 
 // The company layer's own records (ADR-024): the operating policy every Bot works under, and the
 // audit log of every company-layer change. Everyone reads them; the superadmin changes them.
@@ -742,6 +745,35 @@ export const companyRouter = {
         .then((view) => withOwnChat(context, view))
         .catch((error: unknown) => refusal(error, errors)),
     ),
+
+  /** What people did with held drafts, by Bot and way of sending, and the change that speaks for. */
+  sendTrust: superadminProcedure
+    .output(sendTrustSchema)
+    .handler(({ context }) => readSendTrust(context.db, context.access)),
+
+  /**
+   * An owner's answer to a suggestion that still stands: yes lets the Bot send that way alone, or
+   * holds it again, and no keeps the suggestion away for a while.
+   */
+  answerSendTrust: signedInOwnerProcedure
+    .input(answerSendTrustSchema)
+    .output(sendTrustSchema)
+    .errors({ NOT_FOUND: {} })
+    .handler(async ({ context, input, errors }) => {
+      const { suggestions } = await readSendTrust(context.db, context.access);
+      const found = suggestions.find(
+        ({ kind, botId, way }) => kind === input.kind && botId === input.botId && way === input.way,
+      );
+      if (!found) throw errors.NOT_FOUND();
+      if (!input.yes) await leaveSendTrust(context.db, found);
+      else if (found.kind === "allow")
+        await decisionDesk(context).allowSends(context.person.id, found);
+      else {
+        const under = await standingSend(context.db, found.botId, [found.way]);
+        if (under) await decisionDesk(context).reverse(context.actor, { id: under }, true);
+      }
+      return readSendTrust(context.db, context.access);
+    }),
 
   /** A Bot says what its own waiting draft rests on and where it is not sure. */
   explainDraft: protectedProcedure

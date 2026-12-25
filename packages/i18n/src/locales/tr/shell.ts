@@ -48,6 +48,25 @@ export const shell: Catalog["shell"] = {
       reviewed: "İnceledin",
       answered: "Cevapladın",
     },
+    sendTrust: {
+      allow: {
+        title: "{{bot}} kendi başına göndersin mi?",
+        line: "Bekleyen {{of}} mesajın {{unchanged}} tanesini {{bot}} nasıl yazdıysa öyle gönderdin: {{way}}. Evet dersen bu yolla herkese sormadan gönderir. Her mesaj Kararlar’da listelenir, izni oradan geri alabilirsin.",
+        yes: "Kendi göndersin",
+        done: "{{bot}} artık bu yolla sormadan gönderiyor. Bunu Kararlar’dan bitirebilirsin.",
+      },
+      hold: {
+        title: "{{bot}} yine sana sorsun mu?",
+        line: "Hâlâ onayını bekleyen {{of}} mesajdan yalnızca {{unchanged}} tanesi {{bot}} nasıl yazdıysa öyle gitti: {{way}}. Evet dersen bu yolla gönderdiği her mesaj yine seni bekler.",
+        yes: "Yine sorsun",
+        done: "{{bot}} bu yolla göndereceği mesajları yine sana soracak.",
+      },
+      no: "Böyle kalsın",
+      left_one: "Hiçbir şey değişmedi. Bu öneri {{count}} gün gelmez.",
+      left_other: "Hiçbir şey değişmedi. Bu öneri {{count}} gün gelmez.",
+      over: "Bu zaten yanıtlanmış.",
+      failed: "Kaydedilemedi. Yeniden dene.",
+    },
     repeat: {
       title: "{{name}} aynı adımı deneyip duruyor",
       in: { routine: "Rutin: {{name}}", card: "Görev: {{name}}" },

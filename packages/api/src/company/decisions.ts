@@ -90,6 +90,7 @@ import { quoted } from "./turn";
 import { foldText } from "../schemas/fold-text";
 import type { DraftBasis } from "../schemas/draft-basis";
 import { copyKeyOf } from "../schemas/held-action";
+import type { SendSuggestion } from "../schemas/send-trust";
 import { writtenOut } from "../schemas/written-out";
 import { ruleChangeSchema } from "../schemas/rules";
 import { answerRuleIn, ruleDesk, type RuleEffects } from "./rules";
@@ -1026,6 +1027,8 @@ function turnText(
     const tool = typeof row.data?.tool === "string" ? row.data.tool : "the tool";
     // The arguments are spelled out because a Bot may hold several drafts to the same peer.
     const args = argumentsText(row.data?.args ?? {});
+    if (row.data?.suggested)
+      return `${mark}\n${who} allowed you to send with ${waysText(row)} from now on, because nearly every draft of yours went out as you wrote it. ${LASTS} Each send is recorded. Nothing has to be sent now.`;
     const all = copies.length + 1;
     const lines = [args, ...copies.map((copy) => argumentsText(copy.data?.args ?? {}))].join("\n");
     if (gaveStanding(row))
@@ -1570,6 +1573,8 @@ export class DecisionDesk extends CompanyDesk {
           args: held.args,
           digest: held.digest,
           ways,
+          // Whether a permission from now on would let it out, for the counts that suggest one.
+          covered: standing,
           ...sentIn(work),
         };
         const sentNow = {
@@ -1627,6 +1632,35 @@ export class DecisionDesk extends CompanyDesk {
           : ""
       } Carry on with the rest of the work; you are told in your Bot Chat what they chose. [Novogent draft ${result.id}]`,
     };
+  }
+
+  /**
+   * Lets a Bot send one way from now on, as an owner said yes to on the count of its drafts: the
+   * same permission a draft's answer gives, which `reverse` ends.
+   */
+  async allowSends(
+    ownerId: string,
+    { botId, way, unchanged, of }: Omit<SendSuggestion, "kind">,
+  ): Promise<void> {
+    const id = newId();
+    const now = new Date(this.now());
+    await this.db.insert(decision).values({
+      id,
+      kind: "draft",
+      actorKind: "person",
+      actorId: ownerId,
+      botId,
+      title: way,
+      options: draftOptions(true),
+      choice: FROM_NOW_ON,
+      status: "settled",
+      settledByKind: "person",
+      settledBy: ownerId,
+      settledAt: now,
+      createdAt: now,
+      data: { ways: [way], suggested: { unchanged, of } },
+    });
+    this.afterSettled(id);
   }
 
   /**

@@ -296,7 +296,7 @@ test("a held send waits as a draft; a cancelled one never goes out and a sent on
   owner,
   stack,
   capture,
-}) => {
+}, info) => {
   const { cookies } = await owner.session();
   const first = `Our quote is $1,200 ${tag}.`;
   const second = `Our second offer ${tag}.`;
@@ -405,6 +405,24 @@ test("a held send waits as a draft; a cancelled one never goes out and a sent on
   if (wide) await page.setViewportSize(wide);
   await delivered(stack, cookies, again.id);
   expect((await draftNow(stack, cookies, again.id)).choice).toBe("cancel");
+
+  // The policy page counts what became of them; so few say nothing of a share.
+  await openPolicy(page);
+  const count = page.locator(`[data-send-count="${testBotId}"]`);
+  await expect(count).toBeVisible({ timeout: 30_000 });
+  const trust = await rpc(stack, "company/sendTrust", undefined, cookies);
+  const counts = isRecord(trust) && Array.isArray(trust.counts) ? trust.counts : [];
+  expect(counts.find((each) => isRecord(each) && each.botId === testBotId)).toMatchObject({
+    unchanged: 1,
+    changed: 1,
+    cancelled: 1,
+    waiting: 0,
+  });
+  unreached(
+    info,
+    "for-you-send-trust",
+    "the suggestion needs twenty drafts decided over fourteen days, which the API test writes",
+  );
 });
 
 test("undoing the change in the change log lets sends out again", async ({

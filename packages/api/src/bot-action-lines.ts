@@ -916,6 +916,8 @@ export const ACTION_LINES: {
       waiting: "List every decision and request that waits for a person.",
       decision: "Read one decision or request.",
       answer: "Answer a request a Bot brought to people.",
+      sendTrust: "Read how many held messages people sent as written, changed or cancelled.",
+      answerSendTrust: "Answer the suggestion to let a Bot send alone, or to hold it again.",
       explainDraft: "Say what your held message rests on and what you are not sure of.",
       answerReview: "Give verdicts on the options of a review.",
       reverse: "Reverse a decision.",

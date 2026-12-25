@@ -299,6 +299,8 @@ export const company: Catalog["company"] = {
       no: "Hayır",
     },
     draft: {
+      trusted: "{{bot}} sormadan gönderiyor: {{ways}}",
+      allowed: "Bundan sonrası için izin verildi",
       title: "{{to}} için mesaj",
       mailTitle: "{{to}} için e-posta",
       invitationTitle: "Davet: {{title}}",
@@ -702,6 +704,18 @@ export const company: Catalog["company"] = {
     sends: {
       heading: "Çalışma alanı dışı",
       title: "Dışarıya mesaj gitmeden önce sor",
+      counts: {
+        title: "Son 90 günde bekletilen mesajlar",
+        unchanged_one: "{{count}} yazıldığı gibi gitti",
+        unchanged_other: "{{count}} yazıldığı gibi gitti",
+        changed_one: "{{count}} değişti",
+        changed_other: "{{count}} değişti",
+        cancelled_one: "{{count}} iptal edildi",
+        cancelled_other: "{{count}} iptal edildi",
+        waiting_one: "{{count}} henüz karara bağlanmadı",
+        waiting_other: "{{count}} henüz karara bağlanmadı",
+        share: "%{{share}} yazıldığı gibi",
+      },
       footer:
         "Bu kapalıyken Bot’ların e-posta, davet, gönderi ve mesajları kendi başına gönderir, her biri Kararlar’da listelenir. Açarsan her biri taslak olarak bekler; sen gönderir ya da iptal edersin. Birini cevaplarken o Bot’un bundan sonra aynı yolla göndermesine izin verebilirsin. Dışarıdan birinin başlattığı işteki mesaj her zaman bekler. Telegram gibi bağladığın sohbetlerdeki yanıtlar her zaman gider. Bir Bot’un tarayıcıdan ya da kendi betiğiyle gönderdikleri bekletilemez.",
     },

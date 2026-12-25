@@ -10,6 +10,7 @@ import {
   usePolicy,
   usePolicyChoices,
   usePolicyForm,
+  useSendTrust,
   type PolicyChoice,
   type PolicyLevel as Level,
   type PolicySaved,
@@ -39,6 +40,7 @@ import { useId, useState, type FormEvent, type KeyboardEvent, type ReactNode } f
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { RecentChanges, useUndoChange } from "@/components/company/changes";
+import { SendCounts } from "@/components/company/send-counts";
 import { SpendInput } from "@/components/company/spend-input";
 import { useOwnComputerRule } from "@/components/company/work-place";
 import { IconDisc } from "@/components/icon-disc";
@@ -119,6 +121,7 @@ function PolicyForm({
   const spendField = useId();
   const spendError = useId();
   const ownComputer = useOwnComputerRule();
+  const sendTrust = useSendTrust();
   const form = usePolicyForm({
     view,
     canEdit,
@@ -422,7 +425,9 @@ function PolicyForm({
         disabled={!canEdit}
         onChange={(holdSends) => change({ ...draft, holdSends })}
         wide={wide}
-      />
+      >
+        <SendCounts counts={sendTrust.counts} />
+      </ToggleCard>
       {choice(
         "work-place",
         {
@@ -806,7 +811,10 @@ function ToggleCard({
   disabled,
   onChange,
   wide,
+  children,
 }: {
+  /** What stands under the switch's words, such as what it led to. */
+  children?: ReactNode;
   id: string;
   heading: string;
   title: string;
@@ -828,6 +836,7 @@ function ToggleCard({
         <Switch checked={checked} label={title} disabled={disabled} onCheckedChange={onChange} />
       </div>
       <p className={cn("mt-0.5 me-2", note)}>{footer}</p>
+      {children}
     </section>
   );
 }

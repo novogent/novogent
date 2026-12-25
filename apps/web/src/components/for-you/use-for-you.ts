@@ -4,6 +4,7 @@ import {
   useReminders,
   useRepairs,
   useRepeats,
+  useSendTrust,
   useWaiting,
   useWaitItems as useItems,
 } from "@novogent/core/queries";
@@ -20,6 +21,7 @@ function useWithOwn<T extends { count: number }>(waiting: T) {
   const open = repairs.filter((repair) => !repair.fixed).length;
   const limits = useReachedLimits();
   const repeats = useRepeats();
+  const { suggestions } = useSendTrust();
   const reminders = useReminders();
   const { unsent } = useLaterMessages();
   return {
@@ -29,10 +31,17 @@ function useWithOwn<T extends { count: number }>(waiting: T) {
     rereadRepairs,
     limits,
     repeats,
+    suggestions,
     reminders,
     unsent,
     count:
-      waiting.count + open + limits.length + repeats.length + reminders.due.length + unsent.length,
+      waiting.count +
+      open +
+      limits.length +
+      repeats.length +
+      suggestions.length +
+      reminders.due.length +
+      unsent.length,
   };
 }
 

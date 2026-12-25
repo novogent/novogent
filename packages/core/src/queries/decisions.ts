@@ -9,7 +9,7 @@ import { ruleChangeSchema } from "@novogent/api/schemas/rules";
 import { useTranslation } from "@novogent/i18n";
 import { ORPCError } from "@orpc/client";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 import {
   allowsFromNowOn,
@@ -110,6 +110,25 @@ const COMMAND_WAYS = {
 const isCommandWay = (way: string): way is keyof typeof COMMAND_WAYS =>
   Object.hasOwn(COMMAND_WAYS, way);
 
+/** Ways of sending, by the names the plugin gives them, as a person reads them. */
+export function useSendWays(): (ways: readonly string[]) => string {
+  const { t, i18n } = useTranslation();
+  const language = i18n.language;
+  return useCallback(
+    (ways) =>
+      new Intl.ListFormat(language, { type: "conjunction" }).format(
+        ways.map((way) =>
+          isCommandWay(way)
+            ? t(`company.decisions.ways.${COMMAND_WAYS[way]}`)
+            : t("company.decisions.ways.tool", {
+                name: way.replace(/^(?:mcp|connectors)__|^terminal:/, "").replaceAll("__", " · "),
+              }),
+        ),
+      ),
+    [t, language],
+  );
+}
+
 /** A week, in milliseconds: a deadline nearer than this reads as its weekday. */
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -121,6 +140,7 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 export function useDecisionText({ botName, me }: { botName: NameOfBot; me: string | null }) {
   const { t, i18n } = useTranslation();
   const language = i18n.language;
+  const waysText = useSendWays();
   return useMemo(() => {
     const words = rosterWords((key, values) => t(key, values ?? {}), language);
     const moment = dateFormat(language, { dateStyle: "medium", timeStyle: "short" });
@@ -143,8 +163,12 @@ export function useDecisionText({ botName, me }: { botName: NameOfBot; me: strin
       const name = view.data?.field;
       return name === "approvalMode" ? t("company.changes.fields.approvalMode") : "";
     };
+    /** The ways of sending a held draft holds, as a person reads them. */
+    const ways = (view: Pick<DecisionView, "data">): string => waysText(sendWays(view));
     // A draft is named by what it makes, and the copies of one message by how many people get it.
     const draftTitle = (view: DecisionView): string => {
+      if (view.data?.suggested)
+        return t("company.decisions.draft.trusted", { bot: botName(view.bot), ways: ways(view) });
       const action = drawnAction(view);
       const to = view.title ?? "";
       if (view.copies)
@@ -176,39 +200,31 @@ export function useDecisionText({ botName, me }: { botName: NameOfBot; me: strin
     const option = (view: DecisionView, id: string | null): string | null =>
       id === FROM_NOW_ON && lastingOf(view) && !holdsAction(view)
         ? t("company.decisions.lasting.always", { option: optionLabel(view, id) ?? "" })
-        : view.copies && id === "send"
-          ? t(
-              `company.decisions.draft.sendCopies.${drawnAction(view)?.kind === "mail" ? "mail" : "message"}`,
-              { count: view.copies.length },
-            )
-          : view.kind === "draft" && (id === "send" || id === FROM_NOW_ON || id === "cancel")
-            ? t(`company.decisions.draft.${id}`)
-            : view.kind === "takeover" && (id === "done" || id === "declined")
-              ? t(`company.decisions.takeover.${id}`)
-              : holdsAction(view) && (id === "allow" || id === FROM_NOW_ON || id === "decline")
-                ? t(`company.decisions.ownerAction.${id}`)
-                : view.kind === "rule" &&
-                    (id === "keep" ||
-                      id === "undo" ||
-                      id === "edit" ||
-                      id === "accept" ||
-                      id === "decline")
-                  ? t(`rules.decision.option.${id}`)
-                  : optionLabel(view, id);
+        : id === FROM_NOW_ON && view.data?.suggested
+          ? t("company.decisions.draft.allowed")
+          : view.copies && id === "send"
+            ? t(
+                `company.decisions.draft.sendCopies.${drawnAction(view)?.kind === "mail" ? "mail" : "message"}`,
+                { count: view.copies.length },
+              )
+            : view.kind === "draft" && (id === "send" || id === FROM_NOW_ON || id === "cancel")
+              ? t(`company.decisions.draft.${id}`)
+              : view.kind === "takeover" && (id === "done" || id === "declined")
+                ? t(`company.decisions.takeover.${id}`)
+                : holdsAction(view) && (id === "allow" || id === FROM_NOW_ON || id === "decline")
+                  ? t(`company.decisions.ownerAction.${id}`)
+                  : view.kind === "rule" &&
+                      (id === "keep" ||
+                        id === "undo" ||
+                        id === "edit" ||
+                        id === "accept" ||
+                        id === "decline")
+                    ? t(`rules.decision.option.${id}`)
+                    : optionLabel(view, id);
     /** What was decided: the chosen option, or the person's own words where they picked none. */
     const chosenIn = (view: DecisionView): string | null =>
       answeredInOwnWords(view) ? view.note : option(view, view.choice);
-    /** The ways of sending a held draft holds, as a person reads them. */
-    const ways = (view: DecisionView): string =>
-      new Intl.ListFormat(language, { type: "conjunction" }).format(
-        sendWays(view).map((way) =>
-          isCommandWay(way)
-            ? t(`company.decisions.ways.${COMMAND_WAYS[way]}`)
-            : t("company.decisions.ways.tool", {
-                name: way.replace(/^(?:mcp|connectors)__|^terminal:/, "").replaceAll("__", " · "),
-              }),
-        ),
-      );
+
     const person = (view: DecisionView) => view.settledBy?.name ?? view.actor.name;
     const state = (view: DecisionView): string => {
       const chosen = option(view, view.choice) ?? "";
@@ -487,7 +503,7 @@ export function useDecisionText({ botName, me }: { botName: NameOfBot; me: strin
       },
       moment: at,
     };
-  }, [t, botName, language, me]);
+  }, [t, botName, language, me, waysText]);
 }
 
 /** Whether an answered decision hears of its outcome through its Bot. */

@@ -46,6 +46,25 @@ export const shell = {
       reviewed: "You reviewed",
       answered: "You answered",
     },
+    sendTrust: {
+      allow: {
+        title: "Let {{bot}} send alone?",
+        line: "You sent {{unchanged}} of {{of}} held messages just as {{bot}} wrote them: {{way}}. With a yes, it sends this way without asking, to anyone. Each message is listed in Decisions, and you can take this back there.",
+        yes: "Let it send alone",
+        done: "{{bot}} now sends this way without asking. You can end it in Decisions.",
+      },
+      hold: {
+        title: "Hold {{bot}}’s messages again?",
+        line: "Of the messages that still waited for you, only {{unchanged}} of {{of}} went out as {{bot}} wrote them: {{way}}. With a yes, each one it sends this way waits for you again.",
+        yes: "Hold them again",
+        done: "{{bot}}’s messages this way wait for you again.",
+      },
+      no: "Leave it as it is",
+      left_one: "Nothing changed. This won’t come up again for {{count}} day.",
+      left_other: "Nothing changed. This won’t come up again for {{count}} days.",
+      over: "This was answered already.",
+      failed: "Couldn’t save that. Try again.",
+    },
     repeat: {
       title: "{{name}} keeps trying the same step",
       in: { routine: "In the routine {{name}}", card: "In the task {{name}}" },

@@ -568,6 +568,8 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     waiting: filtered(BY_BOT),
     decision: filtered(BY_BOT),
     answer: filtered(BY_BOT),
+    sendTrust: owner,
+    answerSendTrust: owner,
     explainDraft: filtered(BY_BOT),
     answerReview: filtered(BY_BOT),
     reverse: filtered(BY_BOT),
