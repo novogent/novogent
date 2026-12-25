@@ -994,7 +994,8 @@ export const ACTION_LINES: {
     about: "Company goals and projects: create, change, archive.",
     actions: {
       state: "List the company's goals with their targets, progress, projects and work.",
-      save: "Create a goal, or change a goal's title, target or unit.",
+      save: "Create a goal, or change its title, target, unit, last day or which way is better (kind).",
+      mark: "Give a goal a state by hand (on track, at risk, behind) with a note, or take it off.",
       archive: "Archive (remove) a goal.",
       saveProject: "Create a project under a goal, or rename one.",
       archiveProject: "Archive (remove) a project.",

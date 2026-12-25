@@ -208,6 +208,8 @@ export const companyManifestSchema = z.strictObject({
         title: goalTitleSchema,
         target: goalNumberSchema,
         unit: goalUnitSchema,
+        /** Which way of the target is good; left out, the Bot that reports it asks. */
+        kind: z.enum(["atLeast", "atMost"]).optional(),
         sourceFile: sourceFileSchema,
         /** The routine that reads and reports the number. */
         reportedBy: templateSlugSchema,

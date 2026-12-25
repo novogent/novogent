@@ -11,6 +11,7 @@ import {
   dateFormat,
   dayKey,
   dayStart,
+  goalsOnTrack,
   goalTrend,
   orgTree,
   runningReview,
@@ -179,6 +180,8 @@ export function useCompanySummary() {
       goals: goals.isError && !goals.data,
     },
     rising: open?.filter((goal) => goalTrend(goal) === "up").length ?? 0,
+    /** How many judged goals are on track; null while no goal has a state. */
+    judged: open ? goalsOnTrack(open) : null,
     top: topSpender(budget.data?.bots),
   };
 }
@@ -286,6 +289,7 @@ export function useCompanyAreas({
   const waiting = pending.data?.decisions;
   const decidedThisWeek = settled.data?.counts.settled;
   const goalList = goals.data?.goals;
+  const judged = goalList ? goalsOnTrack(goalList) : null;
   const read = goalList?.find((goal) => goal.thisWeek && goal.target > 0);
   const measured = goalList?.reduce((at, goal) => Math.max(at, goal.thisWeek?.at ?? 0), 0) ?? 0;
   const weekday = dateFormat(i18n.resolvedLanguage ?? i18n.language, { weekday: "long" });
@@ -335,12 +339,14 @@ export function useCompanyAreas({
         ? without(goals)
         : goalList.length === 0
           ? t("company.goalsRowNone")
-          : read?.thisWeek
-            ? t("company.goalsRowProgress", {
-                title: read.title,
-                percent: Math.round((read.thisWeek.value / read.target) * 100),
-              })
-            : t("company.goalsRowCount", { count: goalList.length }),
+          : judged
+            ? t("company.goalsRowOnTrack", { count: judged.judged, onTrack: judged.onTrack })
+            : read?.thisWeek
+              ? t("company.goalsRowProgress", {
+                  title: read.title,
+                  percent: Math.round((read.thisWeek.value / read.target) * 100),
+                })
+              : t("company.goalsRowCount", { count: goalList.length }),
       wide: {
         line: !goalList
           ? without(goals)

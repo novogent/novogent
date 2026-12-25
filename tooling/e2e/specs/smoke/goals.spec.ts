@@ -112,6 +112,7 @@ interface GoalView {
   target: number;
   unit: string;
   sourceFile: string | null;
+  kind: string | null;
   thisWeek: { value: number; sourceFile: string; by: { kind: string; id: string | null } } | null;
   projects: { id: string; title: string; work: Work[] }[];
 }
@@ -247,6 +248,18 @@ test("people set a goal and its project on the Goals screen, by keyboard too, an
     await expect(each.locator(`#project-${project.id}`)).toBeVisible();
   });
 
+  // Which way is better: the sheet reads it back before saving, and the goal shows it.
+  await page.locator('[data-action="edit-goal"]').first().click();
+  await sheet(page).locator('[data-action="goal-kind"]').click();
+  await page.getByRole("option").nth(1).click();
+  await expect(sheet(page).locator("[data-goal-reads]")).toContainText("10.000 USD");
+  await sheet(page).locator('button[type="submit"]').click();
+  await expect(sheet(page)).toHaveCount(0, { timeout: 30_000 });
+  await expect
+    .poll(async () => (await goalNamed(stack, cookies))?.kind, { timeout: 30_000 })
+    .toBe("atLeast");
+  await expect(card.locator('[data-goal-state="none"]')).toBeVisible();
+
   // Removing the project shows in the change log, and its undo brings the project back.
   await page.locator(`#project-${project.id} [data-action="project-menu"]`).click();
   await page.locator('[role="menu"] [data-action="remove-project"]').click();
@@ -367,6 +380,15 @@ test("a Bot reads the goal in its prompt, reports its value and hands work to an
   const shown = page.locator(`#goal-${goal.id}`);
   await expect(shown.locator(`#work-${work.cardId}`)).toBeVisible();
   await expect(shown.locator("[data-goal-value]")).toContainText("4.200");
+  // 4,200 of at least 10,000 is behind, until a person says otherwise with a note.
+  await expect(shown.locator('[data-goal-state="behind"]')).toBeVisible();
+  await shown.locator('[data-action="mark-goal"]').click();
+  await sheet(page).locator('input[value="atRisk"]').check({ force: true });
+  await sheet(page).locator('textarea[name="note"]').fill(`Order due ${tag}`);
+  await sheet(page).locator('button[type="submit"]').click();
+  await expect(sheet(page)).toHaveCount(0, { timeout: 30_000 });
+  await expect(shown.locator('[data-goal-state="atRisk"]')).toBeVisible();
+  await expect(shown.locator("[data-goal-hand]")).toContainText(`Order due ${tag}`);
   await capture("goals-progress", async (each) => {
     await openGoals(each, goal.id);
     await expect(each.locator(`#work-${work?.cardId}`)).toBeVisible();

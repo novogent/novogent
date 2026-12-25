@@ -2,6 +2,7 @@ import { goal, goalMeasurement } from "@novogent/db/schema/goals";
 import { desc, eq, isNull } from "drizzle-orm";
 
 import { standingBehind, type Asker } from "../access/authority";
+import { numberIsOld } from "../schemas/goal-state";
 import { companyBoard, companyCard, createCompanyCard } from "./company-board";
 import { firstOwner } from "./departures";
 import type { CompanySource } from "./installations";
@@ -14,8 +15,7 @@ import { QUIET_MS, quietCards } from "./quiet-cards";
 
 const HOUR_MS = 60 * 60_000;
 const LOOK_EVERY_MS = 15 * 60_000;
-/** A week's number and a day to bring it. */
-const GOAL_QUIET_MS = 8 * 24 * HOUR_MS;
+
 /** What a person answers within a day never reaches a Bot. */
 const STUCK_MS = 24 * HOUR_MS;
 
@@ -45,7 +45,7 @@ async function quietGoals(source: CompanySource, now: number): Promise<Quiet[]> 
       .orderBy(desc(goalMeasurement.at))
       .limit(1);
     if (last?.actorKind !== "bot" || !last.actorId) continue;
-    if (now - last.at.getTime() < GOAL_QUIET_MS) continue;
+    if (!numberIsOld(row, { value: last.value, at: last.at.getTime() }, now)) continue;
     owner ??= await firstOwner(db);
     quiet.push({
       key: `goal:${row.id}:${last.at.getTime()}`,

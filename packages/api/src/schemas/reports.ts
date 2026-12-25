@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { botIdSchema } from "./bots.ts";
 
-import { goalIdSchema, measurementSchema } from "./goals";
+import { goalAimSchema, goalIdSchema, measurementSchema } from "./goals";
 
 /** The weekly review, the nightly review, or any other report a Bot publishes. */
 export const reportKindSchema = z.enum(["weekly_review", "nightly_review", "report"]);
@@ -36,12 +36,13 @@ export const reportViewSchema = reportSummarySchema.extend({
 });
 export type ReportView = z.infer<typeof reportViewSchema>;
 
-/** One goal's line on a weekly scorecard: its value that week, the week before, and its target. */
-export const scorecardLineSchema = z.object({
+/**
+ * One goal's line on a weekly scorecard: its value that week and the week before, its target, and
+ * how it stood when the week ended (now, for this week).
+ */
+export const scorecardLineSchema = goalAimSchema.extend({
   goalId: goalIdSchema,
   title: z.string(),
-  unit: z.string(),
-  target: z.number(),
   thisWeek: measurementSchema.nullable(),
   lastWeek: measurementSchema.nullable(),
 });

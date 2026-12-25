@@ -1,12 +1,14 @@
 import type { Bot } from "@novogent/api/schemas/bots";
 import type { BlockedCard } from "@novogent/api/schemas/hub";
-import { askStanding, goalTrend, type RosterRow } from "@novogent/core";
+import { askStanding, countsUp, goalsOnTrack, goalTrend, type RosterRow } from "@novogent/core";
 import {
   atWork,
   botsAtWork,
   goalShare,
+  newestNumber,
   useGoalNumber,
   useGoalsState,
+  useGoalWords,
   useHappened,
   useHubTally,
   useHubWaiting,
@@ -28,6 +30,7 @@ import { BotFace } from "@/components/bot-face";
 import { CardAnswer, useBlockedLine } from "@/components/company/blocked-card";
 import { EscalationCard, useDecisionWords } from "@/components/company/decisions";
 import { ReviewCard } from "@/components/company/review-card";
+import { GoalStateMark } from "@/components/company/goal-state";
 import { GoalNumbers } from "@/components/company/goals";
 import { TakeoverCard } from "@/components/company/takeover-card";
 import { SettledWaits } from "@/components/for-you/kept-answers";
@@ -441,14 +444,17 @@ const CARD_TITLE = "font-heading text-body compact:text-title";
 const CARD_NOTE = "px-2.5 py-2 text-footnote text-pretty text-ink-2 compact:text-subhead";
 
 /**
- * Goals in the wide frame: how many rose since last week, then each goal's value against its
- * target as a bar, opening it on the Goals screen; with no goal yet, the way to set the first.
+ * Goals in the wide frame: how many are on track (or rose, while none has a state), then each
+ * goal's value against its target with its state, and a bar for one that counts up, opening it on
+ * the Goals screen; with no goal yet, the way to set the first.
  */
 export function HubGoals() {
   const { t } = useTranslation();
   const number = useGoalNumber();
+  const words = useGoalWords();
   const goals = useGoalsState();
   const list = goals.data?.goals ?? [];
+  const judged = goalsOnTrack(list);
   const rising = list.filter((goal) => goalTrend(goal) === "up").length;
 
   return (
@@ -465,7 +471,11 @@ export function HubGoals() {
         <span id="hub-going-title" className={cn(CARD_TITLE, "min-w-0 flex-1")}>
           {t("company.goalsRow")}
         </span>
-        {rising > 0 ? (
+        {judged ? (
+          <span className="text-footnote text-ink-2 compact:text-subhead">
+            {t("company.goalsRowOnTrack", { count: judged.judged, onTrack: judged.onTrack })}
+          </span>
+        ) : rising > 0 ? (
           <span className="flex items-center gap-1 text-footnote text-ink-2 compact:text-subhead">
             <ArrowUpRight aria-hidden strokeWidth={2} className="size-3.5 flex-none text-ink" />
             {t("company.hub.goalsRising", { count: rising })}
@@ -505,7 +515,7 @@ export function HubGoals() {
       ) : (
         <ul className="flex flex-col gap-2.5">
           {list.map((goal) => {
-            const value = goal.thisWeek?.value ?? null;
+            const value = newestNumber(goal)?.value ?? null;
             const share = goalShare(goal);
             return (
               <li key={goal.id}>
@@ -520,24 +530,40 @@ export function HubGoals() {
                       {goal.title}
                     </span>
                     <span className="text-caption text-ink-2 tabular-nums compact:text-footnote">
-                      {t("company.goalValue", {
-                        value: value === null ? t("company.goals.notRead") : number(value),
-                        target: number(goal.target),
-                        unit: goal.unit,
-                      })}
+                      {goal.kind === null
+                        ? t("company.goalValue", {
+                            value: value === null ? t("company.goals.notRead") : number(value),
+                            target: number(goal.target),
+                            unit: goal.unit,
+                          })
+                        : value === null
+                          ? t("company.goals.notRead")
+                          : words.value(goal, value)}
                     </span>
-                    <span className="w-8.5 text-end font-heading text-footnote tabular-nums compact:text-subhead">
-                      {share === null
-                        ? null
-                        : t("company.budget.percent", { percent: Math.round(share * 100) })}
+                    {countsUp(goal) ? (
+                      <span className="w-8.5 text-end font-heading text-footnote tabular-nums compact:text-subhead">
+                        {share === null
+                          ? null
+                          : t("company.budget.percent", { percent: Math.round(share * 100) })}
+                      </span>
+                    ) : null}
+                  </span>
+                  {goal.kind || goal.standing ? (
+                    <span className="flex items-center gap-2">
+                      <span className="min-w-0 flex-1 truncate text-caption text-ink-2 compact:text-footnote">
+                        {goal.kind ? words.good(goal) : null}
+                      </span>
+                      {goal.standing ? <GoalStateMark standing={goal.standing} /> : null}
                     </span>
-                  </span>
-                  <span aria-hidden className="block h-1 overflow-hidden rounded-full bg-line">
-                    <span
-                      className="block h-full rounded-full bg-ink"
-                      style={{ width: `${Math.min(100, Math.round((share ?? 0) * 100))}%` }}
-                    />
-                  </span>
+                  ) : null}
+                  {countsUp(goal) ? (
+                    <span aria-hidden className="block h-1 overflow-hidden rounded-full bg-line">
+                      <span
+                        className="block h-full rounded-full bg-ink"
+                        style={{ width: `${Math.min(100, Math.round((share ?? 0) * 100))}%` }}
+                      />
+                    </span>
+                  ) : null}
                 </Link>
               </li>
             );

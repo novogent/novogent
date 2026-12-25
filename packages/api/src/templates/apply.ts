@@ -405,10 +405,10 @@ async function addGoal(
 ): Promise<void> {
   const desk = goalDesk({ db, hermes }, { log });
   const active = await db.select().from(goal).where(isNull(goal.archivedAt));
-  const { title, target, unit, sourceFile, projects } = wanted;
+  const { title, target, unit, kind, sourceFile, projects } = wanted;
   const goalId =
     active.find((row) => plain(row.title) === plain(title))?.id ??
-    (await desk.saveGoal(actor, { title, target, unit, sourceFile }));
+    (await desk.saveGoal(actor, { title, target, unit, sourceFile, kind }));
   const there = await db
     .select({ title: project.title })
     .from(project)

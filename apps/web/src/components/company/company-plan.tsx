@@ -4,6 +4,7 @@ import { readableName } from "@novogent/core";
 import {
   planTeam,
   useGoalNumber,
+  useGoalWords,
   usePlan,
   usePlanBrings,
   usePlanFigures,
@@ -248,15 +249,20 @@ function Team({
 function Goals({ view }: { view: PlanView }) {
   const { t } = useTranslation();
   const number = useGoalNumber();
+  const words = useGoalWords();
   if (view.goals.length === 0) return null;
   return (
     <ListGroup title={t("plan.goals")}>
-      {view.goals.map(({ id, title, target, unit }) => (
+      {view.goals.map(({ id, title, target, unit, kind }) => (
         <Row
           key={id}
           wrap
           title={title}
-          subtitle={t("plan.target", { value: number(target), unit })}
+          subtitle={
+            kind
+              ? words.good({ kind, target, unit, targetTo: null, dueDay: null })
+              : t("plan.target", { value: number(target), unit })
+          }
         />
       ))}
     </ListGroup>

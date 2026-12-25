@@ -439,7 +439,7 @@ REPORT_METRIC = {
             },
             "value": {
                 "type": "number",
-                "description": "The value, in the goal's unit.",
+                "description": "The value, in the goal's unit; for a yes or no goal, 1 for yes and 0 for no.",
             },
             "source_file": {
                 "type": "string",

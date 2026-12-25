@@ -22,6 +22,7 @@ import {
 } from "../index.ts";
 import { useApi } from "./api.ts";
 import type { NameOfBot } from "./decisions.ts";
+import { useGoalWords } from "./goals.ts";
 
 const isPolicyField = (field: string): field is PolicyField =>
   (POLICY_FIELDS as readonly string[]).includes(field);
@@ -44,6 +45,7 @@ export interface ChangeWordParts {
 export function useChangeText({ botName, money, number, setting: known }: ChangeWordParts) {
   const { t, i18n } = useTranslation();
   const { orpc } = useApi();
+  const goalWords = useGoalWords();
   // The menu keeps this list warm; a removed app keeps its name.
   const apps = useQuery(orpc.apps.list.queryOptions());
   const appTitle = (name: string) => apps.data?.find((app) => app.name === name)?.title ?? name;
@@ -416,10 +418,22 @@ export function useChangeText({ botName, money, number, setting: known }: Change
       );
     if (entry.subject === "goal")
       return entry.after
-        ? t("company.changes.goalValues", {
-            target: number(entry.after.target),
-            unit: entry.after.unit,
-          })
+        ? [
+            entry.after.kind
+              ? goalWords.sentence(entry.after)
+              : t("company.changes.goalValues", {
+                  target: number(entry.after.target),
+                  unit: entry.after.unit,
+                }),
+            entry.after.hand
+              ? t("company.changes.goalHand", {
+                  state: t(`company.goals.state.${entry.after.hand.state}`),
+                  note: entry.after.hand.note,
+                })
+              : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")
         : "";
     if (
       entry.subject === "project" ||

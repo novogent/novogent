@@ -2,10 +2,11 @@ import { z } from "zod";
 
 import { goalsFor } from "../access/filters";
 import { GoalNotFound, goalDesk } from "../company/goals";
-import { protectedProcedure } from "../index";
+import { personProcedure, protectedProcedure } from "../index";
 import {
   goalIdSchema,
   goalsStateSchema,
+  markGoalInputSchema,
   saveGoalInputSchema,
   saveProjectInputSchema,
 } from "../schemas/goals";
@@ -27,17 +28,37 @@ export const goalsRouter = {
     .output(goalsStateSchema)
     .handler(async ({ context }) => goalsFor(context.access, await goalDesk(context).state())),
 
-  /** Creates a goal, or changes the one `id` names. */
+  /**
+   * Creates a goal, or changes the one `id` names. `good` is what good means for it in English, for
+   * a Bot to say back to the person; null while nobody said which way is better.
+   */
   save: protectedProcedure
     .input(saveGoalInputSchema)
-    .output(savedSchema)
+    .output(savedSchema.extend({ good: z.string().nullable() }))
     .errors({ NOT_FOUND: {} })
     .handler(async ({ context, input, errors }) => {
       const desk = goalDesk(context);
       const id = await desk
         .saveGoal(context.actor, input)
         .catch((error: unknown) => missing(error, () => errors.NOT_FOUND()));
-      return { id, state: goalsFor(context.access, await desk.state()) };
+      return {
+        id,
+        state: goalsFor(context.access, await desk.state()),
+        good: await desk.saidGood(id),
+      };
+    }),
+
+  /** Gives a goal a state by hand with a note, in the person's name, or takes it off again. */
+  mark: personProcedure
+    .input(markGoalInputSchema)
+    .output(goalsStateSchema)
+    .errors({ NOT_FOUND: {} })
+    .handler(async ({ context, input, errors }) => {
+      const desk = goalDesk(context);
+      await desk
+        .markGoal(context.actor, input, context.person.id)
+        .catch((error: unknown) => missing(error, () => errors.NOT_FOUND()));
+      return goalsFor(context.access, await desk.state());
     }),
 
   /** Archives a goal: it leaves the screens and the Bots' prompts, and keeps its values and work. */

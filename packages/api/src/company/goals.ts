@@ -2,8 +2,9 @@ import { BindingError } from "./bindings";
 import { createHash, randomBytes } from "node:crypto";
 
 import type { Database } from "@novogent/db";
+import { user } from "@novogent/db/schema/auth";
 import { goal, goalMeasurement, project, workLink } from "@novogent/db/schema/goals";
-import { and, asc, desc, eq, gte, inArray, isNull, lt, or } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lt, lte, or } from "drizzle-orm";
 import { z } from "zod";
 
 import type { Asker } from "../access/authority";
@@ -16,6 +17,7 @@ import {
   goalTitleSchema,
   sourceFileSchema,
   type GoalsState,
+  type GoalState,
   type GoalValues,
   type GoalView,
   type Measurement,
@@ -24,6 +26,7 @@ import {
   type SaveProjectInput,
   type WorkItem,
 } from "../schemas/goals";
+import { goalStanding, YES_NO_UNIT, type GoalStanding } from "../schemas/goal-state";
 import type { Scorecard, ScorecardLine } from "../schemas/reports";
 import { weekFrom, weekStart } from "../schemas/time-zone";
 import { companyZone } from "./clock";
@@ -135,6 +138,11 @@ const goalValuesOf = (row: GoalRow): GoalValues => ({
   target: row.target,
   unit: row.unit,
   sourceFile: row.sourceFile,
+  kind: row.kind,
+  targetTo: row.targetTo,
+  dueDay: row.dueDay,
+  rhythm: row.rhythm,
+  hand: row.hand,
   archived: row.archivedAt !== null,
 });
 const projectValuesOf = (row: ProjectRow): ProjectValues => ({
@@ -164,6 +172,11 @@ export async function writeGoalIn(
     target: next.target,
     unit: next.unit,
     sourceFile: next.sourceFile,
+    kind: next.kind,
+    targetTo: next.targetTo,
+    dueDay: next.dueDay,
+    rhythm: next.rhythm,
+    hand: next.hand,
     archivedAt: next.archived ? (row?.archivedAt ?? at) : null,
     updatedAt: at,
   };
@@ -230,15 +243,37 @@ const plain = (value: number) => value.toLocaleString("en-US", { maximumFraction
 export const typed = (text: string) =>
   JSON.stringify(text.replace(/[\s\p{Cc}\p{Zl}\p{Zp}]+/gu, " ").trim());
 
+type Aimed = Pick<GoalRow, "target" | "unit" | "kind" | "targetTo" | "dueDay">;
+
+/** What good means for a goal, as a Bot reads it: "at least 20 "investors" by 2027-03-31". */
+export function goodIs(row: Aimed): string {
+  const unit = typed(row.unit);
+  const good = {
+    atLeast: `at least ${plain(row.target)} ${unit}`,
+    atMost: `at most ${plain(row.target)} ${unit}`,
+    between: `between ${plain(row.target)} and ${plain(row.targetTo ?? row.target)} ${unit}`,
+    yesNo: "yes",
+  };
+  const what = row.kind ? good[row.kind] : `${plain(row.target)} ${unit}`;
+  return `${what}${row.dueDay ? ` by ${row.dueDay}` : ""}`;
+}
+
 /** A goal's target and where its value is read, as a Bot reads them. */
-const aim = (row: Pick<GoalRow, "target" | "unit" | "sourceFile">) =>
-  `${plain(row.target)} ${typed(row.unit)}${row.sourceFile ? `, read from ${typed(row.sourceFile)}` : ""}`;
+const aim = (row: Aimed & Pick<GoalRow, "sourceFile">) => {
+  const what = row.kind ? `Good is ${goodIs(row)}` : `Target ${goodIs(row)}`;
+  const report = row.kind === "yesNo" ? "; report 1 for yes and 0 for no" : "";
+  return `${what}${row.sourceFile ? `, read from ${typed(row.sourceFile)}` : ""}${report}`;
+};
+
+/** A goal's state as a Bot reads it. */
+const STATE_WORDS = { onTrack: "on track", atRisk: "at risk", behind: "behind" } as const;
 
 /** The goals and projects as every Bot reads them in its prompt, within Hermes's section budget. */
 export function renderGoals(
-  goals: readonly (Pick<GoalRow, "id" | "title" | "target" | "unit" | "sourceFile"> & {
-    projects: readonly Pick<ProjectRow, "id" | "title">[];
-  })[],
+  goals: readonly (Aimed &
+    Pick<GoalRow, "id" | "title" | "sourceFile"> & {
+      projects: readonly Pick<ProjectRow, "id" | "title">[];
+    })[],
 ): string {
   if (goals.length === 0) return "";
   const head = [
@@ -247,7 +282,7 @@ export function renderGoals(
   ].join("\n\n");
   const blocks = goals.map((each) =>
     [
-      `- Goal \`${each.id}\`: ${typed(each.title)}. Target ${aim(each)}.`,
+      `- Goal \`${each.id}\`: ${typed(each.title)}. ${aim(each)}.`,
       ...each.projects.map((item) => `  - Project \`${item.id}\`: ${typed(item.title)}`),
     ].join("\n"),
   );
@@ -355,12 +390,35 @@ export class GoalDesk extends CompanyDesk {
   }
 
   /**
-   * The weekly scorecard of the week `at` falls in, this week's by default: each goal that is not archived, with its
-   * latest value that week and the week before, and its target. Composed when read, never stored.
+   * How a goal stood at `at`, from the newest number read until then; a state given by hand after
+   * it is not of that time.
+   */
+  private async standing(row: GoalRow, at: number, zone: string): Promise<GoalStanding | null> {
+    const [newest] = await this.db
+      .select()
+      .from(goalMeasurement)
+      .where(and(eq(goalMeasurement.goalId, row.id), lte(goalMeasurement.at, new Date(at))))
+      .orderBy(desc(goalMeasurement.at), desc(goalMeasurement.id))
+      .limit(1);
+    const hand = row.hand && row.hand.at <= at ? row.hand : null;
+    return goalStanding(
+      { ...row, hand },
+      newest ? { value: newest.value, unit: newest.unit, at: newest.at.getTime() } : null,
+      at,
+      zone,
+    );
+  }
+
+  /**
+   * The weekly scorecard of the week `at` falls in, this week's by default: each goal that is not
+   * archived, with its latest value that week and the week before, its target and how it stood when
+   * the week ended. Composed when read, never stored.
    */
   async scorecard(at: number = this.now()): Promise<Scorecard> {
     const zone = await companyZone(this.db);
     const lines: ScorecardLine[] = [];
+    const start = weekStart(at, zone);
+    const until = Math.min(this.now(), weekFrom(start, 1, zone) - 1);
     for (const row of await this.activeGoals()) {
       const { thisWeek, lastWeek } = await this.weeks(row.id, at, zone);
       lines.push({
@@ -368,11 +426,15 @@ export class GoalDesk extends CompanyDesk {
         title: row.title,
         unit: row.unit,
         target: row.target,
+        kind: row.kind,
+        targetTo: row.targetTo,
+        dueDay: row.dueDay,
+        standing: await this.standing(row, until, zone),
         thisWeek: thisWeek ? measurementOf(thisWeek) : null,
         lastWeek: lastWeek ? measurementOf(lastWeek) : null,
       });
     }
-    return { weekStart: weekStart(at, zone), lines };
+    return { weekStart: start, lines };
   }
 
   /**
@@ -452,6 +514,17 @@ export class GoalDesk extends CompanyDesk {
     });
     const views: GoalView[] = [];
     const zone = await companyZone(this.db);
+    const givers = goals.flatMap((row) => row.hand?.by ?? []);
+    const names = new Map(
+      givers.length === 0
+        ? []
+        : (
+            await this.db
+              .select({ id: user.id, name: user.name })
+              .from(user)
+              .where(inArray(user.id, givers))
+          ).map(({ id, name }) => [id, name] as const),
+    );
     for (const row of goals) {
       const { thisWeek, lastWeek } = await this.weeks(row.id, now, zone);
       const recent = await this.db
@@ -467,6 +540,17 @@ export class GoalDesk extends CompanyDesk {
         target: row.target,
         unit: row.unit,
         sourceFile: row.sourceFile,
+        kind: row.kind,
+        targetTo: row.targetTo,
+        dueDay: row.dueDay,
+        rhythm: row.rhythm,
+        hand: row.hand && {
+          state: row.hand.state,
+          note: row.hand.note,
+          by: names.get(row.hand.by ?? "") ?? null,
+          at: row.hand.at,
+        },
+        standing: await this.standing(row, now, zone),
         thisWeek: thisWeek ? measurementOf(thisWeek) : null,
         lastWeek: lastWeek ? measurementOf(lastWeek) : null,
         recent: recent.map(measurementOf),
@@ -486,20 +570,31 @@ export class GoalDesk extends CompanyDesk {
     return { goals: views, weekStart: weekStart(now, zone), boardRead: statuses !== null };
   }
 
-  /** Creates a goal or changes one; returns its id. */
+  /** Creates a goal or changes one, whose fields the input leaves out stay; returns its id. */
   async saveGoal(actor: Actor, input: SaveGoalInput): Promise<string> {
     const id = input.id ?? shortId("goal");
     await this.db.transaction(
       async (tx) => {
+        let row: GoalRow | undefined;
         if (input.id) {
-          const [row] = await tx.select().from(goal).where(eq(goal.id, input.id)).limit(1);
+          [row] = await tx.select().from(goal).where(eq(goal.id, input.id)).limit(1);
           if (!row || row.archivedAt) throw new GoalNotFound(input.id);
         }
-        const values = {
+        const kind = input.kind === undefined ? (row?.kind ?? null) : input.kind;
+        const ends = [input.target, input.targetTo ?? row?.targetTo ?? input.target];
+        // A target moved past the other end by a client that knows only one keeps the range whole.
+        const [low = input.target, high = input.target] = ends.sort((a, b) => a - b);
+        const range = kind === "between";
+        const values: GoalValues = {
           title: input.title,
-          target: input.target,
-          unit: input.unit,
+          target: kind === "yesNo" ? 1 : range ? low : input.target,
+          unit: kind === "yesNo" ? YES_NO_UNIT : input.unit,
           sourceFile: input.sourceFile,
+          kind,
+          targetTo: range ? high : null,
+          dueDay: input.dueDay === undefined ? (row?.dueDay ?? null) : input.dueDay,
+          rhythm: input.rhythm ?? row?.rhythm ?? "week",
+          hand: row?.hand ?? null,
           archived: false,
         };
         await writeGoalIn(tx, actor, id, values, { now: this.now() });
@@ -508,6 +603,30 @@ export class GoalDesk extends CompanyDesk {
     );
     this.settled();
     return id;
+  }
+
+  /** What good means for a goal, in the words a Bot says back; null while nobody said it. */
+  async saidGood(id: string): Promise<string | null> {
+    const [row] = await this.db.select().from(goal).where(eq(goal.id, id)).limit(1);
+    return row?.kind ? `Good is ${goodIs(row)}` : null;
+  }
+
+  /** Gives a goal a state by hand in `by`'s name, or with null lets its number decide again. */
+  async markGoal(
+    actor: Actor,
+    { id, state, note }: { id: string; state: GoalState | null; note: string },
+    by: string | null,
+  ): Promise<void> {
+    await this.db.transaction(
+      async (tx) => {
+        const [row] = await tx.select().from(goal).where(eq(goal.id, id)).limit(1);
+        if (!row || row.archivedAt) throw new GoalNotFound(id);
+        const hand = state && { state, note, by, at: this.now() };
+        await writeGoalIn(tx, actor, id, { ...goalValuesOf(row), hand }, { now: this.now() });
+      },
+      { behavior: "immediate" },
+    );
+    this.settled();
   }
 
   /** Archives a goal: it leaves the screens and the Bots' prompts and keeps its values and work. */
@@ -626,6 +745,8 @@ export class GoalDesk extends CompanyDesk {
       .where(and(eq(goal.id, args.goal), isNull(goal.archivedAt)))
       .limit(1);
     if (!row) throw new ToolRefusal(`No goal \`${args.goal}\`. ${await this.goalList()}`);
+    if (row.kind === "yesNo" && args.value !== 0 && args.value !== 1)
+      throw new ToolRefusal("This goal is a yes or no: report 1 for yes and 0 for no.");
     const now = this.now();
     await this.db.insert(goalMeasurement).values({
       id: newId(),
@@ -639,7 +760,19 @@ export class GoalDesk extends CompanyDesk {
       at: new Date(now),
     });
     this.changed();
-    const { thisWeek, lastWeek } = await this.weeks(row.id, now, await companyZone(this.db));
+    const zone = await companyZone(this.db);
+    const { thisWeek, lastWeek } = await this.weeks(row.id, now, zone);
+    const standing = await this.standing(row, now, zone);
+    // Asked once: the first report of a goal without a kind claims the question.
+    const asks =
+      row.kind === null &&
+      (
+        await this.db
+          .update(goal)
+          .set({ kindAskedAt: new Date(now), updatedAt: row.updatedAt })
+          .where(and(eq(goal.id, row.id), isNull(goal.kindAskedAt), isNull(goal.kind)))
+          .returning({ id: goal.id })
+      ).length > 0;
     return {
       recorded: true,
       goal: row.title,
@@ -648,7 +781,18 @@ export class GoalDesk extends CompanyDesk {
       target: row.target,
       this_week: thisWeek?.value ?? null,
       last_week: lastWeek?.value ?? null,
-      message: "Recorded. The company's people see it on the Goals screen.",
+      ...(row.kind ? { good_is: goodIs(row) } : {}),
+      ...(standing?.state
+        ? { state: STATE_WORDS[standing.state], state_given_by_a_person: standing.byHand }
+        : {}),
+      message: [
+        "Recorded. The company's people see it on the Goals screen.",
+        asks
+          ? "Nobody said yet which way this number is better, so the goal shows no state. Ask it once in what you write to the people about this number: is good at least the target, at most it, between two numbers, or a plain yes? Save their answer as kind with goals.save. Go on without waiting for it."
+          : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
     };
   }
 
@@ -682,7 +826,7 @@ export class GoalDesk extends CompanyDesk {
       : null;
     const why = target
       ? [
-          `This work serves the company goal ${typed(target.title)}: target ${aim(target)}${weeks?.thisWeek ? `, ${plain(weeks.thisWeek.value)} this week` : ""}.`,
+          `This work serves the company goal ${typed(target.title)}: ${target.kind ? "good is" : "target"} ${goodIs(target)}${target.sourceFile ? `, read from ${typed(target.sourceFile)}` : ""}${weeks?.thisWeek ? `, ${plain(weeks.thisWeek.value)} this week` : ""}.`,
           ...(item ? [`It is part of the project ${typed(item.title)} (${item.id}).`] : []),
           `Use ${target.id} for report_metric. Read shared files through files.readText in run_novogent_action.`,
         ].join(" ")

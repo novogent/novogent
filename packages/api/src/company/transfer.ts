@@ -79,6 +79,10 @@ export async function exportSettings(db: Database, now = Date.now()): Promise<Se
       target: row.target,
       unit: row.unit,
       sourceFile: row.sourceFile,
+      kind: row.kind,
+      targetTo: row.targetTo,
+      dueDay: row.dueDay,
+      rhythm: row.rhythm,
       projects: projects.filter((each) => each.goalId === row.id).map((each) => each.title),
     })),
     bots: members.flatMap((row) =>
@@ -211,6 +215,10 @@ export async function importSettings(
         target: each.target,
         unit: each.unit,
         sourceFile: each.sourceFile,
+        kind: each.kind,
+        targetTo: each.targetTo,
+        dueDay: each.dueDay,
+        rhythm: each.rhythm,
       });
       goalsAdded += 1;
     }

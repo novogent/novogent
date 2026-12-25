@@ -21,7 +21,7 @@ import { dateFormat, scorecardShare, useGoalTicks, useReportTicks } from "../ind
 import { useApi } from "./api.ts";
 import { NAMELESS_BOT } from "./bot-name.ts";
 import { useCompanyZone } from "./clock.ts";
-import { useGoalNumber } from "./goals.ts";
+import { useGoalWords } from "./goals.ts";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 /** How many weeks a goal's line on the wide scorecard draws, the chosen one last. */
@@ -155,35 +155,40 @@ export function useReviewBot({
 /** A scorecard line's numbers and what reading it aloud says, in the person's language. */
 export function useScorecardWords() {
   const { t, i18n } = useTranslation();
-  const number = useGoalNumber();
+  const words = useGoalWords();
   const language = i18n.resolvedLanguage ?? i18n.language;
   return useMemo(() => {
     const percent = new Intl.NumberFormat(language, { style: "percent", maximumFractionDigits: 0 });
-    const amount = (value: number, unit: string) => `${number(value)} ${unit}`.trim();
+    const amount = (line: ScorecardLine, value: number) => words.value(line, value);
+    // Inside a sentence, "At least 20" starts small.
+    const inside = (text: string) => text.charAt(0).toLocaleLowerCase(language) + text.slice(1);
+    const spoken = (line: ScorecardLine) => {
+      const target = inside(words.sentence(line));
+      if (!line.thisWeek)
+        return t("company.reports.scorecard.lineSaidNone", { goal: line.title, target });
+      const value = amount(line, line.thisWeek.value);
+      return line.lastWeek
+        ? t("company.reports.scorecard.lineSaid", {
+            goal: line.title,
+            value,
+            last: amount(line, line.lastWeek.value),
+            target,
+          })
+        : t("company.reports.scorecard.lineSaidNoLast", { goal: line.title, value, target });
+    };
     return {
       amount,
+      good: words.sentence,
       progress: (line: ScorecardLine) => {
         const share = scorecardShare(line);
         return share === null
           ? null
           : t("company.reports.scorecard.progress", { percent: percent.format(share) });
       },
-      said: (line: ScorecardLine) => {
-        const target = amount(line.target, line.unit);
-        if (!line.thisWeek)
-          return t("company.reports.scorecard.lineSaidNone", { goal: line.title, target });
-        const value = amount(line.thisWeek.value, line.unit);
-        return line.lastWeek
-          ? t("company.reports.scorecard.lineSaid", {
-              goal: line.title,
-              value,
-              last: amount(line.lastWeek.value, line.unit),
-              target,
-            })
-          : t("company.reports.scorecard.lineSaidNoLast", { goal: line.title, value, target });
-      },
+      said: (line: ScorecardLine) =>
+        line.standing?.state ? `${spoken(line)} ${words.state(line.standing)}.` : spoken(line),
     };
-  }, [t, number, language]);
+  }, [t, words, language]);
 }
 
 export interface ScorecardWeek {
@@ -268,10 +273,12 @@ export function useScoreLine(line: ScorecardLine) {
   const now = line.thisWeek?.value ?? null;
   const last = line.lastWeek?.value ?? null;
   const moved = now !== null && last !== null ? now - last : null;
-  const by = moved ? words.amount(Math.abs(moved), line.unit) : "";
+  // A yes that became a no has no size to name; its value says it.
+  const compares = line.kind !== "yesNo";
+  const by = moved ? words.amount(line, Math.abs(moved)) : "";
   return {
     measured: now !== null,
-    value: now === null ? t("company.reports.scorecard.notMeasured") : words.amount(now, line.unit),
+    value: now === null ? t("company.reports.scorecard.notMeasured") : words.amount(line, now),
     /** `up` or `down` with how far; `none` when `text` says it alone; null with nothing to compare. */
     change:
       now === null
@@ -280,11 +287,11 @@ export function useScoreLine(line: ScorecardLine) {
           : {
               way: "none" as const,
               text: t("company.reports.scorecard.lastWeek", {
-                value: words.amount(last, line.unit),
+                value: words.amount(line, last),
               }),
               said: null,
             }
-        : moved === null
+        : moved === null || (moved !== 0 && !compares)
           ? null
           : moved === 0
             ? { way: "none" as const, text: t("company.reports.scorecard.same"), said: null }
@@ -296,7 +303,10 @@ export function useScoreLine(line: ScorecardLine) {
                   { value: by },
                 ),
               },
-    target: t("company.reports.scorecard.target", { value: words.amount(line.target, line.unit) }),
+    target:
+      line.kind === null
+        ? t("company.reports.scorecard.target", { value: words.good(line) })
+        : words.good(line),
     progress: words.progress(line),
   };
 }
@@ -343,7 +353,7 @@ export function useTrendLabel(): (
       goal: line.title,
       count: values.length,
       values: joinList(
-        values.flatMap((value) => (value === null ? [] : [words.amount(value, line.unit)])),
+        values.flatMap((value) => (value === null ? [] : [words.amount(line, value)])),
         i18n.language,
       ),
     });

@@ -28,7 +28,7 @@ export function useOrganizationTicks({
   useCompanyTicks({ client, topic: "organization", onChange });
 }
 
-/** Which way a goal's value moved since last week; a goal says nothing of which way is better. */
+/** Which way a goal's value moved since last week; whether that is better is its `standing`. */
 export type GoalTrend = "up" | "down" | "same";
 
 /** This week's value beside last week's, as the Goals screen and the Hub show them. */
@@ -37,6 +37,19 @@ export function goalTrend(view: Pick<GoalView, "thisWeek" | "lastWeek">): GoalTr
   const change = view.thisWeek.value - view.lastWeek.value;
   return change > 0 ? "up" : change < 0 ? "down" : "same";
 }
+
+/** How many of the goals somebody judged stand on track, or null while none has a state. */
+export function goalsOnTrack(
+  goals: readonly Pick<GoalView, "standing">[],
+): { onTrack: number; judged: number } | null {
+  const states = goals.flatMap((goal) => goal.standing?.state ?? []);
+  if (states.length === 0) return null;
+  return { onTrack: states.filter((state) => state === "onTrack").length, judged: states.length };
+}
+
+/** Whether a percent of the target says how a goal goes; it misleads for a limit, a range or a yes. */
+export const countsUp = ({ kind }: Pick<GoalView, "kind">): boolean =>
+  kind === null || kind === "atLeast";
 
 /**
  * The company's goals a Bot works toward: those with work it was handed or handed over, under a

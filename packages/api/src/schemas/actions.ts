@@ -101,6 +101,7 @@ export const repeatRefSchema = z.object({ botId: botIdSchema, turn: z.string().m
  */
 export const ACTION_PAGES = {
   "goals.save": { event: "goal", path: "/company/goals" },
+  "goals.mark": { event: "goal", path: "/company/goals" },
   "goals.saveProject": { event: "goal", path: "/company/goals" },
   "goals.archive": { event: "goal", path: "/company/goals" },
   "goals.archiveProject": { event: "goal", path: "/company/goals" },

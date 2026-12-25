@@ -624,6 +624,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     remove: filtered("the Bot that keeps it"),
     checked: filtered("the Bot that keeps it"),
   },
+    mark: filtered(WORK),
   organization: {
     chart: filtered("the caller's visible Bots"),
     set: owner,

@@ -1,11 +1,72 @@
 import type { Bot } from "@novogent/api/schemas/bots";
-import type { GoalsState, GoalView, Measurement, WorkItem } from "@novogent/api/schemas/goals";
+import type {
+  GoalKind,
+  GoalRhythm,
+  GoalsState,
+  GoalState,
+  GoalView,
+  Measurement,
+  WorkItem,
+} from "@novogent/api/schemas/goals";
+import { YES_NO_UNIT, type GoalStanding } from "@novogent/api/schemas/goal-state";
 import { useTranslation } from "@novogent/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
-import { dateFormat, numberFrom, numberText, rosterWords } from "../index.ts";
+import { countsUp, dateFormat, numberFrom, numberText, rosterWords } from "../index.ts";
 import { useApi } from "./api.ts";
+
+/** What a goal's number is measured against, as its words need it. */
+export type AimWords = Pick<GoalView, "kind" | "target" | "targetTo" | "unit" | "dueDay">;
+
+/** A goal's number, what good means for it and its state, in the person's language. */
+export function useGoalWords() {
+  const { t, i18n } = useTranslation();
+  const language = i18n.resolvedLanguage ?? i18n.language;
+  const number = useGoalNumber();
+  return useMemo(() => {
+    // A calendar day is the same day in every zone, so it is formatted where it was made.
+    const day = dateFormat(language, {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+    /** A number with its unit; of a yes or no goal, the word. */
+    const value = (goal: Pick<AimWords, "kind" | "unit">, read: number) =>
+      goal.kind === "yesNo"
+        ? t(read >= 1 ? "company.goals.yes" : "company.goals.no")
+        : `${number(read)} ${goal.unit}`.trim();
+    /** "At least 20 investors", or the bare target while nobody said which way is better. */
+    const good = (goal: AimWords) => {
+      const target = value(goal, goal.target);
+      if (goal.kind === null || goal.kind === "yesNo") return target;
+      if (goal.kind === "between")
+        return t("company.goals.good.between", {
+          from: number(goal.target),
+          to: value(goal, goal.targetTo ?? goal.target),
+        });
+      return t(`company.goals.good.${goal.kind}`, { value: target });
+    };
+    const due = (goal: Pick<AimWords, "dueDay">) =>
+      goal.dueDay ? t("company.goals.by", { date: day.format(Date.parse(goal.dueDay)) }) : null;
+    return {
+      value,
+      good,
+      due,
+      /** The whole sentence: "At least 20 investors, by March 31, 2027". */
+      sentence: (goal: AimWords) => [good(goal), due(goal)].filter(Boolean).join(", "),
+      state: (standing: GoalStanding) => t(`company.goals.state.${standing.state ?? "none"}`),
+    };
+  }, [t, language, number]);
+}
+
+/** A goal's newest number: this week's, else the last one read; null before the first. */
+export function newestNumber(goal: Pick<GoalView, "thisWeek" | "standing">) {
+  if (goal.thisWeek) return { value: goal.thisWeek.value, at: goal.thisWeek.at, week: true };
+  const { value = null, at = null } = goal.standing ?? {};
+  return value === null || at === null ? null : { value, at, week: false };
+}
 
 /** A goal's number in the person's language, with up to two decimals. */
 export function useGoalNumber(): (value: number) => string {
@@ -70,9 +131,12 @@ export const goalWork = (goal: GoalView): WorkItem[] => [
   ...goal.work,
 ];
 
-/** This week's value as a share of the target, or null before a value is read. */
+/**
+ * This week's value as a share of the target; null before a value is read, and for a limit, a range
+ * or a yes, which a percent would misread.
+ */
 export const goalShare = (goal: GoalView): number | null =>
-  goal.thisWeek && goal.target > 0 ? goal.thisWeek.value / goal.target : null;
+  goal.thisWeek && goal.target > 0 && countsUp(goal) ? goal.thisWeek.value / goal.target : null;
 
 /** The Bots on a goal: the one that read its value, then whoever handed or took its work. */
 export const goalOwners = (goal: GoalView): string[] => [
@@ -101,7 +165,9 @@ export function useReadLine(): (goal: GoalView, bots: readonly Bot[]) => string 
             time: words.time(read.at, Date.now()),
           })
         : words.time(read.at, Date.now())
-      : t("company.goals.notRead");
+      : goal.standing?.at
+        ? words.time(goal.standing.at, Date.now())
+        : t("company.goals.notRead");
     return [line, goal.sourceFile].filter(Boolean).join(" · ");
   };
 }
@@ -128,9 +194,13 @@ export function useWorkLine(): (work: readonly WorkItem[]) => string {
  * the value axis runs from a little under the lowest reading to the target or the highest reading,
  * so the climb shows and the target's line stays inside, with room above it for its label.
  */
-export function readingsShape(points: readonly Measurement[], target: number) {
+export function readingsShape(
+  points: readonly Measurement[],
+  target: number,
+  upper: number | null = null,
+) {
   const values = points.map((point) => point.value);
-  const top = Math.max(target, ...values);
+  const top = Math.max(target, upper ?? target, ...values);
   const low = Math.min(...values);
   const under = low - (top - low) * 0.15;
   const floor = low >= 0 ? Math.max(0, under) : under;
@@ -148,6 +218,8 @@ export function readingsShape(points: readonly Measurement[], target: number) {
     line: `M${line}`,
     area: `M${line} L${last.x.toFixed(2)},100 L0,100 Z`,
     target: y(target),
+    /** The upper end of a range, which has two lines. */
+    upper: upper === null ? null : y(upper),
     last,
   };
 }
@@ -161,10 +233,13 @@ export function useReadings(goal: GoalView) {
   const number = useGoalNumber();
   const language = i18n.resolvedLanguage ?? i18n.language;
   const points = useMemo(() => [...goal.recent].reverse(), [goal.recent]);
-  const shape = useMemo(() => readingsShape(points, goal.target), [points, goal.target]);
+  const shape = useMemo(
+    () => readingsShape(points, goal.target, goal.targetTo),
+    [points, goal.target, goal.targetTo],
+  );
   const first = points[0];
   const last = points[points.length - 1];
-  if (!first || !last || points.length < 2) return null;
+  if (!first || !last || points.length < 2 || goal.kind === "yesNo") return null;
   const day = dateFormat(language, { day: "numeric", month: "short" });
   const from = day.format(first.at);
   const to = day.format(last.at);
@@ -228,9 +303,46 @@ export function useRemoveProject() {
   return { pending: remove.isPending, remove: (id: string) => remove.mutate(id) };
 }
 
+/** Gives a goal a state by hand with a note, or lets its number decide again. `onDone` closes the form. */
+export function useMarkGoal({ goal, onDone }: { goal: GoalView; onDone: () => void }) {
+  const { t } = useTranslation();
+  const { client, tell } = useApi();
+  const take = useTakeGoals();
+  const [state, setState] = useState<GoalState>(
+    goal.hand?.state ?? goal.standing?.state ?? "onTrack",
+  );
+  const [note, setNote] = useState(goal.hand?.note ?? "");
+  const mark = useMutation({
+    mutationFn: (given: GoalState | null) =>
+      client.goals.mark({ id: goal.id, state: given, note: given ? note.trim() : "" }),
+    onSuccess: (next, given) => {
+      take(next);
+      tell({ text: t(given ? "company.goals.hand.saved" : "company.goals.hand.cleared") });
+      onDone();
+    },
+    onError: () => tell({ tone: "error", text: t("company.goals.hand.failed") }),
+  });
+  const ready = note.trim() !== "";
+  return {
+    state,
+    setState,
+    note,
+    setNote,
+    ready,
+    saving: mark.isPending,
+    save: () => {
+      if (ready && !mark.isPending) mark.mutate(state);
+    },
+    clear: () => {
+      if (!mark.isPending) mark.mutate(null);
+    },
+  };
+}
+
 /**
- * The form of a new goal or a changed one: its name, the number to reach in its unit and the
- * working-folder file its value is read from. `onDone` closes it; `onSaved` gets the goal's id.
+ * The form of a new goal or a changed one: its name, which way is better, the number to reach in
+ * its unit, the working-folder file its value is read from, how often that comes and the last day.
+ * `onDone` closes it; `onSaved` gets the goal's id.
  */
 export function useGoalForm({
   goal,
@@ -246,10 +358,21 @@ export function useGoalForm({
   const take = useTakeGoals();
   const language = i18n.resolvedLanguage ?? i18n.language;
   const [title, setTitle] = useState(goal?.title ?? "");
-  const [target, setTarget] = useState(goal ? numberText(goal.target, language) : "");
-  const [unit, setUnit] = useState(goal?.unit ?? "");
+  // A yes or no goal's number and unit are not the person's words, so another kind starts empty.
+  const counted = goal && goal.kind !== "yesNo" ? goal : null;
+  const [target, setTarget] = useState(counted ? numberText(counted.target, language) : "");
+  const [unit, setUnit] = useState(counted?.unit ?? "");
   const [source, setSource] = useState(goal?.sourceFile ?? "");
+  const [kind, setKind] = useState<GoalKind | null>(goal?.kind ?? null);
+  const [upper, setUpper] = useState(
+    goal?.targetTo != null ? numberText(goal.targetTo, language) : "",
+  );
+  const [dueDay, setDueDay] = useState<string | null>(goal?.dueDay ?? null);
+  const [rhythm, setRhythm] = useState<GoalRhythm>(goal?.rhythm ?? "week");
   const value = numberFrom(target, language);
+  const upperValue = numberFrom(upper, language);
+  const upperOk =
+    kind !== "between" || (value !== null && upperValue !== null && upperValue > value);
   const path = source.trim();
   const sourceOk =
     path === "" ||
@@ -257,7 +380,8 @@ export function useGoalForm({
       !path.startsWith("/") &&
       !path.includes("\\") &&
       path.split("/").every((part) => part !== "" && part !== "." && part !== ".."));
-  const ready = title.trim() !== "" && value !== null && unit.trim() !== "" && sourceOk;
+  const measured = kind === "yesNo" || (value !== null && unit.trim() !== "" && upperOk);
+  const ready = title.trim() !== "" && measured && sourceOk;
 
   const done = (next: GoalsState, text: string) => {
     take(next);
@@ -269,9 +393,14 @@ export function useGoalForm({
       client.goals.save({
         ...(goal ? { id: goal.id } : {}),
         title: title.trim(),
-        target: value ?? 0,
-        unit: unit.trim(),
+        // The server keeps a yes or no goal's number and unit itself.
+        target: kind === "yesNo" ? 1 : (value ?? 0),
+        unit: kind === "yesNo" ? YES_NO_UNIT : unit.trim(),
         sourceFile: path === "" ? null : path,
+        kind,
+        targetTo: kind === "between" ? upperValue : null,
+        dueDay,
+        rhythm,
       }),
     onSuccess: (result) => {
       done(result.state, t("company.goals.sheet.saved"));
@@ -292,6 +421,26 @@ export function useGoalForm({
     targetBad: target.trim() !== "" && value === null,
     unit,
     setUnit,
+    kind,
+    setKind,
+    upper,
+    setUpper,
+    upperBad: kind === "between" && upper.trim() !== "" && value !== null && !upperOk,
+    dueDay,
+    setDueDay,
+    rhythm,
+    setRhythm,
+    /** What good means as the form stands, to read back before saving; null until it is said. */
+    aim:
+      kind && measured
+        ? {
+            kind,
+            target: kind === "yesNo" ? 1 : (value ?? 0),
+            targetTo: kind === "between" ? upperValue : null,
+            unit: unit.trim(),
+            dueDay,
+          }
+        : null,
     source,
     setSource,
     sourceBad: !sourceOk,

@@ -168,9 +168,14 @@ export function CompanySummary() {
           value={open?.length}
           failed={month.failed.goals}
         >
-          {month.rising > 0
-            ? t("company.summary.goalsRising", { count: open?.length ?? 0, rising: month.rising })
-            : t("company.summary.goals", { count: open?.length ?? 0 })}
+          {month.judged
+            ? t("company.summary.goalsOnTrack", {
+                count: open?.length ?? 0,
+                onTrack: month.judged.onTrack,
+              })
+            : month.rising > 0
+              ? t("company.summary.goalsRising", { count: open?.length ?? 0, rising: month.rising })
+              : t("company.summary.goals", { count: open?.length ?? 0 })}
         </Figure>
       </div>
     </section>

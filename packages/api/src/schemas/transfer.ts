@@ -3,7 +3,9 @@ import { z } from "zod";
 import { botIdSchema, profileNameSchema } from "./bots";
 import {
   budgetLimitSchema,
+  goalKindSchema,
   goalNumberSchema,
+  goalRhythmSchema,
   goalTitleSchema,
   goalUnitSchema,
   memberKeepsSchema,
@@ -40,6 +42,11 @@ export const settingsFileSchema = z.strictObject({
         target: goalNumberSchema,
         unit: goalUnitSchema,
         sourceFile: sourceFileSchema.nullable(),
+        // Absent in a file from before a goal said which way is better.
+        kind: goalKindSchema.nullable().default(null),
+        targetTo: goalNumberSchema.nullable().default(null),
+        dueDay: z.iso.date().nullable().default(null),
+        rhythm: goalRhythmSchema.default("week"),
         projects: z.array(goalTitleSchema).max(200),
       }),
     )

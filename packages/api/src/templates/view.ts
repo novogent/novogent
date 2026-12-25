@@ -131,7 +131,14 @@ export function planView(plan: Plan, here: ReadonlyMap<string, string> = new Map
       firstTask: bot.firstTask?.title ?? null,
       botId: here.get(bot.id) ?? null,
     })),
-    goals: plan.goals.map(({ id, title, target, unit, why }) => ({ id, title, target, unit, why })),
+    goals: plan.goals.map(({ id, title, target, unit, kind, why }) => ({
+      id,
+      title,
+      target,
+      unit,
+      kind: kind ?? null,
+      why,
+    })),
     policy: {
       act: policy.act ?? null,
       record: policy.record ?? null,

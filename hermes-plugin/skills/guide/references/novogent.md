@@ -32,7 +32,7 @@ Novogent is a workspace on a computer or server its owner runs. People talk to B
 
 - **Hub and For you.** The Hub shows what waits for people and what runs now. For you, at `/waiting`, holds what waits for the person who opens it.
 - **Decisions.** What Bots decided and what they asked, each reversible or answerable there. One from a private conversation is that person's alone. `find_precedent` reads them.
-- **Goals and projects.** A goal has a target and a number that changes. Projects sit under goals and hold the cards. A goal nobody reports is decoration, so set who reports it with it.
+- **Goals and projects.** A goal has a target and a number that changes. `goals.save` takes `kind`, which way is better: `atLeast`, `atMost`, `between` or `yesNo`. Set it from what the person said, and say back the `good` it answers with, such as "good is at least 20 investors by March 31". Projects sit under goals and hold the cards. A goal nobody reports is decoration, so set who reports it with it.
 - **Reports and the scorecard.** Everyone in the company reads a published report. The nightly and weekly reviews, the morning brief and the scorecard come from the Bot the owner chose for reviews in the operating policy.
 - **Organization.** Who reports to whom, what each Bot keeps, and which person works with which Bot.
 - **Operating policy.** What Bots decide alone, what always goes to a person, the amount a Bot spends without asking, and whether messages to people outside wait as drafts.

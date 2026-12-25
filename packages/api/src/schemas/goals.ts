@@ -2,13 +2,17 @@ import { z } from "zod";
 
 import { botIdSchema } from "./bots";
 import {
+  goalKindSchema,
   goalNumberSchema,
+  goalRhythmSchema,
+  goalStateSchema,
   goalTitleSchema,
   goalUnitSchema,
   sourceFileSchema,
   ACTOR_KINDS,
 } from "./company";
 import { GOAL_ID_PATTERN } from "./goal-id.ts";
+import { goalStandingSchema } from "./goal-state";
 
 export {
   goalNumberSchema,
@@ -18,7 +22,7 @@ export {
   projectValuesSchema,
   sourceFileSchema,
 } from "./company";
-export type { GoalValues, ProjectValues } from "./company";
+export type { GoalKind, GoalRhythm, GoalState, GoalValues, ProjectValues } from "./company";
 
 /** A goal's or project's id, as Bots name it in their tools. */
 export const goalIdSchema = z.string().regex(GOAL_ID_PATTERN, "A goal or project id");
@@ -59,15 +63,37 @@ export const projectViewSchema = z.object({
 });
 export type ProjectView = z.infer<typeof projectViewSchema>;
 
+/** What a goal's number is measured against, as its sentence says it, and how it stands. */
+export const goalAimSchema = z.object({
+  target: z.number(),
+  unit: z.string(),
+  /** Which way is better; null while nobody said. */
+  kind: goalKindSchema.nullable(),
+  /** The upper end of a `between` goal, whose lower end is `target`. */
+  targetTo: z.number().nullable(),
+  /** The last day to reach it, on the company's clock. */
+  dueDay: z.string().nullable(),
+  /** Null while nobody said which way is better and no person gave a state. */
+  standing: goalStandingSchema.nullable(),
+});
+
 /**
  * A goal as the Goals screen and the Hub read it: its target, the latest value of this week and
  * of last week (null when none was read), its recent values, and its projects with their work.
  */
-export const goalViewSchema = z.object({
+export const goalViewSchema = goalAimSchema.extend({
   id: z.string(),
   title: z.string(),
-  target: z.number(),
-  unit: z.string(),
+  rhythm: goalRhythmSchema,
+  /** The state a person gave it, with their note and name. */
+  hand: z
+    .object({
+      state: goalStateSchema,
+      note: z.string(),
+      by: z.string().nullable(),
+      at: z.number(),
+    })
+    .nullable(),
   sourceFile: z.string().nullable(),
   thisWeek: measurementSchema.nullable(),
   lastWeek: measurementSchema.nullable(),
@@ -89,15 +115,41 @@ export const goalsStateSchema = z.object({
 });
 export type GoalsState = z.infer<typeof goalsStateSchema>;
 
-/** Creates a goal, or changes the one `id` names. */
-export const saveGoalInputSchema = z.object({
-  id: goalIdSchema.optional(),
-  title: goalTitleSchema,
-  target: goalNumberSchema,
-  unit: goalUnitSchema,
-  sourceFile: sourceFileSchema.nullable(),
-});
+/** Creates a goal, or changes the one `id` names; of a changed goal, a field left out stays. */
+export const saveGoalInputSchema = z
+  .object({
+    id: goalIdSchema.optional(),
+    title: goalTitleSchema,
+    target: goalNumberSchema.describe("The number to compare with; 1 for a yesNo goal"),
+    unit: goalUnitSchema,
+    sourceFile: sourceFileSchema.nullable(),
+    kind: goalKindSchema
+      .nullable()
+      .optional()
+      .describe(
+        "Which way is better: atLeast target, atMost target, between target and targetTo, or yesNo",
+      ),
+    targetTo: goalNumberSchema.nullable().optional().describe("The upper end of a between goal"),
+    dueDay: z.iso.date().nullable().optional().describe("The last day to reach it"),
+    rhythm: goalRhythmSchema.optional().describe("How often its number comes; week if left out"),
+  })
+  .refine(({ kind, target, targetTo }) => kind !== "between" || (targetTo ?? target) > target, {
+    path: ["targetTo"],
+    message: "A between goal needs a targetTo above its target",
+  });
 export type SaveGoalInput = z.infer<typeof saveGoalInputSchema>;
+
+/** Gives a goal a state by hand with a note, or with null lets its number decide again. */
+export const markGoalInputSchema = z
+  .object({
+    id: goalIdSchema,
+    state: goalStateSchema.nullable(),
+    note: z.string().trim().max(300).default(""),
+  })
+  .refine(({ state, note }) => state === null || note !== "", {
+    path: ["note"],
+    message: "Say why the goal stands so",
+  });
 
 /** Creates a project under a goal, or renames the one `id` names. */
 export const saveProjectInputSchema = z.object({

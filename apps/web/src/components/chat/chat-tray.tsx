@@ -1,5 +1,5 @@
 import type { OrgMember } from "@novogent/api/schemas/organization";
-import { useBoardLive, useBotStanding } from "@novogent/core/queries";
+import { useBoardLive, useBotStanding, useGoalWords } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Link } from "@tanstack/react-router";
 import { ListTodo, Target, Users, type LucideIcon } from "lucide-react";
@@ -38,6 +38,7 @@ export function ChatTray({
   const bot = roster.rows.find((row) => row.id === botId)?.bot;
   const { tasks, goals, team, unavailable } = useBotStanding(botId, bot);
   const language = i18n.resolvedLanguage ?? i18n.language;
+  const goalWords = useGoalWords();
   const number = useMemo(
     () => new Intl.NumberFormat(language, { maximumFractionDigits: 2 }),
     [language],
@@ -166,16 +167,23 @@ export function ChatTray({
               >
                 <span className="min-w-0 flex-1 truncate text-ink">{goal.title}</span>
                 <span className="flex-none text-caption text-ink-3 tabular-nums">
-                  {goal.thisWeek
-                    ? t("chat.tray.goalValue", {
-                        value: number.format(goal.thisWeek.value),
-                        target: number.format(goal.target),
-                        unit: goal.unit,
-                      })
-                    : t("chat.tray.goalTarget", {
-                        target: number.format(goal.target),
-                        unit: goal.unit,
-                      })}
+                  {goal.kind
+                    ? [
+                        goal.thisWeek ? goalWords.value(goal, goal.thisWeek.value) : null,
+                        goalWords.good(goal),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")
+                    : goal.thisWeek
+                      ? t("chat.tray.goalValue", {
+                          value: number.format(goal.thisWeek.value),
+                          target: number.format(goal.target),
+                          unit: goal.unit,
+                        })
+                      : t("chat.tray.goalTarget", {
+                          target: number.format(goal.target),
+                          unit: goal.unit,
+                        })}
                 </span>
               </Link>
             </li>

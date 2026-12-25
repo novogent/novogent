@@ -16,7 +16,7 @@ import {
   type WidgetShare,
   type WidgetTone,
 } from "@novogent/core";
-import { useBudgetCard } from "@novogent/core/queries";
+import { useBudgetCard, useGoalWords } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
@@ -26,6 +26,7 @@ import { ArrowDownRight, ArrowRight, ArrowUpRight, CalendarPlus, ChevronRight } 
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
 import { BudgetMeter, useMoney } from "@/components/company/budget";
+import { GoalStateMark } from "@/components/company/goal-state";
 import { saveFile } from "@/lib/save-file";
 import { orpc } from "@/utils/orpc";
 
@@ -189,11 +190,12 @@ function DeltaPill({
   label,
 }: {
   delta: WidgetDelta;
-  good: "up" | "down";
+  /** Which way is better; null colours neither. */
+  good: "up" | "down" | null;
   label?: string;
 }) {
   const language = useLanguage();
-  const mood = widgetDeltaMood(delta, good);
+  const mood = good === null ? "flat" : widgetDeltaMood(delta, good);
   const Icon = delta.value > 0 ? ArrowUpRight : delta.value < 0 ? ArrowDownRight : ArrowRight;
   return (
     <span
@@ -624,11 +626,17 @@ function GoalFigures({ goal, tone }: { goal: GoalView; tone: WidgetTone }) {
   const { t } = useTranslation();
   const now = goal.thisWeek?.value ?? goal.recent[0]?.value ?? null;
   const change = goal.thisWeek && goal.lastWeek ? goal.thisWeek.value - goal.lastWeek.value : null;
+  const words = useGoalWords();
   const trend = goal.recent.map((each) => each.value).reverse();
   return (
     <Shell kind="goal" tone={tone} label={goal.title}>
       {now === null ? (
         <span className="text-footnote text-ink-2">{t("company.goals.notRead")}</span>
+      ) : !countsUp(goal) ? (
+        <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <span className="font-heading text-large tabular-nums">{words.value(goal, now)}</span>
+          <span className="text-subhead text-ink-2 tabular-nums">{words.good(goal)}</span>
+        </span>
       ) : (
         <Progress
           value={now}
@@ -638,14 +646,15 @@ function GoalFigures({ goal, tone }: { goal: GoalView; tone: WidgetTone }) {
           label={goal.title}
         />
       )}
-      {change !== null ? (
+      {goal.standing ? <GoalStateMark standing={goal.standing} pill /> : null}
+      {change !== null && goal.kind !== "yesNo" ? (
         <DeltaPill
           delta={{ value: change, percent: false }}
-          good="up"
+          good={goal.kind === "atLeast" ? "up" : goal.kind === "atMost" ? "down" : null}
           label={t("chat.widget.weekChange")}
         />
       ) : null}
-      {trend.length > 1 ? <Sparkline points={trend} /> : null}
+      {trend.length > 1 && goal.kind !== "yesNo" ? <Sparkline points={trend} /> : null}
       <OpenLink to="/company/goals" goal={goal.id}>
         {t("chat.widget.openGoals")}
       </OpenLink>

@@ -28,6 +28,7 @@ import { useId, useMemo } from "react";
 
 import { BotFace } from "@/components/bot-face";
 import { useBotOptions } from "@/components/bot-options";
+import { GoalStateMark } from "@/components/company/goal-state";
 import { Markdown } from "@/components/chat/markdown";
 import { CompanyCardLink } from "@/components/company/card-link";
 import { SaveAs } from "@/components/files/save-as";
@@ -417,6 +418,7 @@ function ScoreTile({
         {wide ? <span className="ms-auto shrink-0 ps-1 text-ink-3">{target}</span> : null}
         {progress ? <span className="sr-only">, {progress}</span> : null}
       </p>
+      {line.standing ? <GoalStateMark standing={line.standing} className="mt-1" /> : null}
       {wide ? <Trend line={line} values={trend} /> : null}
     </li>
   );

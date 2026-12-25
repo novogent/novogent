@@ -1,12 +1,14 @@
 import type { Bot } from "@novogent/api/schemas/bots";
 import type { GoalsState, GoalView, ProjectView, WorkItem } from "@novogent/api/schemas/goals";
-import { goalTrend, type GoalTrend } from "@novogent/core";
+import { countsUp, dayKey, goalTrend, type GoalTrend } from "@novogent/core";
 import {
   goalOwners,
   goalShare,
   goalWork,
+  newestNumber,
   useGoalForm,
   useGoalNumber,
+  useGoalWords,
   usePercent,
   useProjectForm,
   useReadings,
@@ -22,6 +24,7 @@ import { joinList, useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Button, iconButtonVariants } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
+import { Select } from "@novogent/ui/components/select";
 import { cn } from "@novogent/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import {
@@ -37,11 +40,14 @@ import {
   Trash2,
   type LucideIcon,
 } from "lucide-react";
-import { useId, type FormEvent, type ReactNode } from "react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 
 import { BotFace } from "@/components/bot-face";
 import { Sheet } from "@/components/bot-page/sheet";
+import { GoalStateMark } from "@/components/company/goal-state";
+import { GoalStateLine, GoalStateSheet } from "@/components/company/goal-state-sheet";
 import { ProjectCost } from "@/components/company/work-cost";
+import { DateField } from "@/components/date-field";
 import { FaceRow } from "@/components/group/faces";
 import { IconDisc } from "@/components/icon-disc";
 import { useWide } from "@/components/shell/browser";
@@ -60,41 +66,49 @@ const STATUS_DOT: Record<WorkStatus, string> = {
   archived: "bg-ink-3",
 };
 
+/** What a goal's sheet offers for which way is better, "not said yet" first. */
+const KINDS = ["none", "atLeast", "atMost", "between", "yesNo"] as const;
+
 const TREND_ICON: Record<GoalTrend, LucideIcon> = {
   up: ArrowUpRight,
   down: ArrowDownRight,
   same: ArrowRight,
 };
 
-/** The goal's three numbers: this week, last week and the target, each in its unit. */
+/** The goal's three numbers, this week, last week and what is good, with its state under them. */
 export function GoalNumbers({ goal }: { goal: GoalView }) {
   const { t } = useTranslation();
-  const number = useGoalNumber();
+  const words = useGoalWords();
+  const value = (read: GoalView["thisWeek"]) => (read ? words.value(goal, read.value) : null);
   const cells = [
-    { label: t("company.goals.thisWeek"), value: goal.thisWeek?.value ?? null, strong: true },
-    { label: t("company.goals.lastWeek"), value: goal.lastWeek?.value ?? null, strong: false },
-    { label: t("company.goals.target"), value: goal.target, strong: false },
+    { label: t("company.goals.thisWeek"), text: value(goal.thisWeek), strong: true },
+    { label: t("company.goals.lastWeek"), text: value(goal.lastWeek), strong: false },
+    { label: t("company.goals.target"), text: words.good(goal), strong: false },
   ];
   return (
-    <dl className="grid grid-cols-3 gap-3 px-4 py-3">
-      {cells.map((cell) => (
-        <div key={cell.label} className="min-w-0">
-          <dt className="truncate text-footnote text-ink-2">{cell.label}</dt>
-          <dd
-            className={`truncate tabular-nums ${cell.strong ? "text-title" : "text-body"} ${cell.value === null ? "text-ink-2" : ""}`}
-          >
-            {cell.value === null ? (
-              t("company.goals.notRead")
-            ) : (
-              <>
-                {number(cell.value)}
-                <span className="ms-1 text-footnote font-normal text-ink-2">{goal.unit}</span>
-              </>
-            )}
-          </dd>
-        </div>
-      ))}
-    </dl>
+    <>
+      <dl className="grid grid-cols-3 gap-3 px-4 py-3">
+        {cells.map((cell) => (
+          <div key={cell.label} className="min-w-0">
+            <dt className="truncate text-footnote text-ink-2">{cell.label}</dt>
+            <dd
+              className={cn(
+                "break-words tabular-nums",
+                cell.strong ? "text-title" : "text-body",
+                cell.text === null && "text-ink-2",
+              )}
+            >
+              {cell.text ?? t("company.goals.notRead")}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {goal.standing ? (
+        <span className="block px-4 pb-3.5">
+          <GoalStateMark standing={goal.standing} pill />
+        </span>
+      ) : null}
+    </>
   );
 }
 
@@ -190,13 +204,14 @@ export function GoalList({ goals, current }: { goals: GoalView[]; current: strin
 function GoalRow({ goal, current, wide }: { goal: GoalView; current: boolean; wide: boolean }) {
   const { t } = useTranslation();
   const number = useGoalNumber();
+  const words = useGoalWords();
   const percent = usePercent();
   const share = goalShare(goal);
   const trend = goalTrend(goal);
   const TrendIcon = trend ? TREND_ICON[trend] : null;
   const stuck = goalWork(goal).filter((item) => item.status === "blocked").length;
-  const value = goal.thisWeek?.value ?? null;
-  const target = `${number(goal.target)} ${goal.unit}`;
+  const newest = newestNumber(goal);
+  const target = words.good(goal);
   return (
     <Link
       to="/company/goals"
@@ -225,16 +240,21 @@ function GoalRow({ goal, current, wide }: { goal: GoalView; current: boolean; wi
           <ChevronRight aria-hidden className="size-4.5 shrink-0 self-center text-ink-3" />
         )}
       </span>
-      <Meter share={share} className={cn("h-1.5", wide ? "mt-2" : "me-7 mt-2.5")} />
+      {countsUp(goal) ? (
+        <Meter share={share} className={cn("h-1.5", wide ? "mt-2" : "me-7 mt-2.5")} />
+      ) : null}
       <span className={cn("mt-2 flex items-center gap-1.5", !wide && "me-7")}>
         {TrendIcon ? (
           <TrendIcon aria-hidden className="size-3.5 shrink-0 text-ink-2" strokeWidth={2} />
         ) : null}
         <span className="min-w-0 flex-1 truncate text-caption text-ink-3 tabular-nums compact:text-footnote">
-          {value === null
+          {newest === null
             ? `${t("company.goals.notRead")} · ${target}`
-            : `${number(value)} / ${target}`}
+            : goal.kind === null
+              ? `${number(newest.value)} / ${target}`
+              : `${words.value(goal, newest.value)} · ${target}`}
         </span>
+        {goal.standing ? <GoalStateMark standing={goal.standing} /> : null}
         {stuck > 0 ? (
           <span className="inline-flex shrink-0 items-center gap-1.25 text-caption text-ink-2 compact:text-footnote">
             <span aria-hidden className="size-1.75 rounded-full bg-warning" />
@@ -264,6 +284,7 @@ interface GoalDetailProps {
 export function GoalDetail({ goal, state, bots, onEdit, onProject }: GoalDetailProps) {
   const wide = useWide();
   const titleId = useId();
+  const [marking, setMarking] = useState(false);
   const { pending, remove } = useRemoveProject();
   return (
     <section
@@ -271,7 +292,15 @@ export function GoalDetail({ goal, state, bots, onEdit, onProject }: GoalDetailP
       {...(wide ? { "aria-labelledby": titleId } : { "aria-label": goal.title })}
       className="flex min-w-0 flex-col"
     >
-      <Figures goal={goal} bots={bots} wide={wide} titleId={titleId} onEdit={onEdit} />
+      <Figures
+        goal={goal}
+        bots={bots}
+        wide={wide}
+        titleId={titleId}
+        onEdit={onEdit}
+        onMark={() => setMarking(true)}
+      />
+      {marking ? <GoalStateSheet goal={goal} open onOpenChange={setMarking} /> : null}
       <Plan
         goal={goal}
         state={state}
@@ -292,19 +321,24 @@ function Figures({
   wide,
   titleId,
   onEdit,
+  onMark,
 }: {
   goal: GoalView;
   bots: Bot[];
   wide: boolean;
   titleId: string;
   onEdit: () => void;
+  onMark: () => void;
 }) {
   const { t } = useTranslation();
   const number = useGoalNumber();
+  const words = useGoalWords();
   const percent = usePercent();
   const readLine = useReadLine();
   const share = goalShare(goal);
-  const value = goal.thisWeek?.value ?? null;
+  const newest = newestNumber(goal);
+  const value = newest?.value ?? null;
+  const yesNo = goal.kind === "yesNo";
   const label = "text-caption text-ink-3 compact:text-footnote";
   return (
     <div className="@container card px-4.5 pt-4.5 pb-4 compact:px-6 compact:pt-5.5 compact:pb-5.5">
@@ -331,13 +365,15 @@ function Figures({
       <div
         className={cn(
           "grid gap-x-7 gap-y-4",
-          goal.recent.length >= 2 && "@xl:grid-cols-[minmax(0,1fr)_16rem]",
+          goal.recent.length >= 2 && !yesNo && "@xl:grid-cols-[minmax(0,1fr)_16rem]",
         )}
       >
         <div className="flex min-w-0 flex-col">
           <div className="flex items-end gap-4">
             <div className="min-w-0 flex-1">
-              <p className={label}>{t("company.goals.thisWeek")}</p>
+              <p className={label}>
+                {t(newest && !newest.week ? "company.goals.latest" : "company.goals.thisWeek")}
+              </p>
               <p className="mt-0.5 flex min-w-0 items-baseline gap-1.5">
                 <span
                   data-goal-value
@@ -346,9 +382,13 @@ function Figures({
                     value === null ? "text-title text-ink-3" : "text-large compact:text-figure",
                   )}
                 >
-                  {value === null ? t("company.goals.notRead") : number(value)}
+                  {value === null
+                    ? t("company.goals.notRead")
+                    : yesNo
+                      ? words.value(goal, value)
+                      : number(value)}
                 </span>
-                {value === null ? null : (
+                {value === null || yesNo ? null : (
                   <span className="truncate font-heading text-body text-ink-3 compact:text-title">
                     {goal.unit}
                   </span>
@@ -357,20 +397,26 @@ function Figures({
             </div>
             <div className="max-w-1/2 shrink-0 text-end">
               <p className={label}>{t("company.goals.target")}</p>
-              <p className="mt-0.5 truncate font-heading text-title text-ink-2 tabular-nums compact:text-headline">
-                {number(goal.target)} {goal.unit}
+              <p
+                data-goal-good
+                className="mt-0.5 font-heading text-title text-pretty break-words text-ink-2 tabular-nums compact:text-headline"
+              >
+                {words.good(goal)}
               </p>
+              {goal.dueDay ? <p className={label}>{words.due(goal)}</p> : null}
             </div>
           </div>
-          <Meter
-            share={share}
-            label={
-              share === null
-                ? undefined
-                : t("company.goals.meter", { goal: goal.title, percent: percent(share) })
-            }
-            className="mt-3 h-2.5"
-          />
+          {countsUp(goal) ? (
+            <Meter
+              share={share}
+              label={
+                share === null
+                  ? undefined
+                  : t("company.goals.meter", { goal: goal.title, percent: percent(share) })
+              }
+              className="mt-3 h-2.5"
+            />
+          ) : null}
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
             {share === null ? null : (
               <p className="flex items-baseline gap-1.5">
@@ -382,11 +428,12 @@ function Figures({
                 </span>
               </p>
             )}
-            <Change goal={goal} />
+            {yesNo ? null : <Change goal={goal} />}
           </div>
         </div>
         <Readings goal={goal} />
       </div>
+      <GoalStateLine goal={goal} onMark={onMark} onEdit={onEdit} />
     </div>
   );
 }
@@ -448,6 +495,17 @@ function Readings({ goal }: { goal: GoalView }) {
             strokeDasharray="3 4"
             className="stroke-ink-3"
           />
+          {shape.upper === null ? null : (
+            <line
+              x1="0"
+              x2="100"
+              y1={shape.upper}
+              y2={shape.upper}
+              vectorEffect="non-scaling-stroke"
+              strokeDasharray="3 4"
+              className="stroke-ink-3"
+            />
+          )}
           <path
             d={shape.line}
             fill="none"
@@ -718,8 +776,9 @@ function WorkRow({ item, bots, boardRead }: { item: WorkItem; bots: Bot[]; board
 }
 
 /**
- * Sets a new goal or changes one: its name, the number to reach in its unit, and the working-folder
- * file its value is read from. Archiving keeps its values and work, and the change log undoes it.
+ * Sets a new goal or changes one: its name, which way is better, the number to reach in its unit,
+ * the working-folder file its value is read from, how often it comes and the last day. What good
+ * means is read back before saving. Archiving keeps its values and work, and the change log undoes it.
  */
 export function GoalSheet({
   open,
@@ -734,8 +793,11 @@ export function GoalSheet({
   onSaved?: (id: string) => void;
 }) {
   const { t } = useTranslation();
+  const words = useGoalWords();
   const formId = useId();
+  const dueId = useId();
   const form = useGoalForm({ goal, onDone: () => onOpenChange(false), onSaved });
+  const range = form.kind === "between";
 
   const onSave = (event: FormEvent) => {
     event.preventDefault();
@@ -788,39 +850,85 @@ export function GoalSheet({
             />
           )}
         </Field>
-        <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-3">
-          <Field
-            label={t("company.goals.sheet.target")}
-            error={form.targetBad ? t("company.goals.sheet.targetInvalid") : null}
+        <Field label={t("company.goals.sheet.kind")} hint={t("company.goals.sheet.kindHint")}>
+          {({ id, describedBy }) => (
+            <Select
+              id={id}
+              data-action="goal-kind"
+              aria-describedby={describedBy}
+              value={form.kind ?? "none"}
+              options={KINDS.map((value) => ({
+                value,
+                label: t(`company.goals.sheet.kinds.${value}`),
+              }))}
+              onValueChange={(value) => form.setKind(value === "none" ? null : value)}
+            />
+          )}
+        </Field>
+        {form.kind === "yesNo" ? null : (
+          <div
+            className={cn(
+              "grid gap-3",
+              range ? "grid-cols-2" : "grid-cols-[minmax(0,3fr)_minmax(0,2fr)]",
+            )}
           >
-            {({ id, describedBy, invalid }) => (
-              <Input
-                id={id}
-                name="target"
-                inputMode="decimal"
-                autoComplete="off"
-                value={form.target}
-                aria-describedby={describedBy}
-                aria-invalid={invalid || undefined}
-                onChange={(event) => form.setTarget(event.target.value)}
-                className="tabular-nums"
-              />
-            )}
-          </Field>
-          <Field label={t("company.goals.sheet.unit")} hint={t("company.goals.sheet.unitHint")}>
-            {({ id, describedBy }) => (
-              <Input
-                id={id}
-                name="unit"
-                autoComplete="off"
-                maxLength={40}
-                value={form.unit}
-                aria-describedby={describedBy}
-                onChange={(event) => form.setUnit(event.target.value)}
-              />
-            )}
-          </Field>
-        </div>
+            <Field
+              label={t(range ? "company.goals.sheet.from" : "company.goals.sheet.target")}
+              error={form.targetBad ? t("company.goals.sheet.targetInvalid") : null}
+            >
+              {({ id, describedBy, invalid }) => (
+                <Input
+                  id={id}
+                  name="target"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  value={form.target}
+                  aria-describedby={describedBy}
+                  aria-invalid={invalid || undefined}
+                  onChange={(event) => form.setTarget(event.target.value)}
+                  className="tabular-nums"
+                />
+              )}
+            </Field>
+            {range ? (
+              <Field
+                label={t("company.goals.sheet.to")}
+                error={form.upperBad ? t("company.goals.sheet.toInvalid") : null}
+              >
+                {({ id, describedBy, invalid }) => (
+                  <Input
+                    id={id}
+                    name="targetTo"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    value={form.upper}
+                    aria-describedby={describedBy}
+                    aria-invalid={invalid || undefined}
+                    onChange={(event) => form.setUpper(event.target.value)}
+                    className="tabular-nums"
+                  />
+                )}
+              </Field>
+            ) : null}
+            <Field
+              label={t("company.goals.sheet.unit")}
+              hint={t("company.goals.sheet.unitHint")}
+              className={range ? "col-span-2" : undefined}
+            >
+              {({ id, describedBy }) => (
+                <Input
+                  id={id}
+                  name="unit"
+                  autoComplete="off"
+                  maxLength={40}
+                  value={form.unit}
+                  aria-describedby={describedBy}
+                  onChange={(event) => form.setUnit(event.target.value)}
+                />
+              )}
+            </Field>
+          </div>
+        )}
         <Field
           label={t("company.goals.sheet.source")}
           hint={t("company.goals.sheet.sourceHint")}
@@ -841,6 +949,56 @@ export function GoalSheet({
             />
           )}
         </Field>
+        <Field label={t("company.goals.sheet.rhythm")}>
+          {({ id }) => (
+            <Select
+              id={id}
+              data-action="goal-rhythm"
+              value={form.rhythm}
+              options={(["day", "week", "month"] as const).map((value) => ({
+                value,
+                label: t(`company.goals.sheet.rhythms.${value}`),
+              }))}
+              onValueChange={form.setRhythm}
+            />
+          )}
+        </Field>
+        {form.dueDay ? (
+          <div className="space-y-1.5">
+            <span id={dueId} className="block text-subhead font-medium text-ink">
+              {t("company.goals.sheet.dueDay")}
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <DateField
+                labelledBy={dueId}
+                value={form.dueDay}
+                onChange={form.setDueDay}
+                className="min-w-44 flex-1"
+              />
+              <Button size="sm" variant="quiet" onClick={() => form.setDueDay(null)}>
+                {t("company.goals.sheet.noDueDay")}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <Button
+            size="sm"
+            data-action="add-due-day"
+            icon={<Plus aria-hidden />}
+            onClick={() => form.setDueDay(dayKey(Date.now()))}
+          >
+            {t("company.goals.sheet.addDueDay")}
+          </Button>
+        )}
+        {form.aim ? (
+          <p
+            role="status"
+            data-goal-reads
+            className="rounded-xl bg-fill-1 px-3.5 py-2.5 text-subhead text-pretty break-words"
+          >
+            {t("company.goals.sheet.goodIs", { good: words.sentence(form.aim) })}
+          </p>
+        ) : null}
       </form>
     </Sheet>
   );

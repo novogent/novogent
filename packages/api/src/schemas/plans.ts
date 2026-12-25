@@ -174,6 +174,7 @@ export const planViewSchema = z.object({
       title: z.string(),
       target: z.number(),
       unit: z.string(),
+      kind: z.enum(["atLeast", "atMost"]).nullable(),
       why: z.string(),
     }),
   ),

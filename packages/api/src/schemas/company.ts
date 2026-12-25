@@ -194,12 +194,38 @@ export const sourceFileSchema = z
     "A path inside the working folder, such as finance/revenue.md",
   );
 
-/** A goal's values as the change log records them; an archived goal is hidden, not deleted. */
+/** What makes a goal's number good: at least it, at most it, between two, or a plain yes. */
+export const goalKindSchema = z.enum(["atLeast", "atMost", "between", "yesNo"]);
+export type GoalKind = z.infer<typeof goalKindSchema>;
+/** How often a goal's number is expected. */
+export const goalRhythmSchema = z.enum(["day", "week", "month"]);
+export type GoalRhythm = z.infer<typeof goalRhythmSchema>;
+export const goalStateSchema = z.enum(["onTrack", "atRisk", "behind"]);
+export type GoalState = z.infer<typeof goalStateSchema>;
+
+/** A state a person gave a goal by hand, why, and by which account and when. */
+export const goalHandSchema = z.object({
+  state: goalStateSchema,
+  note: z.string().max(300),
+  by: z.string().nullable(),
+  at: z.number(),
+});
+
+/**
+ * A goal's values as the change log records them; an archived goal is hidden, not deleted. Entries
+ * from before a goal said which way is better lack those fields.
+ */
 export const goalValuesSchema = z.object({
   title: goalTitleSchema,
   target: goalNumberSchema,
   unit: goalUnitSchema,
   sourceFile: sourceFileSchema.nullable(),
+  kind: goalKindSchema.nullable().default(null),
+  /** The upper end of a `between` goal. */
+  targetTo: goalNumberSchema.nullable().default(null),
+  dueDay: z.iso.date().nullable().default(null),
+  rhythm: goalRhythmSchema.default("week"),
+  hand: goalHandSchema.nullable().default(null),
   archived: z.boolean(),
 });
 export type GoalValues = z.infer<typeof goalValuesSchema>;
