@@ -68,6 +68,7 @@ export const palette: Catalog["palette"] = {
     localModels: "indir çevrimdışı yerel donanım",
     logs: "hatalar günlük satırlar sunucu",
     changes: "denetim geçmiş geri al kim değiştirdi",
+    activity: "kim ne zaman çalıştı son zamanlar birbirine sordu",
   },
   settingNames: {
     workspaceName: "Çalışma alanının adı",
@@ -88,6 +89,7 @@ export const palette: Catalog["palette"] = {
     steps: "araçlar ilerleme ayrıntılar",
     sideNotes: "gözcü yorumlar notlar",
     speechLanguage: "ses mikrofon dikte konuşma",
+    writingStyle: "üslup e-posta posta dil kelimeler",
     workspaceName: "şirket işletme isim değiştir",
     workspaceColour: "şirket marka renk",
     workspaceTimeZone: "saat şirket hafta başlangıcı",
@@ -117,6 +119,7 @@ export const palette: Catalog["palette"] = {
     planShare: "plan ayır yüzde sakla",
     plansOnly: "ek ücret araç fiyatları abonelik",
     speakingUp: "tavsiye fikir itiraz diğer botlar",
+    neverRules: "yasak engelle izin verme adres araç",
     heldSends: "bekletilen gönderim giden e-posta mesaj onay",
     checkedSends: "bağlantı adres sızıntı e-posta mesaj",
     fileSnapshots: "değişiklikten önce kopya geri al dosyalar",

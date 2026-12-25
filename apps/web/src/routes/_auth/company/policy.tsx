@@ -718,6 +718,7 @@ const SETTING_GROUPS: Partial<Record<string, Group>> = {
   "plans-only": "levels",
   "policy-closed": "closed",
   "policy-advice": "work",
+  never: "safety",
   "hold-sends": "safety",
   "check-sends": "safety",
   "file-snapshots": "safety",

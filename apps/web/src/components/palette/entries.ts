@@ -9,6 +9,7 @@ import {
 } from "@novogent/core";
 import { usePaletteEntries as useSharedEntries } from "@novogent/core/queries";
 import {
+  Activity,
   AlarmClock,
   AlarmClockPlus,
   ArrowLeftRight,
@@ -52,6 +53,7 @@ const OTHER_ICONS: Record<OtherPage, LucideIcon> = {
   settings: Settings,
   people: Users,
   handedOver: FileCheck,
+  activity: Activity,
   bringOver: MessagesSquare,
   transfer: ArrowLeftRight,
   localModels: HardDrive,

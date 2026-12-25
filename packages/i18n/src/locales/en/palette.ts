@@ -66,6 +66,7 @@ export const palette = {
     localModels: "download offline local hardware",
     logs: "errors log lines server",
     changes: "audit history undo who changed",
+    activity: "who worked when lately timeline asked each other",
   },
   settingNames: {
     workspaceName: "Workspace name",
@@ -86,6 +87,7 @@ export const palette = {
     steps: "tools progress details",
     sideNotes: "lookout remarks comments",
     speechLanguage: "voice microphone dictation speaking",
+    writingStyle: "tone email mail voice words",
     workspaceName: "company business rename",
     workspaceColour: "color company brand",
     workspaceTimeZone: "clock company week starts",
@@ -115,6 +117,7 @@ export const palette = {
     planShare: "plan reserve percent keep back",
     plansOnly: "extra cost tool prices subscription",
     speakingUp: "advice opinion disagree other bots",
+    neverRules: "forbid block refuse not allowed address tool",
     heldSends: "held sends outgoing email message approve",
     checkedSends: "links addresses leak email message",
     fileSnapshots: "copy before change undo files",

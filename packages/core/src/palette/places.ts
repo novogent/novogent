@@ -25,6 +25,7 @@ const OTHER_PAGES = {
   settings: { to: "/settings", label: "settings.title" },
   people: { to: "/people", label: "people.title", needs: "invite" },
   handedOver: { to: "/files/handed-over", label: "files.handedOver.title", in: "shell.files" },
+  activity: { to: "/company/activity", label: "activity.title", in: "shell.company" },
   bringOver: { to: "/bring-over", label: "palette.pages.bringOver" },
   transfer: {
     to: "/settings/transfer",

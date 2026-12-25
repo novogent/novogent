@@ -72,6 +72,8 @@ test("the words a person uses find the right page or setting first", async () =>
     const quiet = language === "en" ? "quiet hours" : "sessiz saatler";
     assert.equal(first(pages, quiet), undefined, "no page stands above the setting");
     assert.equal(first(settings, quiet), "quietHours");
+    const never = language === "en" ? "forbid" : "yasak";
+    assert.equal(first(settings, never), "neverRules");
   }
 });
 
