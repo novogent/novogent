@@ -34,6 +34,15 @@ export const goalSchema = z.object({
   turnsUsed: z.number(),
   maxTurns: z.number(),
   pausedReason: z.string().optional(),
+  /** What the check after each turn goes by, each empty when nothing was said. */
+  terms: z.object({
+    done: z.string(),
+    doNot: z.string(),
+    within: z.string(),
+    stopIf: z.string(),
+  }),
+  /** What the last check said: whether the goal is met, and why or what is missing. */
+  check: z.object({ met: z.boolean(), reason: z.string() }).optional(),
 });
 export type Goal = z.infer<typeof goalSchema>;
 

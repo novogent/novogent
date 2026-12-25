@@ -86,6 +86,15 @@ test("/goal sets a goal the chip shows; it pauses, keeps going and clears", asyn
     await expect(each.locator('[data-chip="goal"]')).toBeVisible({ timeout: 60_000 });
   });
   await settleChat(page, fixtures.bora);
+  await chip.click();
+  await page.locator('[data-item="goal-terms"]').click();
+  await page.locator('[name="goal-done"]').fill("The report names every open order");
+  await page.locator('[data-action="goal-save"]').click();
+  await expect(page.locator('[name="goal-done"]')).toHaveCount(0, { timeout: 60_000 });
+  await chip.click();
+  await expect(page.locator('[data-goal-term="done"]').last()).toContainText("every open order");
+  await page.keyboard.press("Escape");
+  await settleChat(page, fixtures.bora);
   // Stopping the goal's turn may pause the goal itself; the first item switches whichever it is.
   await expect(chip).toBeVisible({ timeout: 60_000 });
   const paused = (await chip.locator("svg.lucide-pause").count()) > 0;

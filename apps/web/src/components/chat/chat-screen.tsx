@@ -110,6 +110,7 @@ import {
 import { ContextMeter } from "./context-meter";
 import { FindBar } from "./find-bar";
 import { LaterStrip } from "./later-strip";
+import { GoalCard, GoalSheet } from "./goal-terms";
 import { ChatHeader } from "./header";
 import { HelperCards } from "./helpers";
 import { LatestButton } from "./latest-button";
@@ -336,6 +337,7 @@ export function ChatScreen({
   useEffect(() => {
     if (modelOpen) setModelUsed(true);
   }, [modelOpen]);
+  const [goalOpen, setGoalOpen] = useState(false);
   // Null until the export sheet first opens.
   const [exporting, setExporting] = useState<boolean | null>(null);
   const [teaching, setTeaching] = useState<boolean | null>(null);
@@ -842,6 +844,7 @@ export function ChatScreen({
             askFirst={askFirstShown}
             thinking={chat.info.thinking}
             onControl={chat.control}
+            onGoalTerms={() => setGoalOpen(true)}
             onAskFirst={setAskFirst}
             onChangeModel={manages ? () => openModel() : undefined}
             onFind={openFind}
@@ -967,6 +970,9 @@ export function ChatScreen({
                     ? { onRetry: () => void chat.send(asked.text) }
                     : {})}
                 />
+              ) : null}
+              {chat.goal?.status === "active" && chat.goal.turnsUsed === 0 && talks ? (
+                <GoalCard goal={chat.goal} onEdit={() => setGoalOpen(true)} />
               ) : null}
               <WaitCards botId={botId} topic={topic} name={name} />
               <RoutineOffers offers={offers} />
@@ -1220,6 +1226,9 @@ export function ChatScreen({
                 })}
           />
         </Suspense>
+      ) : null}
+      {goalOpen && chat.goal ? (
+        <GoalSheet goal={chat.goal} chat={chat} onClose={() => setGoalOpen(false)} />
       ) : null}
       {exporting !== null ? (
         <Suspense fallback={null}>

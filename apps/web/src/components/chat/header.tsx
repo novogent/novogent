@@ -8,11 +8,13 @@ import { cn } from "@novogent/ui/lib/utils";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   AlarmClock,
+  CheckCheck,
   Columns2,
   Copy,
   Download,
   Ellipsis,
   Info,
+  ListChecks,
   Monitor,
   PictureInPicture2,
   PanelRight,
@@ -44,6 +46,7 @@ import { chatDisc } from "./disc";
 import { usePaneId } from "./pane";
 import type { PanelTab } from "./panel-state";
 import { ThinkingSub } from "./thinking-sub";
+import { GoalTermList } from "./goal-terms";
 import { ReadRepliesItem } from "./read-replies-item";
 import { WidthSub } from "./width-sub";
 
@@ -87,6 +90,7 @@ export function ChatHeader({
   askFirst,
   thinking,
   onControl,
+  onGoalTerms,
   onAskFirst,
   onChangeModel,
   onFind,
@@ -120,6 +124,8 @@ export function ChatHeader({
   /** The open chat's thinking level, as the chat's info reports it. */
   thinking: Thinking | undefined;
   onControl: (target: ControlTarget, action: ControlAction) => Promise<void>;
+  /** Opens what ends the goal, to change it. */
+  onGoalTerms: () => void;
   onAskFirst: (on: boolean) => void;
   /** Absent for a person who does not manage the Bot. */
   onChangeModel?: (() => void) | undefined;
@@ -377,7 +383,13 @@ export function ChatHeader({
         )}
       >
         <ComputerChip botId={botId} />
-        {goal ? <GoalChip goal={goal} onGoal={(action) => onControl("goal", action)} /> : null}
+        {goal ? (
+          <GoalChip
+            goal={goal}
+            onGoal={(action) => onControl("goal", action)}
+            onTerms={onGoalTerms}
+          />
+        ) : null}
         {loop ? <LoopChip loop={loop} onAction={(action) => onControl("loop", action)} /> : null}
       </div>
     </header>
@@ -467,13 +479,16 @@ function LoopChip({
 function GoalChip({
   goal,
   onGoal,
+  onTerms,
 }: {
   goal: Goal;
   onGoal: (action: ControlAction) => Promise<void>;
+  onTerms: () => void;
 }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const paused = goal.status === "paused";
+  const done = goal.status === "done";
   const run = (action: "pause" | "resume" | "clear") => {
     setBusy(true);
     onGoal(action)
@@ -484,29 +499,44 @@ function GoalChip({
     <Menu>
       <MenuTrigger
         data-chip="goal"
+        data-status={goal.status}
         disabled={busy}
         className="pressable inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full bg-accent-soft px-3 text-footnote text-accent pointer-coarse:min-h-11"
       >
         {paused ? (
           <Pause aria-hidden className="size-3.5" />
+        ) : done ? (
+          <CheckCheck aria-hidden className="size-3.5" />
         ) : (
           <Target aria-hidden className="size-3.5" />
         )}
         <span className="font-medium">
-          {paused ? t("chat.goal.paused") : t("chat.goal.working")}
+          {t(done ? "chat.goal.done" : paused ? "chat.goal.paused" : "chat.goal.working")}
         </span>
         <span className="truncate">{goal.title}</span>
       </MenuTrigger>
       <MenuContent align="start" className="max-w-80">
-        <div className="px-3 py-2">
-          <p className="text-caption text-ink-2">{t("chat.goal.workingToward")}</p>
-          <p className="text-subhead font-medium break-words">{goal.title}</p>
+        <div className="flex flex-col gap-1.5 px-3 py-2">
+          <div>
+            <p className="text-caption text-ink-2">
+              {t(done ? "chat.goal.done" : "chat.goal.workingToward")}
+            </p>
+            <p className="text-subhead font-medium break-words">{goal.title}</p>
+          </div>
+          <GoalTermList goal={goal} />
+          {goal.check ? (
+            <p data-goal-check className="text-footnote text-pretty text-ink-2">
+              {goal.check.met
+                ? goal.check.reason
+                : t("chat.goal.missing", { reason: goal.check.reason })}
+            </p>
+          ) : null}
           <p className="text-caption text-ink-2 tabular-nums">
             {t("chat.goal.turns", { used: goal.turnsUsed, max: goal.maxTurns })}
           </p>
         </div>
         <MenuSeparator />
-        {paused ? (
+        {done ? null : paused ? (
           <MenuItem onClick={() => run("resume")} icon={<Play aria-hidden />}>
             {t("chat.goal.keepGoing")}
           </MenuItem>
@@ -515,6 +545,9 @@ function GoalChip({
             {t("chat.goal.pause")}
           </MenuItem>
         )}
+        <MenuItem data-item="goal-terms" onClick={onTerms} icon={<ListChecks aria-hidden />}>
+          {t("chat.goal.terms.edit")}
+        </MenuItem>
         <MenuItem onClick={() => run("clear")} icon={<X aria-hidden />}>
           {t("chat.goal.clear")}
         </MenuItem>

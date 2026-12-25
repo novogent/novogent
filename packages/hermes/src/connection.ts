@@ -79,6 +79,7 @@ import {
   typedWords,
   unsignedWords,
 } from "./words";
+import { draftedGoal } from "./goal";
 import {
   admissionStatusSchema,
   attachedImageSchema,
@@ -1361,11 +1362,12 @@ export class BotConnection {
   ): Promise<CommandResult> {
     const words = typedWords(arg);
     if (keepsCommand(name, words)) throw new CommandRefused(name);
+    const sent = name.toLowerCase() === "goal" ? draftedGoal(words) : words;
     if (words.trim() && STEERS.has(name.toLowerCase())) return { type: "send", message: words };
     const chat = await this.open(topic);
     return this.request(
       "command.dispatch",
-      { session_id: chat.sessionId, name, ...(words ? { arg: words } : {}) },
+      { session_id: chat.sessionId, name, ...(sent ? { arg: sent } : {}) },
       commandResultSchema,
     );
   }

@@ -14,6 +14,7 @@ export * from "./finds.ts";
 export * from "./saved.ts";
 export * from "./frame.ts";
 export * from "./frame-send.ts";
+export * from "./goal-terms.ts";
 export * from "./helpers.ts";
 export * from "./highlight.ts";
 export * from "./info.ts";

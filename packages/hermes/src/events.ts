@@ -3,6 +3,7 @@ import { z } from "zod";
 import { approvalKind, type ApprovalKind } from "./asks";
 import { readConnectionOperation, type ConnectionOperation } from "./connectors";
 import type { RawGatewayEvent } from "./gateway-module";
+import { goalContractSchema, toGoalTerms, type GoalTerms } from "./goal";
 import { cacheOf, pendingAdmissionSchema, readPending, type PendingAdmissions } from "./schemas";
 import { readInlineDiff, type FileChanges } from "./changes";
 import { turnFailure, type TurnFailure } from "./turn-failure";
@@ -56,6 +57,9 @@ export interface GoalState {
   turnsUsed: number;
   maxTurns: number;
   pausedReason?: string;
+  terms: GoalTerms;
+  /** What the last check of the goal said, once one ran. */
+  check?: { met: boolean; reason: string };
 }
 
 /**
@@ -425,6 +429,10 @@ export const controlSchema = z.object({
       turns_used: z.number(),
       max_turns: z.number(),
       paused_reason: nullishString,
+      contract: goalContractSchema.nullish(),
+      subgoals: z.array(z.string()).nullish(),
+      last_verdict: nullishString,
+      last_reason: nullishString,
     })
     .nullish(),
   loop: z
@@ -454,6 +462,10 @@ export function toControl(control: z.infer<typeof controlSchema>): ControlState 
           turnsUsed: goal.turns_used,
           maxTurns: goal.max_turns,
           ...(goal.paused_reason ? { pausedReason: goal.paused_reason } : {}),
+          terms: toGoalTerms(goal.title, goal.contract, goal.subgoals),
+          ...(goal.last_reason
+            ? { check: { met: goal.last_verdict === "done", reason: goal.last_reason } }
+            : {}),
         }
       : null,
     loop: loop
