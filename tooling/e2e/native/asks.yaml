@@ -168,12 +168,17 @@ appId: com.novogent.bot
       id: "secret-save"
     direction: UP
     timeout: 40000
-- scrollUntilVisible:
-    element:
-      id: "secret-0"
-    direction: UP
-    # Partly behind the header, a press on it would open the Bot's page.
-    centerElement: true
+# Partly behind the header, a press on the field would open the Bot's page. On an iPhone the chat has
+# just opened at its end, where the field stands clear.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: "secret-0"
+          direction: UP
+          centerElement: true
 - waitForAnimationToEnd
 - tapOn:
     id: "secret-0"
