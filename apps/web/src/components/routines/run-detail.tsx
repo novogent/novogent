@@ -8,6 +8,7 @@ import { ChevronRight, Play, Square, TriangleAlert } from "lucide-react";
 
 import { Markdown } from "@/components/chat/markdown";
 import { useChatWords } from "@/components/chat/words";
+import { RunCost } from "@/components/company/work-cost";
 
 /**
  * One routine run read in full, in the chat's side panel or over the list of runs: when it ran and
@@ -61,6 +62,7 @@ export function RunDetail({
           {when !== null ? t("chat.run.meta", { bot: botName, when: words.moment(when) }) : botName}
           {took ? ` · ${took}` : null}
           {late ? ` · ${late}` : null}
+          {run ? <RunCost run={run} /> : null}
         </p>
       </header>
 

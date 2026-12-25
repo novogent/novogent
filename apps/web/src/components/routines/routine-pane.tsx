@@ -18,6 +18,7 @@ import { useState, type ReactNode } from "react";
 
 import { BotFace } from "@/components/bot-face";
 import { Sheet } from "@/components/bot-page/sheet";
+import { RoutineCost } from "@/components/company/work-cost";
 import { ModelSheet } from "@/components/model/model-sheet";
 import { useNotificationChoices } from "@/components/notifications/use-choices";
 
@@ -145,6 +146,7 @@ export function RoutinePane({
           </span>
         </Tile>
         <RunStrip routine={routine} botId={botId} fast={act.fast} />
+        <RoutineCost routine={routine} live={routine.running || act.fast} />
       </div>
 
       {routine.failing && on ? (

@@ -29,8 +29,9 @@ import { useApi } from "./api.ts";
 import { NAMELESS_BOT, useSayBot } from "./bot-name.ts";
 import { homeOf } from "./bots-home.ts";
 import { useServerDaysNote, useServerZone } from "./clock.ts";
-import type { NameOfBot } from "./decisions.ts";
+import { useNamesOfBots, type NameOfBot } from "./decisions.ts";
 import { useNumbers } from "./settings-numbers.ts";
+import { useDayCause } from "./work-cost.ts";
 
 /** US dollars in the person's language: cents shown, since Bots often spend less than a dollar. */
 export function useMoney(): (cents: number) => string {
@@ -617,8 +618,9 @@ export function useDailySpend(state: BudgetState) {
   const monthName = useMonthName(state.month);
   const { days, today } = monthCalendar(state.month, Date.now(), useServerZone());
   // The window ends today, so 30 days reach the first of the month on any day but the 31st.
+  const span: UsageWindow = today > 30 ? 90 : 30;
   const usage = useQuery({
-    ...orpc.budget.usage.queryOptions({ input: { days: today > 30 ? 90 : 30 } }),
+    ...orpc.budget.usage.queryOptions({ input: { days: span } }),
     meta: { ownErrorState: true },
   });
   const rule = budgetStanding(state, COMPANY_SCOPE).rule;
@@ -647,6 +649,7 @@ export function useDailySpend(state: BudgetState) {
     (best, day) => ((day.cost ?? 0) > (best?.cost ?? 0) ? day : best),
     null,
   );
+  const cause = useDayCause(span, peak?.day ?? null, useNamesOfBots(undefined));
   const pace = rule && days > 0 ? rule.limitCents / 100 / days : null;
   const peakWords = peak
     ? { day: numbers.day(peak.day), peak: money(Math.round((peak.cost ?? 0) * 100)) }
@@ -666,16 +669,21 @@ export function useDailySpend(state: BudgetState) {
         at: day - 1,
         label: day === 1 ? short.format(Date.parse(`${state.month}-01T12:00:00Z`)) : String(day),
       })),
-    /** The average and the highest day; null while it loads. */
+    /** The average, the highest day and the work that made most of it; null while it loads. */
     line: usage.isError
       ? t("company.budget.dailyError")
       : usage.isPending
         ? null
         : peakWords && spentDays.length > 0
-          ? t("company.budget.dailyLine", {
-              average: money(Math.round((total / spentDays.length) * 100)),
-              ...peakWords,
-            })
+          ? [
+              t("company.budget.dailyLine", {
+                average: money(Math.round((total / spentDays.length) * 100)),
+                ...peakWords,
+              }),
+              cause,
+            ]
+              .filter(Boolean)
+              .join(" · ")
           : t("company.budget.sheet.noSpend"),
     label:
       peakWords && monthName

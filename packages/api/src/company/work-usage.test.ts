@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 
 import type { Database } from "@novogent/db";
+import { workLink } from "@novogent/db/schema/goals";
 import { workUsage as record } from "@novogent/db/schema/work-usage";
 import { createTestDatabase } from "@novogent/db/testing";
 import { HermesApiError, HermesHub } from "@novogent/hermes";
@@ -57,12 +58,20 @@ async function fixture(t: TestContext) {
   });
   t.after(() => hub.close());
   await bindTestProfiles(store.db, hub, ["default", "ada"]);
-  const state = { sessions: [] as Listed[], asked: [] as number[], down: false };
+  const state = {
+    sessions: [] as Listed[],
+    asked: [] as number[],
+    down: false,
+    /** The one card on the board, as Hermes details it. */
+    card: null as unknown,
+  };
   hub.api.request = async <T>(
     _method: string,
     path: string,
     request: { body?: unknown; schema: z.ZodType<T> },
   ): Promise<T> => {
+    if (path === "/api/plugins/kanban/tasks/t-1" && state.card)
+      return request.schema.parse(state.card);
     if (path !== "/api/plugins/novogent/usage/work" || state.down)
       throw new HermesApiError("not here", 404);
     const { profile, since } = request.body as { profile: string; since: number };
@@ -152,6 +161,54 @@ test("a routine costs what its runs did, helpers included, and only for whoever 
   await assert.rejects(
     workCost({ ...source, access: testAccess() }, { kind: "routine", botId: ada, id: "weekly" }),
   );
+});
+
+test("a card says its cost and its time at work and waiting, and its project the sum of its cards", async (t) => {
+  const { db, state, source, ada } = await fixture(t);
+  const created = Math.floor(Date.now() / 1000) - 1000;
+  state.card = {
+    task: {
+      id: "t-1",
+      title: "Write",
+      assignee: "ada",
+      status: "done",
+      created_at: created,
+      completed_at: created + 900,
+    },
+    comments: [],
+    events: [],
+    links: { parents: [], children: [] },
+    link_tasks: [],
+    attachments: [],
+    runs: [
+      { started_at: created + 100, ended_at: created + 400 },
+      { started_at: created + 700, ended_at: created + 900 },
+    ],
+  };
+  const card = { source: "kanban", card: "t-1" };
+  state.sessions = [
+    session("first", 0.5, card),
+    session("again", 0.25, card),
+    session("elsewhere", 7, { source: "kanban", card: "t-2" }),
+  ];
+  await db.insert(workLink).values({
+    cardId: "t-1",
+    projectId: "project_1",
+    title: "Write",
+    assignee: ada,
+    assignedBy: ada,
+  });
+  const reader = { ...source, access: testAccess([ada]) };
+  const cost = await workCost(reader, { kind: "card", id: "t-1" });
+  assert.equal(cost.total.cost, 0.75);
+  assert.deepEqual(cost.time, { worked: 500_000, waited: 400_000 });
+  const project = await workCost(reader, { kind: "project", id: "project_1" });
+  assert.equal(project.total.cost, 0.75);
+
+  const stranger = { ...source, access: testAccess() };
+  await assert.rejects(workCost(stranger, { kind: "card", id: "t-1" }));
+  const nothing = await workCost(stranger, { kind: "project", id: "project_1" });
+  assert.equal(nothing.total.cost, 0, "a project sums only the cards its reader may see");
 });
 
 test("the kinds add up to Hermes's total, and another person's chat has a sum without a name", async (t) => {

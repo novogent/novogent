@@ -1,10 +1,17 @@
 import { USAGE_WINDOWS, type UsageHistory, type UsageWindow } from "@novogent/api/schemas/budget";
-import { useUsage, useUsageDays, useUsageWords, type UsageRow } from "@novogent/core/queries";
+import {
+  useUsage,
+  useUsageDays,
+  useUsageTotal,
+  useUsageWords,
+  type UsageRow,
+} from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Segmented } from "@novogent/ui/components/segmented";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { SpendBars } from "@/components/company/budget";
+import { UsageByWork } from "@/components/company/work-cost";
 import { Page } from "@/components/page";
 import { ListGroup, Row } from "@/components/settings/list";
 import { PlanLimits } from "@/components/settings/plan-limits";
@@ -22,7 +29,8 @@ export const Route = createFileRoute("/_auth/company/usage")({
 
 /**
  * The company's usage over the last 7, 30 or 90 days (the period is in the address): the total,
- * the cost per day, and the cost and tokens per model service, model and Bot.
+ * the cost per day, and the cost and tokens per kind of work, costliest piece of work, model
+ * service, model and Bot.
  */
 function UsageScreen() {
   const { t } = useTranslation();
@@ -73,6 +81,7 @@ function UsageScreen() {
 function Usage({ usage, busy }: { usage: UsageHistory; busy: boolean }) {
   const { t } = useTranslation();
   const words = useUsageWords(usage, useBotNames());
+  const total = useUsageTotal(usage);
   const rows = (list: readonly UsageRow[], id?: string) =>
     list.map(({ key, title, subtitle, detail }) => (
       <Row
@@ -89,7 +98,7 @@ function Usage({ usage, busy }: { usage: UsageHistory; busy: boolean }) {
       <ListGroup>
         <li id="usage-total" className="flex flex-col gap-0.5 px-4 py-3">
           <span className="text-footnote text-ink-2">{t("company.usage.total")}</span>
-          <span className="text-title tabular-nums">{words.total.cost}</span>
+          <span className="text-title tabular-nums">{total}</span>
           <span className="text-footnote text-ink-2 tabular-nums">{words.total.tokens}</span>
         </li>
         <li className="px-4 pt-1 pb-3">
@@ -99,6 +108,7 @@ function Usage({ usage, busy }: { usage: UsageHistory; busy: boolean }) {
 
       {words.used ? (
         <>
+          <UsageByWork days={usage.days} />
           <ListGroup title={t("company.usage.byService")}>
             {rows(words.services, "usage-service")}
           </ListGroup>

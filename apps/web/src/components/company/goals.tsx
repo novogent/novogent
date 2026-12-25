@@ -41,6 +41,7 @@ import { useId, type FormEvent, type ReactNode } from "react";
 
 import { BotFace } from "@/components/bot-face";
 import { Sheet } from "@/components/bot-page/sheet";
+import { ProjectCost } from "@/components/company/work-cost";
 import { FaceRow } from "@/components/group/faces";
 import { IconDisc } from "@/components/icon-disc";
 import { useWide } from "@/components/shell/browser";
@@ -581,6 +582,7 @@ function Plan({
             icon={Folder}
             title={project.title}
             work={project.work}
+            cost={project.work.length > 0 ? <ProjectCost id={project.id} /> : null}
             heading={level}
             bots={bots}
             boardRead={state.boardRead}
@@ -637,6 +639,7 @@ function WorkGroup({
   icon,
   title,
   work,
+  cost,
   heading: Heading,
   bots,
   boardRead,
@@ -646,6 +649,8 @@ function WorkGroup({
   icon: LucideIcon;
   title: string;
   work: WorkItem[];
+  /** What the work cost, after its count. */
+  cost?: ReactNode;
   heading: "h3" | "h4";
   bots: Bot[];
   boardRead: boolean;
@@ -668,6 +673,7 @@ function WorkGroup({
           </Heading>
           <span className="truncate text-caption text-ink-3 compact:text-footnote">
             {workLine(work)}
+            {cost}
           </span>
         </div>
         {menu}

@@ -389,6 +389,9 @@ test("a routine's page runs it now and shows what it found, then edits it and de
       "Fake reply",
       { timeout: 90_000 },
     );
+    // The run and the routine say what they cost once Hermes has booked the run's calls.
+    await expect(runs(page).first().locator("[data-run-cost]")).toBeVisible({ timeout: 90_000 });
+    await expect(page.locator("#routine-cost [data-action=ask-why]")).toBeVisible();
     await capture("routine-runs", async (each) => {
       await openDetail(each);
       await expect(runs(each).first()).toContainText("Fake reply", { timeout: 60_000 });

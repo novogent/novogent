@@ -19,6 +19,7 @@ import { BotFace } from "@/components/bot-face";
 import { useBotOption } from "@/components/bot-options";
 import { Sheet } from "@/components/bot-page/sheet";
 import { ChoiceList } from "@/components/choice-list";
+import { GroupCost } from "@/components/company/work-cost";
 import { LearnedFacts } from "@/components/memory/learned-facts";
 import { useMemoryService } from "@/components/memory/use-memory-service";
 import { MachineLabel, MachineStatus } from "@/components/roster/machines";
@@ -272,6 +273,8 @@ function SheetBody({
           {t("groups.sheet.save")}
         </Button>
       </form>
+
+      <GroupCost id={groupId} name={name} />
 
       {memory.data?.on ? (
         <LearnedFacts

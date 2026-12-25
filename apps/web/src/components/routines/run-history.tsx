@@ -13,6 +13,7 @@ import { cn } from "@novogent/ui/lib/utils";
 import { Play } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
+import { useCostOfRoutine } from "@/components/company/work-cost";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
 
 // The strip of recent runs on a routine's page shows this many.
@@ -158,6 +159,7 @@ export function RunHistory({
   const { t } = useTranslation();
   const words = useRoutineWords();
   const runs = useRoutineRuns(routine, botId, fast);
+  const cost = useCostOfRoutine(botId, routine.id, routine.running || fast).words;
 
   if (runs.isPending) return <ListSkeleton rows={2} />;
   if (runs.isError) {
@@ -182,7 +184,14 @@ export function RunHistory({
     <ol>
       {foldRuns(runs.data).map((group) => (
         <li key={groupKey(group)} className="flex items-start gap-3 py-2.75 hairline-t">
-          <GroupRow group={group} botId={botId} routineId={routine.id} />
+          <GroupRow
+            group={group}
+            botId={botId}
+            routineId={routine.id}
+            cost={cost?.ofRuns(
+              group.kind === "run" ? [group.run.id] : group.runs.map((run) => run.id),
+            )}
+          />
         </li>
       ))}
     </ol>
@@ -221,10 +230,13 @@ function GroupRow({
   group,
   botId,
   routineId,
+  cost,
 }: {
   group: RunGroup;
   botId: string;
   routineId: string;
+  /** What its runs cost together; nothing while it is not known. */
+  cost: string | null | undefined;
 }) {
   const { t } = useTranslation();
   const says = useRunWords();
@@ -274,7 +286,18 @@ function GroupRow({
           </Button>
         ) : null}
       </div>
-      <RunTime run={newest} />
+      <span className="flex shrink-0 flex-col items-end">
+        <RunTime run={newest} />
+        {cost ? (
+          <span
+            data-run-cost
+            className="text-caption text-ink-2 tabular-nums compact:text-footnote"
+          >
+            <span className="sr-only">{t("company.usage.work.runCost")}: </span>
+            {cost}
+          </span>
+        ) : null}
+      </span>
     </>
   );
 }

@@ -53,6 +53,7 @@ import {
   useAnswerCard,
   wordsAnswer,
 } from "@/components/company/blocked-card";
+import { CardCost } from "@/components/company/work-cost";
 import { KeptAnswers } from "@/components/for-you/kept-answers";
 import { Page } from "@/components/page";
 import { PersonMark } from "@/components/person-mark";
@@ -672,6 +673,7 @@ function CardBody({ card, bots, place }: { card: CardView; bots: Bot[]; place: P
   return (
     <div>
       <Actions card={card} bots={bots} place={place} />
+      <CardCost card={card} />
       <Settled card={card} />
       {!card.transferTo && card.waiting ? (
         <Waiting
