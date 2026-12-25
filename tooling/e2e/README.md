@@ -14,7 +14,7 @@
 
 ## A run names its specs
 
-`pnpm smoke`, with the web or the desktop config, and `pnpm smoke:native` refuse a run that names no spec ([src/named.ts](src/named.ts)): every spec at once holds the machine and every other session's run for a long time. Name the files the change reaches, or one test with `--grep`; `--all` runs everything. The refusal comes before the lock, so it does not wait for another run.
+`pnpm smoke`, with the web or the desktop config, and `pnpm smoke:native` refuse a run that names no spec ([src/named.ts](src/named.ts)): every spec at once holds the machine and every other session's run for a long time. Name the files the change reaches, or one test with `--grep`; `--all` runs everything and is only for a run the maintainer asks for. The refusal comes before the lock, so it does not wait for another run.
 
 ## Parts that run at the same time
 
