@@ -46,5 +46,6 @@ export * from "./routine-calls";
 export * from "./waiting";
 export * from "./checks";
 export * from "./limits";
+export * from "./lessons";
 export * from "./worth";
 export * from "./tool-prices";

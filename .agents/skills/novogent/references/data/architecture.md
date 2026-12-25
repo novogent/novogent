@@ -117,6 +117,7 @@ The remaining tables, each documented where its schema file declares it:
 | [backup-replies.ts](../../../../../packages/db/src/schema/backup-replies.ts), [carry-on.ts](../../../../../packages/db/src/schema/carry-on.ts) | `backup_reply`, `carry_on` | the schema file |
 | [worth.ts](../../../../../packages/db/src/schema/worth.ts) | `bot_repeat`, `routine_worth`, `routine_opening`, `worth_left` | the schema file; [repeats.ts](../../../../../packages/api/src/company/repeats.ts) writes the first, kept as long as `bot_action`; [worth.ts](../../../../../packages/api/src/company/worth.ts) writes the others, an opening kept for 90 days and without a reader |
 | [limits.ts](../../../../../packages/db/src/schema/limits.ts) | `work_limit`, `unattended_start`, `work_hour` | the schema file; `WorkLimitDesk` in [work-limits.ts](../../../../../packages/api/src/company/work-limits.ts) writes the first two, [work-usage.ts](../../../../../packages/api/src/company/work-usage.ts) the third |
+| [lessons.ts](../../../../../packages/db/src/schema/lessons.ts) | `lesson`, `lesson_item` | the schema file; the `lessons` router alone writes them. A lesson names what a person handed over and never holds pasted text, and an item of a fact holds no words of it |
 | [waiting.ts](../../../../../packages/db/src/schema/waiting.ts) | `repair`, `work_hold`, `routine_watch`, `connection_state` | the schema file; `RepairDesk` in [desk.ts](../../../../../packages/api/src/waiting/desk.ts) writes them |
 
 `pnpm ctx table <name>` prints a table's columns, writers and readers.
