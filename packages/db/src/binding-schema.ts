@@ -19,8 +19,10 @@ export const UNBOUND_BOT = `
     UNION ALL SELECT bot_id FROM budget_rule
     UNION ALL SELECT bot_id FROM budget_reading
     UNION ALL SELECT bot_id FROM budget_event
+    UNION ALL SELECT bot_id FROM backup_reply
     UNION ALL SELECT bot_id FROM bot_action
     UNION ALL SELECT bot_id FROM bot_card
+    UNION ALL SELECT bot_id FROM carry_on
     UNION ALL SELECT bot_id FROM chat_pin
     UNION ALL SELECT bot_id FROM decision
     UNION ALL SELECT bot_id FROM file_restore
