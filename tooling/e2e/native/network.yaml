@@ -82,7 +82,8 @@ appId: com.novogent.bot
           index: 1
       - takeScreenshot: network-joined
 
-# A start without a network draws the stored list and says so; nobody has to sign in again.
+# A start without a network draws the stored list and says so; nobody has to sign in again. A chat
+# opened there says so too, and loads by itself once the network is back.
 - runFlow:
     when:
       platform: Android
@@ -108,6 +109,14 @@ appId: com.novogent.bot
             text: ".*[Oo]ffline.*|.*[Çç]evrimdışı.*"
           timeout: 40000
       - takeScreenshot: network-start
+      - tapOn:
+          id: "bot-.*"
+          index: 0
+      - extendedWaitUntil:
+          visible:
+            text: "Novogent will be back.*|Bağlantın gelince.*"
+          timeout: 10000
+      - takeScreenshot: network-chat
       - runScript:
           file: people.js
           env:
@@ -115,4 +124,8 @@ appId: com.novogent.bot
       - extendedWaitUntil:
           notVisible:
             text: ".*[Oo]ffline.*|.*[Çç]evrimdışı.*"
+          timeout: 40000
+      - extendedWaitUntil:
+          visible:
+            text: "(?s).*Fake reply. ${output.cut}.*"
           timeout: 40000

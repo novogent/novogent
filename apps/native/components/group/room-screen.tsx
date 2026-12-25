@@ -120,8 +120,8 @@ export function RoomScreen({ groupId }: { groupId: string }) {
             <ScrollView keyboardShouldPersistTaps="handled">
               {room.loaded ? (
                 <RoomEmpty members={labelled} onIntroduce={(words) => void submit(words)} />
-              ) : room.historyFailed ? (
-                <RoomCantOpen onRetry={room.retryHistory} />
+              ) : room.historyFailed || !online ? (
+                <RoomCantOpen online={online} onRetry={room.retryHistory} />
               ) : (
                 <RoomSkeleton />
               )}
@@ -135,7 +135,7 @@ export function RoomScreen({ groupId }: { groupId: string }) {
           className="w-full max-w-2xl gap-2 self-center px-4 pt-2"
         >
           {atEnd ? null : <LatestButton onClick={() => thread.current?.toEnd()} />}
-          {(!room.connected && room.loaded) || !online ? <ConnectionLine online={online} /> : null}
+          {room.loaded && !(room.connected && online) ? <ConnectionLine online={online} /> : null}
           {audience && audience.people.length > 1 ? (
             <AudienceLine audience={audience} onOpen={() => setSheetOpen(true)} />
           ) : null}

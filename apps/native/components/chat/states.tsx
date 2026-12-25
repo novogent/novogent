@@ -168,16 +168,18 @@ export function ChatNotGiven({ row }: { row: RosterRow }) {
   );
 }
 
-/** The chat cannot be opened right now; the person can try again. */
+/** The chat cannot be opened right now; the person can try again. Offline it says only that. */
 export function CantOpen({
   botId,
   hue,
   detail,
+  online,
   onRetry,
 }: {
   botId: string;
   hue: number;
   detail?: string | null;
+  online: boolean;
   onRetry: () => void;
 }) {
   const { t } = useTranslation();
@@ -185,8 +187,8 @@ export function CantOpen({
     <View accessibilityLiveRegion="polite" className="pt-10">
       <EmptyState
         art={<BotFace botId={botId} hue={hue} size={64} state="offline" />}
-        title={t("chat.cantOpen.title")}
-        body={detail ?? t("chat.cantOpen.body")}
+        title={t(online ? "chat.cantOpen.title" : "roster.state.offlineTitle")}
+        body={online ? (detail ?? t("chat.cantOpen.body")) : t("roster.state.offlineText")}
         action={<Button onPress={onRetry}>{t("chat.tryAgain")}</Button>}
       />
     </View>

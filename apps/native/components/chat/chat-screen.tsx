@@ -516,8 +516,9 @@ export function ChatScreen({
                     settingUp={bot?.settingUp === true}
                     onStarter={putDraft}
                   />
-                ) : chat.historyFailed || offline ? (
+                ) : chat.historyFailed || offline || !online ? (
                   <CantOpen
+                    online={online}
                     botId={botId}
                     hue={hue}
                     detail={machine?.status}
@@ -541,7 +542,7 @@ export function ChatScreen({
           {atEnd || !chat.loaded || empty ? null : (
             <LatestButton onClick={() => thread.current?.toEnd(true)} />
           )}
-          {(!chat.connected && chat.loaded) || !online ? <ConnectionLine online={online} /> : null}
+          {chat.loaded && !(chat.connected && online) ? <ConnectionLine online={online} /> : null}
           <RunningCommands processes={processes} onStop={stopProcess} />
           <ChatTray botId={botId} main={bot?.isDefault === true} lookout={lookout} />
           {topic && audience ? (

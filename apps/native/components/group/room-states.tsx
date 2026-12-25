@@ -84,14 +84,14 @@ export function RoomGone({ groupId }: { groupId: string }) {
   );
 }
 
-/** The conversation cannot be read right now; the person can try again. */
-export function RoomCantOpen({ onRetry }: { onRetry: () => void }) {
+/** The conversation cannot be read right now; the person can try again. Offline it says only that. */
+export function RoomCantOpen({ online, onRetry }: { online: boolean; onRetry: () => void }) {
   const { t } = useTranslation();
   return (
     <View accessibilityLiveRegion="polite" className="px-4 pt-10">
       <EmptyState
-        title={t("groups.cantOpen.title")}
-        body={t("groups.cantOpen.body")}
+        title={t(online ? "groups.cantOpen.title" : "roster.state.offlineTitle")}
+        body={t(online ? "groups.cantOpen.body" : "roster.state.offlineText")}
         action={<Button onPress={onRetry}>{t("chat.tryAgain")}</Button>}
       />
     </View>
