@@ -1666,13 +1666,6 @@ const prepared = new WeakSet<Session>();
 const verdictFor = ({ window, server }: Holder, permission: string, isMainFrame: boolean) =>
   permissionVerdict(permission, isMainFrame, pageOriginOf(window.webContents), server);
 
-/**
- * A session the shell's pages use: it serves the address page, a company's session (`id`) serves
- * that company's pictures from this computer while it is this computer's, and it grants permissions
- * only to a company window's own Novogent, the microphone and the camera once the person allowed
- * that company. Sign-in windows share their company's session and get none: the picture scheme
- * answers only the company's own origin.
- */
 /** Checks what is written on a company's pages in `language` and the computer's own languages. */
 function spellIn(ses: Session, language: Language): void {
   // A Mac's own checker recognizes the language.
@@ -1686,6 +1679,13 @@ function spellIn(ses: Session, language: Language): void {
   );
 }
 
+/**
+ * A session the shell's pages use: it serves the address page, a company's session (`id`) serves
+ * that company's pictures from this computer while it is this computer's, and it grants permissions
+ * only to a company window's own Novogent, the microphone and the camera once the person allowed
+ * that company. Sign-in windows share their company's session and get none: the picture scheme
+ * answers only the company's own origin.
+ */
 function prepareSession(ses: Session, id: string | null): void {
   if (prepared.has(ses)) return;
   prepared.add(ses);
