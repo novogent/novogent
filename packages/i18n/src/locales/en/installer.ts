@@ -163,6 +163,11 @@ export const installer = {
     updateFailed: "Hermes's update ended with code {{code}}.",
     installing: "Running Hermes's installer ({{url}})",
     installFailed: "Hermes's installer ended with code {{code}}.",
+    installerChanged:
+      "The download of Hermes's installer is not what Novogent expects ({{url}}). Nothing ran.",
+    installerUnreachable:
+      "Hermes's installer could not be downloaded ({{url}}). Nothing ran. Check this computer's internet connection.",
+    retry: "Try again",
     installed: "Hermes installed",
     notSettled:
       "Still no Hermes Novogent can use after installing and updating. See novogent doctor.",

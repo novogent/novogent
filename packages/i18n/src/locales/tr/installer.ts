@@ -163,6 +163,11 @@ export const installer: Catalog["installer"] = {
     updateFailed: "Hermes güncellemesi {{code}} koduyla bitti.",
     installing: "Hermes kurucusu çalışıyor ({{url}})",
     installFailed: "Hermes kurucusu {{code}} koduyla bitti.",
+    installerChanged:
+      "İnen Hermes kurucusu Novogent’in beklediği dosya değil ({{url}}). Hiçbir şey çalıştırılmadı.",
+    installerUnreachable:
+      "Hermes kurucusu indirilemedi ({{url}}). Hiçbir şey çalıştırılmadı. Bu bilgisayarın internet bağlantısını kontrol et.",
+    retry: "Yeniden dene",
     installed: "Hermes kuruldu",
     notSettled:
       "Kurulum ve güncellemeden sonra da Novogent’in kullanabileceği bir Hermes yok. novogent doctor ile bak.",

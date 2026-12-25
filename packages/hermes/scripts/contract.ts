@@ -15,7 +15,7 @@
 // Run from the repository root:
 //   pnpm hermes:contract [profile]
 import { execFileSync } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import {
   existsSync,
   mkdtempSync,
@@ -73,7 +73,7 @@ import {
   type TranscriptRow,
 } from "../src/index";
 import { reloadPlugins } from "../src/control";
-import { HERMES_TESTED_VERSION } from "../src/install";
+import { HERMES_TESTED_INSTALL, HERMES_TESTED_VERSION } from "../src/install";
 import { developmentHome, requireContractModel } from "@novogent/scripts/src/dev-hermes.mjs";
 import { computerProblems } from "./computers";
 import { readerProblems } from "./readers";
@@ -105,6 +105,22 @@ if (hub.install.version !== HERMES_TESTED_VERSION)
   fail(
     `Novogent was tested with Hermes ${HERMES_TESTED_VERSION}: review SETTING_RULES in packages/api/src/company/setting-actions.ts against this Hermes's settings (GET /api/config/schema), guard any that changes the approval rules, lets a Bot's commands out of their container or that the Novogent server runs on, then set HERMES_TESTED_VERSION in packages/hermes/src/install.ts to ${hub.install.version ?? "?"}`,
   );
+const inCheckout = (...args: string[]) =>
+  execFileSync("git", ["-C", hub.install.agentDir, ...args], { maxBuffer: 1 << 24 });
+const releaseCommit = inCheckout("rev-parse", `v${HERMES_TESTED_VERSION}^{commit}`)
+  .toString()
+  .trim();
+if (releaseCommit !== HERMES_TESTED_INSTALL.commit)
+  fail(
+    `HERMES_TESTED_INSTALL in packages/hermes/src/install.ts names another commit than v${HERMES_TESTED_VERSION}: ${releaseCommit}`,
+  );
+for (const [script, pinned] of Object.entries(HERMES_TESTED_INSTALL.sha256)) {
+  const found = createHash("sha256")
+    .update(inCheckout("show", `${releaseCommit}:scripts/${script}`))
+    .digest("hex");
+  if (found !== pinned) fail(`HERMES_TESTED_INSTALL: the SHA-256 of ${script} is ${found}`);
+}
+console.log("installation: a new Hermes gets the tested release and its install scripts");
 const served = await compatibility.checkCompatibility(hub);
 if (!served.checked || Object.keys(served.missing).length > 0)
   fail(`compatibility: Hermes does not serve what Novogent lists: ${JSON.stringify(served)}`);

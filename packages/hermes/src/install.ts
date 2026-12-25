@@ -48,6 +48,19 @@ export const HERMES_MIN_VERSION = "1.0.8";
  */
 export const HERMES_TESTED_VERSION = "1.1.0";
 
+/**
+ * Where a computer without Hermes gets the tested version: the commit its release tag names, which
+ * must be on Hermes's `main`, and the SHA-256 of that commit's two install scripts. They change with
+ * `HERMES_TESTED_VERSION`; `pnpm hermes:contract` compares them with the installed checkout.
+ */
+export const HERMES_TESTED_INSTALL = {
+  commit: "064c0c9df2d1df27a813b5978bcd11fd757dcb2d",
+  sha256: {
+    "install.sh": "4ce214a9ab9b862c1c950f2fa7fc5cb7d8da4e62fae82e3f775e82ce8ed0265c",
+    "install.ps1": "7fb084a41f4cae4cbe215204815178b5ebac12482643c7105d1bc43c1439bcec",
+  },
+} as const;
+
 /** What `hermes --version` reports about an installation. */
 export interface HermesVersionInfo {
   version?: string;

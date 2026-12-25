@@ -39,11 +39,13 @@ import {
 } from "./state";
 import { activate, installVersion, pruneVersions, readPackage } from "./steps/app";
 import {
+  InstallerDownloadError,
   installHermes,
   installerUrl,
   readyHome,
   reportGateway,
   settleGatewayService,
+  testedInstallerUrl,
   updateHermes,
 } from "./steps/hermes";
 import { detectDocker, HonchoError, honchoSupported, setUpHoncho } from "./steps/honcho";
@@ -116,6 +118,32 @@ const sameFile = (a: string, b: string) => {
   }
 };
 
+/** Hermes's installer, tried again as often as the person asks when its script is not the right one. */
+async function runInstaller(ui: Ui, skipBrowser: boolean): Promise<number> {
+  const { t } = ui;
+  for (;;) {
+    try {
+      return await installHermes(ui.attach, { skipBrowser });
+    } catch (error) {
+      if (!(error instanceof InstallerDownloadError)) throw error;
+      const problem = t(
+        error.reason === "changed" ? "hermes.installerChanged" : "hermes.installerUnreachable",
+        { url: testedInstallerUrl() },
+      );
+      const next = await ui.select<"retry" | "stop">(
+        problem,
+        [
+          { value: "retry", label: t("hermes.retry") },
+          { value: "stop", label: t("hermes.stop") },
+        ],
+        // An unattended run takes this answer, and would ask the same address without end.
+        ui.attended ? "retry" : "stop",
+      );
+      if (next === "stop") throw new Stop(problem);
+    }
+  }
+}
+
 /**
  * Finds every Hermes on the machine, explains what each can do, and settles on one: the one found
  * (`hermesBin` first), after Hermes's own update when it is too old, or a new one from Hermes's own
@@ -184,8 +212,8 @@ export async function settleHermes(
       if (code !== 0) ui.warn(t("hermes.updateFailed", { code }));
       continue;
     }
-    ui.step(t("hermes.installing", { url: installerUrl() }));
-    const code = await installHermes(ui.attach, { skipBrowser: flags.skipBrowser });
+    ui.step(t("hermes.installing", { url: testedInstallerUrl() }));
+    const code = await runInstaller(ui, flags.skipBrowser);
     if (code !== 0) throw new Stop(t("hermes.installFailed", { code }));
     ui.ok(t("hermes.installed"));
   }

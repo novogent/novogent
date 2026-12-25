@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   existsSync,
   lstatSync,
@@ -8,11 +9,11 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 import { reloadPlugins } from "@novogent/hermes/control";
-import { hermesProcessEnv, hermesRoot } from "@novogent/hermes/install";
+import { HERMES_TESTED_INSTALL, hermesProcessEnv, hermesRoot } from "@novogent/hermes/install";
 import { relinkPlugins } from "@novogent/hermes/plugin-links";
 import { z } from "zod";
 
@@ -25,6 +26,7 @@ import type { Ui } from "../ui";
 // Hermes is installed and updated only through its own installer and `hermes update`
 // (AGENTS.md "Hermes first, for capabilities"); Novogent never copies or patches it.
 
+/** Hermes's own page of its installer, for a person who installs Hermes themselves. */
 const INSTALLER = {
   posix: "https://hermes-agent.nousresearch.com/install.sh",
   windows: "https://hermes-agent.nousresearch.com/install.ps1",
@@ -33,17 +35,66 @@ const INSTALLER = {
 export const installerUrl = () =>
   process.platform === "win32" ? INSTALLER.windows : INSTALLER.posix;
 
+type InstallScript = keyof typeof HERMES_TESTED_INSTALL.sha256;
+
+const installScript = (): InstallScript =>
+  process.platform === "win32" ? "install.ps1" : "install.sh";
+
+/** The install script of the Hermes release Novogent was tested with, which Novogent itself runs. */
+export const testedInstallerUrl = () =>
+  `https://raw.githubusercontent.com/NousResearch/hermes-agent/${HERMES_TESTED_INSTALL.commit}/scripts/${installScript()}`;
+
+/** Hermes's install script could not be had, or is not the one Novogent expects; nothing ran. */
+export class InstallerDownloadError extends Error {
+  override name = "InstallerDownloadError";
+  constructor(
+    readonly reason: "changed" | "unreachable",
+    options?: ErrorOptions,
+  ) {
+    super(`Hermes's install script is ${reason}: ${testedInstallerUrl()}`, options);
+  }
+}
+
+/** The script's exact bytes: Windows PowerShell reads its encoding from the first ones. */
+async function downloadInstaller(sha256: string): Promise<Uint8Array> {
+  let script: Uint8Array;
+  try {
+    const response = await fetch(testedInstallerUrl(), { signal: AbortSignal.timeout(60_000) });
+    if (!response.ok) throw new Error(`answered ${response.status}`);
+    script = new Uint8Array(await response.arrayBuffer());
+  } catch (cause) {
+    throw new InstallerDownloadError("unreachable", { cause });
+  }
+  if (createHash("sha256").update(script).digest("hex") !== sha256)
+    throw new InstallerDownloadError("changed");
+  return script;
+}
+
+/** Whether Hermes's installer would find a Hermes in the folder it installs into. */
+function hermesInPlace(env: NodeJS.ProcessEnv = process.env): boolean {
+  const windows = process.platform === "win32";
+  const root =
+    env.HERMES_HOME ||
+    (windows
+      ? join(env.LOCALAPPDATA ?? join(homedir(), "AppData", "Local"), "hermes")
+      : join(homedir(), ".hermes"));
+  const folder = (!windows && env.HERMES_INSTALL_DIR) || join(root, "hermes-agent");
+  return existsSync(join(folder, ".git"));
+}
+
 /**
  * Runs Hermes's own installer where the person follows it (`ui.attach`), so its progress and any
  * question it asks reach them. `--non-interactive` leaves the model sign-in to Novogent's welcome.
+ * A new Hermes gets the tested release. One already in that folder is never pinned, because a pin
+ * would move a newer one back: there Hermes's installer decides, and it only moves forward.
  */
 export async function installHermes(
   attach: Ui["attach"],
   options: { skipBrowser: boolean },
+  sha256: Readonly<Record<InstallScript, string>> = HERMES_TESTED_INSTALL.sha256,
 ): Promise<number> {
-  const response = await fetch(installerUrl(), { signal: AbortSignal.timeout(60_000) });
-  if (!response.ok) throw new Error(`${installerUrl()} answered ${response.status}`);
-  const script = await response.text();
+  const script = await downloadInstaller(sha256[installScript()]);
+  const pin = hermesInPlace() ? null : HERMES_TESTED_INSTALL.commit;
   // A new folder of this account each time: a name another account can guess, it can fill first.
   const folder = mkdtempSync(join(tmpdir(), "novogent-hermes-installer-"));
   try {
@@ -51,12 +102,14 @@ export async function installHermes(
       const file = join(folder, "install.ps1");
       writeFileSync(file, script, { flag: "wx" });
       const args = ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", file, "-NonInteractive"];
+      if (pin) args.push("-Commit", pin);
       if (options.skipBrowser) args.push("-SkipBrowser");
       return await attach("powershell.exe", args);
     }
     const file = join(folder, "install.sh");
     writeFileSync(file, script, { mode: 0o700, flag: "wx" });
     const args = [file, "--non-interactive"];
+    if (pin) args.push("--commit", pin);
     if (options.skipBrowser) args.push("--skip-browser");
     return await attach("bash", args);
   } finally {
