@@ -1,8 +1,10 @@
 import { COMPANY_BOT_ID } from "@novogent/api/schemas/bot-id";
 import { GOAL_ID_PATTERN } from "@novogent/api/schemas/goal-id";
 
+import { type CalendarEvent, eventText, readEvent } from "./calendar-event.ts";
+
 /**
- * A widget: figures a Bot's reply shows as a card the app draws, written as a line of its own,
+ * A widget: what a Bot's reply shows as a card the app draws, written as a line of its own,
  * `::metric{label="Revenue" value="21430" unit="USD"}` (Hermes's transcript directive). Every
  * value is a string a Bot wrote, read leniently here; a line that cannot be read becomes an
  * `unread` card and its problem goes back to the Bot. `goal` and `budget` name company data the card reads live.
@@ -31,6 +33,7 @@ export type Widget =
   | (Card & { kind: "ranking"; label: string; unit: string | null; items: WidgetShare[] })
   | { kind: "goal"; id: string; tone: WidgetTone; note: null }
   | { kind: "budget"; bot: string | null; tone: WidgetTone; note: null }
+  | { kind: "event"; event: CalendarEvent; tone: WidgetTone; note: null }
   /** A line that could not be read: an empty card in its place, named by its label if it has one. */
   | { kind: "unread"; label: string | null };
 
@@ -58,6 +61,7 @@ export const WIDGET_KINDS = [
   "ranking",
   "goal",
   "budget",
+  "event",
 ] as const satisfies readonly Exclude<Widget["kind"], "unread">[];
 
 export const WIDGET_TONES = [
@@ -224,6 +228,13 @@ export function readWidget(name: string, attributes: Map<string, string>): Widge
       : fail(`bot="${bot}" needs the id from bots.list. Omit bot for the company's budget.`);
   }
 
+  if (kind === "event") {
+    const event = readEvent(named, get);
+    return typeof event === "string"
+      ? fail(event)
+      : { ok: true, widget: { kind, event, tone, note: null } };
+  }
+
   const label = named;
   if (!label) return fail(`needs label="…", what the figures are`);
   const unitText = get("unit");
@@ -297,6 +308,8 @@ export function widgetText(widget: Widget): string {
         widget.label,
         ...widget.items.map((item) => `${item.name}: ${unit(item.value, widget.unit)}`),
       ].join("\n");
+    case "event":
+      return eventText(widget.event);
     case "goal":
     case "budget":
     case "unread":

@@ -735,7 +735,16 @@ test("a reply's widget cards sit side by side with every word whole, a goal's ca
     await expect(reply).not.toHaveAttribute("aria-busy", "true", { timeout: 30_000 });
 
     const cards = reply.locator("[data-widgets]").first().locator(":scope > [data-widget]");
-    await expect(cards).toHaveCount(8);
+    await expect(cards).toHaveCount(9);
+    const event = cards.filter({ hasText: "Meet the auditor" });
+    await expect(event, "a time in another year says which").toContainText("2031");
+    const downloading = page.waitForEvent("download");
+    await event.getByRole("button").click();
+    const calendar = await downloading;
+    expect(calendar.suggestedFilename()).toBe("Meet the auditor.ics");
+    const entry = readFileSync(await calendar.path(), "utf8");
+    expect(entry, "the time is one instant in every zone").toContain("DTSTART:20310617T120000Z");
+    expect(entry).toContain("TRIGGER:-PT30M");
     const tiles = reply.locator("[data-tiles]");
     await expect(tiles, "three plain figures in a run sit in one row of tiles").toHaveCount(1);
     await expect(tiles.locator("[data-widget]")).toHaveCount(3);

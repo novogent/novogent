@@ -1,0 +1,55 @@
+# A time in a Bot's reply opens the calendar's own form, filled in. Nothing is saved here.
+appId: com.novogent.bot
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- runFlow: parts/pair.yaml
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: say
+      BOT: ada
+      TEXT: "Show the month [[scenario: widgets]]"
+- tapOn:
+    text: "ada.*"
+- extendedWaitUntil:
+    visible:
+      text: ".*And one card that cannot show.*"
+    timeout: 120000
+- scrollUntilVisible:
+    element:
+      id: "widget-event-add"
+    direction: UP
+    centerElement: true
+- takeScreenshot: calendar-card
+- tapOn:
+    id: "widget-event-add"
+- extendedWaitUntil:
+    notVisible:
+      id: "composer"
+    timeout: 20000
+- takeScreenshot: calendar-form
+# An emulator's calendar app may ask for an account before it shows its form.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible:
+          text: ".*Meet the auditor.*"
+      - tapOn:
+          text: "Cancel|Vazgeç|İptal"
+      - extendedWaitUntil:
+          visible:
+            id: "composer"
+          timeout: 20000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+      - extendedWaitUntil:
+          visible:
+            id: "composer"
+          timeout: 20000

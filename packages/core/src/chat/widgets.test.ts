@@ -81,6 +81,17 @@ test("plain figures in a run sit side by side as tiles, and a figure with a line
   assert.equal(widgetFigure(6820, "TRY", "en", { narrow: true }).main, "₺6,820");
 });
 
+test("a time for the calendar is a card of its own, and one without its offset goes back to the Bot", () => {
+  const [group] = parseMarkdown('::event{title="Dentist" start="2026-12-31"}');
+  assert.ok(group?.t === "widgets");
+  const [widget] = group.items;
+  assert.ok(widget?.kind === "event");
+  assert.deepEqual(widget.event.when, { allDay: true, first: "2026-12-31", last: "2026-12-31" });
+  assert.equal(plainText([group]), "Dentist: 2026-12-31");
+  const { widgets } = markdownReport('::event{title="Dentist" start="2026-12-31T15:00"}');
+  assert.match(widgets[0] ?? "", /^::event start="2026-12-31T15:00" is a day such as/);
+});
+
 test("a widget line that cannot be read is an empty card, and what is wrong goes back to the Bot", () => {
   const source = [
     '::metric{label="Revenue" value="a lot"}',

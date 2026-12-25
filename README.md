@@ -76,6 +76,7 @@ The film (75 seconds, no sound) and the pictures on this page show Northlight St
 A Bot's reply can carry more than text:
 
 - **Widget cards:** a figure with its change and trend, progress toward a target, the shares of a whole, a ranking, and live cards for a company goal or budget.
+- **Times for your calendar:** a Bot's appointment or deadline has a button that opens the calendar's own form filled in on your phone, and saves a calendar file on the web and the desktop. Novogent reads nothing of your calendar.
 - **Charts and diagrams:** bar, line and pie charts, timelines and flows, drawn in the chat's colours.
 - **Live pages:** an HTML page the Bot writes, shown in the chat, that can send the Bot a prompt when you press something in it.
 - **Views:** a page the company registers once, so a kind of result, such as ad results by campaign, always looks the same.

@@ -60,6 +60,7 @@ An installed app takes newer code from the server it follows ([ADR-033](../../de
 - [live-frame.tsx](../../../../../apps/native/components/chat/live-frame.tsx) shows a Bot's page and a company app in a web view without cookies. Novogent's own page lies between the two and holds the app in a sandboxed frame. Its messages carry a token the app cannot read ([ADR-028](../../decisions/028-company-apps-in-isolated-frames.md)).
 - A sign-in to a connected service opens the phone's browser and returns on `novogent://connection-return`. The server accepts the answer only from the person who started it.
 - Calls run on [lib/audio-session.ts](../../../../../apps/native/lib/audio-session.ts) and its neighbours. The engines are the web's, in `packages/core/src/voice/live`.
+- [modules/calendar](../../../../../apps/native/modules/calendar/index.ts) opens the system's own calendar form with a Bot's event filled in, and asks for no calendar permission. Before iOS 17, without a calendar app or in an older build, [add-event.ts](../../../../../apps/native/lib/add-event.ts) shares the event as a calendar file. The app never reads a calendar.
 - An open sheet covers a page opened under it. Call `closeSheets` from `@novogent/ui-native/open-sheets` before a page opens by itself, as an answered call does.
 
 ## Notifications

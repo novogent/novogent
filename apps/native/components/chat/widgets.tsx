@@ -1,5 +1,8 @@
 import type { GoalView } from "@novogent/api/schemas/goals";
 import {
+  type CalendarEvent,
+  eventReminder,
+  eventWhen,
   WIDGET_TONE_SLOTS,
   widgetDeltaMood,
   widgetDeltaText,
@@ -14,17 +17,25 @@ import {
 } from "@novogent/core";
 import { useApi, useBudgetCard } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
+import { Button } from "@novogent/ui-native/components/button";
 import { Icon } from "@novogent/ui-native/components/icon";
 import { Pressable } from "@novogent/ui-native/components/pressable";
 import { Text } from "@novogent/ui-native/components/text";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, ChevronRight } from "lucide-react-native";
+import {
+  ArrowDownRight,
+  ArrowRight,
+  ArrowUpRight,
+  CalendarPlus,
+  ChevronRight,
+} from "lucide-react-native";
 import { createContext, type ReactNode, useContext, useMemo, useState } from "react";
 import { View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { ScopedTheme, useCSSVariable } from "uniwind";
 
 import { BudgetMeter, useMoney } from "@/components/company/budget";
+import { addEvent, KEEPS_REMINDER } from "@/lib/add-event";
 import { go, type Path as Address } from "@/lib/go";
 
 // What a Bot sends is coloured as its data needs (AGENTS.md "Design comes from the tokens"): a
@@ -112,6 +123,8 @@ function WidgetCard({ widget }: { widget: Widget }) {
       return <GoalCard id={widget.id} tone={widget.tone} />;
     case "budget":
       return <BudgetCard bot={widget.bot} tone={widget.tone} />;
+    case "event":
+      return <EventCard event={widget.event} tone={widget.tone} />;
     case "unread":
       return <UnreadCard label={widget.label} />;
   }
@@ -597,6 +610,50 @@ function RankingCard({ widget }: { widget: Extract<Widget, { kind: "ranking" }> 
             </View>
           );
         })}
+      </View>
+    </Shell>
+  );
+}
+
+/** A time for the person's own calendar, whose form opens filled in for them to save. */
+function EventCard({ event, tone }: { event: CalendarEvent; tone: WidgetTone }) {
+  const { t } = useTranslation();
+  const { tell } = useApi();
+  const language = useLanguage();
+  const [now] = useState(Date.now);
+  const reminder = KEEPS_REMINDER ? eventReminder(event, language) : null;
+  const add = () =>
+    addEvent(event).catch(() => tell({ tone: "error", text: t("chat.widget.addFailed") }));
+  return (
+    <Shell kind="event" tone={tone} label={event.title}>
+      <View className="gap-1">
+        <Text strong>{eventWhen(event, language, now)}</Text>
+        {event.place ? (
+          <Text size="footnote" tone="ink-2">
+            {event.place}
+          </Text>
+        ) : null}
+        {event.note ? (
+          <Text size="footnote" tone="ink-2">
+            {event.note}
+          </Text>
+        ) : null}
+        {reminder ? (
+          <Text size="footnote" tone="ink-2">
+            {t("chat.widget.reminder", { when: reminder })}
+          </Text>
+        ) : null}
+      </View>
+      <View className="items-start">
+        <Button
+          size="sm"
+          icon={CalendarPlus}
+          testID="widget-event-add"
+          accessibilityLabel={t("chat.widget.addNamed", { title: event.title })}
+          onPress={() => void add()}
+        >
+          {t("chat.widget.addEvent")}
+        </Button>
       </View>
     </Shell>
   );

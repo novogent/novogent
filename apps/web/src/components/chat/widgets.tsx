@@ -1,11 +1,15 @@
 import type { GoalView } from "@novogent/api/schemas/goals";
 import {
+  calendarFile,
+  eventReminder,
+  eventWhen,
   WIDGET_TONE_SLOTS,
   widgetDeltaMood,
   widgetDeltaText,
   widgetFigure,
   widgetFraction,
   widgetRows,
+  type CalendarEvent,
   type FigureWidget,
   type Widget,
   type WidgetDelta,
@@ -14,13 +18,15 @@ import {
 } from "@novogent/core";
 import { useBudgetCard } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
+import { Button } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, ChevronRight } from "lucide-react";
-import { useMemo, type CSSProperties, type ReactNode } from "react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, CalendarPlus, ChevronRight } from "lucide-react";
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
 import { BudgetMeter, useMoney } from "@/components/company/budget";
+import { saveFile } from "@/lib/save-file";
 import { orpc } from "@/utils/orpc";
 
 // What a Bot sends is coloured as its data needs (AGENTS.md "Design comes from the tokens"): a
@@ -81,6 +87,8 @@ function WidgetCard({ widget }: { widget: Widget }) {
       return <GoalCard id={widget.id} tone={widget.tone} />;
     case "budget":
       return <BudgetCard bot={widget.bot} tone={widget.tone} />;
+    case "event":
+      return <EventCard event={widget.event} tone={widget.tone} />;
     case "unread":
       return <UnreadCard label={widget.label} />;
   }
@@ -492,6 +500,46 @@ function RankingCard({ widget }: { widget: Extract<Widget, { kind: "ranking" }> 
           );
         })}
       </ol>
+    </Shell>
+  );
+}
+
+/** A time for the person's own calendar, saved as the file every calendar app opens. */
+function EventCard({ event, tone }: { event: CalendarEvent; tone: WidgetTone }) {
+  const { t } = useTranslation();
+  const language = useLanguage();
+  const [now] = useState(Date.now);
+  const reminder = eventReminder(event, language);
+  const save = () =>
+    saveFile(
+      new Blob([calendarFile(event, Date.now())], { type: "text/calendar;charset=utf-8" }),
+      `${event.title}.ics`,
+    );
+  return (
+    <Shell
+      kind="event"
+      tone={tone}
+      label={<span className="break-words whitespace-normal">{event.title}</span>}
+    >
+      <span className="flex min-w-0 flex-col gap-1 break-words">
+        <span className="text-body font-medium">{eventWhen(event, language, now)}</span>
+        {event.place ? <span className="text-footnote text-ink-2">{event.place}</span> : null}
+        {event.note ? <span className="text-footnote text-ink-2">{event.note}</span> : null}
+        {reminder ? (
+          <span className="text-footnote text-ink-2">
+            {t("chat.widget.reminder", { when: reminder })}
+          </span>
+        ) : null}
+      </span>
+      <Button
+        size="sm"
+        className="self-start"
+        aria-label={t("chat.widget.addNamed", { title: event.title })}
+        onClick={save}
+      >
+        <CalendarPlus aria-hidden />
+        {t("chat.widget.addEvent")}
+      </Button>
     </Shell>
   );
 }

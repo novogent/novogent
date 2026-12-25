@@ -730,6 +730,11 @@ export const chat = {
     companyBudget: "Workspace budget",
     botBudget: "{{name}}'s budget",
     openBudget: "Budget",
+    /** A time a Bot offers for the person's own calendar. */
+    addEvent: "Add to calendar",
+    addNamed: "Add to calendar: {{title}}",
+    reminder: "Reminder: {{when}}",
+    addFailed: "The calendar could not be opened.",
   },
   menu: {
     label: "Chat menu",

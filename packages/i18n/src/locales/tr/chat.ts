@@ -728,6 +728,10 @@ export const chat: Catalog["chat"] = {
     companyBudget: "Çalışma alanının bütçesi",
     botBudget: "{{name}} bütçesi",
     openBudget: "Bütçe",
+    addEvent: "Takvime ekle",
+    addNamed: "Takvime ekle: {{title}}",
+    reminder: "Hatırlatma: {{when}}",
+    addFailed: "Takvim açılamadı.",
   },
   menu: {
     label: "Sohbet menüsü",

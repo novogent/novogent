@@ -261,6 +261,7 @@ function widgets(goal) {
     '::progress{label="Support replies within an hour" value="87" target="100" unit="%"}',
     '::breakdown{label="Spend by kind" unit="USD" items="Models: 412; Tools: 96.5; Hosting: 40"}',
     '::ranking{label="Tasks done this week" items="ada: 14; bora: 9; Clerk: 4; Scout: 2"}',
+    '::event{title="Meet the auditor" start="2031-06-17T15:00+03:00" end="2031-06-17T16:30+03:00" place="Harbour Street 4" remind="30"}',
     "::budget{}",
     ...(goal ? [`::goal{id="${goal}"}`] : []),
     "",
