@@ -354,15 +354,22 @@ test("a gateway heartbeat cannot hide a new message in the same WAL", async (t) 
     assert.equal(await mark(), before);
     db.exec("INSERT INTO messages VALUES('message')");
     assert.notEqual(await mark(), before);
+    const { recipient } = await makeRecoveryKey();
+    let tries = 0;
+    const working = (until: number) => (step: string) => {
+      if (step === "archive" && (tries += 1) <= until)
+        writeFileSync(join(sample.workspace, "changed"), String(tries));
+    };
     await assert.rejects(
-      makeBackup(sample.home, {
-        recipient: (await makeRecoveryKey()).recipient,
-        step: (step) => {
-          if (step === "archive") writeFileSync(join(sample.workspace, "changed"), "new");
-        },
-      }),
-      BackupError,
+      makeBackup(sample.home, { recipient, step: working(Infinity) }),
+      (error) => error instanceof BackupError && error.problem === "changed",
     );
+    assert.equal(tries, 3);
+    // A Bot that stops working meanwhile leaves the next try a moment of rest.
+    tries = 0;
+    const made = await makeBackup(sample.home, { recipient, step: working(1) });
+    assert.equal(tries, 2);
+    assert.ok(existsSync(made.file));
   } finally {
     db.close();
   }

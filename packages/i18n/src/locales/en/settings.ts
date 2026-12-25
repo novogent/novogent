@@ -203,6 +203,8 @@ export const settings = {
       off: "Backups have no recovery key yet.",
       notInstalled: "This server makes no backups.",
       busy: "Another backup or restore is running. Try again when it ends.",
+      changed:
+        "Bots were working while the backup was made, so no backup was kept. Try again when they’re done.",
       hermes: "Hermes couldn’t back itself up. Check that it’s running, then try again.",
       database: "Novogent’s records couldn’t be read.",
       archive: "The backup couldn’t be written. Check the free disk space on the server.",

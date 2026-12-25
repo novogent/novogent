@@ -529,6 +529,7 @@ export const installer = {
       off: "Backups have no recovery key yet.",
       notInstalled: "Novogent isn't installed here.",
       busy: "Another backup or restore is running.",
+      changed: "Bots were working while the backup was made. Try again when they're done.",
       hermes: "Hermes couldn't back itself up.",
       database: "Novogent's database couldn't be read.",
       archive: "The backup file couldn't be written. Check the free disk space.",

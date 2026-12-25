@@ -530,6 +530,7 @@ export const installer: Catalog["installer"] = {
       off: "Yedeklerin henüz kurtarma anahtarı yok.",
       notInstalled: "Novogent burada kurulu değil.",
       busy: "Başka bir yedekleme ya da geri yükleme çalışıyor.",
+      changed: "Yedek alınırken Bot’lar çalışıyordu. İşleri bitince yeniden dene.",
       hermes: "Hermes kendini yedekleyemedi.",
       database: "Novogent’in veritabanı okunamadı.",
       archive: "Yedek dosyası yazılamadı. Boş disk alanını kontrol et.",

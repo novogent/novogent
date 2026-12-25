@@ -205,6 +205,8 @@ export const settings: Catalog["settings"] = {
       off: "Yedeklerin henüz kurtarma anahtarı yok.",
       notInstalled: "Bu sunucu yedek almıyor.",
       busy: "Başka bir yedekleme ya da geri yükleme çalışıyor. Bitince yeniden dene.",
+      changed:
+        "Yedek alınırken Bot’lar çalışıyordu, bu yüzden yedek saklanmadı. İşleri bitince yeniden dene.",
       hermes: "Hermes kendini yedekleyemedi. Çalıştığını kontrol et, sonra yeniden dene.",
       database: "Novogent’in kayıtları okunamadı.",
       archive: "Yedek yazılamadı. Sunucudaki boş disk alanını kontrol et.",

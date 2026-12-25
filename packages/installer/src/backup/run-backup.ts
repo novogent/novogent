@@ -106,8 +106,9 @@ export async function runBackup(
     });
   } catch (error) {
     const problem = backupProblemSchema.safeParse(error instanceof BackupError && error.problem);
-    // Another run holding the mark is that run's to record.
-    if (!(problem.success && problem.data === "busy"))
+    // Another run holding the mark is that run's to record. Without a record the schedule tries
+    // again within a minute, so a scheduled backup waits for a moment when the Bots are quiet.
+    if (!(problem.success && (problem.data === "busy" || problem.data === "changed")))
       record({
         at,
         name: null,

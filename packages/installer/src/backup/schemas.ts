@@ -28,11 +28,12 @@ export type S3Target = z.infer<typeof s3TargetSchema>;
 export const backupMissingSchema = z.enum(["memory", "hermesFiles", "machines"]);
 export type BackupMissing = z.infer<typeof backupMissingSchema>;
 
-/** Why a backup did not happen. */
+/** Why a backup did not happen. `changed`: Hermes wrote something while each try was made. */
 export const backupProblemSchema = z.enum([
   "off",
   "notInstalled",
   "busy",
+  "changed",
   "hermes",
   "database",
   "archive",

@@ -236,6 +236,23 @@ export const databaseBytes = (file: string) =>
     0,
   );
 
+/** How often a backup starts over when Hermes writes something while it is made. */
+const TRIES = 3;
+
+/**
+ * Makes a backup of one moment. A write in Hermes meanwhile would leave parts that do not match, so
+ * the backup starts over, and `changed` is thrown when no try found Hermes quiet.
+ */
+export async function makeBackup(home: string, options: MakeOptions): Promise<MadeBackup> {
+  for (let left = TRIES - 1; ; left -= 1) {
+    try {
+      return await makeOnce(home, options);
+    } catch (error) {
+      if (!left || !(error instanceof BackupError && error.problem === "changed")) throw error;
+    }
+  }
+}
+
 /**
  * Backs the whole installation up into one file encrypted to the recovery key: Hermes's own backup
  * of its home, Novogent's database and secrets, the tunnel's credentials, the company's working
@@ -243,7 +260,7 @@ export const databaseBytes = (file: string) =>
  * (Honcho stopped) is named in the result rather than stopping the backup. A disk without room for
  * the next part stops it before that part is written, and one that fills during a dump ends the dump.
  */
-export async function makeBackup(home: string, options: MakeOptions): Promise<MadeBackup> {
+async function makeOnce(home: string, options: MakeOptions): Promise<MadeBackup> {
   const layout = layoutOf(home);
   const state = recoveryState(layout);
   if (!state) throw new BackupError("notInstalled", `No installation at ${home}`);
@@ -343,7 +360,7 @@ export async function makeBackup(home: string, options: MakeOptions): Promise<Ma
     for (const verify of checkpoints) await verify();
     if (machines.some((machine) => !machine.digest)) missing.unshift("machines");
     if (before !== (await recoveryMark(hermesHome, workspace)))
-      throw new BackupError("busy", "Hermes changed while creating the recovery point");
+      throw new BackupError("changed", "Hermes changed while creating the recovery point");
     if (primary) await directoryProofs(hermesHome, primary);
     const manifest: BackupManifest = {
       generation,
@@ -381,11 +398,13 @@ export async function makeBackup(home: string, options: MakeOptions): Promise<Ma
         output: `${output}.part`,
         free,
       });
-      if (manifest.integrity.workspace !== (await workspaceDigest(workspace))) invalidBackup();
+      if (manifest.integrity.workspace !== (await workspaceDigest(workspace)))
+        throw new BackupError("changed", "The working folder changed while it was packed");
       if (existsSync(output)) throw new Error("A backup already exists at this time");
       renameSync(`${output}.part`, output);
     } catch (error) {
       rmSync(`${output}.part`, { force: true });
+      if (error instanceof BackupError && error.problem === "changed") throw error;
       throw new BackupError("archive", `Writing the backup: ${String(error)}`);
     }
     // Beside it, what it holds, for the list in Settings, which cannot open the backup itself.
