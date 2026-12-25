@@ -17,7 +17,7 @@
     }
   },
   "keeps": {
-    "voice": "Şirketin dili ve metinleri, writing/ içinde"
+    "voice": "Şirketin dili (company/brand.md) ve metinleri (writing/)"
   },
   "firstTask": "Yazdıklarımızdan şirketin dilini çıkar"
 }

@@ -3,7 +3,7 @@
   "kind": "role",
   "publisher": "novogent",
   "id": "writer",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "needs": "0.0.8",
   "title": "t:title",
   "promise": "t:promise",
@@ -35,6 +35,6 @@
   },
   "firstTask": {
     "title": "t:firstTask",
-    "body": "Read what the company already wrote: its site, its emails, its posts, whatever you can reach. Write `writing/voice.md`: how it addresses people, how long its sentences are, the words it uses and avoids, with two real examples of each.\n\nFinish with one short text of ours rewritten in that voice, beside the original."
+    "body": "Read what the company already wrote: its site, its emails, its posts, whatever you can reach. Write the sections `Voice` and `Words` of `company/brand.md`: how it addresses people, how long its sentences are, the words it uses and avoids, with two real examples of each. Keep what the file already says, name where you found each point, and list what stays open under `To confirm`.\n\nFinish with one short text of ours rewritten in that voice, beside the original."
   }
 }

@@ -14,6 +14,10 @@ WORKSPACE_FILE = "workspace.json"
 BOTS_FOLDER = "bots"
 _PROFILE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 _BOT_ID = re.compile(r"b~[a-f0-9]{32}")
+# How the company looks and sounds to people outside. Its logo and font files lie beside it.
+BRAND_FILE = Path("company") / "brand.md"
+BRAND = """
+- Work for people outside, such as an offer, a page, a post, a mail or a slide deck, follows the company's brand record: read {brand} before you start. Take its voice, words, colors, type, logo and claims as they stand there, and never fill in what it lists under "To confirm"."""
 
 TEXT = """## Your files
 
@@ -29,6 +33,7 @@ LOCAL_TEXT = """## Your files
 Keep local output in {folder}. Create it if missing. This machine's working folder is local. A file with the same name on another machine can have different contents.
 
 - Use run_novogent_action with files.list or files.search to find shared company files by relative path. Use files.readText, then files.writeText with the version you read. If the read is incomplete, do not overwrite the file. On conflict, read again and reconcile both edits.
+- Work for people outside follows the shared file company/brand.md where the company has one. Look for it with files.readText before you start, and go on as usual when it is not there.
 - Share local output only when asked. Give the person a MEDIA: line for the intended file. Never send machine configuration, credentials or other local files."""
 
 
@@ -51,5 +56,9 @@ def workspace_for(hermes_root: Path, profile: str) -> tuple[str, str]:
     folder = Path(root) / BOTS_FOLDER / bot_id
     if not isinstance(data.get("shared"), bool):
         return bot_id, ""
-    instructions = TEXT if data["shared"] else LOCAL_TEXT
-    return bot_id, instructions.format(folder=folder, bots=BOTS_FOLDER, root=root)
+    if not data["shared"]:
+        return bot_id, LOCAL_TEXT.format(folder=folder)
+    text = TEXT.format(folder=folder, bots=BOTS_FOLDER, root=root)
+    brand = Path(root) / BRAND_FILE
+    # Told only once the file is there, so nobody is asked for a record the company does without.
+    return bot_id, text + BRAND.format(brand=brand) if brand.is_file() else text

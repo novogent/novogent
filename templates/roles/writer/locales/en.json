@@ -17,7 +17,7 @@
     }
   },
   "keeps": {
-    "voice": "The company's voice and its texts, in writing/"
+    "voice": "The company's voice in company/brand.md, and its texts in writing/"
   },
   "firstTask": "Describe our voice from what we already wrote"
 }

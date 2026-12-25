@@ -34,6 +34,14 @@ class BotFilesTest(unittest.TestCase):
         self.assertEqual(self.told("renamed"), text)
         self.assertIn(f"/srv/acme/work/bots/{BORA}", self.told("ada"))
 
+    def test_the_brand_record_is_named_only_once_it_is_there(self):
+        root = Path(tempfile.mkdtemp())
+        self.write_workspace(str(root), {"ada": ADA})
+        self.assertNotIn("brand", self.told("ada"))
+        (root / "company").mkdir()
+        (root / "company" / "brand.md").write_text("# Brand\n")
+        self.assertIn(str(root / "company" / "brand.md"), self.told("ada"))
+
     def test_a_local_folder_does_not_stand_in_for_the_company(self):
         self.write_workspace("/srv/studio", {"ada": ADA}, shared=False)
         text = self.told("ada")
