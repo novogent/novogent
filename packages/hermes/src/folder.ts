@@ -514,6 +514,110 @@ export async function writeText(
   });
 }
 
+/** What a download of picked entries as one zip would hold. */
+export interface ArchiveMeasure {
+  files: number;
+  bytes: number;
+  /** Entries that stay out: hidden ones, what tools installed and links that lead elsewhere. */
+  leftOut: number;
+  /** Over the 2,000 files or 500 MB one download holds. */
+  tooLarge: boolean;
+}
+
+/** Counts what a download of `paths` as one zip would hold. */
+export function measureArchive(api: Api, paths: readonly string[]): Promise<ArchiveMeasure> {
+  return folderCall(() =>
+    api.request("POST", `${PLUGIN}/archive/measure`, {
+      body: { paths },
+      schema: z.object({
+        files: z.number().int().min(0),
+        bytes: z.number().min(0),
+        leftOut: z.number().int().min(0),
+        tooLarge: z.boolean(),
+      }),
+      timeoutMs: 90_000,
+    }),
+  );
+}
+
+/** The entries `paths` name as one zip, streamed while the plugin writes it. */
+export function openArchive(
+  api: Api,
+  paths: readonly string[],
+  signal?: AbortSignal,
+): Promise<Response> {
+  return folderCall(() =>
+    api.fetch("POST", `${PLUGIN}/archive`, {
+      body: JSON.stringify({ paths }),
+      headers: { "content-type": "application/json" },
+      timeoutMs: ARCHIVE_TIMEOUT_MS,
+      signal,
+    }),
+  );
+}
+
+const ARCHIVE_TIMEOUT_MS = 30 * 60_000;
+
+/** Why a zip was not unpacked; nothing of it stays. */
+export const UNPACK_REFUSALS = ["too-large", "outside", "locked", "broken", "failed"] as const;
+export type UnpackRefusal = (typeof UNPACK_REFUSALS)[number];
+
+/** How unpacking a zip stands: files done, then the new folder or the reason there is none. */
+export type UnpackEvent =
+  | { type: "progress"; done: number; total: number }
+  | { type: "done"; entry: FolderEntry; leftOut: number }
+  | { type: "refused"; reason: UnpackRefusal };
+
+const unpackLine = z.union([
+  z.object({ entry: pluginEntrySchema, leftOut: z.number().int().min(0) }),
+  z.object({ refused: z.enum(UNPACK_REFUSALS) }),
+  z.object({ done: z.number().int().min(0), total: z.number().int().min(0) }),
+]);
+
+/**
+ * Unpacks a zip into a new folder of its name beside it. `language` is the person's, which older
+ * archives' names are read by. Leaving it early removes what was written.
+ */
+export async function* unpackArchive(
+  api: Api,
+  path: string,
+  language: string,
+  signal?: AbortSignal,
+): AsyncGenerator<UnpackEvent> {
+  const left = new AbortController();
+  const answer = await folderCall(() =>
+    api.fetch("POST", `${PLUGIN}/unpack`, {
+      body: JSON.stringify({ path, language }),
+      headers: { "content-type": "application/json" },
+      timeoutMs: ARCHIVE_TIMEOUT_MS,
+      signal: signal ? AbortSignal.any([signal, left.signal]) : left.signal,
+    }),
+  );
+  try {
+    const decoder = new TextDecoder();
+    let rest = "";
+    for await (const piece of answer.body ?? []) {
+      const lines = (rest + decoder.decode(piece, { stream: true })).split("\n");
+      rest = lines.pop() ?? "";
+      for (const line of lines) {
+        const said = unpackLine.parse(JSON.parse(line));
+        if ("entry" in said) {
+          yield { type: "done", entry: toEntry(said.entry), leftOut: said.leftOut };
+          return;
+        }
+        if ("refused" in said) {
+          yield { type: "refused", reason: said.refused };
+          return;
+        }
+        yield { type: "progress", done: said.done, total: said.total };
+      }
+    }
+    yield { type: "refused", reason: "failed" };
+  } finally {
+    left.abort();
+  }
+}
+
 export interface FolderCommit {
   hash: string;
   /** ms */

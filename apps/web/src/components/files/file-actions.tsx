@@ -14,6 +14,7 @@ import {
   Check,
   FolderOpen,
   Link2,
+  PackageOpen,
   SquareArrowOutUpRight,
   SquareMousePointer,
   type LucideIcon,
@@ -26,6 +27,7 @@ import { MenuItem } from "@/components/shell/menu";
 import { openOnComputer, type OpenFileRequest } from "@/lib/desktop";
 import { client } from "@/utils/orpc";
 
+import { useFileArchives } from "./archives";
 import { fileUrl, useDownload } from "./shared";
 
 /** A file as the folder listed it: what opening it on this computer checks the copy against. */
@@ -105,6 +107,22 @@ export function DownloadButton({
       primary={primary}
       compact={compact}
       onClick={() => download.mutate(path)}
+    />
+  );
+}
+
+/** Unpacks a zip into a folder beside it, for one that is open. */
+export function UnpackButton({ path }: { path: string }) {
+  const { t } = useTranslation();
+  const { unpack } = useFileArchives();
+  return (
+    <ActionPill
+      data-action="unpack"
+      icon={PackageOpen}
+      label={t("files.archive.unpack")}
+      busy={unpack.isPending}
+      disabled={unpack.isPending}
+      onClick={() => unpack.mutate(path)}
     />
   );
 }

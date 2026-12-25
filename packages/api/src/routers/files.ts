@@ -7,13 +7,15 @@ import { chatPlace, FileSeal, noSuchFile, openFileRef } from "../files/refs";
 import { uploadName } from "../files/upload-names";
 import { BOT_CHAT, readConversations } from "@novogent/auth/conversations";
 import { folder } from "@novogent/hermes";
-import { ORPCError } from "@orpc/server";
+import { eventIterator, ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import { pageStyles, pageVersion } from "../company/page-styles";
 import { personProcedure, protectedProcedure } from "../index";
 import { categoryExtensions } from "../schemas/file-kinds";
 import {
+  archiveInputSchema,
+  archiveMeasureSchema,
   ATTACHMENTS_FOLDER,
   chatFileSchema,
   entryNameSchema,
@@ -30,6 +32,7 @@ import {
   pageFileSchema,
   previewSchema,
   TEXT_SAVE_MAX,
+  unpackEventSchema,
   textFileSchema,
   textVersionSchema,
   UPLOAD_CHUNK_BYTES,
@@ -275,6 +278,36 @@ export const filesRouter = {
     .handler(async ({ context, input }) => {
       const hub = await context.hermes();
       return { absolute: await inFolder(() => folder.locate(hub.api, input.path)) };
+    }),
+
+  /** Counts what a download of the picked entries as one zip would hold, before it starts. */
+  measure: protectedProcedure
+    .input(archiveInputSchema)
+    .output(archiveMeasureSchema)
+    .handler(async ({ context, input }) => {
+      const hub = await context.hermes();
+      return inFolder(() => folder.measureArchive(hub.api, input.paths));
+    }),
+
+  /**
+   * Unpacks a `.zip` into a new folder of its name beside it, saying how many files are done.
+   * Nothing is overwritten, and an archive that is refused or left halfway leaves nothing.
+   */
+  unpack: personProcedure
+    .input(z.object({ path: folderPathSchema.min(1), language: z.string().max(20).default("") }))
+    .output(eventIterator(unpackEventSchema))
+    .handler(async function* ({ context, input, signal }) {
+      const hub = await context.hermes();
+      const events = folder.unpackArchive(hub.api, input.path, input.language, signal);
+      try {
+        for (;;) {
+          const next = await inFolder(() => events.next());
+          if (next.done) return;
+          yield next.value;
+        }
+      } finally {
+        await events.return(undefined);
+      }
     }),
 
   /** What became of a file a person has open: its last change and size, or that it is gone. */

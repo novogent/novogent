@@ -246,6 +246,33 @@ export const files = {
     saveError: "Couldn't save this file.",
     notEditable: "This file can't be edited here.",
   },
+  archive: {
+    counting: "Counting the files…",
+    preparing: "Preparing {{name}}…",
+    downloading: "Downloading {{name}}, {{size}} so far",
+    downloaded: "Downloaded {{name}}.",
+    leftOut_one: "One item stayed out because it is hidden or leads elsewhere.",
+    leftOut_other: "{{count, number}} items stayed out because they are hidden or lead elsewhere.",
+    empty: "There is no file here to download.",
+    tooLarge:
+      "That is {{files}} and {{size}} or more. One download holds 2,000 files or 500 MB, so pick less.",
+    tooMany: "One download starts from 2,000 items at most, so pick less.",
+    unpack: "Unpack",
+    opening: "Opening {{name}}…",
+    unpacking_one: "Unpacking {{name}}: {{done, number}} of one file",
+    unpacking_other: "Unpacking {{name}}: {{done, number}} of {{count, number}} files",
+    unpacked: "Unpacked into {{name}}.",
+    open: "Open",
+    refused: {
+      "too-large":
+        "{{name}} holds more than 2,000 files or 500 MB, so it was not unpacked. Nothing was kept.",
+      outside: "{{name}} tries to write outside its own folder, so it was not unpacked.",
+      locked:
+        "{{name}} is locked with a password. Unpack it on your computer and upload the files.",
+      broken: "{{name}} is damaged or not a zip Novogent can read. Nothing was kept.",
+      failed: "Couldn't unpack {{name}}. Nothing was kept.",
+    },
+  },
   fresh: {
     updated: "Updated just now",
     newer: "There is a newer version.",

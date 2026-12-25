@@ -50,7 +50,7 @@ export async function readFile(path: string, signal?: AbortSignal): Promise<Resp
  * Saves a file of the working folder. It is read through the session and handed over as a blob:
  * a link to the server's address would leave the desktop window, which keeps to the app's own.
  */
-export async function downloadFile(path: string): Promise<void> {
+async function downloadFile(path: string): Promise<void> {
   saveFile(await (await readFile(path)).blob(), nameOf(path));
 }
 

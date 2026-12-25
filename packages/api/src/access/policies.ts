@@ -352,6 +352,8 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     search: files,
     find: files,
     locate: files,
+    measure: files,
+    unpack: files,
     version: files,
     readText: files,
     page: files,

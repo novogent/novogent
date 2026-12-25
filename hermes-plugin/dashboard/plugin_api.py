@@ -28,6 +28,7 @@ def _load(name: str):
 
 router = APIRouter()
 router.include_router(_load("files_routes").router)
+router.include_router(_load("archive_routes").router)
 router.include_router(_load("memory_model").router)
 router.include_router(_load("app_model").router)
 router.include_router(_load("audio_routes").router)

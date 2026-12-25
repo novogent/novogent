@@ -1,3 +1,4 @@
+export * from "./archive.ts";
 export * from "./chat-files.ts";
 export * from "./folder.ts";
 export * from "./front-matter.ts";

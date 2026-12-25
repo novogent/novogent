@@ -1,13 +1,11 @@
 import type { FolderEntry } from "@novogent/api/schemas/files";
-import { nameOf } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
-import { useMutation } from "@tanstack/react-query";
 import { ArrowDownToLine, Check, FolderInput, Minus, Trash2, X } from "lucide-react";
-import { toast } from "sonner";
 
-import { downloadFile } from "./shared";
+import { useFileArchives } from "./archives";
+import { useDownload } from "./shared";
 
 /**
  * The round mark that picks an entry, drawn over a visually hidden checkbox so the keyboard and a
@@ -64,22 +62,9 @@ export function PickMark({
   );
 }
 
-/** Downloads each file picked, one after another; a folder has nothing to download. */
-function useDownloadMany() {
-  const { t } = useTranslation();
-  return useMutation({
-    mutationFn: async (paths: readonly string[]) => {
-      for (const path of paths)
-        await downloadFile(path).catch(() =>
-          toast.error(t("files.downloadFailed", { name: nameOf(path) })),
-        );
-    },
-  });
-}
-
 /**
  * In place of the filters while entries are picked: how many, all or none, and what can be done
- * to them at once (move, download the files, delete with one undo).
+ * to them at once (move, download as one zip, delete with one undo). One file stays a plain file.
  */
 export function SelectionBar({
   entries,
@@ -98,8 +83,9 @@ export function SelectionBar({
   deleting: boolean;
 }) {
   const { t } = useTranslation();
-  const download = useDownloadMany();
-  const files = picked.filter((entry) => !entry.folder).map((entry) => entry.path);
+  const file = useDownload();
+  const { download } = useFileArchives();
+  const single = picked.length === 1 && !picked[0]?.folder ? picked[0] : undefined;
   const all = picked.length === entries.length;
   return (
     <div
@@ -126,17 +112,17 @@ export function SelectionBar({
       >
         {t("files.move")}
       </Button>
-      {files.length ? (
-        <Button
-          variant="accent"
-          data-action="download-picked"
-          busy={download.isPending}
-          icon={<ArrowDownToLine aria-hidden strokeWidth={2} />}
-          onClick={() => download.mutate(files)}
-        >
-          {t("files.download")}
-        </Button>
-      ) : null}
+      <Button
+        variant="accent"
+        data-action="download-picked"
+        busy={file.isPending || download.isPending}
+        icon={<ArrowDownToLine aria-hidden strokeWidth={2} />}
+        onClick={() =>
+          single ? file.mutate(single.path) : download.mutate(picked.map((entry) => entry.path))
+        }
+      >
+        {t("files.download")}
+      </Button>
       <Button
         variant="quietDanger"
         data-action="delete-picked"

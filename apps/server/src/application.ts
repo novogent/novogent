@@ -12,6 +12,7 @@ import { deviceDesk } from "@novogent/api/devices/desk";
 import { keepAwakeDesk } from "@novogent/api/keep-awake";
 import { watchStream } from "@novogent/api/live/stream";
 import { BOT_IMAGE_ROUTE, serveBotImage } from "@novogent/api/bot-image";
+import { FOLDER_ARCHIVE_ROUTE, serveFolderArchive } from "@novogent/api/files/archive";
 import { FOLDER_FILE_ROUTE, serveFolderFile } from "@novogent/api/files/raw";
 import {
   handleMemoryModelCall,
@@ -20,6 +21,8 @@ import {
 } from "@novogent/api/memory/model";
 import { appRouter } from "@novogent/api/routers/index";
 import { forwardHook, HOOK_ROUTE } from "@novogent/api/routines/hook-route";
+import { ARCHIVE_PICKED_MAX } from "@novogent/api/schemas/files";
+import { FOLDER_PATH_MAX } from "@novogent/api/schemas/folder-path";
 import type { TemplateLinkPayload } from "@novogent/api/schemas/templates";
 import { TEMPLATE_ROUTE } from "@novogent/api/templates/link";
 import { sharedFiles } from "@novogent/api/templates/shares";
@@ -61,6 +64,9 @@ import { startPush } from "./push/start";
 import { createServices } from "./services";
 import { servePhoneCode } from "./phone-code";
 import { serveWebApp } from "./web-app";
+
+/** What a request naming every entry one zip may start from carries at most. */
+const ARCHIVE_ASK_BODY = ARCHIVE_PICKED_MAX * FOLDER_PATH_MAX;
 
 /** Logs a stream that breaks off after its call answered. */
 const logStream = async ({ next }: { next(): Promise<unknown> }) =>
@@ -225,6 +231,18 @@ export async function workspaceApplication(
     });
 
     const pages = new Set([...serverContext.trustedOrigins, new URL(ENV.BETTER_AUTH_URL).origin]);
+
+    // Several entries of the working folder as one zip, streamed; its POST names them.
+    app.post(FOLDER_ARCHIVE_ROUTE, async (c) => {
+      if (!fromOwnPage(c.req.raw.headers, pages)) return c.text("Forbidden", 403);
+      const session = await signIn.getSession(c.req.raw.headers);
+      return limitBody(session ? ARCHIVE_ASK_BODY : SIGNED_OUT_BODY)(c, async () => {
+        c.res = await serveFolderArchive(c.req.raw, {
+          access: session ? await accessFor(serverContext, session.user.id) : null,
+          hermes,
+        });
+      });
+    });
 
     const homeOrigin = (env: unknown) => {
       const reached = reachedAddress(env);

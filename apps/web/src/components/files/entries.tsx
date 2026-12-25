@@ -1,7 +1,7 @@
 import type { Bot } from "@novogent/api/schemas/bots";
 import { extensionOf, fileCategory } from "@novogent/api/schemas/file-kinds";
 import type { FolderEntry } from "@novogent/api/schemas/files";
-import { parentOf, viewerOf } from "@novogent/core";
+import { parentOf, unpacks, viewerOf } from "@novogent/core";
 import { type Editing, entryBots, useEntryWords } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
@@ -14,6 +14,7 @@ import {
   Ellipsis,
   Folder,
   FolderInput,
+  PackageOpen,
   PencilLine,
   Trash2,
 } from "lucide-react";
@@ -23,6 +24,7 @@ import { BotFace } from "@/components/bot-face";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/shell/menu";
 import { openOnComputer } from "@/lib/desktop";
 
+import { useFileArchives } from "./archives";
 import { pickUp, putDown, useFolderDrop } from "./drag";
 import { OpenOnComputerItems, useOpenOnComputer } from "./file-actions";
 import { FILE_ICONS } from "./icons";
@@ -151,6 +153,7 @@ function EntryMenu({
 }) {
   const { t } = useTranslation();
   const download = useDownload();
+  const archives = useFileArchives();
   const open = useOpenOnComputer();
   const { picked } = handlers;
   return (
@@ -172,15 +175,24 @@ function EntryMenu({
             {t("files.select.pick")}
           </MenuItem>
         ) : null}
-        {entry.folder ? null : (
+        <MenuItem
+          data-action="download"
+          icon={<ArrowDownToLine aria-hidden />}
+          onClick={() =>
+            entry.folder ? archives.download.mutate([entry.path]) : download.mutate(entry.path)
+          }
+        >
+          {t("files.download")}
+        </MenuItem>
+        {unpacks(entry) ? (
           <MenuItem
-            data-action="download"
-            icon={<ArrowDownToLine aria-hidden />}
-            onClick={() => download.mutate(entry.path)}
+            data-action="unpack"
+            icon={<PackageOpen aria-hidden />}
+            onClick={() => archives.unpack.mutate(entry.path)}
           >
-            {t("files.download")}
+            {t("files.archive.unpack")}
           </MenuItem>
-        )}
+        ) : null}
         {openOnComputer && !entry.folder ? <OpenOnComputerItems file={entry} open={open} /> : null}
         <MenuItem
           data-action="rename"

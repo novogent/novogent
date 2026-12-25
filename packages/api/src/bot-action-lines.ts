@@ -548,6 +548,8 @@ export const ACTION_LINES: {
       search: "Search files by name, or text files by what they say.",
       find: "Find files of a kind, the newest or the largest first.",
       locate: "Read where a file is on the server's disk.",
+      measure: "Count what a download of files and folders as one zip would hold.",
+      unpack: "Unpack a zip into a new folder beside it.",
       version: "Read when a file last changed and how large it is.",
       readText: "Read a text file.",
       page: "Read a web page file as the Files page draws it.",

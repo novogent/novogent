@@ -248,6 +248,34 @@ export const files = {
     saveError: "Bu dosya kaydedilemedi.",
     notEditable: "Bu dosya burada düzenlenemiyor.",
   },
+  archive: {
+    counting: "Dosyalar sayılıyor…",
+    preparing: "{{name}} hazırlanıyor…",
+    downloading: "{{name}} indiriliyor, şu ana kadar {{size}}",
+    downloaded: "{{name}} indirildi.",
+    leftOut_one: "Bir öğe gizli olduğu ya da başka yere gittiği için dışarıda kaldı.",
+    leftOut_other:
+      "{{count, number}} öğe gizli olduğu ya da başka yere gittiği için dışarıda kaldı.",
+    empty: "Burada indirilecek dosya yok.",
+    tooLarge:
+      "Bu en az {{files}} ve {{size}}. Bir indirme 2.000 dosya ya da 500 MB alır, daha azını seç.",
+    tooMany: "Bir indirme en çok 2.000 öğeyle başlar, daha azını seç.",
+    unpack: "Arşivi aç",
+    opening: "{{name}} açılıyor…",
+    unpacking_one: "{{name}} açılıyor: bir dosyadan {{done, number}} tanesi",
+    unpacking_other: "{{name}} açılıyor: {{count, number}} dosyadan {{done, number}} tanesi",
+    unpacked: "{{name}} klasörüne açıldı.",
+    open: "Klasörü aç",
+    refused: {
+      "too-large":
+        "{{name}} içinde 2.000 dosyadan ya da 500 MB’tan fazlası var, bu yüzden açılmadı. Geride bir şey kalmadı.",
+      outside: "{{name}} kendi klasörünün dışına yazmaya çalışıyor, bu yüzden açılmadı.",
+      locked: "{{name}} parolayla kilitli. Onu bilgisayarında aç ve dosyaları yükle.",
+      broken:
+        "{{name}} bozuk ya da Novogent’in okuyabildiği bir zip değil. Geride bir şey kalmadı.",
+      failed: "{{name}} açılamadı. Geride bir şey kalmadı.",
+    },
+  },
   fresh: {
     updated: "Az önce güncellendi",
     newer: "Daha yeni bir sürüm var.",

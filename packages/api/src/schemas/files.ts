@@ -98,6 +98,42 @@ export const folderListingSchema = z.object({
 });
 export type FolderListing = z.infer<typeof folderListingSchema>;
 
+/** The most entries one download as a zip starts from. */
+export const ARCHIVE_PICKED_MAX = 2_000;
+/** The entries a person downloads as one zip; "" is the working folder itself. */
+export const archiveInputSchema = z.object({
+  paths: z.array(folderPathSchema).min(1).max(ARCHIVE_PICKED_MAX),
+});
+
+export const archiveMeasureSchema = z.object({
+  files: z.number().int().min(0),
+  bytes: z.number().min(0),
+  /** Entries that stay out: hidden ones, what tools installed and links that lead elsewhere. */
+  leftOut: z.number().int().min(0),
+  /** More files or bytes than one download holds. */
+  tooLarge: z.boolean(),
+});
+export type ArchiveMeasure = z.infer<typeof archiveMeasureSchema>;
+
+/** How unpacking a zip stands: the files done, then the new folder or why there is none. */
+export const unpackEventSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("progress"), done: z.number().int(), total: z.number().int() }),
+  z.object({
+    type: z.literal("done"),
+    entry: folderEntrySchema,
+    leftOut: z.number().int().min(0),
+  }),
+  z.object({
+    type: z.literal("refused"),
+    /**
+     * Too many files or bytes, a name that leads outside the new folder, a password, a damaged or
+     * unknown archive, or a disk that refused the write.
+     */
+    reason: z.enum(["too-large", "outside", "locked", "broken", "failed"]),
+  }),
+]);
+export type UnpackEvent = z.infer<typeof unpackEventSchema>;
+
 export const folderSearchSchema = z.object({
   /** A content search gives each file's first line that holds every word. */
   entries: z.array(

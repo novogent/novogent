@@ -7,6 +7,7 @@ import {
   prettyJson,
   sameVersion,
   splitFrontMatter,
+  unpacks,
   UPDATES_IN_PLACE,
   VIEW_LIMIT,
   viewerOf,
@@ -49,7 +50,13 @@ import { useFrameTheme } from "@/lib/page-frame";
 import { useBlobUrl } from "@/lib/use-blob-url";
 import { client } from "@/utils/orpc";
 
-import { ActionPill, DownloadButton, OpenButtons, type ListedFile } from "./file-actions";
+import {
+  ActionPill,
+  DownloadButton,
+  OpenButtons,
+  type ListedFile,
+  UnpackButton,
+} from "./file-actions";
 import { fileUrl, readFile } from "./shared";
 import { VersionLine } from "./version-line";
 
@@ -92,6 +99,9 @@ function folderSource(file: ListedFile): FileSource {
     elsewhere: (
       <>
         <DownloadButton path={file.path} primary />
+        {unpacks({ folder: false, name: nameOf(file.path) }) ? (
+          <UnpackButton path={file.path} />
+        ) : null}
         <OpenButtons file={file} />
       </>
     ),

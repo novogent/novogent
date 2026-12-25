@@ -4,6 +4,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   statSync,
@@ -764,6 +765,24 @@ test("a file manager: picked entries move and delete at once with one undo, a dr
   });
   expect(existsSync(join(local, "inbox", "dropped.txt"))).toBe(true);
   expect(existsSync(join(local, "dropped.txt"))).toBe(false);
+
+  // The folder comes down as one zip, and unpacks beside itself under a free name.
+  writeFileSync(join(local, "inbox", "çizelge.txt"), "Ağustos\n");
+  await openFolder(page, box);
+  const zipped = page.waitForEvent("download");
+  await openMenu(page, inbox, "download");
+  const zip = await zipped;
+  expect(zip.suggestedFilename()).toBe("inbox.zip");
+  await zip.saveAs(join(local, "inbox.zip"));
+  await openFolder(page, box);
+  await openMenu(page, `${box}/inbox.zip`, "unpack");
+  await expect(entry(page, `${box}/inbox (2)`)).toBeVisible({ timeout: 60_000 });
+  expect(readFileSync(join(local, "inbox (2)", "çizelge.txt"), "utf8")).toBe("Ağustos\n");
+  expect(readdirSync(join(local, "inbox (2)")).sort()).toEqual(
+    readdirSync(join(local, "inbox")).sort(),
+  );
+  rmSync(join(local, "inbox", "çizelge.txt"));
+  await expect(toast(page)).toHaveCount(0, { timeout: 30_000 });
 
   // Everything picked goes at once, and one undo brings all of it back.
   await openFolder(page, inbox);
