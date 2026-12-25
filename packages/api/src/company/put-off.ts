@@ -16,6 +16,17 @@ export function requirePutOffTime(until: number, now: number): void {
   if (until <= now || until - now > PUT_OFF_MAX_MS) throw new PutOffTimeRefused();
 }
 
+/** Lets go of a person's old records, each time they put something off. */
+export async function dropOldPutOffs(
+  db: Pick<Database, "delete">,
+  userId: string,
+  now: number,
+): Promise<void> {
+  await db
+    .delete(putOff)
+    .where(and(eq(putOff.userId, userId), lt(putOff.until, new Date(now - KEPT_MS))));
+}
+
 /**
  * What each person put off of the things that wait for them. Only their own devices read it: the
  * item goes on waiting for everybody else, and no Bot hears of it.
@@ -55,9 +66,7 @@ export class PutOffDesk {
     requirePutOffTime(until, now);
     const values = { until: new Date(until), mark, since: new Date(now), toldAt: null };
     await this.db.transaction(async (tx) => {
-      await tx
-        .delete(putOff)
-        .where(and(eq(putOff.userId, userId), lt(putOff.until, new Date(now - KEPT_MS))));
+      await dropOldPutOffs(tx, userId, now);
       await tx
         .insert(putOff)
         .values({ userId, item, ...values })

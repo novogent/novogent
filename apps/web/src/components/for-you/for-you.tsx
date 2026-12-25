@@ -114,7 +114,8 @@ export function ForYouScreen({ open }: { open?: string }) {
   if (!wide && named)
     return <PhoneOpened key={named.key} item={named} until={until} onAnswered={asks.answered} />;
 
-  const nothing = items.length === 0 && answered.length === 0;
+  // One the person put off still opens beside the list when nothing else is there.
+  const nothing = items.length === 0 && answered.length === 0 && until === null;
   const filters =
     wide && items.length > 0 ? (
       <FilterPills

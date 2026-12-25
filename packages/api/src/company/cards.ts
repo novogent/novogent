@@ -28,7 +28,7 @@ import { CompanyDesk, ToolRefusal } from "./desk";
 import { writePromptFile } from "./files";
 import { verifyTargets } from "./identity";
 import { companyDirectory, type CompanySource } from "./installations";
-import { RAISED, requirePutOffTime } from "./put-off";
+import { dropOldPutOffs, RAISED, requirePutOffTime } from "./put-off";
 
 // Cards Bots raise for the company's people (`raise_card`): the morning brief, follow-ups and
 // deadlines. People rate, postpone or finish them; each Bot reads its ratings back in its prompt
@@ -372,6 +372,7 @@ export class CardDesk extends CompanyDesk {
     requirePutOffTime(until, now);
     const [current] = await this.db.select().from(botCard).where(eq(botCard.id, id)).limit(1);
     if (!current || current.doneAt) throw new CardNotFound(id);
+    await dropOldPutOffs(this.db, by, now);
     const record = { until: new Date(until), since: new Date(now), toldAt: null };
     await this.db
       .insert(putOff)
