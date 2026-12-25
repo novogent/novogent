@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { holderOf } from "@novogent/auth/conversations";
 import { decision } from "@novogent/db/schema/company";
+import { botMail, botMailbox } from "@novogent/db/schema/mail";
 import { chatPin } from "@novogent/db/schema/pins";
 import { chatSeen } from "@novogent/db/schema/seen";
 import { topicIcon, topicOrder } from "@novogent/db/schema/topics";
@@ -77,6 +78,25 @@ test("whoever holds an empty topic deletes it with what Novogent keeps of it, an
     forUser: "mert",
     status: "pending",
   });
+  const box = "ada@office.test";
+  await db
+    .insert(botMailbox)
+    .values({ botId: ada, address: box, mailbox: box, receiver: "mx.office.test" });
+  for (const [uid, topic] of ["pay", "other"].entries())
+    await db.insert(botMail).values({
+      id: `m-${uid}`,
+      botId: ada,
+      uidValidity: 7,
+      uid,
+      messageId: `<m${uid}@out.test>`,
+      thread: [],
+      sender: "mert@out.test",
+      senderName: "Mert",
+      subject: "Salary",
+      userId: "mert",
+      state: "answered",
+      topic,
+    });
 
   const input = { botId: ada, topic: "pay" };
   assert.equal(ownDeviceRefusal(appRouter.topics.remove, input)?.code, "NEEDS_OWN_DEVICE");
@@ -103,4 +123,15 @@ test("whoever holds an empty topic deletes it with what Novogent keeps of it, an
     [`${ada}/other`],
   );
   assert.equal((await db.select().from(decision))[0]?.topic, null);
+  assert.deepEqual(
+    (await db.select().from(botMail).orderBy(botMail.id)).map((mail) => [
+      mail.messageId,
+      mail.subject,
+      mail.senderName,
+    ]),
+    [
+      ["<m0@out.test>", "", null],
+      ["<m1@out.test>", "Salary", "Mert"],
+    ],
+  );
 });

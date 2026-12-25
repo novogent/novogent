@@ -103,7 +103,7 @@ export const mail: Catalog["mail"] = {
     title: "E-posta adreslerin",
     row: "Bu adreslerden bir Bota gönderdiğin e-postalar iş başlatır",
     intro:
-      "E-posta adresi olan bir Bot, ona ilettiğin e-postalar üzerinde çalışır. Bir e-postayı yalnızca burada onayladığın bir adresten gelirse senin sayar.",
+      "E-posta adresi olan bir Bot, ona ilettiğin e-postalar üzerinde çalışır. Bir e-postayı yalnızca burada onayladığın bir adresten gelirse senin sayar. İçindekiler sohbetinde kalır. Göndereni ve konusu 90 gün saklanır, böylece aynı yazışmadaki sonraki e-postan o sohbette sürer.",
     loadError: "Adreslerin yüklenemedi.",
     empty: "Henüz bir adres onaylamadın.",
     confirmed: "Onaylandı",

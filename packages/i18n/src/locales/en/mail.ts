@@ -101,7 +101,7 @@ export const mail = {
     title: "Your mail addresses",
     row: "Mail you send to a Bot from one of these starts work",
     intro:
-      "A Bot with a mail address works on what you forward to it. It takes a mail for yours only when it comes from an address you confirmed here.",
+      "A Bot with a mail address works on what you forward to it. It takes a mail for yours only when it comes from an address you confirmed here. Its words then stay in your chat, and its sender and subject are kept for 90 days so that your next mail in the same thread goes on there.",
     loadError: "Couldn’t load your addresses.",
     empty: "You haven’t confirmed an address yet.",
     confirmed: "Confirmed",

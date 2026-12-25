@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 
+import { openAccount } from "@novogent/auth/people";
 import type { Database } from "@novogent/db";
 import { user } from "@novogent/db/schema/auth";
 import { botMail, botMailbox, personMail } from "@novogent/db/schema/mail";
@@ -364,6 +365,12 @@ export class MailDesk {
   }
 
   private async tidy(botId: string): Promise<void> {
+    // The link of an address nobody confirmed ended long ago, and it may be a stranger's.
+    await this.db
+      .delete(personMail)
+      .where(
+        and(isNull(personMail.confirmedAt), lt(personMail.sentAt, new Date(this.now() - KEPT_MS))),
+      );
     const kept = and(eq(botMail.botId, botId), eq(botMail.state, "kept"));
     await this.db
       .delete(botMail)
@@ -617,12 +624,21 @@ export class MailDesk {
       .orderBy(asc(personMail.address));
   }
 
+  /** Whose confirmed address it is; a closed account keeps none from the people who are here. */
+  private async holderOf(db: Pick<Database, "select">, address: string): Promise<string | null> {
+    const [held] = await db
+      .select({ userId: personMail.userId })
+      .from(personMail)
+      .innerJoin(user, eq(user.id, personMail.userId))
+      .where(and(eq(personMail.address, address), isNotNull(personMail.confirmedAt), openAccount));
+    return held?.userId ?? null;
+  }
+
   /** Mails a link to the address, which becomes the person's once they open it signed in. */
   async invite(botId: string, userId: string, address: string): Promise<void> {
     const box = await this.box(botId);
     if (!box) throw new LinkRefused("noMailbox");
-    const owners = await this.db.select().from(personMail).where(eq(personMail.address, address));
-    if (owners.some((row) => row.confirmedAt)) throw new LinkRefused("taken");
+    if (await this.holderOf(this.db, address)) throw new LinkRefused("taken");
     const [mine] = await this.db
       .select({ held: count() })
       .from(personMail)
@@ -671,11 +687,18 @@ export class MailDesk {
     if (!row) throw new LinkExpired();
     const { address } = row;
     await this.db.transaction(async (tx) => {
-      const [held] = await tx
-        .select({ userId: personMail.userId })
-        .from(personMail)
-        .where(and(eq(personMail.address, address), isNotNull(personMail.confirmedAt)));
-      if (held && held.userId !== userId) throw new LinkRefused("taken");
+      const holder = await this.holderOf(tx, address);
+      if (holder && holder !== userId) throw new LinkRefused("taken");
+      // A closed account's own claim ends here: one address is one person's.
+      await tx
+        .delete(personMail)
+        .where(
+          and(
+            eq(personMail.address, address),
+            ne(personMail.userId, userId),
+            isNotNull(personMail.confirmedAt),
+          ),
+        );
       await tx
         .update(personMail)
         .set({ keyDigest: null, confirmedAt: new Date(this.now()) })

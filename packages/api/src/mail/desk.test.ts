@@ -5,6 +5,7 @@ import { user } from "@novogent/db/schema/auth";
 import { personMail } from "@novogent/db/schema/mail";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import type { mailAddress, teammates } from "@novogent/hermes";
+import { eq } from "drizzle-orm";
 
 import { readMailMark } from "../company/decision-mark";
 import { MAILS_AN_HOUR } from "../schemas/mail";
@@ -275,6 +276,25 @@ test("a link works for a day", async () => {
   await desk.invite("ada", "user-2", "ece@out.test");
   at += 25 * 60 * MINUTE;
   await assert.rejects(desk.confirm("user-2", sent[0]?.text ?? ""), LinkExpired);
+});
+
+test("an address leaves a closed account for whoever opens its link, never an open one", async () => {
+  await assert.rejects(desk.invite("ada", "user-2", "deniz@out.test"), LinkRefused);
+  await store.db
+    .update(user)
+    .set({ closedAt: new Date(at) })
+    .where(eq(user.id, "user-1"));
+  await desk.invite("ada", "user-2", "deniz@out.test");
+  assert.equal(await desk.confirm("user-2", sent[0]?.text ?? ""), "deniz@out.test");
+  assert.deepEqual(await desk.addresses("user-1"), []);
+});
+
+test("an address nobody confirmed is forgotten after 30 days, a confirmed one stays", async () => {
+  await desk.invite("ada", "user-2", "ece@out.test");
+  at += 31 * 24 * 60 * MINUTE;
+  await desk.round();
+  assert.deepEqual(await desk.addresses("user-2"), []);
+  assert.equal((await desk.addresses("user-1")).length, 1);
 });
 
 test("two Bots share a mailbox only where their mail can be told apart", async () => {
