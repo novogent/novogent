@@ -9,13 +9,15 @@ import { useApi } from "./api.ts";
 /** A form is still a moment before its start is tried out, so typing reads the app once. */
 const SETTLE_MS = 900;
 const FRESH_MS = 5 * 60_000;
+/** Somebody told that an app is missing connects it and comes back to the form. */
+const CONNECTED_MS = 15_000;
 
 /** Whether the Bot is connected to the app a ready start reads; null while nobody knows. */
 export function useReadyStarts(botId: string) {
   const { orpc } = useApi();
   const starts = useQuery({
     ...orpc.routines.starts.queryOptions({ input: { botId } }),
-    staleTime: FRESH_MS,
+    staleTime: CONNECTED_MS,
     meta: { ownErrorState: true },
   });
   return {

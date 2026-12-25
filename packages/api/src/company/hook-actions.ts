@@ -117,7 +117,7 @@ const delivery = z.object({
   status: z.enum(["accepted", "queued", "duplicate", "ignored", "coalesced"]),
   /** Set when a filter, not the event's kind, left the call out. */
   reason: z.string().optional().catch(undefined),
-  /** The calls that wait for one run with this one. */
+  /** The calls that wait for one run with this one; 0 when this one filled the batch and began it. */
   pending: z.number().optional().catch(undefined),
 });
 /** What became of the call, for the routine's list of calls. No word of the call is in it. */
@@ -256,7 +256,7 @@ async function deliver(
             : null;
         const fates: Record<typeof status, CallFate> = {
           accepted: nothing("started", null, event),
-          queued: nothing(pending > 1 ? "joined" : "started", null, event),
+          queued: nothing(pending === 1 ? "started" : "joined", null, event),
           coalesced: nothing("joined", null, event),
           duplicate: nothing("repeated", null, event),
           ignored: {

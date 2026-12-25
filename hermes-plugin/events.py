@@ -302,8 +302,8 @@ def look(spec: dict, held: dict, now: float) -> str | None:
         seen = set(held["seen"])
         fresh = [item for item in items if item["id"] not in seen]
     given_up = [item["id"] for item in fresh if tries.get(str(item["id"]), 0) >= TRIES]
-    if kind != "row":
-        _mark(held, kind, given_up)
+    # Every try took all rows from the top, so the rows given up on are the first of the new ones.
+    _mark(held, kind, given_up)
     fresh = [item for item in fresh if item["id"] not in given_up]
     # Gmail matched a mail's words already.
     fits = fresh if kind == "mail" else [item for item in fresh if _holds(_text(item["data"]), spec["about"])]

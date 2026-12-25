@@ -63,7 +63,9 @@ test("a start that lacks its address cannot be saved", () => {
 test("an unchanged start is not sent again, and one taken away is", () => {
   const draft = editDraft(routine, now);
   assert.deepEqual(updateInput(draft, routine, routine.name), { botId: "ada", routineId: "r1" });
-  assert.equal(updateInput(withStart(draft, null), routine, routine.name).startsWhen, null);
+  const byTime = updateInput(withStart(draft, null), routine, routine.name);
+  assert.equal(byTime.startsWhen, null);
+  assert.equal(byTime.when?.kind, "time", "the Bot does not run as often as it looked");
   const kept = draft.starts && startFields({ ...draft.starts, about: "bill" }, 3);
   assert.equal(kept?.startsWhen?.perHour, 3);
 });

@@ -85,6 +85,19 @@ class EventsTest(unittest.TestCase):
         rows += [["Invoice 2", 20]]
         self.assertIn('"Sum": 20', self.look(ROW))
 
+    def test_a_row_whose_runs_all_fail_is_given_up_and_stays_so(self):
+        rows = [["What", "Sum"]]
+        self.answer = {"valueRanges": [{"values": rows}]}
+        self.assertIsNone(self.look(ROW))
+        rows += [["invoice 1", 10]]
+        for _ in range(events.TRIES):
+            self.assertIn("1 new", self.look(ROW))
+            events.finish(completed=False)
+        for _ in range(3):
+            self.assertIsNone(self.look(ROW))
+        rows += [["invoice 2", 20]]
+        self.assertIn("1 new", self.look(ROW))
+
     def test_over_the_hours_limit_what_came_waits(self):
         spec = {**MAIL, "perHour": 1}
         self.mail("m1")

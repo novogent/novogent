@@ -121,12 +121,15 @@ export const withKind = (draft: RoutineDraft, kind: WhenKind): RoutineDraft => (
 
 /** The draft that starts when something happens, or by its time again; a start looks every 10 minutes. */
 export function withStart(draft: RoutineDraft, kind: StartChoice | null): RoutineDraft {
-  if (kind === null) return { ...draft, starts: null };
-  const looks = kind !== "call" && (draft.starts === null || draft.starts.kind === "call");
+  const looked = draft.starts !== null && draft.starts.kind !== "call";
+  const looks = kind !== null && kind !== "call";
+  // A look every few minutes is free, a run is not, so its rhythm does not outlive the look.
+  const left = looked && !looks && (draft.kind === "every" || draft.kind === "keep");
   return {
     ...draft,
-    starts: blankStart(kind),
-    ...(looks ? { kind: "every", every: { count: 10, unit: "minutes" } } : {}),
+    starts: kind && blankStart(kind),
+    ...(looks && !looked ? { kind: "every", every: { count: 10, unit: "minutes" } } : {}),
+    ...(left ? { kind: "time" } : {}),
   };
 }
 
