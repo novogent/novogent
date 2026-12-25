@@ -143,7 +143,11 @@ appId: com.novogent.bot
       platform: Android
     commands:
       - hideKeyboard
-# The card stands over the Bot's long reply.
+# The card stands over the Bot's long reply, which moves it up while it is written.
+- extendedWaitUntil:
+    notVisible:
+      id: "chat-stop"
+    timeout: 60000
 - scrollUntilVisible:
     element:
       id: "secret-save"
