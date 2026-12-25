@@ -1070,9 +1070,12 @@ export class RepairDesk extends CompanyDesk {
   ): Promise<void> {
     const listed = new Map(routines.map((each) => [routineKey(each.botId, each.id), each]));
     const open = new Set((await this.open()).map((row) => row.id));
+    const bots = new Set(await this.sources.bots());
     await this.each(await this.db.select().from(workHold), async (hold) => {
       const { botId, workId, cause, state, repairId, until } = hold;
       if (offline.has(botId)) return;
+      // Its Bot is deleted or out of reach, so nobody could start the card; it waits for its return.
+      if (hold.kind === "card" && !bots.has(botId)) return;
       const routine = listed.get(routineKey(botId, workId));
       const drop = async () => {
         await this.db.delete(workHold).where(holdAt(hold));

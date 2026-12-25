@@ -35,6 +35,7 @@ async function setup(t: TestContext) {
   const told: Told[] = [];
   const switched: string[] = [];
   const started: string[] = [];
+  const released: string[] = [];
   const world = {
     connection: "ok" as "ok" | "signIn",
     account: "refused" as RepairCheck,
@@ -42,6 +43,8 @@ async function setup(t: TestContext) {
     /** What differs in the Bot's account, and whether the Bot was deleted. */
     own: {} as { service?: string; name?: string },
     gone: false,
+    /** The Bot's cards that wait for a run. */
+    cards: [] as string[],
     /** When the sign-in to the Bot's account ends; null when nobody knows. */
     endsAt: null as number | null,
     usedTools: true,
@@ -125,9 +128,9 @@ async function setup(t: TestContext) {
       switched.push(`${id} ${on ? "on" : "off"}${skipMissed ? " later" : ""}`);
     },
     runNow: async (_botId, id) => void started.push(id),
-    waitingCards: async () => [],
+    waitingCards: async () => world.cards,
     park: async () => true,
-    release: async () => undefined,
+    release: async (_botId, card) => void released.push(card),
     tell: (_eventId, fact) => void told.push(fact),
     botName: async () => "Ada",
     log: (line) => assert.fail(line),
@@ -180,7 +183,21 @@ async function setup(t: TestContext) {
     await desk.look();
   };
   const wait = (ms: number) => void (now += ms);
-  return { db, desk, jobs, world, told, switched, started, add, ran, later, wait, now: () => now };
+  return {
+    db,
+    desk,
+    jobs,
+    world,
+    told,
+    switched,
+    started,
+    released,
+    add,
+    ran,
+    later,
+    wait,
+    now: () => now,
+  };
 }
 
 test("a refused key stops every routine with one note, and each runs once after a good check", async (t) => {
@@ -442,6 +459,21 @@ test("a report that is read, marked as needed or does more than report keeps its
     assert.deepEqual(ran, [true, true, true]);
   }
   assert.deepEqual([read.started, needed.started, works.started], [[], [], []]);
+});
+
+test("a card parked for a deleted Bot waits for its return, and nothing fails meanwhile", async (t) => {
+  const w = await setup(t);
+  w.world.cards = ["card"];
+  w.world.waiting.set(BOT, null);
+  await w.later(MINUTE);
+  w.world.cards = [];
+  w.world.waiting.clear();
+  w.world.gone = true;
+  await w.later(MINUTE);
+  assert.deepEqual(w.released, []);
+  w.world.gone = false;
+  await w.later(MINUTE);
+  assert.deepEqual(w.released, ["card"]);
 });
 
 test("a person who turns a slowed report on again ends its wait", async (t) => {

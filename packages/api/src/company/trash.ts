@@ -8,6 +8,7 @@ import { user } from "@novogent/db/schema/auth";
 import { botConversation } from "@novogent/db/schema/conversations";
 import { botDeparture } from "@novogent/db/schema/departures";
 import { trash } from "@novogent/db/schema/trash";
+import { workHold } from "@novogent/db/schema/waiting";
 import { NoSuchTopic } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 import { and, desc, eq, inArray } from "drizzle-orm";
@@ -386,6 +387,7 @@ async function forgetBot(source: CompanySource, row: Row): Promise<void> {
     .where(and(eq(trash.botId, botId), eq(trash.kind, "topic")));
   for (const { topic } of topics) if (topic) await forgetTopic(db, { botId, topic });
   await db.delete(trash).where(eq(trash.botId, botId));
+  await db.delete(workHold).where(eq(workHold.botId, botId));
   decisionDesk(source).ruleChanged(await ruleDesk(db).forgetBot(botId));
   profileChanged(source);
 }
