@@ -121,7 +121,9 @@ export function useSettledWaits(
     // A topic's question stands in its topic, and a Bot out of reach may still be waiting.
     const row = roster.rows.find(({ id }) => id === botId);
     if (topic !== null || roster.status !== "ready" || !row || row.face === "offline") return null;
-    return asked.has(key);
+    if (asked.has(key)) return true;
+    // The roster names only the first of a Bot's questions; the others are still open behind it.
+    return row.now.chat?.kind === "ask" && row.now.chat.more > 0 ? null : false;
   });
 }
 
@@ -138,7 +140,6 @@ export function useKeptAnswer(answer: KeptAnswer, botName: string) {
         botId,
         topic: null,
         text: t("asks.settled.message", { title, text }),
-        clientId: `answer:${answer.at}`,
       });
     },
     onSuccess: () => {
