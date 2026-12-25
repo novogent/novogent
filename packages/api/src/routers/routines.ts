@@ -176,7 +176,7 @@ const ms = (iso: string | null | undefined) => {
 };
 
 /** Hermes keeps a Python exception's class name at the front of a reason; a person needs the rest. */
-const plainReason = (text: string | null | undefined) =>
+export const plainReason = (text: string | null | undefined) =>
   (text ?? "")
     .replace(/^\w*(?:Error|Exception):\s*/, "")
     .trim()
@@ -282,9 +282,9 @@ export function toRoutine(
 // The words Hermes asks a scheduled run to answer with when it has nothing to report, and the mark
 // it puts first when the run must count as failed (cron/scheduler_prompt.py).
 const SILENT = /^[`*_\s]*\[\s*silent\s*\][`*_\s]*$/i;
-const FAILED_MARK = "[CRON_FAILURE]";
+export const FAILED_MARK = "[CRON_FAILURE]";
 
-const isSilent = (text: string) => {
+export const isSilent = (text: string) => {
   const lines = text.split(/\r?\n/).filter((line) => line.trim());
   return SILENT.test(text.trim()) || SILENT.test(lines[0] ?? "") || SILENT.test(lines.at(-1) ?? "");
 };

@@ -21,6 +21,8 @@ export const routineTrialSchema = z.object({
   runs: z.number().int(),
   twice: z.boolean(),
   output: z.string().nullable(),
+  /** The Bot had nothing to report, so there is no output. */
+  quiet: z.boolean(),
   /** Why it failed, in Hermes's words; empty when Hermes gave no reason. */
   reason: z.string().nullable(),
   held: z.array(heldCallSchema),

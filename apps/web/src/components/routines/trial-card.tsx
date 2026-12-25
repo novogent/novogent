@@ -83,6 +83,10 @@ export function TrialCard({
             <Markdown text={trial.output} at={trial.startedAt} />
           </div>
         </details>
+      ) : trial.quiet ? (
+        <p data-trial-quiet className="mt-3 text-footnote text-ink-2 compact:text-subhead">
+          {t("routines.runs.quietLine")}
+        </p>
       ) : null}
 
       <div className="mt-3 flex flex-wrap gap-2">

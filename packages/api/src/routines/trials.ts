@@ -1,19 +1,27 @@
 import { shortArgs, type routineTrials } from "@novogent/hermes";
 
 import { draftOf } from "../company/decisions";
+import { FAILED_MARK, isSilent, plainReason } from "../routers/routines";
 import type { RoutineTrial } from "../schemas/routine-trials";
 
 const ms = (seconds: number | null) => (seconds === null ? null : Math.round(seconds * 1000));
 
 /** A trial as every client shows it. Its messages read as the drafts a person would send. */
 export function toTrial(reading: routineTrials.TrialReading): RoutineTrial {
+  const output = reading.output?.trim() ?? "";
+  // A Bot that could not do the work says so in its answer, as in a real run.
+  const failed =
+    reading.failed ??
+    (output.startsWith(FAILED_MARK) ? output.slice(FAILED_MARK.length).trim() : null);
+  const quiet = failed === null && isSilent(output);
   return {
-    status: reading.running ? "running" : reading.failed === null ? "done" : "failed",
+    status: reading.running ? "running" : failed === null ? "done" : "failed",
     startedAt: ms(reading.startedAt),
     runs: reading.runs,
     twice: reading.twice,
-    output: reading.failed === null ? reading.output : null,
-    reason: reading.failed,
+    output: failed === null && !quiet ? output || null : null,
+    quiet,
+    reason: failed === null ? null : plainReason(failed),
     held: reading.held.map(({ kind, tool, args }) => {
       const short = shortArgs(tool, args);
       const { to, words } = draftOf(tool, args);
