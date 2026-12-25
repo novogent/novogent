@@ -497,13 +497,13 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
   }),
   z.object({
     ...auditEntryBase,
-  z.object({
-    ...auditEntryBase,
     subject: z.literal("workKind"),
     kindId: z.string(),
     before: kindValuesSchema.nullable(),
     after: kindValuesSchema.nullable(),
   }),
+  z.object({
+    ...auditEntryBase,
     subject: z.literal("dataset"),
     datasetId: z.string(),
     before: datasetValuesSchema.nullable(),
