@@ -84,6 +84,32 @@ test("lists and histories read only the bound profile and leave local job paths 
   assert.deepEqual(reads, ["/api/cron/jobs/shared/runs"]);
 });
 
+test("a run's result is the last thing the Bot wrote, not what it said between its steps", async (t) => {
+  const { second } = await enrollmentFixture(t);
+  second.api.request = async (_method, path, input) => {
+    if (path === "/api/cron/jobs") return input.schema.parse([job]);
+    if (path.endsWith("/runs"))
+      return input.schema.parse({
+        runs: [{ id: "run-of-many-steps", source: "cron", started_at: 1, ended_at: 2 }],
+      });
+    return input.schema.parse({
+      messages: [
+        { role: "user", content: "Report" },
+        { role: "assistant", content: "I look first." },
+        { role: "tool", content: "Found" },
+        { role: "assistant", content: "All is well." },
+      ],
+    });
+  };
+  const result = await executeRoutine(second, job.profile, {
+    op: "runs",
+    routineId: job.id,
+    limit: 1,
+  });
+  assert.ok(result.op === "runs");
+  assert.equal(result.value[0]?.output, "All is well.");
+});
+
 test("a result kept as a card keeps word of a failed run out of the chat too", async (t) => {
   const { second } = await enrollmentFixture(t);
   const sent: unknown[] = [];

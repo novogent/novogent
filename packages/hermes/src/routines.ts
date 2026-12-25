@@ -618,10 +618,11 @@ export class HermesRoutines {
       `/api/sessions/${encodeURIComponent(row.id)}/messages`,
       { profile, query: { order: "latest", limit: RUN_MESSAGES }, schema: runMessagesSchema },
     );
-    const reply = messages.find(
+    // Hermes returns the newest messages oldest first, and a Bot writes between its steps as well.
+    const reply = messages.findLast(
       (message) => message.role === "assistant" && (message.content ?? "").trim().length > 0,
     );
-    const failed = messages.find(
+    const failed = messages.findLast(
       (message) => message.role === "assistant" && message.display_kind === "failed_turn",
     );
     const error = failed?.display_metadata?.error;
