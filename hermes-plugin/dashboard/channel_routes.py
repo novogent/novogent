@@ -20,6 +20,8 @@ RECENT_CHARS = 1000
 PAGE = 200
 PAGES_MAX = 10
 FOUND_MAX = 200
+# How Hermes marks somebody's own words: not at all, as spoken, or as sent into a running turn.
+SAID = (None, "", "voice", "steer")
 
 
 class Listing(BaseModel):
@@ -57,8 +59,10 @@ def _accounts(record, homes: Iterable[Path]) -> tuple[list[str], bool, str | Non
     alt = origin.get("user_id_alt")
     ids = [each for each in (record.user_id, alt) if isinstance(each, str) and each]
     if record.source != "whatsapp":
-        # Signal names a person by number or by its own id, whichever it has.
-        return ids, bool(record.user_id) and (record.source != "signal" or bool(alt)), None
+        # Signal names a person by number or by its own id, whichever it has, and WhatsApp's business
+        # service by number or by an id of its own.
+        sure = {"signal": bool(alt), "whatsapp_cloud": str(record.user_id).isdigit()}
+        return ids, bool(record.user_id) and sure.get(record.source, True), None
     from gateway.whatsapp_identity import whatsapp_principals
 
     # WhatsApp may give an address without the number; only a bridge's own mapping names the number.
@@ -91,11 +95,25 @@ def _recent(store, session) -> list[dict]:
     ][:RECENT]
 
 
-def _outside(record, own: list[str]) -> bool:
-    """Whether an app brought the conversation and it began there: one begun in Novogent and gone on
-    with in an app holds a person's own words."""
-    source = (record.source or "").strip().lower()
-    return bool(source) and source not in own and record.created_source == record.source
+def _outside(store, session: str, own: list[str]):
+    """The conversation as it goes on now, if one app brought all of it, else None: one begun in
+    Novogent and gone on with in an app holds a person's own words, and so does a copy of it that
+    the app's /branch made, which Hermes records as begun in the app."""
+    # A conversation Hermes summarized goes on under a new id, and a list names it by its first row.
+    found = record = store.sessions.get(store.lineage.tip(session))
+    seen = set()
+    while record is not None and record.session_id not in seen:
+        seen.add(record.session_id)
+        source = (record.source or "").strip().lower()
+        if not source or source in own or record.source != found.source or record.created_source != record.source:
+            return None
+        # A new conversation (/new) names the one before it and copies nothing.
+        before = None if record.reset_from else record.branched_from or record.parent_session_id
+        if before is None:
+            return found
+        record = store.sessions.get(before)
+    # What it was copied from is gone, so nobody can tell whose words it holds.
+    return None
 
 
 def _row(record, homes: list[Path]) -> dict:
@@ -142,12 +160,12 @@ def _list(asked: Listing) -> dict:
         return {
             "chats": [
                 {
-                    **_row(entry.session, homes),
+                    **_row(record, homes),
                     "last_active": entry.last_active,
-                    "recent": _recent(store, entry.session.session_id),
+                    "recent": _recent(store, record.session_id),
                 }
                 for entry in entries
-                if _outside(entry.session, asked.own)
+                if (record := _outside(store, entry.session.session_id, asked.own))
             ],
             "next": asked.offset + asked.limit if len(entries) == asked.limit else None,
         }
@@ -158,9 +176,8 @@ def _list(asked: Listing) -> dict:
 def _one(asked: One) -> dict:
     store = _store(asked.profile)
     try:
-        # A conversation Hermes summarized goes on under a new id.
-        record = store.sessions.get(store.lineage.tip(asked.session))
-        if record is None or not _outside(record, asked.own):
+        record = _outside(store, asked.session, asked.own)
+        if record is None:
             return {"chat": None}
         row = _row(record, _homes(asked.profile))
         return {"chat": {**row, "last_active": record.last_activity_at, "recent": _recent(store, record.session_id)}}
@@ -195,15 +212,15 @@ def _words(asked: Words) -> dict:
             for hit in hits:
                 session = str(hit.session_id)
                 if session not in chats:
-                    record = store.sessions.get(store.lineage.tip(session))
-                    chats[session] = _row(record, homes) if record and _outside(record, asked.own) else None
+                    record = _outside(store, session, asked.own)
+                    chats[session] = _row(record, homes) if record else None
                 chat = chats[session]
                 # The newest passage of each conversation; the page itself shows the rest.
                 if chat is None or chat["id"] in seen or not hit.snippet:
                     continue
                 window = store.messages.read_around(hit.session_id, hit.message_id, window=0).window
                 # Hermes's own notes to the Bot are nobody's words.
-                if not window or window[0].compressed_summary or window[0].display_kind:
+                if not window or window[0].compressed_summary or window[0].display_kind not in SAID:
                     continue
                 seen.add(chat["id"])
                 found.append({"chat": chat, "role": hit.role, "snippet": hit.snippet, "at": hit.timestamp})

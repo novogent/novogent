@@ -26,7 +26,9 @@ class ChannelRoutesTest(unittest.TestCase):
         app.include_router(self.routes.router)
         self.client = TestClient(app)
 
-    def write(self, session: str, source: str, *messages, user: str = "1", name: str = "Deniz", chat: str = "dm"):
+    def write(
+        self, session: str, source: str, *messages, user: str = "1", name: str = "Deniz", chat: str = "dm", **more
+    ):
         """`messages` as (when, role, text)."""
         from persistence.conversation.messages import NewMessage
         from persistence.conversation.sessions import NewSession
@@ -44,6 +46,7 @@ class ChannelRoutesTest(unittest.TestCase):
                     chat_id=user,
                     chat_type=chat,
                     origin=origin,
+                    **more,
                 )
             )
             for at, role, text in messages:
@@ -65,6 +68,29 @@ class ChannelRoutesTest(unittest.TestCase):
         self.assertEqual([each["text"] for each in chat["recent"]], ["yes, until six", "is it open"])
         self.assertIsNone(self.ask("chat", session="own1")["chat"])
         self.assertIsNone(self.ask("chat", session="gone")["chat"])
+
+    def test_a_copy_made_in_an_app_of_a_conversation_begun_in_novogent_is_never_served(self):
+        from persistence.conversation.sessions import SessionLineageKind
+
+        self.write("own1", "tui", (10, "user", "my zebra"))
+        self.write("tg1", "telegram", (20, "user", "a zebra"))
+        for copy, of in (("copy1", "own1"), ("copy2", "tg1")):
+            self.write(
+                copy,
+                "telegram",
+                (30, "user", "zebra again"),
+                parent_session_id=of,
+                lineage_kind=SessionLineageKind.BRANCH,
+            )
+        self.assertEqual({chat["id"] for chat in self.ask("chats")["chats"]}, {"tg1", "copy2"})
+        self.assertIsNone(self.ask("chat", session="copy1")["chat"])
+        self.assertEqual({each["chat"]["id"] for each in self.ask("words", query="zebra")["found"]}, {"tg1", "copy2"})
+
+    def test_a_business_whatsapp_id_without_a_number_is_not_sure(self):
+        self.write("wc1", "whatsapp_cloud", (10, "user", "hello"), user="4479")
+        self.write("wc2", "whatsapp_cloud", (20, "user", "hello"), user="TR.ab12")
+        self.assertTrue(self.ask("chat", session="wc1")["chat"]["sure"])
+        self.assertFalse(self.ask("chat", session="wc2")["chat"]["sure"])
 
     def test_a_search_finds_a_conversation_once_and_nothing_of_the_bots_other_chats(self):
         self.write("tg1", "telegram", (10, "user", "a zebra"), (20, "assistant", "which zebra"))

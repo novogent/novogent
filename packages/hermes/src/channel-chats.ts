@@ -79,9 +79,11 @@ function linkOf(row: z.infer<typeof peerSchema>, group: boolean): string | null 
   return null;
 }
 
+/** Hermes's names for a chat with one side; one of no stated kind counts, as fewer may read it. */
+const PRIVATE_KINDS: ReadonlySet<string> = new Set(["", "dm", "direct", "private"]);
+
 function toPeer(row: z.infer<typeof peerSchema>): ChannelPeer {
-  // A chat of no stated kind is taken for a private one, which fewer people may read.
-  const group = Boolean(row.chat_type) && row.chat_type !== "dm";
+  const group = !PRIVATE_KINDS.has((row.chat_type ?? "").toLowerCase());
   const named = group ? row.chat_name : row.user_name || row.chat_name;
   return {
     id: row.id,
