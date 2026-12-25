@@ -237,6 +237,11 @@ def _name_of(info: zipfile.ZipInfo, language: str) -> str:
     return name.replace("\\", "/")
 
 
+def _is_folder(info: zipfile.ZipInfo) -> bool:
+    """Whether a member is a folder; some Windows programs end its name with a backslash."""
+    return info.is_dir() or info.orig_filename.endswith("\\")
+
+
 def _placed(info: zipfile.ZipInfo, language: str) -> Optional[tuple[str, ...]]:
     """Where a member goes below the new folder: None for one left out, nothing for what a computer
     added by itself. A name that leads outside refuses the whole archive."""
@@ -262,7 +267,7 @@ def _members(archive: zipfile.ZipFile, language: str) -> tuple[list[tuple[zipfil
         if not parts:
             continue
         members.append((info, parts))
-        if info.is_dir():
+        if _is_folder(info):
             continue
         if info.flag_bits & 0x1:
             raise Refused("locked")
@@ -294,12 +299,12 @@ def _unpacked(source: Path, staging: Path, language: str) -> Iterator[dict[str, 
     _check_list(source)
     with zipfile.ZipFile(source) as archive:
         members, left_out = _members(archive, language)
-        total = sum(1 for info, _parts in members if not info.is_dir())
+        total = sum(1 for info, _parts in members if not _is_folder(info))
         yield {"done": 0, "total": total}
         done = written = 0
         said = time.monotonic()
         for info, parts in members:
-            if info.is_dir():
+            if _is_folder(info):
                 staging.joinpath(*parts).mkdir(parents=True, exist_ok=True)
                 continue
             folder = staging.joinpath(*parts[:-1])

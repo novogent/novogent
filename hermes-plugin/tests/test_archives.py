@@ -166,6 +166,11 @@ class ArchivesTest(unittest.TestCase):
         self.unpack("old.zip")
         self.assertEqual(list(tree(self.root / "old")), ["Şiğ.txtx"])
 
+    def test_folders_named_with_backslashes_are_folders(self):
+        self.zipped("win.zip", [("docs\\", ""), ("docs\\a.txt", "a")])
+        self.assertEqual(self.unpack("win.zip")[-2], {"done": 1, "total": 1})
+        self.assertEqual(tree(self.root / "win"), {"docs": None, "docs/a.txt": b"a"})
+
     def test_only_a_zip_inside_the_folder_unpacks(self):
         (self.root / "notes.txt").write_text("notes")
         (self.root / "fake.zip").write_text("not a zip")
