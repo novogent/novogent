@@ -10,6 +10,7 @@ import { CardRefused, stepBefore } from "./board";
 import { addVerdict, lastVerdict, verdictsOf } from "./checks";
 import {
   boardValue,
+  boundBy,
   companyCard,
   handTo,
   nativeCard,
@@ -197,12 +198,16 @@ export function undoSendBack(
   source: CompanySource,
   id: string,
   name: string,
+  /** The Bots behind the call; none for a person's own. */
+  bots: readonly string[] = [],
 ): Promise<{ card: CardView; left: number | null }> {
   return withCompanyCard(source, id, async (home) => {
     const last = lastVerdict(await verdictsOf(source.db, id));
     const now = await companyCard(source, id);
     if (!last || last.round !== 0 || now.status === "done" || now.status === "archived")
       throw new CardRefused(id);
+    // Work sent back is judged again by its check, not by the Bot that did it.
+    if (now.check && (await boundBy(source, now, bots))) throw new CardRefused(id);
     await finishAgain(source, home, now, name);
     await source.db
       .update(cardVerdict)

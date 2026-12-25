@@ -119,7 +119,7 @@ export async function reviewBoard(t: TestContext) {
         children.set(parent, [...(children.get(parent) ?? []), id]);
         detail(parent).links.children.push(id);
       }
-      event(id, "created");
+      event(id, "created", { assignee: made.assignee ?? null });
       return input.schema.parse(detail(id));
     }
     const id = /\/tasks\/([\w-]+)/.exec(path)?.[1] ?? "";
@@ -131,7 +131,11 @@ export async function reviewBoard(t: TestContext) {
     }
     if (method === "PATCH") {
       const patch = patchSchema.parse(input.body);
-      if (patch.assignee !== undefined) card.task.assignee = patch.assignee || null;
+      if (patch.assignee !== undefined) {
+        const from = card.task.assignee;
+        card.task.assignee = patch.assignee || null;
+        event(id, "assigned", { assignee: card.task.assignee, from });
+      }
       const { status, title, body } = patch;
       // As Hermes does it: a status it refuses leaves the words as they were.
       if (status) setStatus(id, status);

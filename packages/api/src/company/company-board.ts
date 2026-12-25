@@ -597,7 +597,7 @@ export function commentCard(
 
 /**
  * What a card asks for once `input` is changed on it, and who checks it then. Refuses an idle check,
- * and another check or other lines from `bots` when one of them does the work.
+ * and another check or other lines from `bots` when one of them does the work or did.
  */
 export async function wordsOf(
   source: CompanySource,
@@ -618,7 +618,8 @@ export async function wordsOf(
   const otherCheck = card.check !== null && checker !== card.check.botId;
   // Terms somebody set stay; a first check or first lines from the Bot itself only add to them.
   const otherLines = card.doneWhen.length > 0 && card.doneWhen.join("\n") !== lines.join("\n");
-  if ((otherCheck || otherLines) && atWorkOn(card, bots)) throw new CheckRefused("own");
+  if ((otherCheck || otherLines) && (await boundBy(source, card, bots)))
+    throw new CheckRefused("own");
   if (checker && input.checkedBy !== undefined)
     await requireChecker(source, home.id, { checker, maker: card.maker ?? card.botId, lines });
   else if (checker && lines.length === 0) throw new CheckRefused("lines");
@@ -677,6 +678,45 @@ export async function changeChecker(
   }
   await setCheck(source.db, card.id, checker);
 }
+
+/** Every Bot the board says the card was given to or taken from, on each board it lay on. */
+async function holdersOf(source: CompanySource, id: string): Promise<ReadonlySet<string>> {
+  const held = new Set<string>();
+  for (const place of await cardPlaces(source, id)) {
+    const { detail } = await detailAt(source, place);
+    const given = detail.events
+      .filter(({ kind }) => kind === "created" || kind === "assigned")
+      .flatMap(({ payload, created_at: at }) =>
+        [payload?.assignee, payload?.from].flatMap((name) =>
+          typeof name === "string" ? [{ name, at: at * 1000 }] : [],
+        ),
+      );
+    const owner = await historicalOwners(
+      { directory: directoryOf(source.db), installationId: place.installationId },
+      new Set(given.map(({ name }) => name)),
+    );
+    for (const { name, at } of given) {
+      const botId = owner(name, at);
+      if (botId) held.add(botId);
+    }
+  }
+  return held;
+}
+
+/**
+ * Whether one of `bots`, those behind a call, works on the card or had it before. A Bot that gives
+ * its card away for a moment is not free of the check on it.
+ */
+export const boundBy = async (
+  source: CompanySource,
+  card: CardView,
+  bots: readonly string[],
+): Promise<boolean> => {
+  if (bots.length === 0) return false;
+  if (atWorkOn(card, bots)) return true;
+  const held = await holdersOf(source, card.id);
+  return bots.some((botId) => held.has(botId));
+};
 
 /** Runs `change` on a card and the one it waits on, the card already handed to `askedBy`. */
 function withWait<T>(
@@ -976,7 +1016,7 @@ export function assignCard(
     // A card that lies with its check goes to another checker; its maker stays who it was.
     if (maker && botId) {
       if (botId === maker) throw new CheckRefused("self");
-      if (atWorkOn(card, bots)) throw new CheckRefused("own");
+      if (await boundBy(source, card, bots)) throw new CheckRefused("own");
       if (status === "done" || status === "archived") throw new CardRefused(id);
       await setCheck(source.db, id, botId);
     }

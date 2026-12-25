@@ -11,8 +11,7 @@ import type {
 } from "../schemas/many-cards";
 import { CardRefused } from "./board";
 import { bringBack } from "./card-returns";
-import { atWorkOn } from "./checks";
-import { assignCard, cardFor, moveCard, type Reader } from "./company-board";
+import { assignCard, boundBy, cardFor, moveCard, type Reader } from "./company-board";
 
 // One change over several cards (ADR-024): each goes through what changes a single card, so access,
 // the rights it runs with and its history stay the same. A card that refuses holds up no other.
@@ -39,7 +38,8 @@ export async function moveSeen(
   if (card.status === "archived" && move.to === "done" && card.completedAt !== null)
     return (await bringBack(source, id, name)).card;
   // Checked work ends by its check, so the Bot at work on it cannot finish it here instead.
-  if (move.to === "done" && card.check && atWorkOn(card, bots)) throw new CardRefused(id);
+  if (move.to === "done" && card.check && (await boundBy(source, card, bots)))
+    throw new CardRefused(id);
   return moveCard(source, { id, ...move }, name, asker);
 }
 

@@ -176,6 +176,30 @@ test("the Bot at work on a card changes neither its check nor its lines, nor thr
   assert.equal(await checkOf(db, id), null);
 });
 
+test("a Bot that gives its card away stays bound by the check, and cannot undo a return past it", async (t) => {
+  const { source, ada, bora, mert, id, end, round, work } = await checkedCard(t);
+  const context = {
+    ...source,
+    session: null,
+    bot: { profile: ada, person: null, work: { userId: "mert" } },
+    trustedOrigins: [],
+  };
+  const person = { context: { ...source, session: mert, trustedOrigins: [] } };
+  await round(true);
+  assert.deepEqual(await end(bora, "complete"), { allowed: true });
+  work.finish(id, "Looks fine");
+  await call(boardRouter.sendBack, { id, reason: "A total is wrong" }, person);
+  const refused = { code: "CARD_REFUSED" };
+  await assert.rejects(call(boardRouter.undoSendBack, { id }, { context }), refused);
+
+  await call(boardRouter.edit, { id, checkedBy: null }, person);
+  await call(boardRouter.assign, { id, botId: bora }, { context });
+  assert.equal((await companyCard(source, id)).botId, bora);
+  const less = { id, doneWhen: LINES.slice(1) };
+  await assert.rejects(call(boardRouter.edit, less, { context }), { code: "CHECK_OWN" });
+  assert.deepEqual((await companyCard(source, id)).doneWhen, LINES);
+});
+
 test("a Bot changes the check of a card it does not work on, and rewords its own", async (t) => {
   const { source, ada, bora, id } = await checkedCard(t);
   const as = (profile: string) => ({

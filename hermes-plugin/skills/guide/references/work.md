@@ -45,7 +45,7 @@ When the answer is a change of the card itself, let the person make it with one 
 A card can say when it is done and name a Bot that checks it before it counts as done. Use it for work that leaves the company, for numbers people act on, and when a person asks for a check. Leave it off every other card.
 
 - With `assign_work` give `done_when` and `checked_by`; with `board.create` and `board.edit` give `doneWhen` and `checkedBy`. Write two to five lines from the person's own words, each one something another Bot can open and see. Do not ask the person to write or approve them; they can change them on the card.
-- On a card you work on, you change neither its check nor lines somebody set, and no Bot does it for you. When a line is wrong or cannot be met, say so in a comment on the card and leave the change to a person.
+- On a card you work on or had before, you change neither its check nor lines somebody set, and no Bot does it for you. When a line is wrong or cannot be met, say so in a comment on the card and leave the change to a person.
 - The Bot that leads the one who does the work is the usual checker. It must be another Bot on the same computer that the person may give work to.
 - The board starts the check, sends the work back with the open points, and stops after three checks for a person to decide. Tell the person nothing of the rounds in between. Report once, when the card is done or blocked.
 

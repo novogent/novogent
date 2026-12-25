@@ -236,7 +236,7 @@ export const boardRouter = {
     .errors(cardErrors)
     .handler(({ context, input, errors }) =>
       cardFor(context, input.id)
-        .then(() => undoSendBack(context, input.id, signature(context)))
+        .then(() => undoSendBack(context, input.id, signature(context), botsBehind(context)))
         .then(async ({ card, left }) => ({ card: await linksFor(context, card), left }))
         .catch((error: unknown) => refusal(error, errors)),
     ),
