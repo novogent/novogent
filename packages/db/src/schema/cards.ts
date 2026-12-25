@@ -11,8 +11,8 @@ export const BOT_CARD_RATINGS = ["helpful", "not_helpful"] as const;
 
 /**
  * A card a Bot raised for the company's people with `raise_card`. It shows from `show_at` until a
- * person marks it done; postponing moves `show_at` on. The rating is what the Bot reads back about
- * its cards, and `told_at` keeps a card from being announced twice for the same `show_at`.
+ * person marks it done; who postpones it does so for themselves (`put_off`). The rating is what the
+ * Bot reads back about its cards, and `told_at` keeps a card from being announced twice.
  */
 export const botCard = sqliteTable(
   "bot_card",
@@ -24,6 +24,12 @@ export const botCard = sqliteTable(
     title: text("title").notNull(),
     /** Markdown, as the Bot wrote it. */
     body: text("body").notNull(),
+    /** Why the Bot raised it, in a few sentences. */
+    why: text("why"),
+    /** Where it comes from, as `cardSourceSchema` reads them. */
+    sources: text("sources", { mode: "json" }).$type<unknown[]>().notNull().default([]),
+    /** The short answers the Bot offers; one opens a topic with it. */
+    replies: text("replies", { mode: "json" }).$type<string[]>().notNull().default([]),
     dueAt: integer("due_at", { mode: "timestamp_ms" }),
     showAt: integer("show_at", { mode: "timestamp_ms" }).notNull(),
     /** The Kanban card the card is about, when the Bot named one. */
