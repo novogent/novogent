@@ -157,6 +157,7 @@ export async function settleHermes(
   sharedRuntime = false,
 ): Promise<HermesCandidate> {
   const { t } = ui;
+  let installedNow = false;
   for (let round = 0; round < 3; round += 1) {
     const env = flags.hermesBin ? { ...process.env, HERMES_BIN: flags.hermesBin } : process.env;
     const report = await ui.task(
@@ -182,7 +183,7 @@ export async function settleHermes(
 
     let action: HermesAction;
     if (usable) {
-      action = flags.hermes === "install" ? "install" : "use";
+      action = flags.hermes === "install" && !installedNow ? "install" : "use";
     } else if (best?.version && !best.compatible) {
       action = await ui.select<HermesAction>(
         t("hermes.oldQuestion", { version: best.version, min: report.minVersion }),
@@ -215,6 +216,7 @@ export async function settleHermes(
     ui.step(t("hermes.installing", { url: testedInstallerUrl() }));
     const code = await runInstaller(ui, flags.skipBrowser);
     if (code !== 0) throw new Stop(t("hermes.installFailed", { code }));
+    installedNow = true;
     ui.ok(t("hermes.installed"));
   }
   throw new Stop(t("hermes.notSettled"));
