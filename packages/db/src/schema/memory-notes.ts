@@ -67,3 +67,16 @@ export const bringOverDraft = sqliteTable("bring_over_draft", {
   lines: text("lines", { mode: "json" }).$type<unknown[]>().notNull(),
   at: integer("at", { mode: "timestamp_ms" }).notNull(),
 });
+
+/**
+ * What a person's newest import added, so one press takes it back: the ids of the changes, rules,
+ * skills and routines, and none of their words.
+ */
+export const bringOverKept = sqliteTable("bring_over_kept", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  /** The parts, as `keptPartSchema` reads them. */
+  parts: text("parts", { mode: "json" }).$type<unknown[]>().notNull(),
+  at: integer("at", { mode: "timestamp_ms" }).notNull(),
+});
