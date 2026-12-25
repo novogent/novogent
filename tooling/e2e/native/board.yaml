@@ -116,6 +116,27 @@ appId: com.novogent.bot
     index: 0
 - takeScreenshot: board-routines
 
+# Its page names who checks what it brings back.
+- tapOn:
+    text: "Say good morning.*"
+    index: 0
+- scrollUntilVisible:
+    element:
+      id: "routine-result"
+    centerElement: true
+- tapOn:
+    id: "routine-result"
+- scrollUntilVisible:
+    element:
+      id: "routine-checker"
+- tapOn:
+    id: "routine-checker"
+- tapOn:
+    id: "option-.+"
+    index: 0
+- waitForAnimationToEnd
+- takeScreenshot: board-routine-checker
+
 - openLink: novogent://company/goals
 - extendedWaitUntil:
     visible:

@@ -1,5 +1,6 @@
 # The company on a phone: the hub, a member of the chart moved and put back, the policy changed and
-# undone, and the budget, reports and templates pages.
+# undone, how far Bots decide alone, the data the company relies on, and the budget, reports and
+# templates pages.
 appId: com.novogent.bot
 ---
 - launchApp:
@@ -40,7 +41,28 @@ appId: com.novogent.bot
 - extendedWaitUntil:
     visible: "Undo|Geri al"
     timeout: 20000
+# The person now leads a team, whose level stands in their detail.
+- waitForAnimationToEnd
+- tapOn:
+    id: "member-person:.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "member-detail-person:.*"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "team-autonomy"
+- waitForAnimationToEnd
+- takeScreenshot: company-team-autonomy
+- tapOn:
+    id: "sheet-close"
+- scrollUntilVisible:
+    element: "Undo|Geri al"
 - tapOn: "Undo|Geri al"
+- extendedWaitUntil:
+    visible: "Undone.*|Geri alındı.*"
+    timeout: 20000
 - takeScreenshot: company-organization-undone
 
 # The policy saves from its foot and one press puts it back.
@@ -71,6 +93,70 @@ appId: com.novogent.bot
       id: "undo-policy"
     timeout: 60000
 
+# How far Bots decide alone holds as soon as it is pressed.
+- scrollUntilVisible:
+    element:
+      id: "policy-autonomy"
+    direction: UP
+    centerElement: true
+- tapOn: "Independent|Bağımsız"
+- extendedWaitUntil:
+    visible: ".*Decides everything that can be undone and records it.*|.*Geri alınabilen her şeye.*"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: company-autonomy
+- tapOn: "Standard|Standart"
+- extendedWaitUntil:
+    visible: ".*Decides alone within the operating policy.*|.*Çalışma politikasının içinde.*"
+    timeout: 20000
+
+# Data a Bot keeps opens in a sheet, may get older, and leaves the list.
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: dataset
+      BOT: ada
+      TEXT: Suppliers
+- openLink: novogent://company/data
+- extendedWaitUntil:
+    visible:
+      id: "${output.dataset}"
+    timeout: 20000
+- takeScreenshot: company-data
+- tapOn:
+    id: "${output.dataset}"
+- extendedWaitUntil:
+    visible:
+      id: "dataset-valid"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: company-data-open
+- tapOn:
+    id: "dataset-valid"
+- tapOn:
+    id: "option-.*"
+    index: 0
+- scrollUntilVisible:
+    element:
+      id: "save-dataset"
+- tapOn:
+    id: "save-dataset"
+- extendedWaitUntil:
+    notVisible:
+      id: "dataset-valid"
+    timeout: 20000
+- tapOn:
+    id: "${output.dataset}"
+- scrollUntilVisible:
+    element:
+      id: "remove-dataset"
+- tapOn:
+    id: "remove-dataset"
+- extendedWaitUntil:
+    notVisible:
+      id: "${output.dataset}"
+    timeout: 20000
+
 - openLink: novogent://company/budget
 - extendedWaitUntil:
     visible: "Budget|Bütçe"
@@ -88,3 +174,40 @@ appId: com.novogent.bot
     visible: "Workspace templates|Çalışma alanı şablonları"
     timeout: 20000
 - takeScreenshot: company-templates
+
+# One Bot's own level stands on its page.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "bot-.*"
+    timeout: 30000
+- tapOn:
+    id: "bot-.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "chat-title"
+    timeout: 20000
+- tapOn:
+    id: "chat-title"
+- scrollUntilVisible:
+    element:
+      id: "bot-autonomy"
+    centerElement: true
+- waitForAnimationToEnd
+- takeScreenshot: company-bot-autonomy
+- tapOn:
+    id: "bot-autonomy"
+- tapOn:
+    id: "option-guided"
+- extendedWaitUntil:
+    visible: "Guided|Danışarak"
+    timeout: 20000
+- tapOn:
+    id: "bot-autonomy"
+- tapOn:
+    id: "option-inherit"
+- extendedWaitUntil:
+    notVisible: "Guided|Danışarak"
+    timeout: 20000

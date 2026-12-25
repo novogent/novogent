@@ -5,7 +5,9 @@
 // `key` says whether BOT holds it;
 // `files` counts those of them that carry a file;
 // `decide` answers the waiting decision whose title holds TEXT; `group` opens a conversation of ada
-// and bora with the phone's companion and says TEXT there; `remove` takes the companion out of it.
+// and bora with the phone's companion and says TEXT there; `remove` takes the companion out of it;
+// `approvals` sets how the policy has commands approved to TEXT and gives what it was before;
+// `dataset` puts data named TEXT, which BOT keeps, on the list of what the workspace relies on.
 const call = (path, input) => {
   const answer = http.post(`${PEOPLE}/rpc/${path}`, { body: JSON.stringify({ input }) });
   if (!answer.ok) throw new Error(`${path}: ${answer.body}`);
@@ -68,6 +70,22 @@ const acts = {
     });
     output.group = made.id;
     output.companion = companion.id;
+  },
+  approvals() {
+    const { policy, updatedAt } = call("company/policy");
+    output.approvals = policy.approvalMode;
+    if (policy.approvalMode !== TEXT)
+      call("company/setPolicy", { policy: { ...policy, approvalMode: TEXT }, updatedAt });
+  },
+  dataset() {
+    const made = call("data/save", {
+      title: TEXT,
+      about: "Every supplier with its prices",
+      source: "The suppliers' price mails",
+      keeper: bot(BOT),
+      validHours: 36,
+    });
+    output.dataset = made.id;
   },
   remove() {
     call("shared/remove", { id: output.group, userId: output.companion });

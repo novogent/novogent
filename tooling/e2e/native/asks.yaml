@@ -32,7 +32,13 @@ appId: com.novogent.bot
           timeout: 10000
       - takeScreenshot: asks-microphone
 
-# A command that needs a yes runs after one press, once.
+# A command that needs a yes runs after one press, once. The policy a workspace starts with asks for
+# none.
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: approvals
+      TEXT: manual
 - tapOn:
     id: "composer"
 - inputText: "Clean up the old build [[scenario: approval]]"
@@ -51,6 +57,11 @@ appId: com.novogent.bot
     timeout: 60000
 - assertNotVisible:
     id: "ask-once"
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: approvals
+      TEXT: ${output.approvals}
 
 - hideKeyboard
 - tapOn:
