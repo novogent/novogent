@@ -64,6 +64,25 @@ test("the roster's asks offer a member no lasting yes", () => {
   assert.deepEqual(offered(talks()), [{ ...step, choices: ["once", "session", "deny"] }]);
 });
 
+test("when a Bot goes on by itself shows to whoever may write to it alone", () => {
+  const row = {
+    bot: { id: "ada" },
+    live: RESTING,
+    last: null,
+    sectionId: null,
+    reachable: true,
+    people: [],
+    elsewhere: [],
+  };
+  const roster = { status: "ready", sections: [], canSort: false, bots: [row] };
+  const held = { alone: true, by: new Map(), rooms: new Set<string>() };
+  const shown = (access: Access) =>
+    rosterFor(access, roster as unknown as SharedRoster, null, held, new Map([["ada", 5]])).bots[0];
+  assert.equal(shown(talks())?.carriesOnAt, 5);
+  const shares = new Access(null, null, new Map([["ada", { ...NO_RIGHTS, share: true }]]));
+  assert.equal(shown(shares)?.carriesOnAt, undefined);
+});
+
 test("a chat at work opens for whoever holds it as a topic, and names nothing to anyone else", () => {
   const chat = { kind: "chat", title: "Launch", groupId: null, waiting: true };
   const roster = {

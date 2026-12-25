@@ -1,0 +1,57 @@
+import type { Page } from "@playwright/test";
+
+import { scriptLiveStream } from "../../src/live-socket.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
+
+const fixtures = useDevelopmentBots();
+
+// A reply that stopped halfway says how it goes on, with what the person may do about it. The wait
+// is answered at the network level: the development model has no usage limit to reach.
+
+const HOUR = 60 * 60_000;
+const failure = { layer: "provider", code: "rate_limit", service: "Example" };
+
+async function open(page: Page, state: "waiting" | "offered" | "gaveUp", until?: number) {
+  await scriptLiveStream(page, "bots.events", () => [
+    { type: "sync", running: true },
+    { type: "turn.start", at: Date.now() },
+    { type: "turn.end", status: "error", text: "", failure },
+    {
+      type: "carry",
+      carry: {
+        id: "stopped-1",
+        reason: "limit",
+        state,
+        by: "person:somebody",
+        ...(until ? { until } : {}),
+      },
+    },
+  ]);
+  await page.goto(`/bots/${fixtures.ada}`);
+}
+
+const card = (page: Page) => page.locator("[data-carry]");
+const action = (page: Page, name: string) => card(page).locator(`[data-action="${name}"]`);
+
+test("a reply a limit stopped shows when it goes on, and the model can be changed instead", async ({
+  page,
+  context,
+  capture,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "waiting", Date.now() + HOUR);
+  await expect(card(page)).toHaveAttribute("data-carry", "waiting", { timeout: 60_000 });
+  await expect(action(page, "end")).toBeVisible();
+  await expect(action(page, "go-on")).toHaveCount(0);
+  await capture("chat-carry-on", async (each) => {
+    await open(each, "waiting", Date.now() + HOUR);
+    await expect(card(each)).toBeVisible({ timeout: 60_000 });
+  });
+
+  const later = await context.newPage();
+  await later.setViewportSize({ width: 390, height: 844 });
+  await open(later, "offered", Date.now() + 48 * HOUR);
+  await expect(action(later, "go-on")).toBeVisible({ timeout: 60_000 });
+  await action(later, "other-model").click();
+  await expect(later.getByRole("dialog")).toBeVisible();
+});

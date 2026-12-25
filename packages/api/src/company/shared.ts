@@ -1,5 +1,5 @@
 import { accessChanged, claimAsOwnerIn, readRights } from "@novogent/auth/bot-access";
-import { BOT_CHAT, readConversationsWith } from "@novogent/auth/conversations";
+import { BOT_CHAT, isInConversation, readConversationsWith } from "@novogent/auth/conversations";
 import {
   audienceOf,
   botsEverIn,
@@ -52,6 +52,17 @@ export async function sharedTopic(
   return found?.kind === "topic" && found.botIds.includes(botId) && takesPart(access, found)
     ? found
     : null;
+}
+
+/** Whether `userId`, whose rights `access` holds, still takes part in the chat with the Bot. */
+export async function inChat(
+  db: Database,
+  access: Access,
+  { botId, topic, userId }: { botId: string; topic: string | null; userId: string },
+): Promise<boolean> {
+  if (topic !== null && (await readSharedOne(db, topic)))
+    return (await sharedTopic(db, access, botId, topic)) !== null;
+  return access.may(botId, "message") && isInConversation(db, botId, userId, topic);
 }
 
 /** The people besides `except` who may be brought into a conversation with every one of the Bots. */

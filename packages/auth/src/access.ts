@@ -112,7 +112,7 @@ const NAME_MAX = 100;
  * a name as "Member", so nobody gets one; `sign-up.test.ts` in packages/api holds the two together.
  */
 const SERVER_MARK =
-  /^(?:Novogent (?:decision|answer|secret|scan|note)\b|User message$|User sent audio|The user sent|Internal notification)/i;
+  /^(?:Novogent (?:decision|answer|secret|scan|settings|carry|note)\b|User message$|User sent audio|The user sent|Internal notification)/i;
 
 /** Characters a chat's label drops from a name, which would otherwise hide a mark's beginning. */
 const UNSHOWN = /[\p{Cs}\p{Co}\p{Cn}[\]|@~\s]+/gu;

@@ -9,6 +9,7 @@ import { abilitiesRouter } from "./abilities";
 import { appsRouter } from "./apps";
 import { botsRouter } from "./bots";
 import { capabilitiesRouter } from "./capabilities";
+import { carryOnRouter } from "./carry-on";
 import { checkpointsRouter } from "./checkpoints";
 import { connectionsRouter } from "./connections";
 import { invitationsRouter } from "./invitations";
@@ -82,6 +83,7 @@ const company = {
   data: dataRouter,
   cards: cardsRouter,
   lookout: lookoutRouter,
+  carryOn: carryOnRouter,
   templates: templatesRouter,
   plans: plansRouter,
 };

@@ -11,6 +11,7 @@ import type {
   PlanItem,
 } from "@novogent/api/schemas/chat";
 import type { BackupReply } from "@novogent/api/schemas/backup-replies";
+import type { CarryOn } from "@novogent/api/schemas/carry-on";
 import type { ConnectionOperation } from "@novogent/api/schemas/connections";
 import type { PreviewRef } from "@novogent/api/schemas/file-ref";
 import type { LookoutNote } from "@novogent/api/schemas/lookout";
@@ -95,8 +96,11 @@ export interface TurnStatus {
 /** The reply being written right now, or the one that just ended until the history shows it. */
 export interface LiveTurn {
   startedAt: number;
-  /** Set when the Bot started the turn itself: its helpers came back, a command finished. */
-  origin?: "helpers" | "command" | "resume";
+  /**
+   * Set when the Bot started the turn itself: its helpers came back, a command finished, or it goes
+   * on with a reply that stopped halfway (`carry`).
+   */
+  origin?: "helpers" | "command" | "resume" | "carry";
   /** The helpers whose return started it. */
   helpers?: Helper[];
   /** The person whose message the turn answers, when the server knows. */
@@ -260,6 +264,8 @@ export interface ChatState {
   learned: { id: string; text: string; at: number }[];
   /** The lookout's note beside the chat for the person who opened it, while it shows. */
   lookout: LookoutNote | null;
+  /** The reply that stopped halfway here and how it goes on; null while none does. */
+  carry: CarryOn | null;
   goal: Goal | null;
   loop: Loop | null;
   info: ChatInfo;
@@ -368,6 +374,7 @@ export const initialChatState: ChatState = {
   notices: [],
   learned: [],
   lookout: null,
+  carry: null,
   goal: null,
   loop: null,
   info: {},
@@ -878,7 +885,11 @@ function applyEvent(state: ChatState, event: ChatEvent, at: number): Omit<ChatSt
       return {
         ...state,
         turn: {
-          ...emptyTurn(event.at, event.origin, event.by),
+          ...emptyTurn(
+            event.at,
+            event.origin ?? (state.carry?.state === "running" ? "carry" : undefined),
+            event.by,
+          ),
           ...(helpers ? { helpers } : {}),
         },
         helpers: Object.fromEntries(
@@ -1236,6 +1247,7 @@ function applyEvent(state: ChatState, event: ChatEvent, at: number): Omit<ChatSt
         // The server sends the background requests it still keeps right after, and the note.
         asides: state.asides.filter((aside) => aside.kind !== "background"),
         lookout: null,
+        carry: null,
       };
     }
     case "said": {
@@ -1270,6 +1282,16 @@ function applyEvent(state: ChatState, event: ChatEvent, at: number): Omit<ChatSt
     }
     case "lookout":
       return { ...state, lookout: event.note };
+    case "carry": {
+      const { carry } = event;
+      // A client that connects mid-turn hears of the turn before what it goes on with.
+      const goesOn = carry?.state === "running" && state.turn && !state.turn.origin;
+      return {
+        ...state,
+        carry,
+        ...(goesOn && state.turn ? { turn: { ...state.turn, origin: "carry" as const } } : {}),
+      };
+    }
     case "vibe":
     case "refresh":
       return state;

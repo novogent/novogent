@@ -457,6 +457,14 @@ export const ACTION_LINES: {
       remove: "Bring back something the person put off.",
     },
   },
+  carryOn: {
+    about:
+      "A reply in a Bot's chat that a usage limit stopped halfway: whether and when the Bot goes on with it. People only.",
+    actions: {
+      goOn: "Have a Bot go on with a reply that stopped halfway.",
+      end: "Keep a Bot from going on by itself with a reply that stopped halfway.",
+    },
+  },
   lookout: {
     about:
       "Side notes a person sees beside a Bot's chat after its longer work: the note showing, its explanation, the person's answer. People only.",

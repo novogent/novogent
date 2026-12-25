@@ -2,7 +2,7 @@ import { bySomeoneElse, timeHeader, type Reader, type TimelineEntry } from "@nov
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Link } from "@tanstack/react-router";
-import { AlarmClock, Brain, SquareTerminal, Undo2, Users } from "lucide-react";
+import { AlarmClock, Brain, Play, SquareTerminal, Undo2, Users } from "lucide-react";
 import { memo } from "react";
 
 import { useBotRights } from "@/components/bot-page/rights";
@@ -230,6 +230,8 @@ export const Thread = memo(function Thread({
                   <SquareTerminal aria-hidden className="size-3.5" />
                 ) : entry.origin === "routine" ? (
                   <AlarmClock aria-hidden className="size-3.5" />
+                ) : entry.origin === "carry" ? (
+                  <Play aria-hidden className="size-3.5" />
                 ) : (
                   <Undo2 aria-hidden className="size-3.5" />
                 )}

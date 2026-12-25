@@ -1006,6 +1006,47 @@ test("the failure a chat ends with is its card, and an earlier one stays in the 
   assert.equal(splitFailure(answered, timeline(answered)).failure, null);
 });
 
+test("a reply that went on and stopped again still offers the message it answers, and shows once that it went on", () => {
+  const wake: HistoryItem = {
+    kind: "message",
+    id: "3",
+    rowId: 3,
+    role: "user",
+    text: "",
+    at: 1002,
+    via: "carry",
+  };
+  const cut = (id: string, at: number): HistoryItem => ({
+    kind: "message",
+    id,
+    rowId: Number(id),
+    role: "assistant",
+    text: "",
+    at,
+    via: "failed",
+    failed: {},
+  });
+  const state = withItems([user("1", 1000, "the report"), cut("2", 1001), wake, cut("4", 1003)]);
+  const { failure } = splitFailure(state, timeline(state));
+  assert.equal(failure?.asked?.text, "the report");
+
+  const origin = "carry" as const;
+  const waits = { id: "c1", reason: "limit" as const, by: "person:user-1" };
+  const writing = [
+    { type: "carry" as const, carry: { ...waits, state: "running" as const } },
+    { type: "turn.start" as const, at: 1_002_000 },
+  ].reduce<ChatState>(
+    (from, event) => chatReducer(from, { type: "event", event, at: 1_002_000 }),
+    withItems([user("1", 1000, "the report"), cut("2", 1001)]),
+  );
+  assert.equal(writing.turn?.origin, origin);
+  const wakes = (from: ChatState) =>
+    timeline(from).filter((entry) => entry.kind === "wake" && entry.origin === origin).length;
+  assert.equal(wakes(writing), 1);
+  const items = [user("1", 1000, "the report"), cut("2", 1001), wake];
+  assert.equal(wakes(chatReducer(writing, { type: "history", items, cursor: null })), 1);
+});
+
 test("a failed turn no message began offers no message to send again", () => {
   const state = withItems([
     user("1", 1000, "old"),

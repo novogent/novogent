@@ -583,7 +583,7 @@ export class PeerHost {
             AbortSignal.any([signal, connection.retired]),
             live.snapshot(),
           )) {
-            if (event.type === "lookout") continue;
+            if (event.type === "lookout" || event.type === "carry") continue;
             const offered =
               event.type === "connection"
                 ? { ...event, operation: companionCard(event.operation) }

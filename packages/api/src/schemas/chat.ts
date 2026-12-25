@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { backupReplySchema } from "./backup-replies";
 import { botIdSchema, busyInputSchema } from "./bots";
+import { carryOnSchema } from "./carry-on";
 import { connectionOperationSchema } from "./connections";
 import { previewRefSchema } from "./file-ref";
 import { cardIdSchema } from "./hub";
@@ -444,6 +445,8 @@ export const chatEventSchema = z.discriminatedUnion("type", [
    * any more. Only that person's stream carries it.
    */
   z.object({ type: z.literal("lookout"), note: lookoutNoteSchema.nullable() }),
+  /** The reply that stopped halfway here and how it goes on, or null when none waits any more. */
+  z.object({ type: z.literal("carry"), carry: carryOnSchema.nullable() }),
   z.object({ type: z.literal("error"), message: z.string() }),
 ]);
 export type ChatEvent = z.infer<typeof chatEventSchema>;
@@ -534,7 +537,8 @@ export const historyItemSchema = z.discriminatedUnion("kind", [
      * taking back an answer to the Bot's ask (`answer`), or the server telling the Bot how a
      * person's answer to its request for a secret went (`secret`, by `author`, with no `text`) or
      * how the link a person started on its scan card ended (`scan`, the same way), or what they did
-     * with the settings it offered (`settings`, the same way). `failed` closes a turn that did not
+     * with the settings it offered (`settings`, the same way), or the server having the Bot go on
+     * with a reply that stopped halfway (`carry`, with no `text`). `failed` closes a turn that did not
      * finish and `stopped` one that was stopped before it said anything, both with no `text`.
      */
     via: z
@@ -552,6 +556,7 @@ export const historyItemSchema = z.discriminatedUnion("kind", [
         "secret",
         "scan",
         "settings",
+        "carry",
       ])
       .optional(),
     /** The routine a `routine` message came from, by its name. */

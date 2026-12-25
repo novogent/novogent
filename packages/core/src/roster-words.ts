@@ -3,6 +3,7 @@ import type { RosterActivity, RosterWork } from "@novogent/api/schemas/roster";
 
 import { toolKind, type ToolKind } from "./bots/week.ts";
 import { foldText } from "./chat/find.ts";
+import { untilTime } from "./chat/times.ts";
 import { dateFormat } from "./reader-clock.ts";
 import { relativeTime, type AskNeed, type RosterSubtitle } from "./roster.ts";
 
@@ -12,7 +13,7 @@ export type RosterKey =
   | `roster.app.${"telegram" | "whatsapp"}`
   | "roster.detail"
   | `roster.doing.${ToolKind}`
-  | `roster.line.${"empty" | "failed" | "helpers" | "thinking" | "unreachable" | "working" | "writing"}`
+  | `roster.line.${"carriesOn" | "empty" | "failed" | "helpers" | "thinking" | "unreachable" | "working" | "writing"}`
   | `roster.machine.${"never" | "primary" | "seen" | "unnamed"}`
   | `roster.machine.${NonNullable<Bot["machine"]>["state"]}`
   | `roster.need.${AskNeed["kind"]}`
@@ -116,6 +117,8 @@ export function rosterWords(t: RosterTranslate, language: string) {
         return t("bots.mainBot");
       case "empty":
         return t("roster.line.empty");
+      case "carriesOn":
+        return t("roster.line.carriesOn", { time: untilTime(line.at, Date.now(), language) });
       case "failed":
         return t("roster.line.failed");
       case "unreachable":

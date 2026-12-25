@@ -64,10 +64,11 @@ export function clockRange(from: number, to: number, locale: string): string {
   return range.replace(/\s*–\s*/, "\u00a0–\u00a0");
 }
 
-/** A future moment as a person reads it: the clock today, else the weekday and clock. */
+/** A future moment as a person reads it: the clock today, else the weekday or the date and clock. */
 export function untilTime(at: number, now: number, locale: string): string {
   const clock = messageClock(at, locale);
   if (sameDay(at, now)) return clock;
-  const weekday = dateFormat(locale, { weekday: "short" }).format(at);
-  return `${weekday} ${clock}`;
+  const week = Math.abs(daysApart(dayKey(at), dayKey(now))) < 7;
+  const day = dateFormat(locale, week ? { weekday: "short" } : { day: "numeric", month: "short" });
+  return `${day.format(at)} ${clock}`;
 }

@@ -111,8 +111,8 @@ export type TimelineEntry =
    * board told it about its tasks (`board`), a person (`by`) answered its request for a secret
    * (`secret`: what it asked for and whether the action took the value), or the link a person
    * (`by`) started on its scan card ended (`scan`: how, and what it linked), or they answered the
-   * settings it offered (`settings`, with what they chose as `offer`). `helpers` are the ones that
-   * came back, with what each brought.
+   * settings it offered (`settings`, with what they chose as `offer`), or it goes on with a reply
+   * that stopped halfway (`carry`). `helpers` are the ones that came back, with what each brought.
    */
   | {
       kind: "wake";
@@ -127,7 +127,8 @@ export type TimelineEntry =
         | "answer"
         | "secret"
         | "scan"
-        | "settings";
+        | "settings"
+        | "carry";
       at: number | null;
       helpers?: Helper[];
       routine?: string;
@@ -334,6 +335,11 @@ function fromHistory(items: HistoryItem[]): TimelineEntry[] {
         if (item.role === "user" && item.via === "answer") {
           flush();
           out.push({ kind: "wake", id: `wake-${item.id}`, origin: "answer", at: ms(item.at) });
+          break;
+        }
+        if (item.role === "user" && item.via === "carry") {
+          flush();
+          out.push({ kind: "wake", id: `wake-${item.id}`, origin: "carry", at: ms(item.at) });
           break;
         }
         // A person answered the Bot's request for a secret: the Bot reads how it went, the chat
@@ -761,7 +767,16 @@ export function timeline(
   const draw = (turn: LiveTurn, live: boolean) => {
     entries.push(...waiting.filter((message) => message.at <= turn.startedAt).map(pendingEntry));
     waiting = waiting.filter((message) => message.at > turn.startedAt);
-    if (turn.origin)
+    // Hermes stores what a carried-on turn was told as it starts, so the history may tell it already.
+    const told =
+      turn.origin === "carry" &&
+      entries.some(
+        (entry) =>
+          entry.kind === "wake" &&
+          entry.origin === "carry" &&
+          (entry.at ?? 0) >= turn.startedAt - TURN_START_SLACK_MS,
+      );
+    if (turn.origin && !told)
       entries.push({
         kind: "wake",
         id: `wake-${turn.startedAt}`,
@@ -867,9 +882,14 @@ export function splitFailure(
   const stored = entries[last];
   const ended = state.ended?.status === "error" ? state.ended : null;
   if (stored?.kind !== "failed" && !ended) return { entries, failure: null };
+  // A reply that went on after it stopped still answers the message before both.
   const before = entries.findLast(
     (entry, index) =>
-      index <= last && entry.kind !== "failed" && entry.kind !== "turn" && !beside(entry),
+      index <= last &&
+      entry.kind !== "failed" &&
+      entry.kind !== "turn" &&
+      !(entry.kind === "wake" && entry.origin === "carry") &&
+      !beside(entry),
   );
   const error = (stored?.kind === "failed" ? stored.error : undefined) ?? ended?.error;
   const failure = (stored?.kind === "failed" ? stored.failure : undefined) ?? ended?.failure;

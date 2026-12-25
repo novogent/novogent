@@ -30,6 +30,7 @@ export const roster: Catalog["roster"] = {
     empty: "Henüz mesaj yok",
     unreachable: "Bu Bot’a ulaşılamıyor",
     failed: "Son cevap tamamlanamadı",
+    carriesOn: "Sınır doldu, devam edeceği saat: {{time}}",
   },
   doing: {
     web: "Web’de arıyor…",

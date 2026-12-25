@@ -76,6 +76,7 @@ import { ContextMeter } from "./context-meter";
 import { FindBar } from "./find-bar";
 import { ChatHeader } from "./header";
 import { HelperCards } from "./helpers";
+import { CarryCard } from "./carry-card";
 import { LatestButton } from "./latest-button";
 import { FailureCard } from "./failure-card";
 import {
@@ -274,7 +275,10 @@ export function ChatScreen({
   const [finding, setFinding] = useState(false);
   const [modelOpen, setModelOpen] = useState(false);
   const [modelQuery, setModelQuery] = useState("");
-  const openModel = useCallback((query = "") => {
+  // What waits for the model the sheet was opened for.
+  const modelChosen = useRef<(() => void) | null>(null);
+  const openModel = useCallback((query = "", chosen: (() => void) | null = null) => {
+    modelChosen.current = chosen;
     setModelQuery(query);
     setModelOpen(true);
   }, []);
@@ -718,7 +722,17 @@ export function ChatScreen({
               <HelperCards helpers={helpers.turn} onStop={chat.stopHelper} />
               <HelperCards helpers={helpers.background} onStop={chat.stopHelper} />
               {tellsStop(chat, entries) ? <QuietNote>{t("chat.stopped")}</QuietNote> : null}
-              {failure ? (
+              {chat.carry && chat.carry.state !== "running" && !chat.turn ? (
+                <CarryCard
+                  botId={botId}
+                  topic={topic}
+                  name={name}
+                  carry={chat.carry}
+                  reader={reader}
+                  manages={manages}
+                  onModel={(chosen) => openModel("", chosen)}
+                />
+              ) : failure ? (
                 <FailureCard
                   botId={botId}
                   topic={topic}
@@ -997,6 +1011,7 @@ function rangesFor(root: HTMLElement | null, query: string): Range[] {
       ranges.push(range);
     }
   }
+            onChosen={() => modelChosen.current?.()}
   return ranges;
 }
 

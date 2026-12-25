@@ -584,6 +584,7 @@ export class RemoteHome {
       if (
         !event.success ||
         event.data.type === "lookout" ||
+        event.data.type === "carry" ||
         (room && !memberEventAllowed(event.data))
       )
         throw new BindingError("mismatch");

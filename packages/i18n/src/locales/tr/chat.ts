@@ -168,6 +168,20 @@ export const chat: Catalog["chat"] = {
     model: "Modeli değiştir",
     summarized: "Sohbet özetlendi. Şimdi tekrar dene.",
   },
+  /** A reply that a usage limit stopped, on the card that says how it goes on. */
+  carry: {
+    waits: "Sınıra ulaşıldı. {{name}} şu saatte devam edecek: {{when}}.",
+    soon: "Sınır kalktı. {{name}} birazdan devam edecek.",
+    renews: "Sınıra ulaşıldı. Yenileneceği zaman: {{when}}.",
+    stopped: "Bu cevap sınır yüzünden yarım kaldı. İstersen {{name}} devam eder.",
+    gaveUp: "Bu cevap tekrar tekrar sınıra takıldı, {{name}} denemeyi bıraktı.",
+    goOn: "Devam et",
+    goOnThen: "Yenilenince devam et",
+    model: "Şimdi başka model kullan",
+    end: "Devam etme",
+    notStarted: "{{name}} şu anda devam edemiyor. Bir dakika sonra tekrar dene.",
+    notChanged: "Olmadı. Tekrar dene.",
+  },
   backup: {
     live: {
       silent: "{{usual}} cevap vermedi, bu yüzden {{model}} cevaplıyor",
@@ -211,6 +225,7 @@ export const chat: Catalog["chat"] = {
     routineNamed: "{{name}} rutininden",
     decision: "Bir karar verildi",
     answer: "Bir cevap geri alındı",
+    carry: "Yarım kalan cevaba devam ediyor",
     secret: {
       done: "{{name}} şunu verdi: {{labels}}. Kaydedildi.",
       refused: "{{name}} şunu verdi: {{labels}}. Kabul edilmedi.",

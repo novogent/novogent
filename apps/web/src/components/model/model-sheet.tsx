@@ -28,6 +28,7 @@ export function ModelSheet({
   bot,
   query,
   routine,
+  onChosen,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -35,6 +36,8 @@ export function ModelSheet({
   /** The search the sheet opens with ("/model sonnet" opens it searching for "sonnet"). */
   query?: string;
   routine?: RoutineTarget;
+  /** Called once a model was saved. */
+  onChosen?: () => void;
 }) {
   const { t } = useTranslation();
   const owner = useBotRights(bot.id).may("owner");
@@ -53,7 +56,10 @@ export function ModelSheet({
           bot={bot}
           routine={routine}
           initialQuery={query ?? ""}
-          onDone={() => onOpenChange(false)}
+          onDone={() => {
+            onOpenChange(false);
+            onChosen?.();
+          }}
           onHelpers={owner && !routine ? () => setHelpers(true) : undefined}
         />
       </Sheet>

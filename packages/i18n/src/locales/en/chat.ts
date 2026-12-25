@@ -169,6 +169,20 @@ export const chat = {
     model: "Switch the model",
     summarized: "The chat is summarized. Try again now.",
   },
+  /** A reply that a usage limit stopped, on the card that says how it goes on. */
+  carry: {
+    waits: "The limit is reached. {{name}} carries on at {{when}}.",
+    soon: "The limit is over. {{name}} carries on in a moment.",
+    renews: "The limit is reached. It renews {{when}}.",
+    stopped: "The limit stopped this reply. {{name}} can carry on when you say so.",
+    gaveUp: "The limit stopped this reply again and again, so {{name}} stopped trying.",
+    goOn: "Carry on",
+    goOnThen: "Carry on when it renews",
+    model: "Use another model now",
+    end: "Don’t carry on",
+    notStarted: "{{name}} can’t carry on right now. Try again in a minute.",
+    notChanged: "That didn’t work. Try again.",
+  },
   /** Under a reply a backup model writes or wrote; both names are models. */
   backup: {
     live: {
@@ -213,6 +227,7 @@ export const chat = {
     routineNamed: "From the routine {{name}}",
     decision: "A decision was made",
     answer: "An answer was taken back",
+    carry: "Carrying on with the reply that stopped",
     secret: {
       done: "{{name}} gave {{labels}}: saved",
       refused: "{{name}} gave {{labels}}: not accepted",

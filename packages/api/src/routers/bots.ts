@@ -4,6 +4,7 @@ import { uploadName } from "../files/upload-names";
 import { companyBot, profileName } from "../company/identity";
 import { BindingError } from "../company/bindings";
 import { recheckMain } from "../company/conversations";
+import { carryOnDesk } from "../carry-on/start";
 import { keepBackupReply } from "../company/backup-replies";
 import { runChatAt, runMessage } from "../company/chat-dispatch";
 import { locateProfile } from "../company/profile-dispatch";
@@ -167,6 +168,13 @@ const authorOf = (user: { id: string; name: string }) => ({
   name: user.name,
 });
 
+/** A person's message comes before a reply that waits to go on in the chat, and replaces it. */
+const replacesWait = (
+  context: CompanySource,
+  { botId, topic }: { botId: string; topic?: string | null | undefined },
+  spoken?: { call: boolean },
+) => carryOnDesk(context).wrote({ botId, topic: topic ?? null }, spoken);
+
 /** What the person rewrote, once nothing refuses it: the text, who wrote it and from where. */
 async function rewritten(
   context: Parameters<typeof refuseMessage>[0] &
@@ -276,13 +284,28 @@ export const botsRouter = {
       const userId = context.session?.user.id ?? null;
       const lookout = lookoutDesk(context);
       const note = userId ? await lookout.current(userId, botId, topic).catch(() => null) : null;
-      const subscribeNote = (listener: (event: ChatEvent) => void) =>
-        userId
-          ? lookout.subscribe(botId, topic, userId, (shown) =>
-              listener({ type: "lookout", note: shown }),
-            )
-          : undefined;
-      const initial: ChatEvent[] = note ? [{ type: "lookout", note }] : [];
+      const carryOn = carryOnDesk(context);
+      // What the server keeps beside the chat; no Hermes stream carries it.
+      const subscribeBeside = (listener: (event: ChatEvent) => void) => {
+        const releases = [
+          carryOn.subscribe({ botId, topic }, (carry) => listener({ type: "carry", carry })),
+          ...(userId
+            ? [
+                lookout.subscribe(botId, topic, userId, (shown) =>
+                  listener({ type: "lookout", note: shown }),
+                ),
+              ]
+            : []),
+        ];
+        return () => {
+          for (const release of releases) release();
+        };
+      };
+      const carry = carryOn.current({ botId, topic });
+      const initial: ChatEvent[] = [
+        ...(note ? [{ type: "lookout", note } as const] : []),
+        ...(carry ? [{ type: "carry", carry } as const] : []),
+      ];
       const keep = (event: ChatEvent) =>
         void keepBackupReply(context.db, { botId, topic }, event).catch(() => undefined);
       const seal = await FileSeal.of(context, botId, chatPlace(topic));
@@ -298,7 +321,7 @@ export const botsRouter = {
         let failure: unknown;
         yield* streamFrom<ChatEvent>(
           (listener) => {
-            const releaseNote = subscribeNote(listener);
+            const releaseBeside = subscribeBeside(listener);
             const follow = async () => {
               for await (const event of target.home.followChat(target.bot, topic, active)) {
                 if (active.aborted) return;
@@ -314,7 +337,7 @@ export const botsRouter = {
               .finally(() => done.abort());
             return () => {
               done.abort();
-              releaseNote?.();
+              releaseBeside();
             };
           },
           active,
@@ -339,11 +362,11 @@ export const botsRouter = {
             keep(event);
             listener(shown(event));
           });
-          const releaseNote = subscribeNote(listener);
+          const releaseBeside = subscribeBeside(listener);
           void live.refreshInfo();
           return () => {
             release();
-            releaseNote?.();
+            releaseBeside();
           };
         },
         // A renamed Bot goes on under another connection: the stream ends and the client opens it again.
@@ -392,6 +415,7 @@ export const botsRouter = {
         ? text
         : await carryNote(context, sender, botId, input.topic ?? null, note, text);
       const computer = await computerOf(context, input);
+      await replacesWait(context, input, { call: input.voice !== undefined });
       const result = await runMessage(
         context,
         botId,
@@ -444,6 +468,7 @@ export const botsRouter = {
         },
       );
       if (typeof answer === "string") throw errors[answer]();
+      await replacesWait(context, input);
       void lookoutDesk(context)
         .passed(context.session.user.id, botId, topic)
         .catch(() => undefined);
@@ -530,6 +555,7 @@ export const botsRouter = {
       const { computer, words } = await rewritten(context, input, errors);
       const { botId, audience: _, from: _from, ...fields } = input;
       const work = { op: "resend", ...fields, ...words } as const;
+      await replacesWait(context, input);
       const reply = await runMessage(context, botId, work, computer);
       if (reply.op !== "resend") throw new BindingError("mismatch");
       return { accepted: reply.accepted };
@@ -572,6 +598,7 @@ export const botsRouter = {
       const { computer, words } = await rewritten(context, input, errors);
       const { botId, audience: _, from: _from, ...fields } = input;
       const work = { op: "requeue", ...fields, ...words, how: "queue" } as const;
+      await replacesWait(context, input);
       const reply = await runMessage(context, botId, work, computer);
       if (reply.op !== "requeue") throw new BindingError("mismatch");
       return reply.result;
@@ -592,6 +619,7 @@ export const botsRouter = {
       const { botId, audience: _, from: _from, ...fields } = input;
       const computer = await computerOf(context, input);
       const author = authorOf(context.session.user);
+      await replacesWait(context, input);
       const reply = await runMessage(
         context,
         botId,

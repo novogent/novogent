@@ -137,7 +137,7 @@ export function useBotNow(
           ? t("roster.line.unreachable")
           : row.subtitle.kind === "message"
             ? row.subtitle.text
-            : row.subtitle.kind === "failed"
+            : row.subtitle.kind === "failed" || row.subtitle.kind === "carriesOn"
               ? words.subtitle(row.subtitle)
               : t(row.face === "done" ? "roster.now.done" : "roster.now.idle");
   const meta =

@@ -169,7 +169,7 @@ function LiveLine({ row, now }: { row: RosterRow; now: number }) {
   const live = subtitle.kind === "activity" || subtitle.kind === "elsewhere";
   const line = need
     ? (need.detail ?? words.need(need))
-    : live || subtitle.kind === "unreachable"
+    : live || subtitle.kind === "unreachable" || subtitle.kind === "carriesOn"
       ? words.subtitle(subtitle)
       : [
           row.at !== null ? words.time(row.at, now) : null,

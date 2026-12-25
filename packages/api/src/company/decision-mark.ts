@@ -1,3 +1,4 @@
+import type { CARRY_REASONS } from "@novogent/db/schema/carry-on";
 import { z } from "zod";
 
 import { scanEndSchema, type ScanEnd } from "../schemas/scan-requests";
@@ -5,8 +6,8 @@ import { offerAnswerSchema, type OfferAnswer } from "../schemas/settings-offers"
 
 // The first line of every turn that brings a decision to a Bot (an answer, a silence default or a
 // reversal), a person's taking back of an answer to its ask, or how a person's answer to its
-// request for a secret or a scan, or to the settings it offered, went. The chat shows such a turn as an event instead of a
-// person's message.
+// request for a secret or a scan, or to the settings it offered, went, or has it go on with a reply
+// that stopped halfway. The chat shows such a turn as an event instead of a person's message.
 
 /** The mark a delivered decision's turn starts with. */
 export const decisionMark = (id: string) => `[Novogent decision ${id}]`;
@@ -30,10 +31,16 @@ export function readAnswerMark(text: string): { id: string; rest: string } | nul
   return found?.[1] ? { id: found[1], rest: text.slice(found[0].length) } : null;
 }
 
+/** The mark a turn starts with that goes on with a reply a limit or a restart stopped halfway. */
+export const carryMark = (reason: (typeof CARRY_REASONS)[number]) => `[Novogent carry ${reason}]`;
+
+/** Whether a turn goes on with a reply that stopped halfway. */
+export const isCarryMark = (text: string): boolean => /^\[Novogent carry [a-z]+\]/.test(text);
+
 // Hermes runs the server's turns that queue while a Bot works as one turn and stores them as one
 // row, joined by a blank line (`_join` in its `gateway/session_queue_batch.py`).
-const FIRST_MARK = /^\[Novogent (?:decision|answer|secret|scan|settings) /;
-const LATER_MARK = /\n\n(?=\[Novogent (?:decision|answer|secret|scan|settings) )/;
+const FIRST_MARK = /^\[Novogent (?:decision|answer|secret|scan|settings|carry) /;
+const LATER_MARK = /\n\n(?=\[Novogent (?:decision|answer|secret|scan|settings|carry) )/;
 
 /**
  * The server's turns a stored row holds, in order: one per mark when the row opens with a mark,

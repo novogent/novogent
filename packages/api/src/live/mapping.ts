@@ -24,6 +24,7 @@ import {
 import { z } from "zod";
 
 import {
+  isCarryMark,
   markedTurns,
   readAnswerMark,
   readDecisionMark,
@@ -749,6 +750,16 @@ export function toHistoryItem(stored: TranscriptRow, index: number): HistoryItem
       via: "answer",
     };
   }
+  if (unsigned && isCarryMark(raw))
+    return {
+      kind: "message",
+      id,
+      rowId: row.row_id ?? null,
+      role: "user",
+      text: "",
+      at,
+      via: "carry",
+    };
   // A reply that only says the Bot stays silent is no message, as Hermes's live reply shows it.
   const read =
     row.role === "user" ? readUserText(raw) : { text: deliveredReply(raw).trim(), attachments: [] };

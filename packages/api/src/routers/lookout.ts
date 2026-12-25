@@ -1,11 +1,9 @@
-import { isInConversation } from "@novogent/auth/conversations";
-import { readSharedOne } from "@novogent/auth/shared-conversations";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import type { Access } from "../access/access";
 import type { CompanySource } from "../company/installations";
-import { sharedTopic } from "../company/shared";
+import { inChat } from "../company/shared";
 import { signedInProcedure } from "../index";
 import { lookoutDesk, NoSuchNote, type LookoutDesk } from "../lookout/desk";
 import {
@@ -27,21 +25,12 @@ async function notesOf(context: SignedIn, id: string): Promise<LookoutDesk> {
   const { db, access, session } = context;
   const desk = lookoutDesk(context);
   const chat = await desk.chatOf(session.user.id, id);
-  if (!chat || !(await takesPart(db, access, session.user.id, chat))) refusal(new NoSuchNote());
+  // An explanation reads the conversation again, so it follows who is in it now.
+  if (!chat || !(await inChat(db, access, { ...chat, userId: session.user.id })))
+    refusal(new NoSuchNote());
   return desk;
 }
 
-/** An explanation reads the conversation again, so it follows who is in it now. */
-async function takesPart(
-  db: CompanySource["db"],
-  access: Access,
-  userId: string,
-  { botId, topic }: { botId: string; topic: string | null },
-): Promise<boolean> {
-  if (topic !== null && (await readSharedOne(db, topic)))
-    return (await sharedTopic(db, access, botId, topic)) !== null;
-  return access.may(botId, "message") && isInConversation(db, botId, userId, topic);
-}
 type SignedIn = CompanySource & { access: Access; session: { user: { id: string } } };
 
 /** A note that is not the caller's or no longer shows, as the procedure's error. */

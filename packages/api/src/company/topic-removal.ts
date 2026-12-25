@@ -1,5 +1,6 @@
 import type { Database } from "@novogent/db";
 import { backupReply } from "@novogent/db/schema/backup-replies";
+import { carryOn } from "@novogent/db/schema/carry-on";
 import { decision } from "@novogent/db/schema/company";
 import { botConversation } from "@novogent/db/schema/conversations";
 import { lookoutNote } from "@novogent/db/schema/lookout";
@@ -34,7 +35,7 @@ export async function forgetTopic(
       await tx
         .delete(sharedConversation)
         .where(and(eq(sharedConversation.id, topic), eq(sharedConversation.kind, "topic")));
-      for (const table of [topicIcon, chatPin, lookoutNote, fileRestore, backupReply])
+      for (const table of [topicIcon, chatPin, lookoutNote, fileRestore, backupReply, carryOn])
         await tx.delete(table).where(and(eq(table.botId, botId), eq(table.topic, topic)));
       await tx.delete(chatDraft).where(eq(chatDraft.chat, `${botId}/${topic}`));
       await tx

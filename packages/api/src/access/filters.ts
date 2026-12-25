@@ -106,16 +106,27 @@ function rowFor(access: Access, row: SharedRosterBot, { alone, by, rooms }: Held
   };
 }
 
-/** The roster of the caller's visible Bots. `primaryId` is the Bot they chose for their home. */
+/**
+ * The roster of the caller's visible Bots. `primaryId` is the Bot they chose for their home, and
+ * `carriesOn` when each Bot goes on by itself with a reply it owes them.
+ */
 export function rosterFor(
   access: Access,
   roster: SharedRoster,
   primaryId: string | null,
   held: Held,
+  carriesOn: ReadonlyMap<string, number> = new Map(),
 ): CallerRoster {
   const bots = roster.bots
     .filter(({ bot }) => access.sees(bot.id))
-    .map((row) => ({ ...rowFor(access, row, held), can: access.on(row.bot.id) }));
+    .map((row) => {
+      const carriesOnAt = carriesOn.get(row.bot.id);
+      return {
+        ...rowFor(access, row, held),
+        can: access.on(row.bot.id),
+        ...(carriesOnAt !== undefined && access.may(row.bot.id, "message") ? { carriesOnAt } : {}),
+      };
+    });
   const filed = new Set(bots.map(({ sectionId }) => sectionId));
   return {
     ...roster,

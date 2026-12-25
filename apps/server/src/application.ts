@@ -4,6 +4,7 @@ import { accessFor } from "@novogent/api/access/access";
 import { APP_FRAME_ROUTE, serveAppFrame, workspaceFrameKey } from "@novogent/api/apps/frame";
 import { BACKUP_FILE_ROUTE, serveBackup } from "@novogent/api/backups/files";
 import { scheduleBackups } from "@novogent/api/backups/job";
+import { carryOnDesk } from "@novogent/api/carry-on/start";
 import { limitEverySender } from "@novogent/api/company/sender-limits";
 import { type CompanyLayer, startCompany } from "@novogent/api/company/start";
 import { viewDesk } from "@novogent/api/company/views";
@@ -289,6 +290,7 @@ export async function workspaceApplication(
       proxies,
     );
     const awake = keepAwakeDesk(db, hermes, { log });
+    const carryOn = carryOnDesk({ db, installations, hermes });
     let push: ReturnType<typeof startPush> | undefined;
     let keepingAwake: Promise<void> | undefined;
     let stopBackups: (() => void) | undefined;
@@ -310,6 +312,7 @@ export async function workspaceApplication(
         });
         stopLimiting = limitEverySender({ db, installations, hermes }, log);
         push = startPush(services);
+        carryOn.start().catch((error: unknown) => log(`carry on: ${String(error)}`));
         keepingAwake = awake.start().catch((error: unknown) => log(`keep awake: ${String(error)}`));
         if (ENV.NOVOGENT_HOME) {
           stopBackups = scheduleBackups(ENV.NOVOGENT_HOME, log, installations);
@@ -320,6 +323,7 @@ export async function workspaceApplication(
       async close() {
         installations.drain();
         deviceDesk(db).close();
+        carryOn.stop();
         stopBackups?.();
         stopReleases?.();
         stopRenewing?.();

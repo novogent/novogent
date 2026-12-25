@@ -138,6 +138,12 @@ test("the second line falls back from the last message to the role to the main B
     kind: "message",
     text: "Done, sent.",
   });
+  const stopped = { text: "", at: 1, failed: true as const };
+  assert.deepEqual(subtitleOf(bot("ada", { last: stopped, carriesOnAt: 5 })), {
+    kind: "carriesOn",
+    at: 5,
+  });
+  assert.deepEqual(subtitleOf(bot("ada", { last: stopped })), { kind: "failed" });
   assert.deepEqual(
     subtitleOf(
       bot("ada", {

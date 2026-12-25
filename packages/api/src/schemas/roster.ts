@@ -146,7 +146,13 @@ export type SharedRoster = Omit<Roster, "bots"> & { bots: SharedRosterBot[] };
 
 /** The roster as one person sees it: the Bots visible to them, with what they may do on each. */
 export const callerRosterSchema = rosterSchema.extend({
-  bots: z.array(rosterBotSchema.extend({ can: botRightsSchema })),
+  bots: z.array(
+    rosterBotSchema.extend({
+      can: botRightsSchema,
+      /** When the Bot goes on by itself (ms) with a reply to this person that a usage limit stopped. */
+      carriesOnAt: z.number().optional(),
+    }),
+  ),
   /** The Bot this person chose for their home; null while none is chosen or the choice is gone. */
   primaryId: botIdSchema.nullable(),
   /** Whether this person may make Bots. */

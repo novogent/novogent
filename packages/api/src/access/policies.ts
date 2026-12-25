@@ -289,6 +289,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     done: filtered(BY_BOT),
     restore: filtered(BY_BOT),
   },
+  carryOn: { goOn: chat, end: chat },
   lookout: {
     current: chat,
     open: filtered(OWN_RECORD),

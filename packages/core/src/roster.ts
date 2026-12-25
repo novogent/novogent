@@ -39,6 +39,8 @@ export type RosterSubtitle =
   | { kind: "elsewhere"; work: RosterWork }
   | { kind: "ask"; need: AskNeed; ask: Ask }
   | { kind: "message"; text: string }
+  /** A usage limit stopped the newest reply, and the Bot goes on with it at `at` (ms). */
+  | { kind: "carriesOn"; at: number }
   /** The newest reply did not finish. */
   | { kind: "failed" }
   | { kind: "role"; text: string }
@@ -168,7 +170,9 @@ export function runningReview(
 }
 
 /** The second line: live work beats a request beats the last message beats the Bot's role. */
-export function subtitleOf(entry: RosterBot): RosterSubtitle {
+export function subtitleOf(
+  entry: RosterBot & Pick<CallerRosterBot, "carriesOnAt">,
+): RosterSubtitle {
   if (!entry.reachable) return { kind: "unreachable" };
   const ask = entry.live.asks[0];
   if (ask) return { kind: "ask", need: askNeed(ask), ask };
@@ -178,6 +182,7 @@ export function subtitleOf(entry: RosterBot): RosterSubtitle {
     return { kind: "activity", activity: entry.live.activity ?? { kind: "thinking" } };
   const work = entry.elsewhere[0];
   if (work) return { kind: "elsewhere", work };
+  if (entry.carriesOnAt !== undefined) return { kind: "carriesOn", at: entry.carriesOnAt };
   if (entry.last?.failed) return { kind: "failed" };
   // The stored preview is the start of the Markdown the Bot wrote; the row shows its words.
   const message = clean(entry.last ? readableLine(entry.last.text) : null);

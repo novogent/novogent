@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { normalizeEvent, type TranscriptRow } from "@novogent/hermes";
 
+import { carryNote } from "../carry-on/note";
 import { scanMark, secretMark } from "../company/decision-mark";
 import { voiceNoteName, voiceNoteText } from "../voice-note";
 import {
@@ -237,6 +238,16 @@ test("a taken-back answer reads as the chat's event; plain words that look alike
     { role: "user", row_id: 5, content: "Novogent answer a1: takes back the answer" },
     2,
   );
+  assert.ok(typed?.kind === "message");
+  assert.equal(typed.via, undefined);
+});
+
+test("a turn that goes on with a stopped reply reads as the chat's event, without the server's words", () => {
+  const row = (content: string) => toHistoryItem({ role: "user", row_id: 6, content }, 2);
+  const carried = row(carryNote("limit"));
+  assert.ok(carried?.kind === "message");
+  assert.deepEqual([carried.via, carried.text], ["carry", ""]);
+  const typed = row("Novogent carry limit: go on");
   assert.ok(typed?.kind === "message");
   assert.equal(typed.via, undefined);
 });

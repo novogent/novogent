@@ -4,6 +4,7 @@ import { readShared } from "@novogent/auth/shared-conversations";
 
 import { accessFor, type Access } from "../access/access";
 import { groupsFor, rosterFor, type Held } from "../access/filters";
+import { followWaits, waitsFor } from "../carry-on/waits";
 import { closedRooms, openRooms } from "../company/rooms";
 import { takesPart } from "../company/shared";
 import type { Context } from "../context";
@@ -30,7 +31,9 @@ async function seen(
   switch (event.type) {
     case "roster": {
       const own = await ownOf(db, access, userId, event.roster);
-      return { type: "roster", roster: rosterFor(access, event.roster, own.primaryId, own.held) };
+      const { primaryId, held } = own;
+      const roster = rosterFor(access, event.roster, primaryId, held, waitsFor(db, userId));
+      return { type: "roster", roster };
     }
     case "groups": {
       const rooms = event.groups.groups.map(({ id, members, createdAt }) => ({
@@ -120,6 +123,11 @@ export function forCaller(
     for (const type of latest.keys()) waiting.add(type);
     void publish();
   });
+  const releaseWaits = followWaits(context.db, () => {
+    if (!latest.has("roster")) return;
+    waiting.add("roster");
+    void publish();
+  });
   return {
     receive(event: Shared) {
       latest.set(event.type, event);
@@ -129,6 +137,7 @@ export function forCaller(
     stop() {
       stopped = true;
       release();
+      releaseWaits();
     },
   };
 }
