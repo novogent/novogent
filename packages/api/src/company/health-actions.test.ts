@@ -67,6 +67,7 @@ test("health requests cannot select a different profile or read the company serv
     { ...log, source: "server" },
     { op: "configIssues", botId: "other" },
     { op: "leaveCodex", profile: "other" },
+    { op: "fixProblem", id: "0".repeat(32), value: "other" },
     { op: "runSecurityAudit", home: "other" },
   ])
     assert.equal(healthAction.safeParse(action).success, false);
@@ -135,13 +136,12 @@ test("the host removes credentials from diagnostics before returning any result"
     op: "serverLog",
     value: ["available", "[redacted]", "[redacted]"],
   });
-  assert.deepEqual(await run({ op: "configIssues" }), {
-    op: "configIssues",
-    value: {
-      inCodex: false,
-      issues: [{ severity: "error", message: "[redacted]", hint: "[redacted]" }],
-    },
-  });
+  const problems = await run({ op: "configIssues" });
+  assert.ok(problems.op === "configIssues");
+  assert.deepEqual(
+    problems.value.issues.map(({ severity, message, hint, now }) => [severity, message, hint, now]),
+    [["error", "[redacted]", "[redacted]", null]],
+  );
   const failed = await run({ op: "securityAudit" });
   assert.ok(failed.op === "securityAudit" && failed.value.state === "failed");
   assert.deepEqual(failed.value.output, ["Failed", "[redacted]"]);

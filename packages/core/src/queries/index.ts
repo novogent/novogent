@@ -147,6 +147,7 @@ export * from "./server-hermes.ts";
 export * from "./server-machines.ts";
 export * from "./server-memory.ts";
 export * from "./server-models.ts";
+export * from "./setting-problems.ts";
 export * from "./settings.ts";
 export * from "./settings-invitations.ts";
 export * from "./settings-menu.ts";

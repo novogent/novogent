@@ -1,15 +1,24 @@
 import type { Bot } from "@novogent/api/schemas/bots";
-import { useConfigIssues, useSecurityAudit, useServerHomeOf } from "@novogent/core/queries";
+import {
+  useConfigIssues,
+  useProblemActions,
+  useProblemWords,
+  useSecurityAudit,
+  useServerHomeOf,
+} from "@novogent/core/queries";
 import { joinList, useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
+import { useNavigate } from "@tanstack/react-router";
 import { ScrollText } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { useHomeChoice } from "@/components/roster/home-choice";
+import { RepairProgress, useRepair } from "@/components/settings/hermes-offline";
 import { LinkRow, ListGroup, NoteRow, Row, Tile } from "@/components/settings/list";
 import { homeSearch } from "@/components/settings/model-home";
 import { useShell } from "@/components/shell/shell-context";
 import { LoadError } from "@/components/states";
+import { useSentFrom } from "@/lib/sent-from";
 
 /** The primary's repair and Novogent log still work when its Hermes cannot supply a roster. */
 export const useServerHome = (home: string) =>
@@ -106,23 +115,103 @@ function ConfigIssues({ home, bots }: HealthProps) {
               }
             />
           ))}
-          {issues.map((issue, index) => (
-            <NoteRow
-              key={`${issue.botId}:${index}`}
-              title={
-                <Graded tone={issue.severity === "error" ? "bad" : "warn"}>
-                  {`${t(`settings.health.${issue.severity}`)} · ${nameOf(issue.botId)}`}
-                </Graded>
-              }
-            >
-              <p className="text-ink">{issue.message}</p>
-              {issue.hint ? <p>{issue.hint}</p> : null}
-            </NoteRow>
-          ))}
+          <Problems home={home} issues={issues} nameOf={nameOf} />
         </>
       )}
     </ListGroup>
   );
+}
+
+/** Each settings problem in the reader's words with its one action: a certain repair, or the main Bot. */
+function Problems({
+  home,
+  issues,
+  nameOf,
+}: Pick<ReturnType<typeof useConfigIssues>, "issues" | "nameOf"> & { home: string }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const wordsOf = useProblemWords();
+  const repair = useRepair();
+  const { mainName, mainOut, fix, fixing, ask, asking } = useProblemActions({
+    home,
+    bots: useShell().roster.rows.map(({ bot }) => bot),
+    issues,
+    nameOf,
+    mark: useSentFrom(),
+    open: ({ botId, topic }) =>
+      void navigate({ to: "/bots/$botId", params: { botId }, search: { topic } }),
+  });
+  const busy = fixing !== null || asking !== null || repair.running;
+  // One repair of the server stands for every row that needs it; its steps show at the first.
+  const first = mainOut ? issues.find((issue) => !issue.fixable) : undefined;
+  return issues.map((issue, index) => {
+    const { what, repair: change } = wordsOf(issue);
+    const name = nameOf(issue.botId);
+    return (
+      <NoteRow
+        key={`${issue.botId}:${issue.id}:${index}`}
+        title={
+          <Graded tone={issue.severity === "error" ? "bad" : "warn"}>
+            {`${t(`settings.health.${issue.severity}`)} · ${name}`}
+          </Graded>
+        }
+      >
+        <div data-problem={issue.kind} className="space-y-2">
+          <p className="break-words text-ink">{what}</p>
+          {change ? <p className="break-words">{change}</p> : null}
+          {!issue.fixable && mainOut ? (
+            <p>{t("settings.problems.mainOut", { bot: mainName })}</p>
+          ) : null}
+          {issue === first ? <RepairProgress repair={repair} /> : null}
+          {issue.fixable ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              data-problem-action="fix"
+              aria-label={t("settings.problems.fixFor", { name })}
+              busy={fixing === issue}
+              disabled={busy}
+              onClick={() => fix(issue)}
+            >
+              {t("settings.problems.fix")}
+            </Button>
+          ) : mainOut ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              data-problem-action="repair"
+              busy={repair.running}
+              disabled={busy}
+              onClick={() => void repair.start()}
+            >
+              {t("settings.repair.start")}
+            </Button>
+          ) : (
+            <Button
+              variant="secondary"
+              size="sm"
+              data-problem-action="ask"
+              aria-label={t("settings.problems.askFor", { name })}
+              busy={asking === issue}
+              disabled={busy}
+              onClick={() => ask(issue)}
+            >
+              {t("settings.problems.ask")}
+            </Button>
+          )}
+          <details>
+            <summary className="flex min-h-11 cursor-pointer items-center font-medium select-none hover:text-ink">
+              {t("settings.problems.details")}
+            </summary>
+            <p className="break-words select-text">{issue.message}</p>
+            {issue.hint ? (
+              <p className="break-words whitespace-pre-wrap select-text">{issue.hint}</p>
+            ) : null}
+          </details>
+        </div>
+      </NoteRow>
+    );
+  });
 }
 
 function SecurityCheck({ home }: { home: string }) {

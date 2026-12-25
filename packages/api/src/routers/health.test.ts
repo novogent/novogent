@@ -147,17 +147,30 @@ test("the owner reads a Bot's log, every Bot's settings problems and the last au
     { lines: null },
   );
 
-  assert.deepEqual(await call(appRouter.settings.configIssues, undefined, asOwner), {
+  const problems = await call(appRouter.settings.configIssues, undefined, asOwner);
+  assert.deepEqual(problems, {
     inCodex: [],
     issues: [
       {
         botId,
+        id: problems.issues[0]?.id,
         severity: "warning",
         message: "Unknown key 'modle'",
         hint: "Did you mean 'model'?",
+        kind: "other",
+        key: null,
+        now: null,
+        next: null,
+        fixable: false,
       },
     ],
   });
+  const id = problems.issues[0]?.id ?? "";
+  assert.deepEqual(
+    await call(appRouter.settings.fixProblem, { botId, id }, asOwner),
+    { entry: null, left: problems },
+    "a problem without a certain repair is left as it is",
+  );
   assert.deepEqual(await call(appRouter.settings.securityAudit, undefined, asOwner), {
     state: "done",
     at: new Date("2026-12-17T11:44:55").getTime(),
@@ -202,6 +215,10 @@ test("a person who is not the owner is refused before Hermes, and an unreachable
   await assert.rejects(call(appRouter.settings.serverLog, read, asMember), refused("FORBIDDEN"));
   await assert.rejects(
     call(appRouter.settings.configIssues, undefined, asMember),
+    refused("FORBIDDEN"),
+  );
+  await assert.rejects(
+    call(appRouter.settings.fixProblem, { botId: read.botId, id: "0".repeat(32) }, asMember),
     refused("FORBIDDEN"),
   );
   await assert.rejects(
@@ -280,11 +297,12 @@ test("the selected home owns status, settings, log lines and audit even with two
 
   assert.equal((await call(settings.server, undefined, asOwner)).hermesVersion, "1.0.7");
   assert.equal((await call(settings.server, selected, asOwner)).hermesVersion, "1.0.8");
-  const issues = [{ botId, severity: "warning", message: "Companion", hint: null }];
-  assert.deepEqual(await call(settings.configIssues, selected, asOwner), {
-    inCodex: [botId],
-    issues,
-  });
+  const { inCodex, issues } = await call(settings.configIssues, selected, asOwner);
+  assert.deepEqual(inCodex, [botId]);
+  assert.deepEqual(
+    issues.map((issue) => [issue.botId, issue.severity, issue.message, issue.kind]),
+    [[botId, "warning", "Companion", "other"]],
+  );
   assert.deepEqual(await call(settings.leaveCodex, { botId }, asOwner), { inCodex: [], issues });
   assert.deepEqual(await call(settings.serverLog, log, asOwner), {
     lines: ["Companion", "[redacted]"],

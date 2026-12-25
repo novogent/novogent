@@ -19,6 +19,7 @@ import { z } from "zod";
 
 import {
   botLog,
+  fixProblem,
   leaveCodex,
   securityAudit,
   serverStatus,
@@ -30,6 +31,7 @@ import { cancelUpdate, followUpdate, stopWorkForUpdate, updateInfo } from "../he
 import {
   personProcedure,
   protectedProcedure,
+  signedInOwnerProcedure,
   signedInProcedure,
   superadminProcedure,
 } from "../index";
@@ -45,6 +47,8 @@ import {
 import { botIdSchema } from "../schemas/bots";
 import {
   configIssuesSchema,
+  fixProblemInputSchema,
+  fixProblemResultSchema,
   healthInputSchema,
   keepAwakeModeSchema,
   keepAwakeSchema,
@@ -242,6 +246,16 @@ export const settingsRouter = {
     .input(healthInputSchema)
     .output(configIssuesSchema)
     .handler(({ context, input, signal }) => settingsProblems(context, input?.home, signal)),
+
+  /**
+   * Does the one certain repair of a problem `configIssues` lists as fixable, records the value it
+   * took out for the change log's undo, and returns the problems that are left. Only the owner on
+   * their own device: a repair also reaches settings a Bot does not change.
+   */
+  fixProblem: signedInOwnerProcedure
+    .input(fixProblemInputSchema)
+    .output(fixProblemResultSchema)
+    .handler(({ context, input, signal }) => fixProblem(context, context.actor, input, signal)),
 
   /**
    * Has Hermes answer for the Bot on OpenAI models again instead of Codex, where it has none of

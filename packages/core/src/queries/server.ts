@@ -111,7 +111,8 @@ export function useConfigIssues(home: string, bots: readonly { id: string; name:
   const { client, orpc, tell } = useApi();
   const queryClient = useQueryClient();
   const options = orpc.settings.configIssues.queryOptions({ input: { home } });
-  const query = useQuery({ ...options, retry: 1, ...quietly });
+  // A Bot may have repaired one since the page was last open.
+  const query = useQuery({ ...options, retry: 1, refetchOnMount: "always", ...quietly });
   const names = new Map(bots.map((bot) => [bot.id, bot.name]));
   const nameOf = (botId: string) => names.get(botId) ?? "";
   const leave = useMutation({

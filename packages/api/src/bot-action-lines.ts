@@ -473,6 +473,8 @@ export const ACTION_LINES: {
       setKeepAwake: "Set when the server keeps its computer awake (sleep).",
       serverLog: "Read the server's log or a Bot's Hermes log.",
       configIssues: "List what is wrong in the Bots' settings files.",
+      fixProblem:
+        "Repair one of those problems, which only an owner does on Settings, Server. You use hermesSettings.set.",
       leaveCodex: "Have Hermes answer for a Bot that runs in Codex.",
       securityAudit: "Read the last security audit of Hermes's packages.",
       runSecurityAudit: "Run a security audit of Hermes's packages.",

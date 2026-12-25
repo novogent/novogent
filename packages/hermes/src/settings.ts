@@ -1,8 +1,12 @@
-import { isDeepStrictEqual } from "node:util";
+import { execFile } from "node:child_process";
+import { isDeepStrictEqual, promisify } from "node:util";
 
+import { parse as parseYaml } from "yaml";
 import { z } from "zod";
 
 import { HermesApiError, type HermesApi } from "./api";
+import type { HermesHub } from "./hub";
+import { hermesProcessEnv } from "./install";
 import { assertProfileName } from "./profile-name";
 
 // Every setting of a profile's config.yaml as Hermes's own API host serves it at 1.0.5
@@ -107,6 +111,43 @@ export async function readSettings(api: Api, profile: string): Promise<HermesSet
       standard,
     };
   });
+}
+
+/** A setting's value in the Bot's config and Hermes's own default; null where there is none. */
+export interface SettingValues {
+  value: unknown;
+  standard: unknown;
+}
+
+/** The values of single keys, also of whole sections and of keys Hermes's schema does not name. */
+export async function readValues(
+  api: Api,
+  profile: string,
+  keys: readonly string[],
+): Promise<Map<string, SettingValues>> {
+  assertProfileName(profile);
+  const [config, defaults] = await Promise.all([
+    readConfig(api, profile),
+    api.request("GET", "/api/config/defaults", { schema: configResponse }),
+  ]);
+  return new Map(
+    keys.map((key) => [
+      key,
+      {
+        value: valueAt(config, pathIn(config, key)),
+        standard: valueAt(defaults, pathIn(defaults, key)),
+      },
+    ]),
+  );
+}
+
+/** The list a text holds in YAML (`["a", "b"]`); null when it holds anything but plain entries. */
+export function listIn(text: string): (string | number | boolean)[] | null {
+  try {
+    return z.array(z.union([z.string(), z.number(), z.boolean()])).parse(parseYaml(text));
+  } catch {
+    return null;
+  }
 }
 
 /** The most choices a refusal names; a longer list is counted instead. */
@@ -217,5 +258,32 @@ export async function writeSetting(
   const after = valueAt(await readConfig(api, profile), path);
   if (!isDeepStrictEqual(after, value) && isDeepStrictEqual(after, before))
     throw new SettingRefused("Hermes kept the value it had; an administrator may have locked it");
+  return { before, after, changed: !isDeepStrictEqual(after, before) };
+}
+
+const run = promisify(execFile);
+const CLEAR_TIMEOUT_MS = 60_000;
+
+/**
+ * Takes one key out of a Bot's config, so Hermes's default counts again. The API host only adds and
+ * changes keys (its `unset` takes entries of a few blocks), so this is `hermes config unset`.
+ */
+export async function clearSetting(
+  hub: Pick<HermesHub, "api" | "install">,
+  profile: string,
+  key: string,
+): Promise<{ before: unknown; after: unknown; changed: boolean }> {
+  assertProfileName(profile);
+  const read = async () => {
+    const config = await readConfig(hub.api, profile);
+    return valueAt(config, pathIn(config, key));
+  };
+  const before = await read();
+  await run(hub.install.bin, ["-p", profile, "config", "unset", key], {
+    env: hermesProcessEnv(hub.install),
+    timeout: CLEAR_TIMEOUT_MS,
+    maxBuffer: 1 << 20,
+  });
+  const after = await read();
   return { before, after, changed: !isDeepStrictEqual(after, before) };
 }

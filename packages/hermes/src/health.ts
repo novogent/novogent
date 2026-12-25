@@ -78,14 +78,11 @@ export async function readConfigIssues(hub: HermesHub, profile: string): Promise
 
 const rawConfigSchema = z.object({ yaml: z.string() });
 const modelRuntimeSchema = z.object({ model: z.object({ openai_runtime: z.string() }) });
+const modelSectionSchema = z.object({ model: z.record(z.string(), z.unknown()) });
 const CODEX_RUNTIME = "codex_app_server";
 
-/**
- * Whether the Bot's settings hand its turns on OpenAI models to Codex's app server
- * (`model.openai_runtime`), where the model gets none of a plugin's tools and no text a plugin adds
- * to a turn. Read from the file itself: `GET /api/config` keeps only the model of that section.
- */
-export async function runsInCodex(hub: HermesHub, profile: string): Promise<boolean> {
+/** The Bot's settings file as data; null when it does not read, which Hermes reports itself. */
+async function settingsFile(hub: HermesHub, profile: string): Promise<unknown> {
   assertProfileName(profile);
   const file = await hub.api
     .request("GET", "/api/config/raw", { query: { profile }, schema: rawConfigSchema })
@@ -94,14 +91,33 @@ export async function runsInCodex(hub: HermesHub, profile: string): Promise<bool
       if (error instanceof HermesApiError && error.status === 409) return { yaml: "" };
       throw error;
     });
-  let config: unknown;
   try {
-    config = parseYaml(file.yaml);
+    return parseYaml(file.yaml);
   } catch {
-    // A file that does not read is a problem Hermes names itself.
-    return false;
+    return null;
   }
-  const found = modelRuntimeSchema.safeParse(config);
+}
+
+/**
+ * One value of the Bot's model section, read from the file itself: `GET /api/config` keeps only the
+ * model of that section. Null when it has none.
+ */
+export async function modelSetting(
+  hub: HermesHub,
+  profile: string,
+  key: string,
+): Promise<string | number | boolean | null> {
+  const model = modelSectionSchema.safeParse(await settingsFile(hub, profile)).data?.model;
+  return z.union([z.string(), z.number(), z.boolean()]).safeParse(model?.[key]).data ?? null;
+}
+
+/**
+ * Whether the Bot's settings hand its turns on OpenAI models to Codex's app server
+ * (`model.openai_runtime`), where the model gets none of a plugin's tools and no text a plugin adds
+ * to a turn.
+ */
+export async function runsInCodex(hub: HermesHub, profile: string): Promise<boolean> {
+  const found = modelRuntimeSchema.safeParse(await settingsFile(hub, profile));
   return found.success && found.data.model.openai_runtime.trim().toLowerCase() === CODEX_RUNTIME;
 }
 

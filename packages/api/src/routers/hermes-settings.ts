@@ -60,7 +60,7 @@ async function undoChannelRule(
 export async function changeHermesSetting(
   context: Context,
   actor: Actor,
-  setting: { botId: string; key: string; value: unknown },
+  setting: { botId: string; key: string; value: unknown; repaired?: boolean },
   undoes: string | null = null,
   signal?: AbortSignal,
 ) {
@@ -79,6 +79,7 @@ export async function changeHermesSetting(
       actor: actor.kind === "person" ? "person" : "bot",
       key: setting.key,
       value: value.data,
+      ...(setting.repaired && undoes ? { restores: true as const } : {}),
     },
     signal,
   );

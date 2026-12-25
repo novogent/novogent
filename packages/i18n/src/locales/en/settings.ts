@@ -552,6 +552,44 @@ export const settings = {
       unknown: "Unrated",
     },
   },
+  problems: {
+    what: {
+      value: "The setting “{{setting}}” has a value Hermes can’t use: {{now}}.",
+      hidden: "The setting “{{setting}}” has a value Hermes can’t use.",
+      timezone:
+        "This Bot’s time zone, “{{now}}”, doesn’t exist, so its clock and routines use the server’s time.",
+      list: "The setting “{{setting}}” holds a list as plain text, so Hermes ignores it: {{now}}",
+      misplaced: "The setting “{{setting}}” stands where Hermes doesn’t read it.",
+      twice: "The setting “{{setting}}” is there twice, and Hermes reads only one of them.",
+      differs:
+        "The setting “{{setting}}” has two different values: {{next}}, which this Bot’s model uses, and {{now}}, which Hermes doesn’t read.",
+      servers: "The list of model servers this Bot can use has a mistake.",
+      backup:
+        "This Bot’s backup model isn’t set up right, so it may not step in when the main model fails.",
+      unreadable: "This Bot’s settings can’t be read, so it may not answer.",
+      other: "Something in this Bot’s settings isn’t right.",
+    },
+    repair: {
+      usual: "Fix puts back Hermes’s own value: {{next}}.",
+      cleared: "Fix takes this value out, and Hermes goes on without one.",
+      timezone: "Fix takes it out, and the Bot keeps the server’s time zone.",
+      list: "Fix turns the text into the list it holds, and it counts from then on: {{next}}",
+      twice: "Fix removes the one Hermes doesn’t read. Nothing else changes.",
+    },
+    fix: "Fix",
+    fixFor: "Fix this setting of {{name}}",
+    fixed: "{{name}}’s setting is repaired",
+    stays: "Hermes still finds this problem in {{name}}’s settings",
+    fixFailed: "Couldn’t repair it. Try again.",
+    undoFailed: "Couldn’t bring the old value back. Try again.",
+    ask: "Let a Bot fix this",
+    askFor: "Let a Bot fix this setting of {{name}}",
+    mainOut:
+      "Your main Bot {{bot}} can’t be asked right now. Repair the server’s connection to Hermes, then try again.",
+    details: "Details",
+    message:
+      "Hermes finds a problem in the settings of {{name}}. Please fix it: look at the setting first, change it with the settings action so I can undo it, then check that the problem is gone. If you may not change it, or two values differ and you can’t tell which one is right, change nothing and tell me in plain words what to do. This is what Hermes says:",
+  },
   logs: {
     title: "Logs",
     intro:

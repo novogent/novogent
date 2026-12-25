@@ -634,6 +634,7 @@ export function useUndoLogged(handedOver: (queryClient: QueryClient, left: numbe
         tell({ text: t("company.changes.undoneSkillToast") });
       } else if (result.subject === "hermesSetting") {
         void queryClient.invalidateQueries({ queryKey: orpc.hermesSettings.key() });
+        void queryClient.invalidateQueries({ queryKey: orpc.settings.configIssues.key() });
         // The rules of a messaging app are logged as settings.
         void queryClient.invalidateQueries({ queryKey: orpc.messaging.overview.key() });
         tell({ text: t("company.changes.undoneHermesSettingToast") });

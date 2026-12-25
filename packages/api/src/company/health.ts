@@ -1,5 +1,8 @@
+import type { Actor } from "@novogent/db/audit";
+
 import type { ConfigIssues } from "../schemas/health";
 import { runHealthAction } from "./ability-dispatch";
+import { recordSettingRepair } from "./audit";
 import { activeBinding, BindingError } from "./bindings";
 import type { HealthAction } from "./health-actions";
 import { botIdOf, verifyTargets } from "./identity";
@@ -67,6 +70,21 @@ export async function settingsProblems(
     inCodex: reports.flatMap(({ botId, inCodex }) => (inCodex ? [botId] : [])),
     issues: reports.flatMap(({ botId, issues }) => issues.map((issue) => ({ botId, ...issue }))),
   };
+}
+
+/** Does the one certain repair of a problem and records it, so the change log can take it back. */
+export async function fixProblem(
+  source: CompanySource,
+  actor: Actor,
+  { botId, id }: { botId: string; id: string },
+  signal?: AbortSignal,
+): Promise<{ entry: string | null; left: ConfigIssues }> {
+  const binding = await activeBinding(source.db, botId);
+  const reply = await runHealthAction(source, botId, { op: "fixProblem", id }, signal);
+  if (reply.op !== "fixProblem") throw new BindingError("mismatch");
+  const entry = reply.value && (await recordSettingRepair(source.db, actor, botId, reply.value));
+  const home = binding.primary ? "primary" : binding.installationId;
+  return { entry, left: await settingsProblems(source, home, signal) };
 }
 
 export async function leaveCodex(source: CompanySource, botId: string, signal?: AbortSignal) {

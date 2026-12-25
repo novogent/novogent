@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { botIdSchema } from "./bots";
 import { installationChoiceSchema } from "./enrollment";
+import { settingValueSchema } from "./hermes-settings";
 
 /** Existing company status checks ask about the primary. */
 export const healthInputSchema = z.object({ home: installationChoiceSchema }).optional();
@@ -32,21 +33,58 @@ export const serverLogSchema = z.object({ lines: z.array(z.string()).nullable() 
 export type ServerLog = z.infer<typeof serverLogSchema>;
 
 /**
- * The problems in each Bot's settings: those Hermes finds, in its own words (technical, English), and
+ * What a problem in a Bot's settings is about, for a page to say it in the reader's language: a value
+ * Hermes cannot use (`value`, `timezone`), a list kept as text (`list`), a setting in a place Hermes
+ * reads none (`misplaced`), the model servers (`servers`), the backup model (`backup`), a file that
+ * does not read (`unreadable`), or something only Hermes's words tell (`other`).
+ */
+export const settingProblemSchema = z.object({
+  /** Names the problem to `settings.fixProblem`. */
+  id: z.string().regex(/^[0-9a-f]{32}$/),
+  severity: z.enum(["error", "warning"]),
+  /** Hermes's own words, technical and in English. */
+  message: z.string(),
+  hint: z.string().nullable(),
+  kind: z.enum([
+    "value",
+    "timezone",
+    "list",
+    "misplaced",
+    "servers",
+    "backup",
+    "unreadable",
+    "other",
+  ]),
+  key: z.string().nullable(),
+  /** The value that is wrong; null when it is not known or not to be shown. */
+  now: settingValueSchema,
+  /** What counts after the repair, or for `misplaced` what the Bot's model has under this name. */
+  next: settingValueSchema,
+  /** One repair is certain, and `settings.fixProblem` does it. */
+  fixable: z.boolean(),
+});
+export type SettingProblem = z.infer<typeof settingProblemSchema>;
+
+/**
+ * The problems in each Bot's settings: those Hermes finds, and
  * the Bots whose turns run in Codex instead of Hermes (`inCodex`), which Novogent does not support.
  */
 export const configIssuesSchema = z.object({
   inCodex: z.array(botIdSchema),
-  issues: z.array(
-    z.object({
-      botId: botIdSchema,
-      severity: z.enum(["error", "warning"]),
-      message: z.string(),
-      hint: z.string().nullable(),
-    }),
-  ),
+  issues: z.array(settingProblemSchema.extend({ botId: botIdSchema })),
 });
 export type ConfigIssues = z.infer<typeof configIssuesSchema>;
+
+export const fixProblemInputSchema = z.object({
+  botId: botIdSchema,
+  id: settingProblemSchema.shape.id,
+});
+export const fixProblemResultSchema = z.object({
+  /** The change log's entry, which `company.undo` takes back; null when nothing was changed. */
+  entry: z.string().nullable(),
+  /** The problems that are left. */
+  left: configIssuesSchema,
+});
 
 export const auditSeveritySchema = z.enum(["critical", "high", "moderate", "low", "unknown"]);
 export type AuditSeverity = z.infer<typeof auditSeveritySchema>;

@@ -551,6 +551,44 @@ export const settings: Catalog["settings"] = {
       unknown: "Derecesiz",
     },
   },
+  problems: {
+    what: {
+      value: "“{{setting}}” ayarında Hermes’in kullanamadığı bir değer var: {{now}}.",
+      hidden: "“{{setting}}” ayarında Hermes’in kullanamadığı bir değer var.",
+      timezone:
+        "Bu Bot’un saat dilimi olan “{{now}}” diye bir yer yok. Bu yüzden saati ve rutinleri sunucunun saatini kullanıyor.",
+      list: "“{{setting}}” ayarında liste düz yazı olarak duruyor, bu yüzden Hermes onu yok sayıyor: {{now}}",
+      misplaced: "“{{setting}}” ayarı Hermes’in okumadığı bir yerde duruyor.",
+      twice: "“{{setting}}” ayarı iki kez yazılmış ve Hermes yalnızca birini okuyor.",
+      differs:
+        "“{{setting}}” ayarının iki farklı değeri var: bu Bot’un modelinin kullandığı {{next}} ve Hermes’in okumadığı {{now}}.",
+      servers: "Bu Bot’un kullanabildiği model sunucularının listesinde bir hata var.",
+      backup:
+        "Bu Bot’un yedek modeli doğru ayarlanmamış. Ana model yanıt vermezse devreye girmeyebilir.",
+      unreadable: "Bu Bot’un ayarları okunamıyor, bu yüzden yanıt vermeyebilir.",
+      other: "Bu Bot’un ayarlarında bir şey doğru değil.",
+    },
+    repair: {
+      usual: "Düzelt, Hermes’in kendi değerini geri getirir: {{next}}.",
+      cleared: "Düzelt, bu değeri kaldırır ve Hermes onsuz devam eder.",
+      timezone: "Düzelt, bunu kaldırır ve Bot sunucunun saat diliminde kalır.",
+      list: "Düzelt, yazıyı içindeki listeye çevirir ve liste o andan sonra geçerli olur: {{next}}",
+      twice: "Düzelt, Hermes’in okumadığını siler. Başka bir şey değişmez.",
+    },
+    fix: "Düzelt",
+    fixFor: "{{name}} için bu ayarı düzelt",
+    fixed: "{{name}} için ayar düzeltildi",
+    stays: "Hermes bu sorunu {{name}} ayarlarında hâlâ buluyor",
+    fixFailed: "Düzeltilemedi. Tekrar dene.",
+    undoFailed: "Eski değer geri getirilemedi. Tekrar dene.",
+    ask: "Bir Bot düzeltsin",
+    askFor: "{{name}} için bu ayarı bir Bot düzeltsin",
+    mainOut:
+      "Ana Bot’un {{bot}} şu anda yanıt veremiyor. Sunucunun Hermes bağlantısını onar, sonra tekrar dene.",
+    details: "Ayrıntılar",
+    message:
+      "Hermes, {{name}} adlı Bot’un ayarlarında bir sorun buldu. Lütfen düzelt: önce ayara bak, geri alabilmem için ayar eylemiyle değiştir, sonra sorunun gittiğini kontrol et. Değiştirme iznin yoksa ya da iki değer farklıysa ve hangisinin doğru olduğunu bilemiyorsan hiçbir şeyi değiştirme, ne yapmam gerektiğini bana sade sözlerle anlat. Hermes’in söylediği:",
+  },
   logs: {
     title: "Günlükler",
     intro:

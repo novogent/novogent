@@ -10,6 +10,7 @@ import {
   type HermesSettingView,
   type SettingGuard,
   type SettingHeld,
+  type SettingValue,
 } from "../schemas/hermes-settings";
 
 // Every setting of a Bot's Hermes config that no action of its own covers, read and written through
@@ -210,7 +211,7 @@ const ENVIRONMENT_PART =
   /^(env|env_passthrough|client_env_passthrough|docker_forward_env|docker_env)$/;
 const ENVIRONMENT_NAME = /^[A-Z][A-Z0-9_]*$/;
 
-const holdsSecret = (key: string): boolean => {
+export const isSecretSetting = (key: string): boolean => {
   return key
     .split(".")
     .some(
@@ -221,6 +222,10 @@ const holdsSecret = (key: string): boolean => {
 
 const covers = (rule: SettingRule, key: string) =>
   rule.keys.some((keys) => hermesSettings.settingWithin(key, keys));
+
+/** Whether a guard keeps the setting as it is, whoever asks. */
+export const isGuarded = (key: string): boolean =>
+  SETTING_RULES.some((rule) => "guarded" in rule && covers(rule, key));
 
 /** Who sets a setting: a person, or a Bot, which `BOT_SETTINGS` holds to a list. */
 const settingActor = z.enum(["person", "bot"]);
@@ -240,7 +245,7 @@ function heldBack(key: string, actor: SettingActor): { held: SettingHeld; refuse
       held: { by: "action", action: owned.owner },
       refused: `${key} belongs to ${owned.owner}; change it with that action.`,
     };
-  if (holdsSecret(key))
+  if (isSecretSetting(key))
     return {
       held: { by: "secret" },
       refused:
@@ -301,7 +306,7 @@ function view(setting: hermesSettings.HermesSetting, actor: SettingActor): Herme
   const back =
     heldBack(setting.key, actor) ??
     (value.success ? null : { held: { by: "shape" as const }, refused: shapeRefusal(setting.key) });
-  const secret = holdsSecret(setting.key);
+  const secret = isSecretSetting(setting.key);
   return {
     key: setting.key,
     type: setting.type,
@@ -326,6 +331,11 @@ export const settingAction = z.discriminatedUnion("op", [
     actor: settingActor,
     key: settingKeySchema,
     value: settingValueSchema,
+    /**
+     * Puts back the value a repair took out, which Hermes finds fault with, so no check of a new
+     * value holds for it. The change log alone supplies it, and only a person brings it back.
+     */
+    restores: z.literal(true).optional(),
   }),
 ]);
 export type SettingAction = z.infer<typeof settingAction>;
@@ -347,6 +357,7 @@ export async function applySetting(
   action: SettingAction,
 ): Promise<z.output<typeof settingResult>> {
   if (action.op === "set") {
+    if (action.restores) return restoreSetting(hub, profile, action);
     const reason = settingRefusal(action.key, action.actor);
     if (reason) return { op: "refused", reason };
   }
@@ -378,15 +389,47 @@ export async function applySetting(
   if (problem) return { op: "refused", reason: `${key} ${problem}.` };
   if (!settingValueSchema.safeParse(setting.value).success)
     return { op: "refused", reason: shapeRefusal(key) };
+  return written(hub, profile, key, value);
+}
+
+/** Writes the value and says what it replaced, or passes on why Hermes did not take it. */
+async function written(
+  hub: HermesHub,
+  profile: string,
+  key: string,
+  value: SettingValue,
+): Promise<z.output<typeof settingResult>> {
   try {
-    const written = await hermesSettings.writeSetting(hub.api, profile, key, value);
+    const { before, after, changed } = await hermesSettings.writeSetting(
+      hub.api,
+      profile,
+      key,
+      value,
+    );
     return settingResult.parse({
       op: "set",
-      change: { key, ...written, applies: hermesSettings.appliesWhen(key) },
+      change: {
+        key,
+        // A section's defaults stand where a repair took a wrong value out; they are no single value.
+        before: settingValueSchema.safeParse(before).data ?? null,
+        after,
+        changed,
+        applies: hermesSettings.appliesWhen(key),
+      },
     });
   } catch (error) {
     if (error instanceof hermesSettings.SettingRefused)
       return { op: "refused", reason: `Hermes refused ${key}: ${error.reason}` };
     throw error;
   }
+}
+
+async function restoreSetting(
+  hub: HermesHub,
+  profile: string,
+  { actor, key, value }: Extract<SettingAction, { op: "set" }>,
+): Promise<z.output<typeof settingResult>> {
+  if (actor !== "person" || isSecretSetting(key))
+    return { op: "refused", reason: `Only a person puts back what a repair took out of ${key}.` };
+  return written(hub, profile, key, value);
 }

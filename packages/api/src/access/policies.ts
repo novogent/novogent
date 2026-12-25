@@ -808,6 +808,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     setKeepAwake: owner,
     serverLog: owner,
     configIssues: owner,
+    fixProblem: owner,
     leaveCodex: owner,
     securityAudit: owner,
     runSecurityAudit: owner,

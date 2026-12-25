@@ -1145,6 +1145,29 @@ export async function recordSettingChange(
   );
 }
 
+/** Records a repair of a setting Hermes found fault with. Its undo puts that value back unchecked. */
+export async function recordSettingRepair(
+  db: Database,
+  actor: Actor,
+  botId: string,
+  written: { key: string; before: unknown; after: unknown; changed: boolean },
+): Promise<string | null> {
+  if (!written.changed) return null;
+  return db.transaction(
+    async (tx) =>
+      recordChange(tx, {
+        actor,
+        at: await entryMoment(tx),
+        subject: HERMES_SETTING,
+        subjectId: `${botId}:${written.key}`,
+        before: { value: written.before, repaired: true },
+        after: { value: written.after },
+        undoes: null,
+      }),
+    { behavior: "immediate" },
+  );
+}
+
 /**
  * Records who was named or removed on a Bot's messaging channel, by the platform's own ids, and with
  * `link` also writes whose account one of them is; `named` there says whether they decide now.
@@ -1210,9 +1233,15 @@ export async function latestEntry(
 export async function replacedHermesSetting(
   db: Pick<Database, "select">,
   id: string,
-): Promise<{ botId: string; key: string; value: unknown } | null> {
+): Promise<{ botId: string; key: string; value: unknown; repaired: boolean } | null> {
   const entry = await latestEntry(db, id, HERMES_SETTING);
-  return entry && { ...settingOf(entry.subjectId), value: settingValue(entry.before) };
+  return (
+    entry && {
+      ...settingOf(entry.subjectId),
+      value: settingValue(entry.before),
+      repaired: settingRecordSchema.safeParse(entry.before).data?.repaired === true,
+    }
+  );
 }
 
 /** The routine a pause of Novogent's stopped, when `id` is such an entry. */

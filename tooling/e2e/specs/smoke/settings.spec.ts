@@ -825,11 +825,12 @@ const AUDIT_RUN = /\/rpc\/settings\/runSecurityAudit/;
 const AUDIT_AT = Date.parse("2026-12-17T09:30:00Z");
 const ISSUES = /\/rpc\/settings\/configIssues$/;
 const LEAVE_CODEX = /\/rpc\/settings\/leaveCodex$/;
+const FIX_PROBLEM = /\/rpc\/settings\/fixProblem$/;
 
 test("the server's health: logs narrowed by log, level and words, settings problems and the security check", async ({
   page,
   capture,
-}, info) => {
+}) => {
   // The audit sends the package list to OSV.dev, so the spec answers it at the network level.
   const found = {
     state: "done",
@@ -886,6 +887,58 @@ test("the server's health: logs narrowed by log, level and words, settings probl
   await codex.getByRole("button", { name: /Use Hermes|Hermes’i kullan/ }).click();
   await expect(codex, "the Bot is off the list once Hermes answers for it").toHaveCount(0);
 
+  // The development home's settings have no problem either, so the spec answers with two.
+  const zone = {
+    botId: fixtures.ada,
+    id: "1".repeat(32),
+    severity: "warning",
+    message: "timezone 'Europe/Nowhere' is not a valid IANA zone name",
+    hint: "Use an IANA zone name",
+    kind: "timezone",
+    key: "timezone",
+    now: "Europe/Nowhere",
+    next: "",
+    fixable: true,
+  };
+  const servers = {
+    botId: fixtures.ada,
+    id: "2".repeat(32),
+    severity: "error",
+    message: "custom_providers[0] is missing 'base_url' field",
+    hint: null,
+    kind: "servers",
+    key: null,
+    now: null,
+    next: null,
+    fixable: false,
+  };
+  const wrong = { inCodex: [], issues: [zone, servers] };
+  await page.unroute(ISSUES);
+  await page.route(ISSUES, (route) => answer(route, wrong));
+  await page.route(FIX_PROBLEM, (route) =>
+    answer(route, { entry: null, left: { inCodex: [], issues: [servers] } }),
+  );
+  await page.goto("/settings/server");
+  const zoneRow = page.locator('[data-problem="timezone"]');
+  await expect(zoneRow).toContainText("Europe/Nowhere", { timeout: 60_000 });
+  const serverRow = page.locator('[data-problem="servers"]');
+  await expect(serverRow.locator('[data-problem-action="ask"]')).toBeVisible();
+  await expect(
+    serverRow.getByText("custom_providers[0]"),
+    "Hermes's own words stay behind Details",
+  ).toBeHidden();
+  await serverRow.locator("summary").click();
+  await expect(serverRow.getByText("custom_providers[0]")).toBeVisible();
+  await capture("server-health-problems", async (each) => {
+    await each.route(AUDIT, (route) => answer(route, found));
+    await each.route(ISSUES, (route) => answer(route, wrong));
+    await each.goto("/settings/server");
+    await expect(each.locator('[data-problem="timezone"]')).toBeVisible({ timeout: 60_000 });
+  });
+  await zoneRow.locator('[data-problem-action="fix"]').click();
+  await expect(zoneRow, "a repaired problem leaves the list").toHaveCount(0);
+  await expect(serverRow).toBeVisible();
+
   await page.locator("#server-logs").click();
   await expect(page).toHaveURL(/\/settings\/logs$/);
   const lines = page.getByRole("region", { name: /Log lines|Günlük satırları/ });
@@ -907,11 +960,6 @@ test("the server's health: logs narrowed by log, level and words, settings probl
       timeout: 60_000,
     });
   });
-  unreached(
-    info,
-    "server-health-config-issue",
-    "the development home's settings have no problem Hermes reports; a listed issue is covered by packages/api/src/routers/health.test.ts",
-  );
 });
 
 const KEEP_AWAKE = /\/rpc\/settings\/keepAwake$/;

@@ -15,13 +15,15 @@ import { z } from "zod";
 
 import { profileNameSchema } from "../schemas/bots";
 import {
-  configIssuesSchema,
   securityAuditSchema,
   serverLogInputSchema,
+  settingProblemSchema,
   type SecurityAudit,
 } from "../schemas/health";
+import { settingValueSchema } from "../schemas/hermes-settings";
 import { serverStatusSchema, type ServerStatus } from "../schemas/settings";
 import { BindingError } from "./bindings";
+import { repairProblem, settingProblems, shownProblem } from "./setting-problems";
 
 const accountPart = z.string().min(1).max(256);
 /** The service and model a Bot's own turns run on, and the services that step in when it fails. */
@@ -40,6 +42,7 @@ export const healthAction = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("resources") }),
   z.strictObject({ op: z.literal("server") }),
   z.strictObject({ op: z.literal("configIssues") }),
+  z.strictObject({ op: z.literal("fixProblem"), id: settingProblemSchema.shape.id }),
   z.strictObject({ op: z.literal("leaveCodex") }),
   serverLogInputSchema.options[1].omit({ botId: true }).extend({ op: z.literal("serverLog") }),
   z.strictObject({ op: z.literal("securityAudit") }),
@@ -49,7 +52,7 @@ export const healthAction = z.discriminatedUnion("op", [
 ]);
 export type HealthAction = z.infer<typeof healthAction>;
 
-const issue = configIssuesSchema.shape.issues.element.omit({ botId: true }).strict();
+const issue = settingProblemSchema.strict();
 const { background, apps, memory, disk } = serverStatusSchema.shape;
 const status = serverStatusSchema.strict().extend({
   background: background.strict(),
@@ -67,6 +70,18 @@ export const healthResult = z.discriminatedUnion("op", [
   z.strictObject({
     op: z.literal("configIssues"),
     value: z.strictObject({ inCodex: z.boolean(), issues: z.array(issue) }),
+  }),
+  z.strictObject({
+    op: z.literal("fixProblem"),
+    /** Null when Hermes no longer finds the problem, or no repair of it is certain. */
+    value: z
+      .strictObject({
+        key: z.string(),
+        before: settingValueSchema,
+        after: settingValueSchema,
+        changed: z.boolean(),
+      })
+      .nullable(),
   }),
   z.strictObject({ op: z.literal("leaveCodex"), value: z.literal(true) }),
   z.strictObject({ op: z.literal("serverLog"), value: z.array(z.string()) }),
@@ -193,18 +208,20 @@ async function applyHealth(
       return { op, value: toServerStatus(await hermesStatus.readStatus(hub)) };
     case "configIssues": {
       const [issues, inCodex] = await Promise.all([
-        hermesHealth.readConfigIssues(hub, profile),
+        settingProblems(hub, profile, diagnostic),
         hermesHealth.runsInCodex(hub, profile),
       ]);
+      return { op, value: { inCodex, issues: issues.map(shownProblem) } };
+    }
+    case "fixProblem": {
+      const change = await repairProblem(hub, profile, action.id, diagnostic);
       return {
         op,
-        value: {
-          inCodex,
-          issues: issues.map(({ severity, message, hint }) => ({
-            severity,
-            message: diagnostic(message),
-            hint: hint === null ? null : diagnostic(hint),
-          })),
+        value: change && {
+          ...change,
+          // A section's defaults are no single value.
+          after: settingValueSchema.safeParse(change.after).data ?? null,
+          before: settingValueSchema.parse(change.before),
         },
       };
     }

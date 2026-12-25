@@ -103,4 +103,8 @@ export const settingSetResultSchema = z.object({
 });
 
 /** A setting's value as the change log records it before and after a change. */
-export const settingRecordSchema = z.object({ value: z.unknown() });
+export const settingRecordSchema = z.object({
+  value: z.unknown(),
+  /** A repair took this value out because Hermes found fault with it. */
+  repaired: z.literal(true).optional(),
+});
