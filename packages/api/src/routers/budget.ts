@@ -12,6 +12,8 @@ import { workLimitDesk } from "../company/work-limits";
 import { refreshWorkUsage } from "../company/work-usage";
 import { readPolicy } from "../company/policy";
 import { toolUsageOver } from "../company/tool-charges";
+import { readPlanPrices, setPlanPrice } from "../company/plan-prices";
+import { planPricesSchema, setPlanPriceSchema } from "../schemas/plan-prices";
 import { leaveWorth, worthALook } from "../company/worth";
 import { memoryUsageOver } from "../memory/model";
 import { noSuchBot, type Access } from "../access/access";
@@ -199,6 +201,20 @@ export const budgetRouter = {
     .handler(async ({ context, input }) => {
       await leaveWorth(context.db, input);
       return { saved: true };
+    }),
+
+  /** What an owner pays each month for each plan; no budget counts it. */
+  plans: protectedProcedure
+    .output(planPricesSchema)
+    .handler(({ context }) => readPlanPrices(context.db)),
+
+  /** Sets what a plan costs each month, or takes the price away. An audit entry with its undo. */
+  setPlanPrice: superadminProcedure
+    .input(setPlanPriceSchema)
+    .output(planPricesSchema)
+    .handler(async ({ context, input: { service, price } }) => {
+      await setPlanPrice(context.db, context.actor, service, price);
+      return readPlanPrices(context.db);
     }),
 
   /** Record the pause immediately. The state reports which machines have confirmed it. */

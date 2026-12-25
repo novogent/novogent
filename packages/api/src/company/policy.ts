@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from "node:util";
 import type { Database } from "@novogent/db";
 import { entryMoment, recordChange, type Actor, type Tx } from "@novogent/db/audit";
 import { decision, operatingPolicy } from "@novogent/db/schema/company";
-import { company, type HermesHub } from "@novogent/hermes";
+import { company, plansOnly, type HermesHub } from "@novogent/hermes";
 import { eq } from "drizzle-orm";
 
 import {
@@ -36,12 +36,17 @@ export const DEFAULT_POLICY: OperatingPolicy = {
   fileSnapshots: true,
   holdSends: false,
   planReserve: 0,
+  plansOnly: false,
   advice: "matters",
   reviewBot: null,
 };
 
 /** The fields a Hermes setting or the server itself applies; no Bot's prompt reads them. */
-const SETTING_ONLY: ReadonlySet<PolicyField> = new Set(["fileSnapshots", "planReserve"]);
+const SETTING_ONLY: ReadonlySet<PolicyField> = new Set([
+  "fileSnapshots",
+  "planReserve",
+  "plansOnly",
+]);
 
 // Rebuilding every running prompt for a field no Bot's prompt reads would only cost prompt caches.
 const reachesPrompts = (fields: readonly PolicyField[]): boolean =>
@@ -69,7 +74,7 @@ export class ApprovalsNeedAPerson extends Error {
   override name = "ApprovalsNeedAPerson";
   constructor() {
     super(
-      "Only a person makes the approval mode looser, lets held sends go out alone, raises the spending limit, rewords what Bots decide alone, or takes a topic off the closed list or rewords it: they change it on the operating policy page, or apply a limit or held sends you suggest with offer_settings. A Bot may lower the limit, add topics and make the approval mode and held sends stricter.",
+      "Only a person makes the approval mode looser, lets held sends go out alone, lets Bots use services billed per call, raises the spending limit, rewords what Bots decide alone, or takes a topic off the closed list or rewords it: they change it on the operating policy page, or apply a limit or held sends you suggest with offer_settings. A Bot may lower the limit, add topics and make the approval mode and held sends stricter.",
     );
   }
 }
@@ -90,6 +95,7 @@ export function keepingDecisions(now: OperatingPolicy, next: OperatingPolicy): O
         ? now.approvalMode
         : next.approvalMode,
     holdSends: now.holdSends || next.holdSends,
+    plansOnly: now.plansOnly || next.plansOnly,
     closedList: [
       ...next.closedList.map((item) => kept.get(item.id) ?? item),
       ...[...kept.values()].filter(({ id }) => !listed.has(id)),
@@ -250,6 +256,7 @@ export async function readPolicy(db: Reader): Promise<StoredPolicy> {
       fileSnapshots: row.fileSnapshots,
       holdSends: row.holdSends,
       planReserve: row.planReserve,
+      plansOnly: row.plansOnly,
       advice: row.advice,
       reviewBot: row.reviewBot,
     }),
@@ -386,6 +393,8 @@ export async function applyHomePolicy(
     await each(company.setEveryApprovalMode(hub, change.after.approvalMode));
   if (change.fields.includes("fileSnapshots"))
     await each(company.setEveryFileSnapshots(hub, change.after.fileSnapshots));
+  if (change.fields.includes("plansOnly"))
+    await each(plansOnly.setPlansOnly(hub, change.after.plansOnly).then(() => []));
   if (change.fields.includes("reviewBot")) {
     const reviewer = members.find((item) => item.botId === change.after.reviewBot)?.name ?? null;
     await each(syncReviews(hub, members, change.after.reviewBot, change.zone).then(() => []));

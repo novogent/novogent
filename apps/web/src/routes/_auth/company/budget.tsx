@@ -39,6 +39,7 @@ import {
 } from "@/components/company/budget";
 import { PauseAllButton, PausedNotice } from "@/components/company/pause";
 import { UnpricedUse } from "@/components/company/plan-use";
+import { PlanPrices } from "@/components/company/plan-prices";
 import { StartsLimit } from "@/components/company/work-limits";
 import { Page } from "@/components/page";
 import { PersonMark } from "@/components/person-mark";
@@ -689,6 +690,7 @@ function PhoneBudget({ state }: { state: BudgetState }) {
         </div>
       ) : null}
 
+      <PlanPrices canEdit={state.canEdit} className="mt-4" />
       {editable ? <StartsLimit className="mt-4" /> : null}
       <BudgetSheet open={open} onOpenChange={setOpen} state={state} subject={subjectOf(chosen)} />
     </div>
@@ -732,6 +734,7 @@ function WideBudget({ state }: { state: BudgetState }) {
           focus={chosen?.focus ?? false}
         />
       </section>
+      <PlanPrices canEdit={state.canEdit} className="col-span-full" />
       {state.canEdit ? <StartsLimit className="col-span-full" /> : null}
     </div>
   );

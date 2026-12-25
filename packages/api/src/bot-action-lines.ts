@@ -400,6 +400,8 @@ export const ACTION_LINES: {
       setHelper:
         "Set the model of a helper job of every Bot, such as titles, summaries or reading pictures. When it answers confirm, tell the person every warning and set confirmed only on their yes.",
       service: "Read one model service with its keys and accounts.",
+      billed:
+        "List the Bots whose own model is billed per call, which stop once only plans may be used.",
       setPlanOverage: "Set what Bots on a Claude plan do once the plan is used up.",
       addKey: "Add an API key to a model service, such as OpenAI, Anthropic or OpenRouter.",
       removeCredential: "Remove a key or an account from a model service.",
@@ -884,6 +886,8 @@ export const ACTION_LINES: {
       worthALook:
         "List work that costs and nobody uses: routines that find nothing, keep failing or go unread, and Bots nobody writes to.",
       leaveWorth: "Leave such a finding alone for 30 days, or bring it back.",
+      plans: "Read what the owner pays each month for each plan; no budget counts it.",
+      setPlanPrice: "Set what a plan costs each month, or take the price away.",
       pauseAll: "Pause the whole company: stop every Bot's work.",
       resumeAll: "End the company-wide pause.",
       resume: "Let a Bot its budget stopped work again.",

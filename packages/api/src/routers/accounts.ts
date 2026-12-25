@@ -39,6 +39,14 @@ export const accountsRouter = {
       return runModelCommand(context, accountActions.setDefault, input, signal, errors);
     }),
 
+  /** The Bots whose own model is billed per call: who stops once only plans may be used. */
+  billed: superadminProcedure
+    .input(accountActions.billed.input)
+    .output(accountActions.billed.output)
+    .handler(async ({ context, input, signal }) => {
+      return runModelCommand(context, accountActions.billed, input, signal);
+    }),
+
   /** The model each helper job (chat titles, chat summaries, reading pictures) runs on. */
   helpers: protectedProcedure
     .input(accountActions.helpers.input)
@@ -69,8 +77,9 @@ export const accountsRouter = {
   setPlanOverage: superadminProcedure
     .input(accountActions.setPlanOverage.input)
     .output(accountActions.setPlanOverage.output)
-    .handler(async ({ context, input, signal }) => {
-      return runModelCommand(context, accountActions.setPlanOverage, input, signal);
+    .errors({ SERVICE_UNKNOWN: { status: 404 } })
+    .handler(async ({ context, input, signal, errors }) => {
+      return runModelCommand(context, accountActions.setPlanOverage, input, signal, errors);
     }),
 
   /**

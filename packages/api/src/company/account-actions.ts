@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { accounts, HermesApiError, type HermesHub } from "@novogent/hermes";
+import { accounts, HermesApiError, plansOnly, type HermesHub } from "@novogent/hermes";
 import { z } from "zod";
 
 import { modelCommand, ModelRefusal } from "./model-command";
 import {
   accountsOverviewSchema,
   addKeyInputSchema,
+  billedBotsSchema,
   connectWaysSchema,
   credentialIdSchema,
   keyOrderSchema,
@@ -181,6 +182,7 @@ export function toServices(found: accounts.HermesAccounts, now = Date.now()): Se
         keyEnding: null,
         host: null,
         private: false,
+        perCall: plansOnly.billsPerCall(row, found),
         removable: false,
         expiredSignIn: accounts.signInExpired(row) ? { account: row.reauth_email ?? null } : null,
       };
@@ -315,6 +317,22 @@ async function connectedService(hub: HermesHub, id: string) {
   return { found, row: accounts.connectedProviders(found.options).find((p) => p.slug === id) };
 }
 
+/** The same, when Bots may think with it; a service billed per call is none while only plans are. */
+async function usableService(hub: HermesHub, id: string) {
+  const [service, plans] = await Promise.all([
+    connectedService(hub, id),
+    plansOnly.readPlansOnly(hub),
+  ]);
+  return plansOnly.allows(plans, id) ? service : { ...service, row: undefined };
+}
+
+/** After a service came or went: the main Bot gets a model when it has none, and plans are read. */
+async function servicesChanged(hub: HermesHub, prefer?: string): Promise<void> {
+  await plansOnly.refreshPlansOnly(hub);
+  const plans = await plansOnly.readPlansOnly(hub);
+  await accounts.adoptIfNone(hub, prefer, (service) => plansOnly.allows(plans, service));
+}
+
 /** The backup models as Novogent shows them, each marked by whether a connected service offers it. */
 export function toBackups(
   backups: accounts.HermesBackups,
@@ -394,7 +412,7 @@ interface SignIn {
 }
 // A provider callback and the page's long poll can report the same approval.
 function approve(hub: HermesHub, flow: SignIn) {
-  return (flow.approved ??= accounts.adoptIfNone(hub, flow.provider).catch(() => undefined));
+  return (flow.approved ??= servicesChanged(hub, flow.provider).catch(() => undefined));
 }
 
 const pending = new WeakMap<HermesHub, Map<string, SignIn>>();
@@ -447,12 +465,17 @@ export const accountActions = {
     setDefaultInputSchema,
     setModelResultSchema,
     async (hub, input) => {
-      const { row } = await connectedService(hub, input.service);
+      const { row } = await usableService(hub, input.service);
       if (!row?.models.includes(input.model)) throw new ModelRefusal("SERVICE_UNKNOWN");
       return setModelResult(
         await accounts.setMainModel(hub, row.slug, input.model, input.confirmed),
       );
     },
+  ),
+
+  /** The Bots whose own model is billed per call, by the name their Hermes keeps them under. */
+  billed: modelCommand("billed", z.object({}), billedBotsSchema, (hub) =>
+    plansOnly.billedBots(hub),
   ),
 
   helpers: modelCommand("helpers", z.object({}), z.array(helperModelSchema), async (hub) => {
@@ -469,7 +492,7 @@ export const accountActions = {
     setModelResultSchema,
     async (hub, { task, choice, confirmed }) => {
       if (!choice) return setModelResult(await accounts.setHelperModel(hub, task, null, confirmed));
-      const { row } = await connectedService(hub, choice.service);
+      const { row } = await usableService(hub, choice.service);
       if (!row?.models.includes(choice.model)) throw new ModelRefusal("SERVICE_UNKNOWN");
       const pick = { provider: row.slug, model: choice.model };
       return setModelResult(await accounts.setHelperModel(hub, task, pick, confirmed));
@@ -506,6 +529,9 @@ export const accountActions = {
     setPlanOverageInputSchema,
     okSchema,
     async (hub, input) => {
+      // Going on past the plan is billed, which the operating policy rules out.
+      if (input.overage === "keepGoing" && (await plansOnly.readPlansOnly(hub)))
+        throw new ModelRefusal("SERVICE_UNKNOWN");
       await accounts.setPlanOverage(hub, input.overage);
       return { ok: true };
     },
@@ -528,7 +554,7 @@ export const accountActions = {
       } else {
         await accounts.saveKey(hub, provider.env, input.value);
       }
-      await accounts.adoptIfNone(hub, provider.provider).catch(() => undefined);
+      await servicesChanged(hub, provider.provider).catch(() => undefined);
       return { verified: check.ok && check.reachable };
     },
   ),
@@ -541,7 +567,7 @@ export const accountActions = {
       if (!(await accounts.removePoolEntry(hub, input.service, input.id))) {
         throw new ModelRefusal("CREDENTIAL_UNKNOWN");
       }
-      await accounts.adoptIfNone(hub).catch(() => undefined);
+      await servicesChanged(hub).catch(() => undefined);
       return { ok: true };
     },
   ),
@@ -557,11 +583,14 @@ export const accountActions = {
   ),
 
   setBackups: modelCommand("setBackups", setBackupsInputSchema, okSchema, async (hub, input) => {
-    const [found, current] = await Promise.all([
+    const [found, current, plans] = await Promise.all([
       accounts.readAccounts(hub),
       accounts.readBackups(hub),
+      plansOnly.readPlansOnly(hub),
     ]);
-    const connected = accounts.connectedProviders(found.options);
+    const connected = accounts
+      .connectedProviders(found.options)
+      .filter((row) => plansOnly.allows(plans, row.slug));
     const seen = new Set<string>();
     const entries: accounts.HermesBackupEntry[] = [];
     for (const choice of input.models) {
@@ -596,7 +625,7 @@ export const accountActions = {
       else if (link.kind === "server") await accounts.removeEndpoint(hub, link.endpoint.id);
       else if (link.kind === "key") await accounts.removeKey(hub, link.env);
       else throw new ModelRefusal("SERVICE_UNKNOWN");
-      await accounts.adoptIfNone(hub);
+      await servicesChanged(hub);
       return { ok: true };
     },
   ),
@@ -742,6 +771,7 @@ export const accountActions = {
       makeDefault: defaultModelOf(found.options) === null,
     });
     if (input.apiKey) await accounts.reloadKeys(hub);
+    await plansOnly.refreshPlansOnly(hub);
     return { ok: true };
   }),
 

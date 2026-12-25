@@ -7,11 +7,13 @@ plan's sign-in itself) and adapts the call for a provider that speaks only the R
 as a ChatGPT plan. No key leaves Hermes; each answer carries its usage and Hermes's cost estimate.
 """
 
+import importlib.util
 import json
 import logging
 import re
 import time
 import uuid
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Optional
 
@@ -55,12 +57,26 @@ class EmbeddingCall(BaseModel):
     encoding_format: Optional[str] = Field(default=None, pattern="^(float|base64)$")
 
 
+def _load_plans():
+    # Hermes loads this file by its path, so the plugin's module loads the same way.
+    path = Path(__file__).resolve().parent.parent / "plans_only.py"
+    spec = importlib.util.spec_from_file_location("novogent_plugin_plans_only", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+plans_only = _load_plans()
+
+
 def _client(provider: str, model: Optional[str]):
     from agent.auxiliary_client import resolve_provider_client
 
     client, resolved = resolve_provider_client(provider, model)
     if client is None:
         raise HTTPException(409, f"Hermes has no sign-in for {provider}.")
+    if plans_only.refused(provider, str(getattr(client, "base_url", "") or "")):
+        raise HTTPException(409, plans_only.REFUSAL.format(service=provider))
     return client, resolved or model or ""
 
 

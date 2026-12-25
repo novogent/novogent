@@ -1,4 +1,4 @@
-import { accounts, botModels, profiles, type HermesHub } from "@novogent/hermes";
+import { accounts, botModels, plansOnly, profiles, type HermesHub } from "@novogent/hermes";
 import { z } from "zod";
 
 import { refreshBotInfo } from "../live/bot-live";
@@ -51,7 +51,8 @@ async function optionsFor(
   profile: string,
   refresh: boolean,
 ): Promise<ModelOptions> {
-  const [options, pins, effort] = await Promise.all([
+  const [plans, options, pins, effort] = await Promise.all([
+    plansOnly.readPlansOnly(hub),
     botModels.botModelOptions(hub, profile, refresh),
     botModels.modelPins(hub).catch(() => []),
     botModels.botEffort(hub, profile).catch(() => "medium"),
@@ -62,7 +63,8 @@ async function optionsFor(
       options.model && options.provider
         ? { service: options.provider, model: options.model }
         : null,
-    groups: options.providers.map((provider) => {
+    groups: options.providers.flatMap((provider) => {
+      if (!plansOnly.allows(plans, provider.slug)) return [];
       const resting = restingModelsOf(provider.limit, now);
       return {
         service: provider.slug,
@@ -85,6 +87,7 @@ async function optionsFor(
 
 /** Whether a connected service of this Bot offers the model. */
 async function offered(hub: HermesHub, profile: string, pick: ModelPick): Promise<boolean> {
+  if (!plansOnly.allows(await plansOnly.readPlansOnly(hub), pick.service)) return false;
   // Hermes serves the first list from disk. A new profile can share a login
   // before its cache contains the models that login offers.
   const available = async (refresh: boolean) => {

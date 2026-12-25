@@ -6,6 +6,7 @@ import {
   POLICY_PAGE_CHANGES,
   TOPIC_MAX,
   useCompanyAutonomy,
+  usePlansOnlyEffect,
   usePolicy,
   usePolicyChoices,
   usePolicyForm,
@@ -375,7 +376,31 @@ function PolicyForm({
   const advice = choice("advice", choices.advice);
   const autonomy = choice("autonomy", companyAutonomy, !companyAutonomy.ready);
   const safety = choice("safety", choices.safety);
-  const reserve = choice("reserve", choices.reserve);
+  const plansOnlyEffect = usePlansOnlyEffect(canEdit && !view.policy.plansOnly);
+  const reserve = (
+    <>
+      {choice("reserve", choices.reserve)}
+      <ToggleCard
+        id="plans-only"
+        heading={t("company.policy.plansOnly.heading")}
+        title={t("company.policy.plansOnly.title")}
+        footer={
+          <>
+            {t("company.policy.plansOnly.footer")}
+            {draft.plansOnly && plansOnlyEffect ? (
+              <span role="status" data-plans-only-stops className="mt-2 block text-ink">
+                {plansOnlyEffect}
+              </span>
+            ) : null}
+          </>
+        }
+        checked={draft.plansOnly}
+        disabled={!canEdit}
+        onChange={(plansOnly) => change({ ...draft, plansOnly })}
+        wide={wide}
+      />
+    </>
+  );
   const toggles = (
     <>
       <ToggleCard

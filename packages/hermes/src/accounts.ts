@@ -614,7 +614,7 @@ async function onEveryBot<T>(
 }
 
 /** Writes `config` on every Bot. */
-async function writeEveryBot(
+export async function writeEveryBot(
   hub: HermesHub,
   config: Record<string, unknown> | ((profile: string) => Promise<Record<string, unknown>>),
 ): Promise<void> {
@@ -1123,8 +1123,13 @@ export async function recommendedModel(hub: HermesHub, provider: string): Promis
  * After a service is connected or removed, gives the main Bot a model when it has none that works:
  * the main model's provider is gone, or there never was one. A working choice is left alone, and so
  * is one whose sign-in expired: the person is told to sign in again, not moved to another service.
+ * `allowed` keeps out the services Bots may not use.
  */
-export async function adoptIfNone(hub: HermesHub, prefer?: string): Promise<void> {
+export async function adoptIfNone(
+  hub: HermesHub,
+  prefer?: string,
+  allowed: (service: string) => boolean = () => true,
+): Promise<void> {
   await reloadKeys(hub);
   const options = await hub.api.request("GET", "/api/model/options", {
     query: CONNECTED_ONLY,
@@ -1134,7 +1139,7 @@ export async function adoptIfNone(hub: HermesHub, prefer?: string): Promise<void
   const current = connected.find((p) => p.is_current);
   if (current && signInExpired(current)) return;
   if (current && options.model && current.models.includes(options.model)) return;
-  const usable = connected.filter((p) => !signInExpired(p));
+  const usable = connected.filter((p) => !signInExpired(p) && allowed(p.slug));
   const next =
     usable.find((p) => p.slug === prefer || (p.aliases ?? []).includes(prefer ?? "")) ?? usable[0];
   if (!next) return;

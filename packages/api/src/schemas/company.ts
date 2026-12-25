@@ -2,6 +2,7 @@ import { botIdSchema } from "@novogent/api/schemas/bots";
 import { workLimitValuesSchema } from "@novogent/api/schemas/limit-values";
 import { permissionsSchema } from "@novogent/api/schemas/people";
 import { pictureSchema } from "@novogent/api/schemas/picture";
+import { planPriceSchema } from "@novogent/api/schemas/plan-prices";
 import { routineEditFieldSchema } from "@novogent/api/schemas/routine-edit";
 import { timezoneSchema } from "@novogent/api/schemas/time-zone";
 import { NOVOGENT_UPDATE, updateChangeSchema } from "@novogent/api/schemas/updates";
@@ -70,6 +71,8 @@ export const operatingPolicySchema = z.object({
    * when no more than this is left, until the subscription starts again.
    */
   planReserve: z.literal(PLAN_RESERVES),
+  /** Bots use only services a plan covers, so no model call is billed on its own. */
+  plansOnly: z.boolean().default(false),
   advice: adviceSchema,
   /** The Bot that runs the weekly and nightly reviews (the learning loop); null when none does. */
   reviewBot: botIdSchema.nullable(),
@@ -432,6 +435,13 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
     names: z.record(z.string(), z.string()),
     before: budgetValuesSchema.nullable(),
     after: budgetValuesSchema.nullable(),
+  }),
+  z.object({
+    ...auditEntryBase,
+    /** What a plan costs each month; null while no price is set. */
+    subject: z.literal("planPrice"),
+    before: planPriceSchema.omit({ service: true }).nullable(),
+    after: planPriceSchema.omit({ service: true }).nullable(),
   }),
   z.object({
     ...auditEntryBase,
@@ -949,6 +959,7 @@ export const companyChangeSchema = z.object({
     "repeats",
     /** A person's own, told to their devices alone. */
     "reminders",
+    "later",
     /** Who may work with which Bot, or which Bots write to each other: any list can be another. */
     "access",
   ]),

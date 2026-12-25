@@ -119,6 +119,7 @@ export * as connections from "./connectors";
 export * as hosted from "./hosted-apps";
 export * as vault from "./vault";
 export * as accounts from "./accounts";
+export * as plansOnly from "./plans-only";
 export * as localModels from "./local-models";
 export * as hermesStatus from "./status";
 export * as hermesHealth from "./health";

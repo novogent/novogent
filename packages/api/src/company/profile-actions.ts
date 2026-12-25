@@ -9,6 +9,7 @@ import {
   company,
   display,
   novogentPlugin,
+  plansOnly,
   profiles,
   provision,
   skillWriting,
@@ -378,6 +379,7 @@ export async function atProfile(
     }
     case "model":
       await accounts.followMain(hub, profile);
+      await plansOnly.followPlansOnly(hub, profile);
       return { op };
     case "finish":
       await computerOnByDefault(hub, profile);

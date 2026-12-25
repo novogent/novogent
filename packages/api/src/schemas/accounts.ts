@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { profileNameSchema } from "./bots";
 import { confirmedSchema } from "./models";
 import { ownKey, secret } from "./secret";
 
@@ -71,6 +72,8 @@ export const serviceSchema = z.object({
   host: z.string().nullable(),
   /** A model server on the company's own network: chats sent to it never leave. */
   private: z.boolean(),
+  /** Each call to it is billed, rather than covered by a plan or answered by a server of your own. */
+  perCall: z.boolean().optional(),
   /** Novogent can disconnect it; one set up outside Hermes's API cannot. */
   removable: z.boolean(),
   /**
@@ -120,6 +123,11 @@ export const backupsSchema = z.object({
   waitOutShortLimits: z.boolean(),
 });
 export type Backups = z.infer<typeof backupsSchema>;
+
+/** The Bots a company that uses only plans would stop, each with the service billed per call. */
+export const billedBotsSchema = z.array(
+  z.object({ profile: profileNameSchema, service: z.string(), model: z.string() }),
+);
 
 /** At most this many backups: each one is a model Bots may switch to in a single message. */
 export const MAX_BACKUPS = 8;

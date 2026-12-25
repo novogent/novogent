@@ -32,6 +32,7 @@ export type CompanyFile =
   | "directory.md"
   | "held-sends.json"
   | "work-place.json"
+  | "plans-only.json"
   | "authority.json"
   | "card-ratings.json"
   | "roles.json"
