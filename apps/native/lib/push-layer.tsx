@@ -97,7 +97,9 @@ export function NotificationsLayer({ roster }: { roster: RosterState }) {
   const offer = useNotificationOffer(roster.rows, () => offersPush(id), inFront);
   // Beside the keyboard it would cover most of what is left, the field being written in too.
   const typing = useKeyboardState((state) => state.isVisible);
-  if (!offer.bot || typing) return null;
+  // It stands over the page's top. A chat and the list go on under it; any other page has its title there.
+  const roomy = conversation !== null || path === "/";
+  if (!offer.bot || typing || !roomy) return null;
   return <NotificationOffer bot={offer.bot} push={push} onDone={offer.close} />;
 }
 
