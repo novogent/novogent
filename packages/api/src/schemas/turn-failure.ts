@@ -24,6 +24,7 @@ const FIXES: Record<string, FailureFix> = {
   free_plan_limit: "limit",
   rate_limit: "limit",
   upstream_rate_limit: "limit",
+  usage_window: "limit",
   model_not_found: "model",
   model_entitlement: "model",
   region_blocked: "model",
