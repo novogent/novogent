@@ -46,6 +46,25 @@ export function AppVersions({
   );
 }
 
+/** Over a page kept past a publish for the words typed in it: that it saves no more, and the new one. */
+export function NewerVersion({ onOpen }: { onOpen: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <View testID="newer-version" className="pb-3">
+      <Notice
+        icon={History}
+        action={
+          <Button testID="open-newer" size="sm" onPress={onOpen}>
+            {t("apps.version.openNewer")}
+          </Button>
+        }
+      >
+        {t("apps.version.newer")}
+      </Notice>
+    </View>
+  );
+}
+
 /** Over an earlier version: what it is, the way back to the newest, and putting this one back. */
 export function EarlierVersion({
   app,

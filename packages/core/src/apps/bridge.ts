@@ -49,6 +49,8 @@ export type AppMessage =
   | { type: "novogent:navigate"; to: string }
   | { type: "novogent:page"; page: string; replace: boolean }
   | { type: "novogent:storage"; key: string; value: string | null }
+  /** The page holds words the person typed and did not save, or with `on` false no longer. */
+  | { type: "novogent:typed"; on: boolean }
   | { type: "novogent:problem"; kind: "error" | "call"; message: string };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -133,6 +135,8 @@ export function readAppMessage(data: unknown): AppMessage | null {
         (typeof value.value === "string" || value.value === null)
         ? { type: value.type, key: value.key, value: value.value }
         : null;
+    case "novogent:typed":
+      return typeof value.on === "boolean" ? { type: value.type, on: value.on } : null;
     case "novogent:problem":
       return (value.kind === "error" || value.kind === "call") && typeof value.message === "string"
         ? { type: value.type, kind: value.kind, message: value.message }
@@ -272,6 +276,7 @@ export function createAppHost({
   followRecords,
   capture,
   save,
+  typed,
 }: {
   client: AppClient;
   app: OpenApp & { name: string };
@@ -304,6 +309,8 @@ export function createAppHost({
   capture: (kind: AppCapture) => Promise<File | null>;
   /** Takes a file the page downloads, for a host whose frame downloads nothing by itself. */
   save?: (name: string, file: Blob) => void;
+  /** Hears whether the page holds words the person typed and did not save. */
+  typed?: (unsaved: boolean) => void;
 }) {
   let theme: FrameTheme | null = null;
   const bridge = {
@@ -591,6 +598,9 @@ export function createAppHost({
         }
         case "novogent:storage":
           if (message.key.length <= 256) keep(message.key, message.value);
+          return;
+        case "novogent:typed":
+          typed?.(message.on);
           return;
         case "novogent:problem":
           problem(message.kind, message.message);

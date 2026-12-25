@@ -31,6 +31,7 @@ import { LocalFile, useUploadClient } from "@/lib/upload";
 
 import { CaptureSheet } from "./capture";
 import { carryFile, receiveFile } from "./carry";
+import { NewerVersion } from "./versions";
 
 /** One opening of an app: the page that holds its frame, and what that page was made from. */
 interface Opening {
@@ -81,7 +82,11 @@ export function AppFrame({
   const uploads = useUploadClient();
   const share = useShare();
   const theme = useFrameTheme();
-  const { opened, failed, asking, again } = useOpenedApp(app, earlier, person.id);
+  const { opened, failed, asking, again, typed, newer, openNewer } = useOpenedApp(
+    app,
+    earlier,
+    person.id,
+  );
   const frame = useRef<IsolatedFrameHandle>(null);
   const host = useRef<ReturnType<typeof createAppHost> | null>(null);
   /** The files of uploads on their way, by the page's number for each. */
@@ -109,10 +114,10 @@ export function AppFrame({
   }
 
   // The host outlives a move between pages, so it asks here for what moves then.
-  const moves = useRef({ onPage, onLeave });
+  const moves = useRef({ onPage, onLeave, typed });
   useEffect(() => {
-    moves.current = { onPage, onLeave };
-  }, [onPage, onLeave]);
+    moves.current = { onPage, onLeave, typed };
+  });
 
   /** Ends what the last page began, before another starts and as the frame goes. */
   const end = useRef(() => {
@@ -169,6 +174,7 @@ export function AppFrame({
       storage: appStorage(() => storage, person.id, app.name),
       fonts: () => pageFontFaces(started.fonts),
       followRecords: (onChange) => followAppRecords(client, app.name, onChange),
+      typed: (unsaved) => moves.current.typed(unsaved),
       capture: async (kind) => {
         if (!(await pressed(t(`apps.capture.${kind}`)))) throw needsPress();
         return new Promise((resolve) => setTaking({ id: Date.now(), kind, done: resolve }));
@@ -214,6 +220,7 @@ export function AppFrame({
   const drawn = opening && opening.key === key ? opening : null;
   return (
     <View testID={`app-frame-${app.name}`} className="min-h-0 flex-1 px-4">
+      {newer ? <NewerVersion onOpen={openNewer} /> : null}
       {isBroken ? (
         <View className="flex-1 justify-center">
           <LoadError

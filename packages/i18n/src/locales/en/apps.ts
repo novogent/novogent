@@ -54,6 +54,9 @@ export const apps = {
     title: "Versions",
     pick: "Versions of {{app}}",
     newest: "Newest, {{when}}",
+    newer:
+      "A new version is ready. This page saves nothing any more, and what you typed goes when the new one opens. Copy it first if you need it.",
+    openNewer: "Open the new version",
     earlier: "An earlier version. It shows today’s records and changes nothing.",
     restore: "Go back to this version",
     showNewest: "Show the newest",

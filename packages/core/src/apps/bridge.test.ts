@@ -24,6 +24,11 @@ test("the bridge reads its own messages and drops anything else a page posts", (
   assert.equal(readAppMessage({ type: "novogent:call", id: "1", action: "board.list" }), null);
   assert.equal(readAppMessage({ type: "novogent:storage", key: "k", value: 3 }), null);
   assert.equal(readAppMessage("not json"), null);
+  assert.deepEqual(readAppMessage({ type: "novogent:typed", on: true }), {
+    type: "novogent:typed",
+    on: true,
+  });
+  assert.equal(readAppMessage({ type: "novogent:typed" }), null);
 });
 
 test("the host runs the page's calls as its app, greets it with the theme and refuses a prompt too long", async () => {

@@ -14,12 +14,14 @@ import { HTML_TAG } from "../chat/html-tag.ts";
  * neither post on that port nor receive its replies.
  * A phone's web view saves no download, so there (`hello.saves`) the page hands the file over. Its
  * blobs are kept until it lets go of them, since WebKit cannot read one revoked right after a click.
+ * Whether the page holds words the person typed and did not save goes to the host (`novogent:typed`),
+ * which then keeps the page past a publish: a record, a prompt or a server call that went through saves.
  * `capture` looks for the press here: the press that opened the app counts only for the page around it.
  * A live page of a reply published as an app finds what the reply's frame gave it: `html`,
  * `window.hermes.send` and `data-hermes-send`, which go the way `novogent.send` does.
  */
 export const APP_BRIDGE = `(function(){
-var D=document,R=D.documentElement,seq=0,waiting={},urls={},themed=[],paged=[],watches=[],seen={},made={},helloed,hello=null,port=null;
+var D=document,R=D.documentElement,seq=0,waiting={},urls={},themed=[],paged=[],watches=[],seen={},made={},helloed,hello=null,port=null,typed=0,told=false;
 function post(m){if(port){port.postMessage(m);return true;}return false;}
 function memory(mirror){var d={};var s={getItem:function(k){k=String(k);return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null;},
 setItem:function(k,v){k=String(k);v=String(v);d[k]=v;if(mirror)post({type:"novogent:storage",key:k,value:v});},
@@ -46,8 +48,11 @@ if(d.type==="novogent:page"){turn(bare(d.page));return;}
 if(d.type==="novogent:records"){watches.forEach(function(w){if(w.c===d.collection)w.soon();});return;}
 if(d.type==="novogent:result"){var w=waiting[d.id];if(!w)return;delete waiting[d.id];
 if(d.ok)w[0](d.value);else{var er=new Error(d.error.message);er.code=d.error.code;w[1](er);}}}
-function ask(m){return ready.then(function(){return new Promise(function(ok,no){var id=++seq;waiting[id]=[ok,no];m.id=id;
+function ask(m){return ready.then(function(){return new Promise(function(ok,no){var id=++seq;var s=saves(m),at=typed;
+waiting[id]=[s?function(v){if(told&&at===typed&&!(v&&m.type==="novogent:backend"&&v.status>=300)){told=false;post({type:"novogent:typed",on:false});}ok(v);}:ok,no];m.id=id;
 if(!post(m)){delete waiting[id];var er=new Error("This page is not open in Novogent.");er.code="UNDELIVERED";no(er);}});});}
+function saves(m){return m.type==="novogent:send"||(m.type==="novogent:call"&&m.action==="apps.records.put")||(m.type==="novogent:backend"&&!/^(get|head)$/i.test(m.method));}
+addEventListener("input",function(e){if(e.target&&e.target.type==="file")return;typed++;if(!told){told=true;ready.then(function(){if(told)post({type:"novogent:typed",on:true});});}},true);
 function call(a,i){return ask({type:"novogent:call",action:String(a),input:i===undefined?null:i});}
 function said(b,s){var d=b&&b.detail;if(typeof d==="string"&&d)return d;
 if(Array.isArray(d)){var m=d.map(function(x){return x&&x.msg?(Array.isArray(x.loc)?x.loc.join(".")+": ":"")+x.msg:"";}).filter(Boolean).join("; ");if(m)return m;}

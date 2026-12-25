@@ -68,7 +68,7 @@ const toolPage = (edition: string) => `<!doctype html><html><head><meta charset=
 <body><p id="edition">${edition}</p><p id="count"></p>
 <button id="ask" type="button">Ask</button><p id="answer"></p>
 <button id="shape" type="button">Ask for JSON</button><p id="shaped"></p>
-<input id="pick" type="file"><button id="photo" type="button">Photo</button>
+<input id="words"><input id="pick" type="file"><button id="photo" type="button">Photo</button>
 <button id="voice" type="button">Voice</button><p id="kept"></p><img id="shown" alt="">
 <script>
 const at = (id) => document.getElementById(id);
@@ -178,8 +178,15 @@ test("an app of one page opens beside the chat, follows its records, asks a mode
   await page.keyboard.press("Escape");
   await expect(frame.locator("#kept")).toHaveText("nothing");
 
-  // A new version takes over in the panel; an earlier one opens to read and can be put back.
+  // A new version waits while words typed in the page are not saved, then takes over.
+  await frame.locator("#words").fill("half a thought");
   await publish("two");
+  await expect(panel.locator("[data-newer-version]")).toBeVisible({ timeout: 30_000 });
+  await expect(frame.locator("#words")).toHaveValue("half a thought");
+  await expect(frame.locator("#edition")).toHaveText("one");
+  await panel.locator('[data-action="open-newer"]').click();
+  await expect(panel.locator("[data-newer-version]")).toHaveCount(0);
+  // An earlier one opens to read and can be put back.
   await expect(frame.locator("#edition")).toHaveText("two", { timeout: 30_000 });
   await panel.locator('[data-action="app-versions"]').click();
   await page.locator(`[data-app-version="${first.app.version}"]`).click();

@@ -22,6 +22,7 @@ import { SERVER_URL } from "@/lib/server-url";
 import { client } from "@/utils/orpc";
 
 import { isPressed, isPressedIn } from "./pressed";
+import { NewerVersion } from "./versions";
 
 /** Loaded the first time an app asks for a photo or a recording. */
 const CaptureSheet = lazy(() =>
@@ -63,7 +64,11 @@ export function AppFrame({
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const theme = useFrameTheme(box);
-  const { opened, failed, again } = useOpenedApp(app, earlier, session?.session.id);
+  const { opened, failed, again, typed, newer, openNewer } = useOpenedApp(
+    app,
+    earlier,
+    session?.session.id,
+  );
   // The scheme and page a version loads with; later ones reach it through the bridge, not a reload.
   const [start, setStart] = useState<{
     version: string;
@@ -79,6 +84,8 @@ export function AppFrame({
   pageRef.current = page;
   const onPageRef = useRef(onPage);
   onPageRef.current = onPage;
+  const typedRef = useRef(typed);
+  typedRef.current = typed;
 
   const frameKey =
     !failed && opened && start?.version === opened.version
@@ -116,6 +123,7 @@ export function AppFrame({
       storage: appStorage(() => localStorage, personId, app.name),
       fonts: () => pageFontFaces(opened.fonts),
       followRecords: (onChange) => followAppRecords(client, app.name, onChange),
+      typed: (unsaved) => typedRef.current(unsaved),
       capture: (kind) =>
         new Promise((resolve, reject) => {
           // The bridge asks for a press inside the frame; one there counts for this page too.
@@ -178,8 +186,9 @@ export function AppFrame({
       ref={box}
       data-app-frame={app.name}
       // No card of its own: the page paints the grey ground and its own white cards, as screens do.
-      className={cn("relative min-h-0 overflow-hidden rounded-2xl", className)}
+      className={cn("relative flex min-h-0 flex-col gap-3 overflow-hidden rounded-2xl", className)}
     >
+      {newer ? <NewerVersion onOpen={openNewer} /> : null}
       {failed ? (
         <div className="flex h-full items-center justify-center p-4">
           <LoadError message={t("apps.openFailed")} onRetry={again} />
@@ -194,7 +203,7 @@ export function AppFrame({
           // `*`, because Safari's engine never matches a sandboxed frame against the default `src`.
           allow="fullscreen *; clipboard-write"
           referrerPolicy="no-referrer"
-          className="block size-full border-0 bg-transparent"
+          className="block min-h-0 w-full flex-1 border-0 bg-transparent"
         />
       ) : (
         <div

@@ -56,6 +56,9 @@ export const apps: Catalog["apps"] = {
     title: "Sürümler",
     pick: "{{app}} sürümleri",
     newest: "En yeni, {{when}}",
+    newer:
+      "Yeni sürüm hazır. Bu sayfa artık bir şey kaydetmez, yenisi açılınca yazdıkların gider. Gerekiyorsa önce kopyala.",
+    openNewer: "Yeni sürümü aç",
     earlier: "Önceki bir sürüm. Bugünkü kayıtları gösterir, hiçbir şeyi değiştirmez.",
     restore: "Bu sürüme dön",
     showNewest: "En yenisini göster",

@@ -1,4 +1,9 @@
-import type { AppAskState, AppAudienceState, AppSummary } from "@novogent/api/schemas/apps";
+import type {
+  AppAskState,
+  AppAudienceState,
+  AppSummary,
+  OpenApp,
+} from "@novogent/api/schemas/apps";
 import { useTranslation } from "@novogent/i18n";
 import { ORPCError } from "@orpc/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -21,6 +26,8 @@ export function useCompanyApps() {
 /**
  * Opens an app for the frame that draws it: its newest version, or the `earlier` one named. The
  * answer belongs to `session`, the sign-in it was asked with, and nothing is asked without one.
+ * While the page holds words the person typed and did not save (`typed`), it stays past a publish:
+ * `newer` says that a version waits, and `openNewer` lets the words go.
  */
 export function useOpenedApp(
   app: Pick<AppSummary, "name" | "version">,
@@ -37,10 +44,23 @@ export function useOpenedApp(
     staleTime: OPEN_FOR_MS,
     meta: { ownErrorState: true },
   });
+  const fresh = session !== undefined && open.data?.version === version ? open.data : null;
+  const [held, setHeld] = useState<{ name: string; session: string; opened: OpenApp } | null>(null);
+  const kept =
+    earlier === null && held?.name === app.name && held.session === session ? held.opened : null;
+  const opened = kept ?? fresh;
   return {
-    opened: session !== undefined && open.data?.version === version ? open.data : null,
-    failed: open.isError,
-    asking: open.isFetching,
+    opened,
+    newer: kept !== null && kept.version !== version,
+    openNewer: () => setHeld(null),
+    typed: (unsaved: boolean) =>
+      setHeld(
+        unsaved && opened && !opened.earlier && session !== undefined
+          ? { name: app.name, session, opened }
+          : null,
+      ),
+    failed: kept === null && open.isError,
+    asking: kept === null && open.isFetching,
     again: () => void open.refetch(),
   };
 }
