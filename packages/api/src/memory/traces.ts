@@ -123,11 +123,15 @@ export async function readReplyNotes(
   });
 }
 
-/** The facts behind some notes that the caller may open, each by the id it had at the time. */
+/**
+ * The facts behind some notes that the caller may open, each by the id it had at the time. `takesPart`
+ * says whether they are in a group now, without which its notes hold nothing for them.
+ */
 export async function factsOfNotes(
   db: Database,
   access: Access,
   ids: readonly string[],
+  takesPart: (room: string) => Promise<boolean>,
 ): Promise<{ note: string; id: string; memory: string }[]> {
   const rows = await db
     .select()
@@ -139,9 +143,12 @@ export async function factsOfNotes(
     rows.flatMap(({ entryId }) => (entryId ? [entryId] : [])),
   );
   const byId = new Map(rows.map((row) => [row.id, row]));
+  const rooms = new Set(rows.flatMap(({ room }) => (room ? [room] : [])));
+  const closed = new Set<string>();
+  for (const room of rooms) if (!(await takesPart(room))) closed.add(room);
   return ids.flatMap((note) => {
     const row = byId.get(note);
-    if (!row) return [];
+    if (!row || (row.room !== null && closed.has(row.room))) return [];
     const write = row.entryId ? writes.get(row.entryId) : undefined;
     const facts = write
       ? [{ id: write.factId, memory: write.memory, observed: write.observed }]

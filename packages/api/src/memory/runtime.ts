@@ -224,6 +224,11 @@ class BotMemory extends MemoryService {
     return super.forget(profile, session, id);
   }
 
+  override async redate(...[id]: Parameters<MemoryService["redate"]>) {
+    await this.refuseFact(null, id);
+    return super.redate(id);
+  }
+
   private async refuseFact(profile: string | null, id: string): Promise<void> {
     const found = profile === null ? await this.factMemory(id) : null;
     if (found) refuseBotWrite(found.ref);

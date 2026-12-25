@@ -1,5 +1,5 @@
 import type { CompanySource } from "../company/installations";
-import { roomFor } from "../company/rooms";
+import { requireRoom, roomFor } from "../company/rooms";
 import { randomBytes } from "node:crypto";
 
 import type { Database } from "@novogent/db";
@@ -21,7 +21,6 @@ import {
   memoryKey,
   parseMemoryKey,
   refOfPeer,
-  unchangedWrite,
   type Conclusion,
   type MemoryFact,
   type MemoryRef,
@@ -255,12 +254,18 @@ const heldFact = ({ ref, conclusion }: { ref: MemoryRef; conclusion: Conclusion 
 
 /** The facts behind some notes under a reply, as they stand now; a removed one has no fact. */
 async function replyFacts(
-  context: Pick<Context, "db"> & { access: Access },
+  context: CompanySource & { access: Access },
   memory: MemoryService,
   notes: readonly string[],
 ): Promise<ReplyFact[]> {
   const { db } = context;
-  const facts = await factsOfNotes(db, context.access, notes);
+  // Knowing a note's id opens nothing: whoever left the group reads none of its facts.
+  const facts = await factsOfNotes(db, context.access, notes, (room) =>
+    requireRoom(context, room).then(
+      () => true,
+      () => false,
+    ),
+  );
   const people = new Map<string, string>();
   const shown = await Promise.all(
     facts.map(async ({ note, id, memory: key }): Promise<ReplyFact> => {
@@ -759,10 +764,10 @@ export const memoryServiceProcedures = {
     .output(written)
     .errors(memoryOff)
     .handler(({ context, input, errors }) =>
-      onFact(context, input, errors.MEMORY_OFF, async (memory, { ref, conclusion }) => {
+      onFact(context, input, errors.MEMORY_OFF, async (memory, { conclusion }) => {
         const write =
           input.text === conclusion.content && input.until !== undefined
-            ? unchangedWrite(ref, conclusion)
+            ? await memory.redate(input.id)
             : await memory.update(null, { id: null }, input.id, input.text);
         const end = endBy(input.until);
         const change = await recordMemoryWrite(context.db, context.actor, write, { end });

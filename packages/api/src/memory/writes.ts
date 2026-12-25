@@ -168,7 +168,6 @@ export async function undoMemoryWrite(
   return { memory: key };
 }
 
-// An exact prefix: a memory key may hold `_`, which LIKE reads as any character.
 /** Whom the fact a write changed is about, as the memory service names them. */
 const observed = sql<string>`coalesce(json_extract(${auditEntry.after}, '$.observed'), json_extract(${auditEntry.before}, '$.observed'))`;
 
@@ -185,6 +184,7 @@ const readableBy = (reader: string | null) =>
 export const readerOf = async (db: Database, userId: string | null): Promise<string | null> =>
   (await severalPeople(db)) ? (userId ?? "") : null;
 
+// An exact prefix: a memory key may hold `_`, which LIKE reads as any character.
 /** The recorded writes to one memory. */
 export const inMemory = (memory: string) =>
   sql`substr(${auditEntry.subjectId}, 1, ${memory.length + 1}) = ${`${memory}|`}`;

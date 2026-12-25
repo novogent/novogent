@@ -444,6 +444,7 @@ test("a Bot cannot change shared memory through a person's actions once others h
   for (const [action, given] of [
     ["memory.saveFact", input],
     ["memory.editFact", { ...input, id }],
+    ["memory.editFact", { ...input, id, until: "2020-01-05" }],
     ["memory.forgetFact", { memory: "company", id }],
     ["memory.undoChange", { id: change }],
   ] as const)

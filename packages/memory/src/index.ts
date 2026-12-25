@@ -35,7 +35,6 @@ export {
   MemoryUnavailable,
   TEAM_LEARNING,
   endKey,
-  unchangedWrite,
   type ActiveSession,
   type Behind,
   type BotPlace,

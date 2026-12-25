@@ -245,17 +245,6 @@ export interface MemoryWrite {
   after: FactState | null;
 }
 
-/** The change that leaves a fact's words alone, for a write that only moves its last day. */
-export const unchangedWrite = (
-  ref: MemoryRef,
-  conclusion: Conclusion,
-): MemoryWrite & { id: string } => ({
-  id: conclusion.id,
-  memory: memoryKey(ref),
-  before: stateOf(conclusion),
-  after: stateOf(conclusion),
-});
-
 const FACT_MAX = 2000;
 const NEAREST_AT_ONCE = 6;
 /** Facts a search takes from each memory, and from all of them together. */
@@ -1027,6 +1016,17 @@ export class MemoryService {
     };
   }
 
+  /** The change that leaves a fact's words alone, for a write that only moves its last day. */
+  async redate(id: string): Promise<MemoryWrite & { id: string }> {
+    const { ref, conclusion } = await this.writable(null, { id: null }, id);
+    return {
+      id: conclusion.id,
+      memory: memoryKey(ref),
+      before: stateOf(conclusion),
+      after: stateOf(conclusion),
+    };
+  }
+
   /** Forgets one fact. */
   async forget(profile: string | null, session: CallSession, id: string): Promise<MemoryWrite> {
     const { ref, conclusion } = await this.writable(profile, session, id);
@@ -1185,6 +1185,7 @@ export class MemoryService {
   async nearest(ref: MemoryRef, texts: readonly string[]): Promise<(string | null)[]> {
     const peer = peerOf(ref);
     const honcho = this.honchoOf(ref);
+    const current = await this.current();
     const found: (string | null)[] = [];
     // Each text is an embedding, so a long list asks a few at a time.
     for (let start = 0; start < texts.length; start += NEAREST_AT_ONCE)
@@ -1192,14 +1193,14 @@ export class MemoryService {
         ...(await available(() =>
           Promise.all(
             texts.slice(start, start + NEAREST_AT_ONCE).map(async (text) => {
-              const [near] = await honcho.queryConclusions({
+              const near = await honcho.queryConclusions({
                 query: text.slice(0, 2000),
-                topK: 1,
+                topK: 1 + current.spare,
                 distance: NEAR_DISTANCE,
                 observer: peer,
                 observed: peer,
               });
-              return near?.content ?? null;
+              return near.find((each) => current.holds(ref, each.id))?.content ?? null;
             }),
           ),
         )),

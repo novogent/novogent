@@ -50,9 +50,12 @@ test("a colleague in the group is told neither of a private fact nor that there 
   assert.deepEqual(await readReplyNotes(store.db, member, { room: "r1" }, 0), [
     { kind: "used", id: "both", botId: ADA, at: 1000, count: 1 },
   ]);
-  assert.deepEqual(await factsOfNotes(store.db, member, ["both", "private"]), [
+  const notes = ["both", "private"];
+  assert.deepEqual(await factsOfNotes(store.db, member, notes, async () => true), [
     { note: "both", id: "f1", memory },
   ]);
+  const left = await factsOfNotes(store.db, member, notes, async (room) => room !== "r1");
+  assert.deepEqual(left, [], "whoever left the group opens none of its facts");
   assert.deepEqual(await readReplyNotes(store.db, member, { room: "r2" }, 0), []);
 });
 
