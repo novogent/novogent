@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { botIdSchema } from "./bots.ts";
+import { COMPANY_BOT_ID } from "./bot-id.ts";
 
 /** The morning brief, something a person should come back to, or a date coming up. */
 export const cardKindSchema = z.enum(["brief", "follow_up", "deadline"]);
@@ -11,6 +12,36 @@ export type CardRating = z.infer<typeof cardRatingSchema>;
 
 export const cardIdSchema = z.string().regex(/^[\w-]{1,64}$/);
 
+const COMPANY_SOURCE = /^\/company\/(?:reports|decisions)\/[\w-]{1,64}$/;
+
+/** A web address, or the page of a Bot, a report or a decision, by the path the guide lists. */
+function opensAsSource(link: string): boolean {
+  if (link.startsWith("/"))
+    return COMPANY_SOURCE.test(link) || COMPANY_BOT_ID.test(link.replace(/^\/bots\//, ""));
+  const url = URL.canParse(link) ? new URL(link) : null;
+  return url?.protocol === "https:" && !url.username && !url.password;
+}
+
+/** Where a card comes from: a mail, a page, a report. */
+export const cardSourceSchema = z.object({
+  title: z.string().trim().min(1).max(120),
+  link: z
+    .string()
+    .trim()
+    .max(1000)
+    .regex(/^[^\s<>]+$/)
+    .refine(opensAsSource, {
+      message: "an https address, or /bots/<id>, /company/reports/<id> or /company/decisions/<id>",
+    }),
+});
+export type CardSource = z.infer<typeof cardSourceSchema>;
+
+export const CARD_WHY_MAX = 400;
+export const CARD_SOURCES_MAX = 5;
+export const CARD_REPLIES_MAX = 3;
+/** A reply is a few words on a button. */
+export const cardReplySchema = z.string().trim().min(1).max(60);
+
 /** A card a Bot raised for the company's people; times are epoch ms. */
 export const botCardSchema = z.object({
   id: cardIdSchema,
@@ -19,6 +50,12 @@ export const botCardSchema = z.object({
   title: z.string(),
   /** Markdown, as the Bot wrote it. */
   body: z.string(),
+  /** Why the Bot raised it, in its words. */
+  why: z.string().nullable(),
+  /** Where it comes from; without those the reader may not open. */
+  sources: z.array(cardSourceSchema),
+  /** Answers the Bot offers; none for a reader who may not message it. */
+  replies: z.array(cardReplySchema),
   dueAt: z.number().nullable(),
   /** When it shows: when it was raised, or for whoever postponed it the time it is back. */
   showAt: z.number(),

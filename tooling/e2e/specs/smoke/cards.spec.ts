@@ -9,8 +9,8 @@ import type { StackUrls } from "../../src/stack/stack.ts";
 import { expect, test } from "../../src/test.ts";
 
 // A card a Bot raises with Novogent's plugin tool raise_card, handled on the Company Hub: rated
-// helpful, which reaches the Bot's prompt file, postponed and brought back with Undo, then marked
-// done. The run's own Bot raises it through the fake model's card scenario.
+// helpful, which reaches the Bot's prompt file, postponed and brought back with Undo, marked done and
+// brought back, then answered with the reply it offers, which opens a topic with the Bot. The run's own Bot raises it through the fake model's card scenario.
 
 test.describe.configure({ mode: "serial", timeout: 300_000 });
 
@@ -19,6 +19,7 @@ const word = randomBytes(3).toString("hex");
 const profileName = `keeper-${word}`;
 let testBotId: string;
 const TITLE = `File the VAT return ${word}`;
+const REPLY = `Write the draft ${word}`;
 const card = (page: Page) => page.locator("#hub-cards li[data-card]").filter({ hasText: TITLE });
 
 /** The id of this run's card once the Bot raised it; null while it is not showing. */
@@ -70,7 +71,7 @@ test.afterAll(async ({ stack, owner }) => {
   );
 });
 
-test("a Bot's card is rated, postponed and brought back, then marked done on the Hub", async ({
+test("a Bot's card is rated, postponed and brought back, marked done, then answered from the Hub", async ({
   page,
   stack,
   owner,
@@ -80,7 +81,10 @@ test("a Bot's card is rated, postponed and brought back, then marked done on the
   await rpc(
     stack,
     "bots/send",
-    { botId: testBotId, text: `[[scenario: card deadline|${TITLE}|2026-12-31T17:00:00+03:00]]` },
+    {
+      botId: testBotId,
+      text: `[[scenario: card deadline|${TITLE}|2026-12-31T17:00:00+03:00|${REPLY}]]`,
+    },
     cookies,
   );
   let id: string | null = null;
@@ -93,6 +97,10 @@ test("a Bot's card is rated, postponed and brought back, then marked done on the
     await expect(card(page)).toBeVisible({ timeout: 60_000 });
     await expect(card(page)).toHaveAttribute("data-kind", "deadline");
     await expect(card(page).locator("[data-due]")).toBeVisible();
+    // Why it was raised and where it comes from fold under the title.
+    const why = card(page).locator("[data-card-why]");
+    await why.locator("button[aria-expanded]").click(ACT);
+    await expect(why.locator('a[href="https://example.com/vat"]')).toBeVisible();
     await capture("hub-card", async (each) => {
       await each.goto("/company");
       await expect(card(each)).toBeVisible({ timeout: 60_000 });
@@ -124,6 +132,15 @@ test("a Bot's card is rated, postponed and brought back, then marked done on the
     await page.keyboard.press("Enter");
     await expect(card(page)).toHaveCount(0, ACT);
     expect(await raised(stack, cookies)).toBeNull();
+    await page.locator("[data-sonner-toast] button[data-action]").last().click(ACT);
+    await expect(card(page)).toBeVisible(ACT);
+
+    // A reply opens a topic that starts with it and the card, and the card is gone.
+    await card(page).locator("button[data-reply]").filter({ hasText: REPLY }).click(ACT);
+    await expect(page).toHaveURL(new RegExp(`/bots/${testBotId}\\?topic=`), { timeout: 60_000 });
+    const asked = page.locator("main").getByText(REPLY).first();
+    await expect(asked).toBeVisible({ timeout: 60_000 });
+    await expect.poll(() => raised(stack, cookies), ACT).toBeNull();
   } finally {
     // The rating leaves the Bot's prompt file again; the card was this run's only one.
     if (id) {

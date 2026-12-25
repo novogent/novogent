@@ -94,7 +94,8 @@
 //              ("[[scenario: review <title>]]") and repeats what the tool answered
 //   card       raises a card on the Hub with Novogent's plugin tool raise_card ("[[scenario: card
 //              deadline|File the VAT return|2026-12-31T17:00:00+03:00]]": the kind, the title and,
-//              for a deadline, when it falls due) and repeats what the tool answered
+//              for a deadline, when it falls due; a fourth part is a reply the card offers, with why
+//              and a source beside it) and repeats what the tool answered
 //   keep       writes the Bot's directory entry with Novogent's plugin tool update_directory
 //              ("[[scenario: keep The price list|The supplier contacts]]": one thing per part; with
 //              nothing after it the entry is cleared) and repeats what the tool answered
@@ -613,7 +614,7 @@ function scenario(
         { text: `The review says: ${results.at(-1) ?? "nothing"}` },
       ];
     case "card": {
-      const [kind = "follow_up", title = "Call the bank back", dueAt] = (arg ?? "")
+      const [kind = "follow_up", title = "Call the bank back", dueAt, reply] = (arg ?? "")
         .split("|")
         .map((part) => part.trim());
       return [
@@ -624,6 +625,13 @@ function scenario(
             title,
             body: `Raised for **${title}**.`,
             ...(dueAt ? { due_at: dueAt } : {}),
+            ...(reply
+              ? {
+                  why: "The date came up in this week's mail.",
+                  sources: [{ title: "The tax office", link: "https://example.com/vat" }],
+                  replies: [reply],
+                }
+              : {}),
           },
         },
         { text: `The card says: ${results.at(-1) ?? "nothing"}` },
@@ -1318,6 +1326,9 @@ function reviewMoves(kind, results) {
           kind: "follow_up",
           title: "Answer the printer about the covers",
           body: "You said you would choose the cover by today.",
+          why: "The printer asked twice and starts tomorrow.",
+          sources: [{ title: "Mail from the printer", link: "https://example.com/mail" }],
+          replies: ["Write them a yes"],
         },
       },
       { text: `The brief says: ${results.at(-1) ?? "nothing"}` },

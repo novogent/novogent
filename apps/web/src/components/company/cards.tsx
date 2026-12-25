@@ -11,6 +11,7 @@ import { useId, useState } from "react";
 import { BotFace } from "@/components/bot-face";
 import { Markdown } from "@/components/chat/markdown";
 import { CompanyCardLink } from "@/components/company/card-link";
+import { CardReplies, CardWhy } from "@/components/company/card-reply";
 import { LaterMenu } from "@/components/for-you/later-menu";
 import { PutOffList } from "@/components/for-you/put-off";
 import { Section } from "@/components/page";
@@ -86,7 +87,8 @@ function CardItem({ card, author }: { card: BotCard; author: string }) {
   const titleId = useId();
   const bodyId = useId();
   const [open, setOpen] = useState(false);
-  const bot = roster.rows.find((row) => row.id === card.botId)?.bot;
+  const row = roster.rows.find(({ id }) => id === card.botId);
+  const bot = row?.bot;
   const hue = bot ? hueForBot(bot) : DEFAULT_BOT_HUE;
   const long = card.body.length > HUB_CARD_FOLD;
 
@@ -130,6 +132,7 @@ function CardItem({ card, author }: { card: BotCard; author: string }) {
           {due.text}
         </p>
       ) : null}
+      <CardWhy card={card} />
       {card.body ? (
         <div
           id={bodyId}
@@ -158,6 +161,7 @@ function CardItem({ card, author }: { card: BotCard; author: string }) {
           <CompanyCardLink cardId={card.taskId} />
         </div>
       ) : null}
+      {row?.can.message ? <CardReplies card={card} author={author} /> : null}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <RateButton rating="helpful" current={card.rating} disabled={busy} onRate={act.rate} />
         <RateButton rating="not_helpful" current={card.rating} disabled={busy} onRate={act.rate} />

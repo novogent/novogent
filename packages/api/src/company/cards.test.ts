@@ -279,6 +279,28 @@ test("a rating and repeated postponing reach the Bot's section, and done or post
   assert.equal((await desk.list()).cards.length, 2);
 });
 
+test("a card keeps why, its sources and replies, and one with a source nobody can open is refused", async () => {
+  const card = {
+    kind: "follow_up",
+    title: "Answer the printer",
+    why: "They start tomorrow.",
+    sources: [{ title: "Their mail", link: "https://mail.example.test/1" }],
+    replies: ["Write them a yes", "Write them a yes"],
+  };
+  await raise("ada", card);
+  const [shown] = (await desk.list()).cards;
+  assert.equal(shown?.why, card.why);
+  assert.deepEqual(shown?.sources, card.sources);
+  assert.deepEqual(shown?.replies, ["Write them a yes"]);
+  for (const link of ["http://a.test", "javascript:alert(1)", "/settings/models", "/bots/ada"])
+    assert.equal(
+      raiseCardArgs.safeParse({ ...card, sources: [{ title: "x", link }] }).success,
+      false,
+      link,
+    );
+  assert.equal(raiseCardArgs.safeParse({ ...card, replies: ["a", "b", "c", "d"] }).success, false);
+});
+
 test("a postponed card waits for one person only and is back for them on top", async () => {
   const seen = async (person: string) => {
     const { cards, later, putOff } = await desk.list(undefined, person);

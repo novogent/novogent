@@ -117,7 +117,11 @@ export async function tellOwners(
   const cards: string[] = [];
   for (const { id, language, zone } of people) {
     const { title, body } = await wordsOf(news, language, zone);
-    const card = await cardDesk(source).raise(main.id, { kind: "follow_up", title, body }, id);
+    const card = await cardDesk(source).raise(
+      main.id,
+      { kind: "follow_up", title, body, sources: [], replies: [] },
+      id,
+    );
     if (typeof card.id === "string") cards.push(card.id);
   }
   return cards;

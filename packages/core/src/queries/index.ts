@@ -27,6 +27,7 @@ export * from "./bots-share.ts";
 export * from "./budget.ts";
 export * from "./call.ts";
 export * from "./cards.ts";
+export * from "./card-reply.ts";
 export * from "./cards-changes.ts";
 export * from "./change-cached.ts";
 export * from "./chat-compose.ts";

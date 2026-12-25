@@ -201,6 +201,17 @@ export const company: Catalog["company"] = {
     failed: "Kaydedilemedi. Yeniden dene.",
     more: "Tümünü göster",
     less: "Daha az göster",
+    why: "Bunu neden görüyorsun",
+    sources: "Nereden geliyor",
+    reply: {
+      own: "Cevapla",
+      label: "{{bot}} için cevabın",
+      hint: "Yeni bir konu açılır. {{bot}} hemen işe başlar.",
+      send: "Gönder",
+      cancel: "Vazgeç",
+      about: "Açtığın kart hakkında:",
+      failed: "Cevabın gönderilemedi. Yazdıkların kutuda duruyor. Yeniden dene.",
+    },
   },
   decisions: {
     title: "Kararlar",

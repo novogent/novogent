@@ -351,6 +351,11 @@ class CompanyTest(unittest.TestCase):
         self.assertEqual(set(parameters["required"]), {"kind", "title"})
         self.assertEqual(parameters["properties"]["kind"]["enum"], ["brief", "follow_up", "deadline"])
         self.assertFalse(parameters["additionalProperties"])
+        self.assertEqual(parameters["properties"]["why"]["maxLength"], 400)
+        self.assertEqual(parameters["properties"]["replies"]["maxItems"], 3)
+        sources = parameters["properties"]["sources"]
+        self.assertEqual(sources["maxItems"], 5)
+        self.assertEqual(set(sources["items"]["required"]), {"title", "link"})
 
     def test_each_company_tool_calls_its_own_route(self):
         server = Server()

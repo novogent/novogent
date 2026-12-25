@@ -313,7 +313,9 @@ RAISE_CARD = {
         "answer); a deadline is a date coming up. Raise one only when a person needs to know or "
         "act, one card per thing; a card "
         "you raised before that is still open stays as it is. People rate each card, postpone it "
-        "or mark it done, and how they took your cards is in your company facts. It returns at once."
+        "or mark it done, and how they took your cards is in your company facts. Say in why, sources "
+        "and replies what they need to answer without asking you again. A reply opens a new topic "
+        "with you that starts with this card, and you begin at once. It returns at once."
     ),
     "parameters": {
         "type": "object",
@@ -332,6 +334,49 @@ RAISE_CARD = {
                 "type": "string",
                 "description": "The details in Markdown: what to do, by whom, with what you already know.",
                 "maxLength": 4000,
+            },
+            "why": {
+                "type": "string",
+                "description": (
+                    "Why you raise it now, in one to three sentences. Never quote or retell what "
+                    "somebody said in a private chat; everyone who works with you may read the card."
+                ),
+                "maxLength": 400,
+            },
+            "sources": {
+                "type": "array",
+                "maxItems": 5,
+                "description": "Where it comes from, so a person can check: the mail, the page, the report.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "title": {
+                            "type": "string",
+                            "description": "What it is, such as 'Mail from the printer, 2 December'.",
+                            "maxLength": 120,
+                        },
+                        "link": {
+                            "type": "string",
+                            "description": (
+                                "An https address, or a page of Novogent: /bots/<id>, "
+                                "/company/reports/<id> or /company/decisions/<id>."
+                            ),
+                            "maxLength": 1000,
+                        },
+                    },
+                    "required": ["title", "link"],
+                    "additionalProperties": False,
+                },
+            },
+            "replies": {
+                "type": "array",
+                "maxItems": 3,
+                "description": (
+                    "Up to three answers a person can press, each a few words said by them to you "
+                    "('Remind me on Friday'). You act on one at once, so word one that would send "
+                    "something outside the company as a draft: 'Write him a yes', not 'Say yes'."
+                ),
+                "items": {"type": "string", "maxLength": 60},
             },
             "due_at": {
                 "type": "string",

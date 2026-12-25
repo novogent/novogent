@@ -201,6 +201,17 @@ export const company = {
     failed: "Couldn’t save that. Try again.",
     more: "Show all",
     less: "Show less",
+    why: "Why you see this",
+    sources: "Where it comes from",
+    reply: {
+      own: "Reply",
+      label: "Your reply to {{bot}}",
+      hint: "This opens a new topic. {{bot}} starts on it at once.",
+      send: "Send",
+      cancel: "Cancel",
+      about: "About the card you raised:",
+      failed: "Couldn’t send your reply. It’s still in the box. Try again.",
+    },
   },
   decisions: {
     title: "Decisions",

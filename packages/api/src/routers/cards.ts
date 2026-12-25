@@ -2,12 +2,14 @@ import { ORPCError } from "@orpc/server";
 
 import type { Access } from "../access/access";
 import { seesRaised, viewerOf } from "../access/filters";
+import { cardFor } from "../company/card-sources";
 import { cardDesk, CardNotFound, type CardDesk } from "../company/cards";
 import type { CompanySource } from "../company/installations";
 import { PutOffTimeRefused } from "../company/put-off";
 import { personProcedure, protectedProcedure } from "../index";
 import {
   botCardSchema,
+  type BotCard,
   cardListSchema,
   cardRefInputSchema,
   postponeCardInputSchema,
@@ -39,44 +41,59 @@ export const cardsRouter = {
   /** The cards showing now, the brief first, and how many wait for a later time. */
   list: protectedProcedure.output(cardListSchema).handler(async ({ context }) => {
     const viewer = await viewerOf(context.db, context.access);
-    return cardDesk(context).list((card) => seesRaised(context.access, card, viewer), viewer);
+    const list = await cardDesk(context).list(
+      (card) => seesRaised(context.access, card, viewer),
+      viewer,
+    );
+    const forReader = (cards: BotCard[]) =>
+      Promise.all(cards.map((card) => cardFor(context, card)));
+    return {
+      ...list,
+      cards: await forReader(list.cards),
+      ...(list.putOff ? { putOff: await forReader(list.putOff) } : {}),
+    };
   }),
 
   /** Rates a card helpful or not, or takes the rating back; the Bot reads it from its next turn on. */
   rate: personProcedure
     .input(rateCardInputSchema)
     .output(botCardSchema)
-    .handler(async ({ context, input }) =>
-      (await cardsOf(context, input.id))
-        .rate(input.id, input.rating, context.person.id)
-        .catch(refusal),
-    ),
+    .handler(async ({ context, input }) => {
+      const desk = await cardsOf(context, input.id);
+      return cardFor(
+        context,
+        await desk.rate(input.id, input.rating, context.person.id).catch(refusal),
+      );
+    }),
 
   /** Hides a card from the person until `until`, when it shows to them and they are told again. */
   postpone: personProcedure
     .input(postponeCardInputSchema)
     .output(botCardSchema)
-    .handler(async ({ context, input }) =>
-      (await cardsOf(context, input.id))
-        .postpone(input.id, input.until, context.person.id)
-        .catch(refusal),
-    ),
+    .handler(async ({ context, input }) => {
+      const desk = await cardsOf(context, input.id);
+      return cardFor(
+        context,
+        await desk.postpone(input.id, input.until, context.person.id).catch(refusal),
+      );
+    }),
 
   /** Marks a card done; it leaves the Hub. */
   done: personProcedure
     .input(cardRefInputSchema)
     .output(botCardSchema)
-    .handler(async ({ context, input }) =>
-      (await cardsOf(context, input.id)).done(input.id, context.person.id).catch(refusal),
-    ),
+    .handler(async ({ context, input }) => {
+      const desk = await cardsOf(context, input.id);
+      return cardFor(context, await desk.done(input.id, context.person.id).catch(refusal));
+    }),
 
   /** Undoes a done, or the person's own postpone: the card shows to them again now. */
   restore: protectedProcedure
     .input(cardRefInputSchema)
     .output(botCardSchema)
-    .handler(async ({ context, input }) =>
-      (await cardsOf(context, input.id))
-        .restore(input.id, await viewerOf(context.db, context.access))
-        .catch(refusal),
-    ),
+    .handler(async ({ context, input }) => {
+      const desk = await cardsOf(context, input.id);
+      const viewer = await viewerOf(context.db, context.access);
+      return cardFor(context, await desk.restore(input.id, viewer).catch(refusal));
+    }),
 };
