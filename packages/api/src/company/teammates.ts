@@ -69,8 +69,11 @@ export interface Asking {
   standing: () => Promise<Asker>;
   /** The Bots this turn's own question came through, the first one leading; none without one. */
   line: readonly string[];
-  /** Set in a routine's or a card's run, which is no chat a later answer could go on in. */
-  run?: boolean;
+  /**
+   * Whether a person's own message started the turn, read when the wait would be set. No other turn
+   * is woken by a later answer: a run, or one that a finished card or a teammate began.
+   */
+  byPerson?: () => Promise<boolean>;
   timeoutMs?: number;
   now?: number;
   signal?: AbortSignal;
@@ -224,11 +227,11 @@ export async function askTeammate(
       throw new ToolRefusal(`${name} could not answer: ${answer.error}`);
     case "waiting": {
       const behind = await standing();
-      // Work somebody outside may have written, and work a teammate asked for, wakes nobody later.
+      // Only a person's own words bring a later turn, so Bots cannot wake each other on and on.
       const comes =
         typeof behind === "string" &&
-        !asking.run &&
         line.length === 0 &&
+        (await asking.byPerson?.()) === true &&
         (await answerLabel(source, behind, name)
           .then((label) => waitForTeammate(source, { botId, session, userId: behind }, wait, label))
           // The question is on its way whatever fails here, so the Bot hears that it is.

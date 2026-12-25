@@ -821,7 +821,7 @@ async function runTool(
         asker: async () => askerOf({ session: null, bot: await caller() }),
         standing: async () => standingPassedOn(options, await caller()),
         line: await questionLine(options, await caller(), input),
-        run: Boolean(input.run),
+        byPerson: async () => (await caller()).person !== null,
         signal,
       });
     case "ask_review":

@@ -220,13 +220,20 @@ test("a late answer comes back once to the chat it was asked from, for the perso
       hermes,
       ada,
       { teammate: bora, message: "When is the launch?" },
-      { ...from("a-topic", bora), standing: async () => "deniz", turn, timeoutMs: 0, ...change },
+      {
+        ...from("a-topic", bora),
+        standing: async () => "deniz",
+        byPerson: async () => true,
+        turn,
+        timeoutMs: 0,
+        ...change,
+      },
     );
   const waits = () => waitDesk(hermes).open();
 
-  // A run, a question that came through another Bot and outside words wake nobody later.
+  // A turn no person's message began, a teammate's question and outside words wake nobody later.
   for (const change of [
-    { run: true },
+    { byPerson: async () => false },
     { line: ["cem"] },
     { standing: async () => ({ userId: "deniz", outside: true as const }) },
   ]) {
@@ -240,6 +247,10 @@ test("a late answer comes back once to the chat it was asked from, for the perso
   const [kept, ...more] = await waits();
   assert.deepEqual([kept?.topic, kept?.userId, kept?.condition.kind], [TOPIC, "deniz", "teammate"]);
   assert.equal(more.length, 0, "one question has one turn to come");
+  // The same call made twice at once finds no wait yet when it looks, and still leaves one.
+  const twice = { now: Date.now() + 31 * 60_000 };
+  await Promise.all([ask("t2", twice), ask("t2", twice)]);
+  assert.equal((await waits()).length, 2);
   assert.match(kept?.label ?? "", /Bora|bora/);
 
   await waitDesk(hermes).look();

@@ -221,6 +221,19 @@ export class WaitDesk {
     }
     const row = await this.db.transaction(
       async (tx) => {
+        if (condition.kind === "teammate") {
+          // The same question asked twice at once: its answer starts one turn.
+          const [same] = await tx
+            .select()
+            .from(chatWait)
+            .where(
+              and(
+                inChat(turn),
+                sql`json_extract(${chatWait.condition}, '$.delivery.id') = ${condition.delivery.id}`,
+              ),
+            );
+          if (same) return same;
+        }
         const [held] = await tx
           .select({ open: count() })
           .from(chatWait)
