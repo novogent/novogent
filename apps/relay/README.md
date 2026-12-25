@@ -29,4 +29,4 @@ When the relay is away, only the last row stops. The publisher runs one relay fo
 
 ## Name it in the app
 
-The phone app takes the relay's origin from `EXPO_PUBLIC_NOVOGENT_RELAY` when its code is bundled. Set it for the native build and for every update a server hands out: code bundled without it cannot sign a phone up or renew its address.
+Set `NOVOGENT_RELAY` to the relay's origin when the iOS project is generated (`expo prebuild`). The address is part of the native app, so the updates a server hands out keep it, and another address needs a new build. An app built without it signs up nowhere and shows notes only while it is open.

@@ -44,6 +44,11 @@ const EXTENSION = "NovogentNotes";
 /** Lets the extension read the keys the app keeps (`NoteKeys.swift`). */
 const GROUP = "$(AppIdentifierPrefix)com.novogent.bot.notes";
 const GROUP_KEY = "NovogentKeychainGroup";
+/**
+ * The relay's origin (ADR-018). It is built into the app and not into its code, because the code a
+ * company's server hands out is bundled without knowing whose build it runs in.
+ */
+const relay = process.env.NOVOGENT_RELAY;
 const SOURCES = { "NoteService.swift": "extension", "NoteKeys.swift": "ios" };
 
 const plist = (inside: string) => `<?xml version="1.0" encoding="UTF-8"?>
@@ -144,6 +149,7 @@ const withExtension: ConfigPlugin = (config) =>
         }),
         (result) => {
           result.modResults[GROUP_KEY] = GROUP;
+          if (relay) result.modResults.NovogentRelay = new URL(relay).origin;
           return result;
         },
       ),

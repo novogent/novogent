@@ -27,6 +27,8 @@ declare class PushModule extends NativeModule<{ onOpening: () => void }> {
 }
 
 declare class ApplePushModule extends NativeModule {
+  /** The origin of the relay this build was made for; null when it was made for none. */
+  relay(): string | null;
   /** This workspace's public keys, made at the first call; the private one never leaves the phone. */
   keys(workspace: string): { p256dh: string; auth: string };
   /** Which of Apple's two services knows this app's address. */

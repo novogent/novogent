@@ -5,6 +5,10 @@ public final class ApplePushModule: Module {
   public func definition() -> ModuleDefinition {
     Name("NovogentApplePush")
 
+    Function("relay") { () -> String? in
+      Bundle.main.object(forInfoDictionaryKey: "NovogentRelay") as? String
+    }
+
     Function("keys") { (workspace: String) -> [String: String] in
       let keys = try NoteKeys.keep(for: workspace)
       return ["p256dh": base64url(try keys.publicKey()), "auth": base64url(keys.auth)]

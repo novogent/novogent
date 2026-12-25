@@ -16,7 +16,7 @@ interface PushCarrier {
 }
 
 /** The relay to Apple (ADR-018, `apps/relay`) this build names; one that names none signs up nowhere. */
-const RELAY = process.env.EXPO_PUBLIC_NOVOGENT_RELAY;
+const relay = ApplePush?.relay();
 const WAIT_MS = 15_000;
 
 const answerSchema = z.object({ endpoint: z.url({ protocol: /^https$/ }) });
@@ -59,7 +59,7 @@ const throughPlay = (play: NonNullable<typeof Push>): PushCarrier => ({
  */
 export const carrier: PushCarrier | null =
   Platform.OS === "ios"
-    ? ApplePush && RELAY
-      ? throughApple(ApplePush, RELAY)
+    ? ApplePush && relay
+      ? throughApple(ApplePush, relay)
       : null
     : Push && throughPlay(Push);
