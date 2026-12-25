@@ -66,6 +66,7 @@ import {
   type OpenFileResult,
   type PageRole,
   type RoleAnswer,
+  type ScreenAnswer,
   type UpdateStatus,
   type Wake,
 } from "../shared/channels.ts";
@@ -147,13 +148,15 @@ import {
   type Origins,
 } from "./navigation.ts";
 import { followDevices, type Devices } from "./device/index.ts";
-import { appName, localHome, quickChatShortcut } from "./identity.ts";
+import { appName, localHome, quickChatShortcut, showScreenShortcut } from "./identity.ts";
 import { InstallSession, runFlow } from "./installer.ts";
 import { NewWindows } from "./new-windows.ts";
 import { copiesRoot, openFile, removeOldCopies } from "./open-file.ts";
 import { PICTURE_PRIVILEGES, servePictures } from "./pictures.ts";
 import { probeServer } from "./probe.ts";
 import { hostOf, parseServerAddress } from "@novogent/core/server-address";
+import { Screens } from "./screen/index.ts";
+import { CANCELLED } from "./screen/step.ts";
 import { serveSetupPage, SETUP_PRIVILEGES } from "./setup-page.ts";
 import {
   besideBounds,
@@ -187,6 +190,8 @@ const isWindows = process.platform === "win32";
 const APP_NAME = appName(app.isPackaged);
 /** The global shortcut that opens a quick chat with the main Bot, or steps back from it. */
 const QUICK_CHAT = quickChatShortcut(app.isPackaged);
+/** The global shortcut that takes a picture of the screen for the quick chat. */
+const SHOW_SCREEN = showScreenShortcut(app.isPackaged);
 const DEFAULT_SIZE = { width: 1200, height: 800 };
 /** A chat window stays under the 900 px from which the page draws its wide frame. */
 const ASIDE_SIZE = { width: 440, height: 680, minWidth: 360, minHeight: 420, maxWidth: 880 };
@@ -685,7 +690,8 @@ const asides = new Asides({
       const open = BrowserWindow.getAllWindows().some(
         (each) => !each.isDestroyed() && (each.isVisible() || each.isMinimized()),
       );
-      if (process.platform === "linux" && !open && !lock.locked && !quitting) app.quit();
+      if (process.platform !== "linux" || open || lock.locked || quitting) return;
+      if (!screens.running) app.quit();
     };
     window.on("hide", leave);
     window.on("closed", leave);
@@ -789,6 +795,7 @@ const lock = new AppLock({
   after: () => settings.read().lockAfter ?? null,
   verify: verifyPerson,
   hide: () => {
+    screens.cancel();
     trayPanel?.close();
     trayPictures.clear();
     for (const window of BrowserWindow.getAllWindows())
@@ -958,7 +965,8 @@ function stopFollowing(id: string): void {
 
 /** Whether a hidden window may give up its page now: nothing of the person's goes on in it. */
 function mayRest(slot: Slot): boolean {
-  if (!live(slot) || slot.window.isVisible() || slot.managementOrigin) return false;
+  if (!live(slot) || slot.window.isVisible() || slot.managementOrigin || screens.running)
+    return false;
   const company = companyOf(slot.id);
   // The company in front keeps its page, for quick chat and the way back to the app.
   if (!company || frontCompany(settings.read())?.id === slot.id) return false;
@@ -1520,6 +1528,49 @@ function quickChat(): void {
   asides.quick(front.id, botChatPath(bot.id));
 }
 
+const screens = new Screens({
+  directory: __dirname,
+  strings: () => strings,
+  background: () => windowBackground(nativeTheme.shouldUseDarkColors),
+  told: () => settings.read().screenAsked === true,
+  tell: () => void settings.update({ screenAsked: true }),
+  closePanel: () => trayPanel?.close(),
+  locked: () => lock.locked,
+  keep: (window) => void covered.add(window),
+  quitting: () => quitting,
+});
+/** The shortcut that shows the screen, once the system gave it to this app. */
+let screenKeys: string | null = null;
+/** The picture the shortcut took, until the page it is for asks. */
+const pictures = new WeakMap<WebContents, Uint8Array>();
+
+/** "Show the screen" from the shortcut or the menu: the picture goes into the quick chat, unsent. */
+async function showScreen(): Promise<void> {
+  if (!frontCompany(settings.read())) return openPath(frontSlot(), "/");
+  const answer = await screens.take();
+  if (!answer.ok) {
+    if (answer.problem === "cancelled") return;
+    const { t } = strings;
+    await dialog.showMessageBox({
+      type: "info",
+      message: t(`screen.${answer.problem}`),
+      buttons: [t("screen.ok")],
+    });
+    return;
+  }
+  const front = frontCompany(settings.read());
+  const bot = front && attentionOf(front.id).quickChat;
+  let contents: WebContents;
+  if (bot) contents = asides.bringQuick(front.id, botChatPath(bot.id)).window.webContents;
+  else {
+    const slot = frontSlot();
+    openPath(slot, "/");
+    contents = slot.window.webContents;
+  }
+  pictures.set(contents, answer.png);
+  contents.send(CHANNELS.picture);
+}
+
 /**
  * A connection's sign-in, in a window of its own that shows whose page it is and follows web
  * pages. Until it has an address its page is `opener`'s, the host of the company that opened it.
@@ -1897,6 +1948,7 @@ function listen(): void {
         (sender.role === "aside" && localFiles(sender.aside.company) !== null),
       aside:
         sender.role === "aside" ? { kind: sender.aside.kind, onTop: sender.aside.onTop } : null,
+      screenKeys,
     };
     event.returnValue = answer;
     // Arrives once the preload has run, which listens for it before the page does.
@@ -1951,6 +2003,18 @@ function listen(): void {
   // The page may ask for the app's own window about Bots on this computer, and learns nothing of it.
   ipcMain.on(CHANNELS.openComputer, (event) => {
     if (anyActorOf(event)) devices?.open();
+  });
+
+  // The page gets the finished picture alone, for a press of the person this process saw itself.
+  ipcMain.handle(CHANNELS.showScreen, (event): ScreenAnswer | Promise<ScreenAnswer> =>
+    anyActorOf(event) && takePress(event.sender, OPEN_WITHIN_MS) ? screens.take() : CANCELLED,
+  );
+  ipcMain.handle(CHANNELS.takePicture, (event): Uint8Array | null => {
+    const { role } = senderOf(event);
+    if (role !== "app" && role !== "aside") return null;
+    const picture = pictures.get(event.sender) ?? null;
+    pictures.delete(event.sender);
+    return picture;
   });
 
   // The title bar of a small chat window.
@@ -2300,10 +2364,12 @@ function showMenus(): void {
           front: company.id === front?.id,
         })),
         quickChatAccelerator: QUICK_CHAT,
+        showScreenAccelerator: SHOW_SCREEN,
         actions: {
           openHome: behindLock(() => openPath(frontSlot(), "/")),
           openSettings: behindLock(() => openPath(frontSlot(), "/settings")),
           quickChat: behindLock(quickChat),
+          showScreen: behindLock(showScreen),
           addCompany: behindLock(() => addCompany()),
           changeServer: behindLock(() => {
             const slot = frontSlot();
@@ -2569,6 +2635,8 @@ async function start(): Promise<void> {
   if (!globalShortcut.register(QUICK_CHAT, behindLock(quickChat))) {
     console.warn(`Novogent: ${QUICK_CHAT} is taken; quick chat stays in the menus.`);
   }
+  if (globalShortcut.register(SHOW_SCREEN, behindLock(showScreen))) screenKeys = SHOW_SCREEN;
+  else console.warn(`Novogent: ${SHOW_SCREEN} is taken; the button and the menu show the screen.`);
   // The company in front opens and shows. The others are followed without a page, so the tray count
   // and the notes of every company arrive from the start; one whose page never said what that needs
   // loads hidden until it has.

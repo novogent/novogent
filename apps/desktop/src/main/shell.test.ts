@@ -68,6 +68,7 @@ const actions: MenuActions = {
   openHome: noop,
   openSettings: noop,
   quickChat: noop,
+  showScreen: noop,
   addCompany: noop,
   changeServer: noop,
   removeCompany: noop,
@@ -428,6 +429,7 @@ test("the menus speak the person's language on every system", async () => {
     dev: false,
     companies: [acme],
     quickChatAccelerator: "CommandOrControl+Shift+Space",
+    showScreenAccelerator: "CommandOrControl+Shift+2",
     installedHere: false,
     update: null,
     actions,
@@ -439,6 +441,7 @@ test("the menus speak the person's language on every system", async () => {
     dev: true,
     companies: [],
     quickChatAccelerator: "CommandOrControl+Shift+Space",
+    showScreenAccelerator: "CommandOrControl+Shift+2",
     installedHere: false,
     update: null,
     actions,
@@ -452,6 +455,12 @@ test("the menus speak the person's language on every system", async () => {
     assert.ok(entry.label, `every item has a label (${entry.role ?? entry.id})`);
   }
   assert.equal(all(mac).find((entry) => entry.id === "quick-chat")?.enabled, false);
+  // Both keys are global shortcuts, which the menu only shows.
+  const screen = all(linux).find((entry) => entry.id === "show-screen");
+  assert.deepEqual(
+    [screen?.accelerator, screen?.registerAccelerator, screen?.enabled],
+    ["CommandOrControl+Shift+2", false, true],
+  );
   assert.ok(all(mac).some((entry) => entry.role === "toggleDevTools"));
   assert.ok(!all(linux).some((entry) => entry.role === "toggleDevTools"));
   assert.equal(all(mac).find((entry) => entry.id === "remove-company")?.visible, false);
@@ -475,6 +484,7 @@ test("the menu runs the installer for this computer's Novogent, or offers to ins
       dev: false,
       companies: [],
       quickChatAccelerator: "x",
+      showScreenAccelerator: "x",
       installedHere,
       update: null,
       actions: { ...actions, runOnComputer: (flow) => ran.push(flow) },
@@ -510,6 +520,7 @@ test("the menu checks for an update, or installs the one waiting, where the app 
       dev: false,
       companies: [],
       quickChatAccelerator: "x",
+      showScreenAccelerator: "x",
       installedHere: true,
       update,
       actions: { ...actions, updates: () => pressed.push(String(update)) },
@@ -538,6 +549,7 @@ test("with several companies the Window menu switches between them, one key each
       dev: false,
       companies,
       quickChatAccelerator: "x",
+      showScreenAccelerator: "x",
       installedHere: false,
       update: null,
       actions: { ...actions, openCompany: (id) => opened.push(id) },

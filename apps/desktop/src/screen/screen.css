@@ -1,0 +1,13 @@
+/* The page for "Show the screen" draws from the web app's tokens (packages/tokens). */
+@import "tailwindcss" source(none);
+@import "@novogent/tokens/tokens.css";
+@source "./index.html";
+@source "./screen.ts";
+
+/* The area taken so far stays clear while its shadow dims the rest of the screen. */
+.clear-area {
+  outline: 2px solid var(--ng-highlight);
+  box-shadow:
+    0 0 0 3px var(--ng-highlight-ink),
+    0 0 0 200vmax var(--ng-scrim);
+}

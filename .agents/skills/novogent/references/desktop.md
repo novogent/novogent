@@ -18,6 +18,7 @@ Inputs are the desktop capability, the operating systems it must run on and the 
 ## References
 
 - Read the [desktop architecture](desktop/architecture.md) for the pieces, the behavior, the Linux findings and the open questions.
+- Read [show the screen](desktop/show-screen.md) when the work touches the picture a person takes of the screen.
 - Use [web-ui](web-ui.md) for the pages, [api](api.md) for any procedure the tray needs, [security](security.md) for the shell's trust boundary, and [operations](operations.md) for installers and updates.
 
 ## Failure handling

@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Novogent</title>
+    <link rel="stylesheet" href="screen.css" />
+    <script type="module" src="screen.js"></script>
+  </head>
+  <body class="overflow-hidden bg-bg select-none">
+    <main id="page" class="relative h-dvh w-full overflow-hidden" hidden>
+      <h1 id="title" class="sr-only"></h1>
+
+      <section id="pick" class="absolute inset-0">
+        <div
+          id="surface"
+          role="application"
+          tabindex="0"
+          aria-describedby="hint"
+          class="absolute inset-0 cursor-crosshair touch-none overflow-hidden -outline-offset-2"
+        >
+          <canvas id="still" class="absolute"></canvas>
+          <div id="dim" class="absolute inset-0 bg-scrim"></div>
+          <div id="area" class="clear-area absolute" hidden></div>
+          <div
+            id="cross"
+            class="absolute size-6 -translate-1/2 rounded-full border-2 border-highlight ring-2 ring-highlight-ink"
+            hidden
+          ></div>
+        </div>
+        <div
+          id="bar"
+          class="absolute inset-x-4 bottom-8 mx-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-2 rounded-3xl bg-elevated p-3 shadow-float"
+        >
+          <p id="hint" class="px-3 py-1 text-subhead text-pretty text-ink"></p>
+          <button
+            id="whole"
+            type="button"
+            class="pressable min-h-11 rounded-full bg-accent px-5 text-subhead font-medium text-accent-ink"
+          ></button>
+          <button
+            id="choose"
+            type="button"
+            class="pressable min-h-11 rounded-full bg-fill-1 px-5 text-subhead font-medium text-ink hover:bg-fill-2"
+          ></button>
+          <button
+            id="cancel"
+            type="button"
+            class="pressable min-h-11 rounded-full bg-fill-1 px-5 text-subhead font-medium text-ink hover:bg-fill-2"
+          ></button>
+        </div>
+      </section>
+
+      <section
+        id="windows"
+        aria-labelledby="windows-title"
+        class="absolute inset-0 grid place-items-center bg-scrim p-6"
+        hidden
+      >
+        <div
+          class="flex max-h-full w-full max-w-200 flex-col gap-4 rounded-3xl bg-elevated p-5 shadow-sheet"
+        >
+          <div class="flex items-center gap-3">
+            <h2 id="windows-title" class="flex-1 text-headline"></h2>
+            <button
+              id="back"
+              type="button"
+              class="pressable min-h-11 rounded-full bg-fill-1 px-5 text-subhead font-medium text-ink hover:bg-fill-2"
+            ></button>
+          </div>
+          <p id="windows-said" role="status" class="text-subhead text-ink-2"></p>
+          <ul
+            id="windows-list"
+            class="grid min-h-0 grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-3 overflow-y-auto p-1"
+          ></ul>
+        </div>
+      </section>
+
+      <section id="edit" class="absolute inset-0 flex flex-col items-center gap-4 bg-bg p-6" hidden>
+        <div id="stage" class="grid min-h-0 w-full flex-1 place-items-center">
+          <div class="relative">
+            <canvas
+              id="drawing"
+              role="application"
+              tabindex="0"
+              aria-describedby="note"
+              class="block cursor-crosshair touch-none rounded-lg shadow-float"
+            ></canvas>
+            <div
+              id="pen"
+              class="pointer-events-none absolute size-6 -translate-1/2 rounded-full border-2 border-highlight ring-2 ring-highlight-ink"
+              hidden
+            ></div>
+          </div>
+        </div>
+        <p id="note" class="text-center text-footnote text-pretty text-ink-2"></p>
+        <div
+          class="flex max-w-full flex-wrap items-center justify-center gap-2 rounded-3xl bg-elevated p-3 shadow-float"
+        >
+          <fieldset class="min-w-0">
+            <legend id="tools" class="sr-only"></legend>
+            <div class="grid auto-cols-fr grid-flow-col rounded-full bg-fill-1">
+              <label
+                class="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-4 text-subhead font-medium text-ink-2 has-checked:bg-accent has-checked:text-accent-ink has-focus-visible:outline-2 has-focus-visible:outline-focus-ring"
+              >
+                <input type="radio" name="tool" value="box" checked class="sr-only" />
+                <svg
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  class="size-4.5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <rect x="3.5" y="5" width="17" height="14" rx="2" />
+                </svg>
+                <span id="tool-box"></span>
+              </label>
+              <label
+                class="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-4 text-subhead font-medium text-ink-2 has-checked:bg-accent has-checked:text-accent-ink has-focus-visible:outline-2 has-focus-visible:outline-focus-ring"
+              >
+                <input type="radio" name="tool" value="arrow" class="sr-only" />
+                <svg
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  class="size-4.5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M6 18 18 6M9 6h9v9" />
+                </svg>
+                <span id="tool-arrow"></span>
+              </label>
+              <label
+                class="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-4 text-subhead font-medium text-ink-2 has-checked:bg-accent has-checked:text-accent-ink has-focus-visible:outline-2 has-focus-visible:outline-focus-ring"
+              >
+                <input type="radio" name="tool" value="blur" class="sr-only" />
+                <svg
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  class="size-4.5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linejoin="round"
+                >
+                  <path d="M12 3s6.5 6.7 6.5 11.3a6.5 6.5 0 0 1-13 0C5.5 9.7 12 3 12 3Z" />
+                </svg>
+                <span id="tool-blur"></span>
+              </label>
+            </div>
+          </fieldset>
+          <button
+            id="undo"
+            type="button"
+            class="pressable min-h-11 rounded-full bg-fill-1 px-5 text-subhead font-medium text-ink hover:bg-fill-2 disabled:text-ink-3"
+          ></button>
+          <button
+            id="discard"
+            type="button"
+            class="pressable min-h-11 rounded-full bg-fill-1 px-5 text-subhead font-medium text-ink hover:bg-fill-2"
+          ></button>
+          <button
+            id="use"
+            type="button"
+            class="pressable min-h-11 rounded-full bg-accent px-6 text-subhead font-medium text-accent-ink disabled:bg-fill-3 disabled:text-ink-2"
+          ></button>
+        </div>
+      </section>
+      <p id="said" role="status" class="sr-only"></p>
+    </main>
+  </body>
+</html>

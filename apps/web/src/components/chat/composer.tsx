@@ -27,6 +27,7 @@ import {
   Paperclip,
   Pencil,
   Plus,
+  ScanEye,
   SquareSlash,
   X,
 } from "lucide-react";
@@ -67,6 +68,7 @@ import {
 import { usePaneId } from "./pane";
 import { SavedItems } from "./saved-items";
 import { PickSendTime, SendLaterItems } from "./send-later";
+import { useShownScreen } from "./shown-screen";
 
 const SavedSheet = lazy(() =>
   import("./saved-sheet").then((module) => ({ default: module.SavedSheet })),
@@ -261,6 +263,15 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     if (!editing && !preparing) add(picked);
   };
 
+  const showScreen = useShownScreen({
+    add: (shown) => {
+      addFiles(shown);
+      ref.current?.focus();
+    },
+    held: files.map(({ file }) => file),
+    open: !editing && !preparing,
+  });
+
   const setText = (text: string) => {
     onDraft(text);
     requestAnimationFrame(() => ref.current?.focus(text.length));
@@ -391,6 +402,11 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
             {t("chat.composer.add")}
           </MenuItem>
         )}
+        {showScreen ? (
+          <MenuItem data-composer="screen" icon={<ScanEye aria-hidden />} onClick={showScreen}>
+            {t("desktop.screen.show")}
+          </MenuItem>
+        ) : null}
         {commands ? (
           <MenuItem
             data-composer="commands"
@@ -618,6 +634,18 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
               >
                 <Paperclip aria-hidden strokeWidth={1.85} />
               </button>
+              {showScreen && !editing ? (
+                <button
+                  type="button"
+                  data-composer="screen"
+                  onClick={showScreen}
+                  aria-label={t("desktop.screen.show")}
+                  title={t("desktop.screen.show")}
+                  className={cn(composerTool("stacked", "plain"), ROOM.screen)}
+                >
+                  <ScanEye aria-hidden strokeWidth={1.85} />
+                </button>
+              ) : null}
               {editing ? null : <span className={ROOM.chips}>{props.chips}</span>}
               <span className="flex-1" />
             </>

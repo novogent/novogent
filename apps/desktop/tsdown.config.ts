@@ -26,6 +26,7 @@ export default defineConfig([
   { ...node, entry: { preload: "src/preload/index.ts" } },
   { ...node, entry: { computer: "src/preload/computer.ts" } },
   { ...node, entry: { tray: "src/preload/tray.ts" } },
+  { ...node, entry: { screen: "src/preload/screen.ts" } },
   {
     ...page,
     entry: { setup: "src/setup/setup.ts" },
@@ -43,5 +44,11 @@ export default defineConfig([
     entry: { tray: "src/tray/tray.ts" },
     outDir: "dist/tray",
     copy: [{ from: "src/tray/index.html", to: "dist/tray" }],
+  },
+  {
+    ...page,
+    entry: { screen: "src/screen/screen.ts" },
+    outDir: "dist/screen",
+    copy: [{ from: "src/screen/index.html", to: "dist/screen" }],
   },
 ]);

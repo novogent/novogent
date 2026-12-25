@@ -28,6 +28,8 @@ export interface Strings {
   computerStrings(): Record<string, string>;
   /** The same for the menu bar's panel. */
   trayStrings(): Record<string, string>;
+  /** The same for the page of "Show the screen". */
+  screenStrings(): Record<string, string>;
 }
 
 export function isLanguage(value: unknown): value is Language {
@@ -41,7 +43,7 @@ export function isLanguage(value: unknown): value is Language {
 export async function createStrings(language: Language): Promise<Strings> {
   const [english, { t: fixed }] = await Promise.all([loadEnglish(), loadFixedT(language)]);
   // Key by key, so a text the language lacks arrives in English.
-  const group = <G extends "setup" | "work">(name: G) => {
+  const group = <G extends "setup" | "work" | "screen">(name: G) => {
     const keys = Object.keys(english.desktop[name]) as (keyof (typeof en)["desktop"][G] & string)[];
     return Object.fromEntries(
       keys.map((key) => [key, fixed(`desktop.${name}.${key}` as `desktop.${DesktopKey}`)]),
@@ -58,6 +60,7 @@ export async function createStrings(language: Language): Promise<Strings> {
       createHereIntro: fixed("settings.workspaces.hint"),
     }),
     computerStrings: () => group("work"),
+    screenStrings: () => group("screen"),
     trayStrings: () => ({
       open: fixed("desktop.tray.open"),
       computer: fixed("desktop.tray.computer"),

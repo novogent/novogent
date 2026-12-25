@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { questionsReady, toggleChoice } from "./asks.ts";
-import { checkAttachments, MAX_ATTACHMENT_BYTES } from "./attachments.ts";
+import { checkAttachments, MAX_ATTACHMENT_BYTES, screenPictureName } from "./attachments.ts";
 import {
   draftStore,
   syncedDrafts,
@@ -177,6 +177,13 @@ test("an answer that comes after a later question's is not taken", async () => {
   answers[0]?.(null);
   assert.equal(await first, null);
   assert.deepEqual(desk.read("ada"), words("half a"));
+});
+
+test("a picture of the screen has a name with its day and time, in order", () => {
+  const at = Date.UTC(2026, 11, 25, 9, 15, 0);
+  const [first, later] = [screenPictureName(new Date(at)), screenPictureName(new Date(at + 1000))];
+  assert.match(first, /^screen-\d{4}-\d{2}-\d{2}-\d{6}\.png$/);
+  assert.ok(first < later);
 });
 
 test("words quoted in a group ask nobody again, and an address keeps its sign", () => {

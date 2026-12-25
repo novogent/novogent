@@ -129,6 +129,11 @@ export interface UpdateStatus {
   local: { from: string; to: string } | null;
 }
 
+/** `cancelled`: the person let it be, or the app has said what is in the way. */
+type ScreenAnswer =
+  | { ok: true; png: Uint8Array }
+  | { ok: false; problem: "cancelled" | "gone" | "failed" };
+
 export interface DesktopBridge {
   readonly platform: "mac" | "windows" | "linux";
   readonly version: string;
@@ -221,6 +226,15 @@ export interface DesktopBridge {
    */
   readonly openComputer?: (() => void) | null;
   /**
+   * Holds the screen still and has the person take and mark a part of it; the page learns only the
+   * finished picture. Absent in an app from before it.
+   */
+  showScreen?(): Promise<ScreenAnswer>;
+  /** The system shortcut that does the same for quick chat; null while another program has its keys. */
+  readonly screenKeys?: string | null;
+  /** A picture that shortcut took for this page, once. Returns the stop. */
+  onPicture?(listener: (png: Uint8Array) => void): () => void;
+  /**
    * Installs what waits: a `ready` update quits, installs and reopens the app; with only `local`
    * the window turns to the installer page updating this computer's Novogent. False when there
    * was nothing to install.
@@ -267,6 +281,13 @@ const main = asideWindow ? undefined : bridge;
 
 /** Opens a chat in a small window of its own; undefined where its menu has nothing to offer. */
 export const openChatWindow = asideWindow?.kind === "chat" ? undefined : bridge?.openChatWindow;
+
+/** Has the person take a part of the screen for a message; undefined where the app cannot. */
+export const showScreen = bridge?.showScreen;
+/** Hears the pictures the system shortcut took for this page. */
+export const onPicture = bridge?.onPicture;
+/** The shortcut's keys as the app writes them ("CommandOrControl+Shift+2"), or null while taken. */
+export const screenKeys = bridge?.screenKeys ?? null;
 
 /** Reads and changes when the desktop app locks; null in a browser. */
 export const appLock =

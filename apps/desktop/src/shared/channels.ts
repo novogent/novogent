@@ -62,6 +62,11 @@ export const CHANNELS = {
   deviceMark: "novogent:device-mark",
   /** Asks for the app's own window about Bots on this computer, whose answers no page can read. */
   openComputer: "novogent:open-computer",
+  /** "Show the screen" from the page's button; the shell answers with the finished picture. */
+  showScreen: "novogent:show-screen",
+  /** A picture the system shortcut took waits for this page, which asks for it with the second. */
+  picture: "novogent:picture",
+  takePicture: "novogent:take-picture",
 } as const;
 
 /**
@@ -96,7 +101,13 @@ export interface RoleAnswer {
   pictures: boolean;
   installation: boolean;
   aside: AsideWindow | null;
+  /** The system shortcut that shows the screen, or null while another program holds its keys. */
+  screenKeys: string | null;
 }
+
+/** Why "Show the screen" gave no picture; the shell has told the person when it was `cancelled`. */
+type ScreenProblem = "cancelled" | "gone" | "failed";
+export type ScreenAnswer = { ok: true; png: Uint8Array } | { ok: false; problem: ScreenProblem };
 
 /**
  * The scheme on which the shell shows a picture from this computer to the page of this computer's
@@ -238,7 +249,9 @@ export function isRoleAnswer(value: unknown): value is RoleAnswer {
     "installation" in value &&
     typeof value.installation === "boolean" &&
     "aside" in value &&
-    typeof value.aside === "object"
+    typeof value.aside === "object" &&
+    "screenKeys" in value &&
+    textOrNull(value.screenKeys)
   );
 }
 

@@ -50,9 +50,15 @@ export function fileSize(bytes: number, locale: string): string {
 /** A paste longer than this goes as a text file instead of filling the message box. */
 export const LONG_PASTE_CHARS = 3000;
 
-/** The file name a long paste goes under, by the reader's time it was pasted. */
-export function pastedTextName(at: Date): string {
+/** "2026-12-25-091500" on the reader's clock. */
+function stamp(at: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   const { h, mi, s } = wallClock(at.getTime());
-  return `pasted-text-${dayKey(at.getTime())}-${pad(h)}${pad(mi)}${pad(s)}.txt`;
+  return `${dayKey(at.getTime())}-${pad(h)}${pad(mi)}${pad(s)}`;
 }
+
+/** The file name a long paste goes under, by the reader's time it was pasted. */
+export const pastedTextName = (at: Date): string => `pasted-text-${stamp(at)}.txt`;
+
+/** The file name of a picture of the person's screen, by the reader's time it was taken. */
+export const screenPictureName = (at: Date): string => `screen-${stamp(at)}.png`;

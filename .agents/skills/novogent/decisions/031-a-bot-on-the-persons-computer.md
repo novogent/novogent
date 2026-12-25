@@ -204,7 +204,7 @@ Hermes is MIT licensed, so copying with a notice is allowed. `executor.ts` (187 
 
 ### Out of scope
 
-- Screen control. `computer_use: false` is declared. It needs a separate driver and shows everything on the screen. Lost: work in programs without a command or file interface.
+- Screen control. `computer_use: false` is declared. It needs a separate driver and shows everything on the screen. Lost: work in programs without a command or file interface. A picture the person takes with "Show the screen", sees and sends in a message is an attachment and gives a Bot no access; no Bot can ask the app for one.
 - Transfers by connectors. They run the Hermes command on the person's computer (`tools/user_device/transfer.py`), which Novogent's app does not install. Lost: sending a large local file straight to a service. File tools still read and write.
 
 ## Threats

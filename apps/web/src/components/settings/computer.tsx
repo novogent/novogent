@@ -4,9 +4,10 @@ import { Button } from "@novogent/ui/components/button";
 import { Select } from "@novogent/ui/components/select";
 import { Switch } from "@novogent/ui/components/switch";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDownToLine, Lock, Power } from "lucide-react";
+import { ArrowDownToLine, Lock, Power, ScanEye } from "lucide-react";
 import { useState } from "react";
 
+import { Keys } from "@/components/palette/keys";
 import { ListGroup, Row, Tile } from "@/components/settings/list";
 import { updateOffer, UpdateSheet } from "@/components/update/sheet";
 import {
@@ -14,6 +15,8 @@ import {
   checkForUpdates,
   LOCK_AFTER,
   openAtLogin,
+  screenKeys,
+  showScreen,
   useDesktopUpdate,
   type LockAfter,
   type LockState,
@@ -26,8 +29,8 @@ const LOCK_KEY = ["desktop", "lock"] as const;
 
 /**
  * Settings of this computer, which only the desktop app has: the app's version with its update,
- * whether Novogent opens when the person signs in to the computer, and when it locks, each where the
- * app can do that. Nothing in a browser.
+ * whether Novogent opens when the person signs in to the computer, the keys that show the screen, and
+ * when it locks, each where the app can do that. Nothing in a browser.
  */
 export function ComputerSettings() {
   return openAtLogin ? <ComputerGroup startup={openAtLogin} /> : null;
@@ -53,7 +56,7 @@ function ComputerGroup({ startup }: { startup: NonNullable<typeof openAtLogin> }
   const [failed, setFailed] = useState(false);
   // Null where the app cannot open itself at login, as a development run on a Mac.
   const login = current.data ?? null;
-  if (!update && login === null && !lock) return null;
+  if (!update && login === null && !lock && !showScreen) return null;
 
   const change = async (next: boolean) => {
     if (pending !== null) return;
@@ -102,6 +105,24 @@ function ComputerGroup({ startup }: { startup: NonNullable<typeof openAtLogin> }
               label={title}
               busy={pending !== null}
             />
+          }
+        />
+      ) : null}
+      {showScreen ? (
+        <Row
+          id="desktop-screen"
+          icon={
+            <Tile>
+              <ScanEye />
+            </Tile>
+          }
+          title={t("desktop.screen.show")}
+          subtitle={t(screenKeys ? "desktop.screen.keysHint" : "desktop.screen.keysTaken")}
+          wrap
+          trailing={
+            screenKeys ? (
+              <Keys combo={screenKeys.replace("CommandOrControl", "mod").toLowerCase()} />
+            ) : null
           }
         />
       ) : null}

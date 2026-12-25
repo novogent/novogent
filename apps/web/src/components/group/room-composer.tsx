@@ -12,7 +12,7 @@ import {
 import { useGroupFileCheck, type MemberView } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
-import { ChevronDown, ChevronUp, Paperclip, Users } from "lucide-react";
+import { ChevronDown, ChevronUp, Paperclip, ScanEye, Users } from "lucide-react";
 import {
   forwardRef,
   useId,
@@ -41,6 +41,7 @@ import {
   type ComposerLayout,
 } from "@/components/chat/composer-parts";
 import { PickSendTime, SendLaterItems } from "@/components/chat/send-later";
+import { useShownScreen } from "@/components/chat/shown-screen";
 import { Menu, MenuContent, MenuTrigger } from "@/components/shell/menu";
 
 import { RichField, type RichFieldHandle } from "@/components/rich-field/rich-field";
@@ -148,6 +149,17 @@ export const RoomComposer = forwardRef<
       ),
     );
   };
+
+  const showScreen = useShownScreen({
+    add: (shown) => {
+      addFiles(shown);
+      field.current?.focus();
+    },
+    held: picked.files.map(({ file }) => file),
+    open: !preparing,
+    // Quick chat, which the shortcut opens, is a chat with one Bot.
+    shortcut: false,
+  });
 
   useImperativeHandle(handle, () => ({
     focus: () => field.current?.focus(),
@@ -261,18 +273,34 @@ export const RoomComposer = forwardRef<
   );
 
   const attach = (
-    <button
-      id="group-files"
-      type="button"
-      disabled={noFiles}
-      onClick={() => fileRef.current?.click()}
-      aria-label={t("groups.files.add")}
-      aria-describedby={noFiles ? noFilesId : undefined}
-      title={t("groups.files.add")}
-      className={composerTool(layout, "plain")}
-    >
-      <Paperclip aria-hidden strokeWidth={1.85} />
-    </button>
+    <>
+      <button
+        id="group-files"
+        type="button"
+        disabled={noFiles}
+        onClick={() => fileRef.current?.click()}
+        aria-label={t("groups.files.add")}
+        aria-describedby={noFiles ? noFilesId : undefined}
+        title={t("groups.files.add")}
+        className={composerTool(layout, "plain")}
+      >
+        <Paperclip aria-hidden strokeWidth={1.85} />
+      </button>
+      {showScreen ? (
+        <button
+          id="group-screen"
+          type="button"
+          disabled={noFiles}
+          onClick={showScreen}
+          aria-label={t("desktop.screen.show")}
+          aria-describedby={noFiles ? noFilesId : undefined}
+          title={t("desktop.screen.show")}
+          className={composerTool(layout, "plain")}
+        >
+          <ScanEye aria-hidden strokeWidth={1.85} />
+        </button>
+      ) : null}
+    </>
   );
 
   return (

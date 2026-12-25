@@ -79,6 +79,8 @@ const settingsSchema = z.object({
   updateLocal: z.literal(true).optional().catch(undefined),
   /** Absent while the app does not lock. */
   lockAfter: z.custom<LockAfter>(isLockAfter).optional().catch(undefined),
+  /** A Mac asked for the screen once, after the app said what for. */
+  screenAsked: z.literal(true).optional().catch(undefined),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 

@@ -26,6 +26,7 @@ import {
   type CompanyChoice,
   type OpenFileResult,
   type OpenRequest,
+  type ScreenAnswer,
   type UpdateStatus,
   type Wake,
 } from "../shared/channels.ts";
@@ -80,6 +81,17 @@ if (answer && inApp) {
     if (listener) listener(request);
     else if (!request.activeOnly) waiting = request;
   });
+  // A picture the shortcut took, which may come before the page has a message box for it.
+  let pictureListener: ((png: Uint8Array) => void) | null = null;
+  let picture: Uint8Array | null = null;
+  const takePicture = async () => {
+    const taken: unknown = await ipcRenderer.invoke(CHANNELS.takePicture);
+    if (!(taken instanceof Uint8Array)) return;
+    if (pictureListener) pictureListener(taken);
+    else picture = taken;
+  };
+  ipcRenderer.on(CHANNELS.picture, () => void takePicture());
+  void takePicture();
   // The shell sends the companies once the page loads and again on every change; a listener that
   // comes later starts from the last list.
   const companyListeners = new Set<(list: CompanyChoice[]) => void>();
@@ -199,6 +211,20 @@ if (answer && inApp) {
       openComputer: answer.pictures
         ? null
         : () => gate.once(() => ipcRenderer.send(CHANNELS.openComputer), undefined),
+      showScreen: async (): Promise<ScreenAnswer> =>
+        gate.once(() => ipcRenderer.invoke(CHANNELS.showScreen), {
+          ok: false,
+          problem: "cancelled",
+        }),
+      screenKeys: answer.screenKeys,
+      onPicture: (next: (png: Uint8Array) => void) => {
+        pictureListener = next;
+        if (picture) next(picture);
+        picture = null;
+        return () => {
+          if (pictureListener === next) pictureListener = null;
+        };
+      },
       installUpdate: async (): Promise<boolean> =>
         gate.once(() => ipcRenderer.invoke(CHANNELS.updateInstall), false),
       onOpen: (next: (request: OpenRequest) => void) => {

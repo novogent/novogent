@@ -16,11 +16,12 @@ export const shortName = (name: string): string =>
 
 /**
  * How the wide box's row gives way as the box narrows (a chat beside its side panel, a split pane),
- * whatever the window's width: under 30rem the chips keep only their icon, under 24rem Send and Stop
- * keep only theirs, under 22rem the chips fold into "+", which carries a dot for what they showed,
- * and under 19rem the context ring goes. Each width is the row's measured need in rem.
+ * whatever the window's width: under 34rem the desktop app's screen button stays in "+" alone, under
+ * 30rem the chips keep only their icon, under 24rem Send and Stop keep only theirs, under 22rem the
+ * chips fold into "+", which carries a dot for what they showed, and under 19rem the context ring goes. Each width is the row's measured need in rem.
  */
 export const ROOM = {
+  screen: "@max-[34rem]/composer:hidden",
   chipWords: "@max-[30rem]/composer:sr-only",
   sendWords: "@max-[24rem]/composer:sr-only",
   sendIcon: "hidden @max-[24rem]/composer:block",

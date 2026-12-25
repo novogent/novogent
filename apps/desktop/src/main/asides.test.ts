@@ -97,6 +97,18 @@ test("quick chat has one window, which its key puts away with what the person le
   assert.equal(made[2]?.gone, true, "quitting is not held up");
 });
 
+test("a picture for quick chat brings its window forward and never puts it away", () => {
+  const { asides, made, paths } = windows();
+  const quick = asides.bringQuick("acme", "/bots/ada");
+  paths.set(quick, "/bots/bora");
+  assert.equal(asides.bringQuick("acme", "/bots/ada"), quick);
+  assert.equal(made[0]?.visible, true);
+  assert.equal(paths.get(quick), "/bots/bora", "the chat that is open takes it");
+  made[0]?.hide();
+  asides.bringQuick("acme", "/bots/ada");
+  assert.deepEqual([made.length, made[0]?.visible], [1, true]);
+});
+
 test("a chat opens once in a window of its own and leaves with its company", () => {
   const { asides, made } = windows();
   asides.openChat("acme", "/bots/ada");

@@ -64,22 +64,30 @@ export class Asides {
 
   /** Quick chat: brings its window forward on `path`, or puts it away when it is in front. */
   quick(company: string, path: string): void {
+    const open = this.quickOf(company);
+    if (open?.window.isVisible() && open.window.isFocused()) this.hide(open);
+    else this.bringQuick(company, path);
+  }
+
+  /** Brings quick chat forward on `path`, or on the chat the person left there. */
+  bringQuick(company: string, path: string): Aside {
     // Another company's steps aside with what is in it, as a call or a file on its way up.
     for (const aside of this.list())
       if (aside.kind === "quick" && aside.company !== company && aside.window.isVisible())
         this.hide(aside);
-    const open = this.list(company).find((aside) => aside.kind === "quick");
+    const open = this.quickOf(company);
     if (open) {
       const here = this.host.pathOf(open);
-      if (open.window.isVisible() && open.window.isFocused()) return this.hide(open);
       // What the person left there stays; only a page that is no chat any more starts over.
       if (here === null) this.host.load(open, path);
       else if (!here.startsWith("/bots/")) this.host.go(open, path);
-      return this.host.show(open);
+      this.host.show(open);
+      return open;
     }
     const aside = this.add(company, "quick");
     this.host.load(aside, path);
     this.host.show(aside);
+    return aside;
   }
 
   setOnTop(aside: Aside, on: boolean): void {
@@ -115,6 +123,10 @@ export class Asides {
   close(aside: Aside): void {
     if (aside.kind === "quick") this.hide(aside);
     else aside.window.destroy();
+  }
+
+  private quickOf(company: string): Aside | undefined {
+    return this.list(company).find((aside) => aside.kind === "quick");
   }
 
   private hide(aside: Aside): void {

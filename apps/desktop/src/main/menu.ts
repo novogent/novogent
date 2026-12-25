@@ -8,6 +8,7 @@ export interface MenuActions {
   openHome(): void;
   openSettings(): void;
   quickChat(): void;
+  showScreen(): void;
   addCompany(): void;
   changeServer(): void;
   removeCompany(): void;
@@ -35,6 +36,7 @@ export interface MenuOptions {
   /** Every company in the app, in the order they were added. */
   companies: readonly MenuCompany[];
   quickChatAccelerator: string;
+  showScreenAccelerator: string;
   /** Whether Novogent is installed on this computer, which the installer's record says. */
   installedHere: boolean;
   /** `install` while an update waits, `check` otherwise, null where this app cannot update. */
@@ -57,6 +59,7 @@ export function menuTemplate({
   dev,
   companies,
   quickChatAccelerator,
+  showScreenAccelerator,
   installedHere,
   update,
   actions,
@@ -218,6 +221,14 @@ export function menuTemplate({
         registerAccelerator: false,
         enabled: connected,
         click: actions.quickChat,
+      },
+      {
+        id: "show-screen",
+        label: t("screen.show"),
+        accelerator: showScreenAccelerator,
+        registerAccelerator: false,
+        enabled: connected,
+        click: actions.showScreen,
       },
     ],
   };
