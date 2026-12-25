@@ -7,6 +7,8 @@ import { Hourglass, RotateCw } from "lucide-react";
 
 import { Notice } from "@/components/states";
 
+import { LimitedRoutines } from "./limited-routines";
+
 /**
  * A reply that stopped halfway and how it goes on: by itself at a time, or when a person says so.
  * It stands where the card of a failed reply does, and changes in place as the wait does.
@@ -71,6 +73,7 @@ export function CarryCard({
           ) : null}
         </div>
       ) : null}
+      {byModel ? <LimitedRoutines botId={botId} /> : null}
     </Notice>
   );
 }

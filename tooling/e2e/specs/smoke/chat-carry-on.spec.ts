@@ -56,6 +56,79 @@ test("a reply a limit stopped shows when it goes on, and the model can be change
   await expect(later.getByRole("dialog")).toBeVisible();
 });
 
+test("the notice names a routine that waits for the same limit, whose run can be left out", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const until = Date.now() + HOUR;
+  let skip = false;
+  await page.route(/\/rpc\/routines\/list/, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        json: {
+          routines: [
+            {
+              id: "stock",
+              botId: fixtures.ada,
+              name: "Stock check",
+              instruction: "Look at the stock",
+              schedule: { kind: "every", minutes: 120 },
+              scheduleText: "every 120m",
+              timezone: null,
+              status: "on",
+              running: false,
+              nextRunAt: null,
+              lastRun: null,
+              failing: null,
+              delivery: { chat: false, channels: [] },
+              result: "card",
+              reportsTo: null,
+              report: null,
+              check: null,
+              waits: {
+                cause: "limit",
+                name: "",
+                since: Date.now(),
+                until,
+                dueAt: until - HOUR / 2,
+                skip,
+                times: null,
+                reason: null,
+              },
+              watch: null,
+              onlyAfterChanges: false,
+              ifMissed: "run",
+              remembers: false,
+              startsFrom: null,
+              createdAt: null,
+              review: null,
+              model: null,
+              thinking: "auto",
+            },
+          ],
+          offline: [],
+          scheduler: { running: true },
+        },
+      }),
+    }),
+  );
+  await page.route(/\/rpc\/routines\/skipWaiting/, (route) => {
+    skip = true;
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ json: { saved: true } }),
+    });
+  });
+  await open(page, "waiting", until);
+  const waiting = page.locator("[data-limited-routines]");
+  await expect(waiting).toContainText("Stock check", { timeout: 60_000 });
+  await waiting.locator('[data-action="skip-run"]').click();
+  await expect(waiting.locator('[data-action="keep-run"]')).toBeVisible();
+});
+
 test("a reply a restart cut off after an outward step names the step and waits for a yes", async ({
   page,
 }) => {
