@@ -229,6 +229,30 @@ history:
     from: in_progress
     to: done
     reason: null
+  - at: 2026-12-25T10:48:15.270Z
+    actor: claude-d0adb935
+    action: transition
+    from: done
+    to: ready
+    reason: "Correct the counted coverage: two offline openings measured the browser's own page."
+  - at: 2026-12-25T10:48:16.866Z
+    actor: claude-d0adb935
+    action: transition
+    from: ready
+    to: in_progress
+    reason: null
+  - at: 2026-12-25T10:48:18.431Z
+    actor: claude-d0adb935
+    action: edit
+    from: in_progress
+    to: in_progress
+    reason: null
+  - at: 2026-12-25T10:48:19.987Z
+    actor: claude-d0adb935
+    action: transition
+    from: in_progress
+    to: done
+    reason: null
 ---
 
 # Test every screen as a person and refine it
