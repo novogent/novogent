@@ -347,6 +347,8 @@ export interface SkillChange {
   actor: "agent" | "curator" | "user";
   kind: SkillChangeKind;
   skill: string;
+  /** It left no skill: a removal, or a restore to before the skill was written. */
+  gone: boolean;
   /** False when it touched files outside the Bot's profile, such as the company's know-how. */
   undoable: boolean;
   /** The change a restore took back. */
@@ -403,12 +405,13 @@ export async function skillChanges(
     }
     const entry = ledgerEntrySchema.safeParse(raw);
     if (!entry.success) continue;
-    const kind = kindOf(entry.data.action);
+    const { id, ts, actor, action, skill, before, after, evidence } = entry.data;
+    const kind = kindOf(action);
     if (!kind) continue;
-    const { id, ts, actor, skill, before, after, evidence } = entry.data;
+    const gone = kind === "removed" || (kind === "restored" && after?.length === 0);
     const undoable = [...(before ?? []), ...(after ?? [])].every((file) => inside(file.path));
     const restores = evidence?.rollback_target ?? null;
-    changes.push({ id, at: new Date(ts), actor, kind, skill, undoable, restores });
+    changes.push({ id, at: new Date(ts), actor, kind, skill, gone, undoable, restores });
   }
   return changes;
 }

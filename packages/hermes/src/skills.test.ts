@@ -21,7 +21,8 @@ const entry = (
   skill: string,
   ts: string,
   path = join(bora, "skills", skill, "SKILL.md"),
-) => JSON.stringify({ id, ts, actor, action, skill, evidence: {}, before: [], after: [{ path }] });
+  [before, after]: [object[], object[]] = [[], [{ path }]],
+) => JSON.stringify({ id, ts, actor, action, skill, evidence: {}, before, after });
 
 test("a Bot's skill changes read newest first, with Hermes's restore safety entry left out", async () => {
   const skills = join(bora, "skills");
@@ -59,6 +60,28 @@ test("a Bot's skill changes read newest first, with Hermes's restore safety entr
   );
   assert.equal(changes.at(-1)?.at.toISOString(), "2026-12-06T09:00:00.123Z");
   assert.equal((await skillChanges(hub, "bora", 2)).length, 2);
+});
+
+test("taking back a skill's creation leaves no skill", async () => {
+  const skills = join(home, "profiles", "clara", "skills");
+  await mkdir(skills, { recursive: true });
+  const path = join(skills, "note", "SKILL.md");
+  const at = "2026-12-06T09:00:00+00:00";
+  await writeFile(
+    join(skills, ".curator_ledger.jsonl"),
+    [
+      entry("a1b2c3d4e5f6", "create", "agent", "note", at, path),
+      entry("b1b2c3d4e5f6", "rollback", "user", "note", at, path, [[{ path }], []]),
+    ].join("\n"),
+  );
+  const changes = await skillChanges(hub, "clara");
+  assert.deepEqual(
+    changes.map(({ kind, gone }) => [kind, gone]),
+    [
+      ["restored", true],
+      ["created", false],
+    ],
+  );
 });
 
 test("a Bot whose Hermes kept no ledger has no changes, and a bad profile name is refused", async () => {

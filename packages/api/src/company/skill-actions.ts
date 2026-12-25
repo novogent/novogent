@@ -66,6 +66,7 @@ const change = z.strictObject({
   ...skillChangeSchema.pick({ id: true, kind: true, skill: true, undoable: true }).shape,
   at: z.int(),
   actor: z.enum(["agent", "curator", "user"]),
+  gone: z.boolean(),
   restores: z.string().nullable(),
 });
 export const skillResult = z.discriminatedUnion("op", [
@@ -267,7 +268,7 @@ export async function executeSkill(
       }
       case "rollback": {
         const entry = await ledgerEntry(hub, profile, action.id);
-        if (entry.kind !== "removed") await editable(hub, profile, entry.skill, action.actor);
+        if (!entry.gone) await editable(hub, profile, entry.skill, action.actor);
         else if (
           (await skills.listSkills(hub.api, profile)).some((row) => row.name === entry.skill)
         )

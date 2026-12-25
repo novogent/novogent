@@ -180,6 +180,7 @@ export async function recentSkillChanges(
   const shared = new Set(
     list.skills.filter((item) => item.origin === "company").map((item) => item.name),
   );
+  const present = new Set(list.skills.map((item) => item.name));
   const learned = ledger.changes.map((row) => ({ ...row, at: new Date(row.at) }));
   const latest = await latestOf(db, written);
   // A removal Novogent made stands in Hermes's ledger too, and so does its undo.
@@ -191,14 +192,16 @@ export async function recentSkillChanges(
   );
   const fromLedger = learned
     .filter(({ id, restores }) => !ledgered.has(id) && !(restores && ledgered.has(restores)))
-    .map(({ id, at, actor, kind, skill, undoable }) => ({
+    .map(({ id, at, actor, kind, skill, gone, undoable }) => ({
       id,
       at,
       by: BY[actor],
       kind,
       skill,
       // Hermes would write a skill that became the company's back into the Bot's own profile.
-      undoable: undoable && !shared.has(skill),
+      // It takes a removal back only while the name is free, and any other change only on a skill
+      // that is there.
+      undoable: undoable && !shared.has(skill) && present.has(skill) !== gone,
     }));
   const fromLog = written.map((entry) => {
     const kind = skillKind(entry);

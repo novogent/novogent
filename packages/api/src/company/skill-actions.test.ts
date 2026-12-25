@@ -192,6 +192,7 @@ test("the ledger reports epoch milliseconds and rejects rollbacks outside the pr
         skill: name,
         at: Date.parse(ts),
         undoable: false,
+        gone: false,
         restores: null,
       },
     ],
