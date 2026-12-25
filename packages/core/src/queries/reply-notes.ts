@@ -14,7 +14,17 @@ import { useMemoryService } from "./memory.ts";
 export interface ReplyNotes {
   byReply: ReadonlyMap<string, NotesOfReply>;
   /** Has the Bot answer again, for the reply it can do so for; null when none. */
-  again: { reply: string; run: () => void } | null;
+  again: {
+    reply: string;
+    run: () => void;
+    /** The way there from the reply's own menu; null in a topic several people write in. */
+    menu: {
+      /** Picks another model first; null for whoever may not change it. */
+      withModel: (() => void) | null;
+      /** What the reply changed or sent stays. */
+      leaves: boolean;
+    } | null;
+  } | null;
 }
 
 /** Null outside a conversation that keeps such notes. */

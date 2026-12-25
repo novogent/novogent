@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import type { ReplyNote } from "@novogent/api/schemas/memory";
 
-import { answerableAgain, chatReplies, notesByReply } from "./reply-notes.ts";
+import { answerableAgain, chatReplies, leavesSomething, notesByReply } from "./reply-notes.ts";
 import type { TimelineEntry } from "./timeline.ts";
 
 const BOT = `b~${"a".repeat(32)}`;
@@ -72,11 +72,25 @@ test("a note stands under the reply it belongs to, before and after the chat is 
   );
 });
 
+test("a reply that only looked things up leaves nothing; one that sent or changed does", () => {
+  const did = (tool: string) => {
+    const step = { id: "s", tool, at: 0, status: "done" as const };
+    const work = { kind: "work" as const, id: "w", steps: [step], reasoning: "", images: [] };
+    const turn = reply("r1", 1, 2);
+    assert.ok(turn.kind === "turn");
+    return leavesSomething({ ...turn, groups: [{ ...work, live: false }] });
+  };
+  for (const tool of ["web_search", "read_file", "mcp_mail_list_messages"])
+    assert.equal(did(tool), false, tool);
+  for (const tool of ["write_file", "terminal", "send_message", "mcp_mail_send"])
+    assert.equal(did(tool), true, tool);
+});
+
 test("only the last reply to the reader's own plain message is answered again", () => {
   const entries = [said(1, 10_000), reply("r1", 12_000, 20_000)];
   assert.deepEqual(
     answerableAgain(entries, () => true),
-    { reply: "r1", rowId: 1, text: "When do invoices go out?" },
+    { reply: "r1", rowId: 1, text: "When do invoices go out?", leaves: false },
   );
   assert.equal(
     answerableAgain(entries, () => false),

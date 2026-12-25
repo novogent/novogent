@@ -622,17 +622,19 @@ export function ChatScreen({
   const replies = useMemo(() => chatReplies(entries, botId), [entries, botId]);
   const byReply = useReplyNotes({ botId, topic }, replies);
   const { resend } = chat;
+  const shared = audience !== null;
   const replyNotes = useMemo(() => {
     const asked =
       talks && !busy
         ? answerableAgain(entries, (entry) => !bySomeoneElse(entry.author, reader))
         : null;
     if (!asked) return { byReply, again: null };
-    const { reply, rowId, text } = asked;
+    const { reply, rowId, text, leaves } = asked;
     const run = () =>
       void resend(rowId, text).catch(() => toast.error(t("chat.memory.againFailed")));
-    return { byReply, again: { reply, run } };
-  }, [entries, byReply, talks, busy, reader, resend, t]);
+    const menu = shared ? null : { withModel: manages ? () => openModel("", run) : null, leaves };
+    return { byReply, again: { reply, run, menu } };
+  }, [entries, byReply, talks, busy, reader, resend, t, shared, manages, openModel]);
   const putDraft = useCallback((text: string) => composer.current?.setText(text), []);
   const { set: setLater } = useLater(audience?.revision);
   const shownChat = useRef(draftKey);
@@ -777,7 +779,7 @@ export function ChatScreen({
     pins: pins.pins,
     pinsFailed: pins.failed,
     onShow: showRow,
-    shared: audience !== null,
+    shared,
     onUnpin: (pin: ChatPin) => void pins.unpin(pin),
     entries: drawn,
     older:

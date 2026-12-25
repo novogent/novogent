@@ -1,5 +1,10 @@
 import { postponeChoices } from "@novogent/core";
-import { reminderText, useRemind, useSaveMessages } from "@novogent/core/queries";
+import {
+  reminderText,
+  ReplyNotesContext,
+  useRemind,
+  useSaveMessages,
+} from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import {
   AlarmClock,
@@ -8,6 +13,8 @@ import {
   CornerLeftUp,
   ListChecks,
   ListTodo,
+  RotateCw,
+  Shuffle,
 } from "lucide-react";
 import { useContext, useLayoutEffect, useState } from "react";
 
@@ -44,6 +51,8 @@ export function MessageMenuPopup({
   const taking = useContext(TakingContext);
   const takeId = useContext(TakeIdContext);
   const [question, setQuestion] = useState<number | null>(null);
+  const notes = useContext(ReplyNotesContext);
+  const again = role === "assistant" && notes?.again?.reply === takeId ? notes.again : null;
   useLayoutEffect(() => {
     if (open && rowId !== null && role === "assistant")
       setQuestion(place.questionOf?.(rowId) ?? null);
@@ -70,6 +79,29 @@ export function MessageMenuPopup({
               {t("chat.asked.toQuestion")}
             </MenuItem>
           )}
+          {again?.menu ? (
+            <MenuGroup>
+              <MenuItem
+                data-action="answer-again"
+                icon={<RotateCw aria-hidden />}
+                onClick={again.run}
+              >
+                {t("chat.memory.again")}
+              </MenuItem>
+              {again.menu.withModel ? (
+                <MenuItem
+                  data-action="answer-again-model"
+                  icon={<Shuffle aria-hidden />}
+                  onClick={again.menu.withModel}
+                >
+                  {t("chat.again.withModel")}
+                </MenuItem>
+              ) : null}
+              <MenuLabel className="max-w-64 whitespace-normal">
+                {t(again.menu.leaves ? "chat.again.leaves" : "chat.again.replaced")}
+              </MenuLabel>
+            </MenuGroup>
+          ) : null}
           {role === "user" && message.text.trim() ? (
             <MenuItem
               data-action="save-message"

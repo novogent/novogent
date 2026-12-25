@@ -176,6 +176,12 @@ export const chat: Catalog["chat"] = {
     },
     signIn: "Yeniden oturum aç",
     changeKey: "Anahtarı değiştir",
+    owner: {
+      signIn: "Bu çalışma alanının bir sahibi yeniden giriş yapabilir.",
+      changeKey: "Bu çalışma alanının bir sahibi anahtarı değiştirebilir.",
+    },
+    signedIn: "Giriş yapıldı. Şimdi tekrar dene.",
+    waysFailed: "Giriş açılamadı.",
     model: "Modeli değiştir",
     summarized: "Sohbet özetlendi. Şimdi tekrar dene.",
   },
@@ -247,6 +253,11 @@ export const chat: Catalog["chat"] = {
     title: "Yedek model devreye girdi",
     explain:
       "{{name}} normalde {{usual}} kullanır. O model cevap vermezse cevabı bir yedek yazar. {{usual}} yeniden cevap verince {{name}} kendiliğinden ona döner.",
+  },
+  again: {
+    withModel: "Başka bir modelle yeniden yanıtla",
+    replaced: "Yeni yanıt bunun yerini alır.",
+    leaves: "Yeni yanıt bunun yerini alır. Bunun değiştirdiği veya gönderdiği şeyler kalır.",
   },
   without: {
     memory: "Hafıza",

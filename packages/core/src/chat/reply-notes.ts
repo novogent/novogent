@@ -1,6 +1,7 @@
 import type { ReplyNote } from "@novogent/api/schemas/memory";
 
 import type { RoomEntry } from "../groups/room.ts";
+import { stepFamily, type StepFamily } from "./steps.ts";
 import type { TimelineEntry } from "./timeline.ts";
 import { entryEnd } from "./timeline.ts";
 
@@ -84,28 +85,65 @@ export function notesByReply(
   return out;
 }
 
+/** Steps that only look something up, so an answer made again leaves nothing of them behind. */
+const LOOKS: ReadonlySet<StepFamily> = new Set([
+  "read",
+  "searchFiles",
+  "webSearch",
+  "webRead",
+  "look",
+  "plan",
+  "ask",
+  "knowHow",
+  "chats",
+  "findTool",
+  "checkReply",
+  "precedent",
+  "react",
+]);
+/** A connection's tool that reads, by the verb in its name. */
+const READS = /(^|[_-])(get|list|search|read|fetch|find|query|describe|lookup)([_-]|$)/i;
+
+/**
+ * Whether a reply did something that stays when it is answered again: changed a file, ran a command,
+ * sent a message. A tool that does not say counts as one that did.
+ */
+export const leavesSomething = (turn: Extract<TimelineEntry, { kind: "turn" }>): boolean =>
+  turn.groups.some(
+    (group) =>
+      group.kind === "work" &&
+      group.steps.some((step) => {
+        if (step.status !== "done") return false;
+        const family = stepFamily(step.tool);
+        return !(LOOKS.has(family) || (family === "other" && READS.test(step.tool)));
+      }),
+  );
+
 /**
  * The chat's last reply with the person's own message it answers, when sending that message again
- * loses nothing: it holds only words, and nothing but this reply came after it.
+ * loses nothing: it holds only words, and nothing but this reply came after it. `leaves` when what
+ * the reply did stays.
  */
 export function answerableAgain(
   entries: readonly TimelineEntry[],
   own: (entry: Extract<TimelineEntry, { kind: "user" }>) => boolean,
-): { reply: string; rowId: number; text: string } | null {
+): { reply: string; rowId: number; text: string; leaves: boolean } | null {
   let reply: string | null = null;
+  let leaves = false;
   for (let index = entries.length - 1; index >= 0; index--) {
     const entry = entries[index];
     if (!entry || entry.kind === "time" || entry.kind === "learned") continue;
     if (entry.kind === "turn") {
       if (entry.live) return null;
       reply ??= entry.id;
+      leaves ||= leavesSomething(entry);
       continue;
     }
     if (entry.kind !== "user" || reply === null || entry.pending || entry.rowId === null)
       return null;
     if (entry.attachments.length > 0 || entry.note || !entry.text.trim() || !own(entry))
       return null;
-    return { reply, rowId: entry.rowId, text: entry.text };
+    return { reply, rowId: entry.rowId, text: entry.text, leaves };
   }
   return null;
 }

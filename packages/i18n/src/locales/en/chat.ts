@@ -176,6 +176,12 @@ export const chat = {
     },
     signIn: "Sign in again",
     changeKey: "Change the key",
+    owner: {
+      signIn: "An owner of this workspace can sign in again.",
+      changeKey: "An owner of this workspace can change the key.",
+    },
+    signedIn: "You’re signed in. Try again now.",
+    waysFailed: "Couldn’t open the sign-in.",
     model: "Switch the model",
     summarized: "The chat is summarized. Try again now.",
   },
@@ -248,6 +254,11 @@ export const chat = {
     title: "A backup model stepped in",
     explain:
       "{{name}} normally uses {{usual}}. When that model doesn’t answer, a backup writes the reply. {{name}} goes back to {{usual}} by itself once it answers again.",
+  },
+  again: {
+    withModel: "Answer again with another model",
+    replaced: "The new answer replaces this one.",
+    leaves: "The new answer replaces this one. What this one changed or sent stays.",
   },
   without: {
     memory: "Memory",
