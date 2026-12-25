@@ -9,6 +9,10 @@ import { deferPopup } from "@/components/deferred-popup";
 export interface MessagePlace {
   /** Its name as the server keeps it: a Bot's id, `topicView` or `groupView`. */
   chat: string;
+  /** Goes to a stored message of it. */
+  show?: (rowId: number) => void;
+  /** The message a reply longer than the screen answers; null for any other. */
+  questionOf?: (rowId: number) => number | null;
 }
 
 export const MessagePlaceContext = createContext<MessagePlace | null>(null);

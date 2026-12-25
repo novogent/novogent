@@ -128,6 +128,10 @@ export const ACTION_LINES: {
       list: "List the company's Bots with their names, titles and state.",
       starters: "Read the suggested first messages a Bot's chat shows.",
       history: "Read the messages of a Bot's chat or topic.",
+      asked:
+        "List the messages the person wrote in a chat, with the headings of the replies, newest first or before a date.",
+      finds:
+        "List the files, links and web pages of a chat, each with the message it stands in, newest first.",
       events: "Follow a Bot's chat live.",
       send: "Send a message to a Bot in a person's name.",
       sendVoice: "Send a voice message to a Bot in a person's name.",

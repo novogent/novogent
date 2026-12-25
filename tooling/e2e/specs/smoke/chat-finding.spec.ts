@@ -4,7 +4,8 @@ import { createBot, rpc } from "../../src/account.ts";
 import { expect, test } from "../../src/test.ts";
 
 // What a person finds again in a long chat: a conversation set back to unread keeps its dot on every
-// device until it is opened, and a message comes back under For you at the time they asked for.
+// device until it is opened, and a message comes back under For you at the time they asked for. Their own messages and the
+// chat's links are listed beside it, each leading to its place.
 
 const tag = randomBytes(3).toString("hex");
 let botId: string;
@@ -61,6 +62,31 @@ test("a message comes back under For you when it was asked for, and leads to its
   await page.goto("/waiting");
   await card.locator('[data-action="reminder-done"]').click({ timeout: 60_000 });
   await expect(card).toHaveCount(0);
+});
+
+test("the person's messages and the chat's links are listed beside the chat and lead to their place", async ({
+  page,
+}) => {
+  await page.goto(`/bots/${botId}`);
+  const words = `Read https://example.test/offer-${tag} first`;
+  await page.locator("#composer").fill(words, { timeout: 60_000 });
+  await page.keyboard.press("Enter");
+  const message = page.locator('[data-role="user"]', { hasText: words }).last();
+  await expect(message.locator('[data-message-menu]:not([data-message-menu=""])')).toBeAttached({
+    timeout: 120_000,
+  });
+  const row = await message.getAttribute("data-row");
+  const panel = page.locator("aside[data-chat-panel]");
+  if (!(await panel.isVisible())) await page.locator('[data-tool="panel"]').click();
+  await panel.locator('[data-panel-tab="asked"]').click();
+  await panel.locator(`[data-asked-row="${row}"]`).click({ timeout: 60_000 });
+  await expect(message).toBeInViewport();
+
+  await panel.locator('[data-panel-tab="finds"]').click();
+  const links = panel.locator('[data-finds-group="links"]');
+  await expect(links).toContainText(`offer-${tag}`, { timeout: 60_000 });
+  await links.locator("[data-finds-show]").first().click();
+  await expect(page.locator("[data-row]", { hasText: `offer-${tag}` }).last()).toBeInViewport();
 });
 
 test("a topic marked as unread stays marked after a reload and until it is opened", async ({

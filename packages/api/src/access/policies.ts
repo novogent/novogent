@@ -147,6 +147,8 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     list: filtered("the caller's visible Bots"),
     starters: message,
     history: chat,
+    asked: chat,
+    finds: chat,
     export: chat,
     respond: chat,
     answers: filtered(OWN_RECORD),

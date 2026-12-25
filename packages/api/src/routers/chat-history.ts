@@ -12,6 +12,8 @@ import { attributeHistory } from "../company/identity";
 import { chatPlace, FileSeal } from "../files/refs";
 import { protectedProcedure } from "../index";
 import { historyPageSchema } from "../schemas/chat";
+import { askedPageSchema, chatFindsSchema, type ChatFinds } from "../schemas/chat-finds";
+import { personId } from "../schemas/person";
 
 export const chatHistoryRouter = {
   /** A page of the chat's stored history, oldest first; `cursor` reads the page before it. */
@@ -47,6 +49,71 @@ export const chatHistoryRouter = {
         ),
         cursor: reply.result.cursor,
       };
+    }),
+
+  /**
+   * The person's own messages in the chat, newest first, or everyone's in a topic several people
+   * read: what they asked and the headings of the replies, so an old question is found again without
+   * the chat being loaded. `cursor` reads on from an answer, `until` starts at an earlier moment.
+   */
+  asked: protectedProcedure
+    .input(chatInput.extend({ ...historyFields.asked, everyone: z.boolean().default(false) }))
+    .output(askedPageSchema)
+    .handler(async ({ context, input, signal }) => {
+      const { botId, topic, everyone, cursor, until } = input;
+      const { person } = context;
+      const asker = person && !everyone ? { id: personId(person.id), name: person.name } : null;
+      const reply = await runChat(
+        context,
+        botId,
+        {
+          kind: "history",
+          action: {
+            op: "asked",
+            topic: topic ?? null,
+            asker,
+            ...(cursor ? { cursor } : {}),
+            ...(until ? { until } : {}),
+          },
+        },
+        signal,
+      );
+      if (reply.kind !== "history" || reply.result.op !== "asked")
+        throw new BindingError("mismatch");
+      if (reply.result.outcome === "NO_SUCH_TOPIC") throw new NoSuchTopic();
+      return reply.result.outcome;
+    }),
+
+  /** The files, links and web pages of the chat, newest first, each with the message it stands in. */
+  finds: protectedProcedure
+    .input(chatInput.extend(historyFields.finds))
+    .output(chatFindsSchema)
+    .handler(async ({ context, input, signal }) => {
+      const { botId, topic, cursor } = input;
+      const reply = await runChat(
+        context,
+        botId,
+        {
+          kind: "history",
+          action: { op: "finds", topic: topic ?? null, ...(cursor ? { cursor } : {}) },
+        },
+        signal,
+      );
+      if (reply.kind !== "history" || reply.result.op !== "finds")
+        throw new BindingError("mismatch");
+      const { outcome } = reply.result;
+      if (outcome === "NO_SUCH_TOPIC") throw new NoSuchTopic();
+      const seal = await FileSeal.of(context, botId, chatPlace(topic));
+      const made: ChatFinds["made"] = outcome.gone.map((gone) => ({ ...gone, file: null }));
+      const sent: ChatFinds["sent"] = [];
+      for (const item of seal.history(outcome.files, context.access.owner)) {
+        if (item.kind !== "message" || item.rowId === null) continue;
+        const { rowId, at } = item;
+        for (const file of item.files ?? []) made.push({ rowId, at, name: file.name, file });
+        for (const file of item.attachments ?? []) sent.push({ rowId, at, file });
+      }
+      made.sort((a, b) => b.rowId - a.rowId);
+      return { made, sent, links: outcome.links, pages: outcome.pages, cursor: outcome.cursor };
     }),
 
   /** The chat as Hermes renders it for saving, with recognized secrets hidden when requested. */

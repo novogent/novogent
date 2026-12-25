@@ -4,6 +4,8 @@ import {
   answerableAgain,
   bySomeoneElse,
   chatReplies,
+  entryOfRow,
+  questionBefore,
   withQuotes,
   findIn,
   lastSentHere,
@@ -356,11 +358,29 @@ export function ChatScreen({
   }, [from, drawn, chat, t]);
   const showInChat = useShowRow({ scroller, drawn, from, widenTo: setTop, loadTo: chat.loadTo });
   const showRow = useCallback(
-    (rowId: number) => {
+    (rowId: number, heading?: string) => {
       setDrawerAt(null);
-      showInChat(rowId);
+      showInChat(rowId, heading);
     },
     [showInChat],
+  );
+  const readDrawn = useRef(drawn);
+  readDrawn.current = drawn;
+  const messagePlace = useMemo(
+    () => ({
+      chat: draftKey,
+      show: showRow,
+      questionOf: (rowId: number) => {
+        const entry = readDrawn.current[entryOfRow(readDrawn.current, rowId)];
+        const view = scroller.current;
+        const reply =
+          entry && view?.querySelector<HTMLElement>(`[data-entry="${CSS.escape(entry.id)}"]`);
+        // A reply that fits the screen has its question in view already.
+        if (!reply || !view || reply.offsetHeight <= view.clientHeight) return null;
+        return questionBefore(readDrawn.current, entry.id);
+      },
+    }),
+    [draftKey, showRow],
   );
   useEffect(() => {
     if (openAt === undefined || !chat.loaded) return;
@@ -534,7 +554,6 @@ export function ChatScreen({
     ],
   );
   const drawnCtx = useDeferredValue(ctx);
-  const messagePlace = useMemo(() => ({ chat: draftKey }), [draftKey]);
   const replies = useMemo(() => chatReplies(entries, botId), [entries, botId]);
   const byReply = useReplyNotes({ botId, topic }, replies);
   const { resend } = chat;
@@ -670,7 +689,8 @@ export function ChatScreen({
     onNewTopic: startTopic,
     pins: pins.pins,
     pinsFailed: pins.failed,
-    onShowPin: showRow,
+    onShow: showRow,
+    shared: audience !== null,
     onUnpin: (pin: ChatPin) => void pins.unpin(pin),
     entries: drawn,
     older:

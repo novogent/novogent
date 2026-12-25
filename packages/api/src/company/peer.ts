@@ -602,6 +602,13 @@ export class PeerHost {
         const reply = await executeChat(this.hub, bot.name, command.request, operation, source);
         if (reply.kind === "history" && reply.result.op === "history") {
           reply.result.items = await this.files.history(source, connection, reply.result.items);
+        } else if (
+          reply.kind === "history" &&
+          reply.result.op === "finds" &&
+          reply.result.outcome !== "NO_SUCH_TOPIC"
+        ) {
+          const { outcome } = reply.result;
+          outcome.files = await this.files.history(source, connection, outcome.files);
         }
         await verify();
         const sessions = chat

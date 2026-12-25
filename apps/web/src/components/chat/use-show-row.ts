@@ -1,9 +1,14 @@
 import { entryOfRow, type TimelineEntry } from "@novogent/core";
 import { useRowTarget } from "@novogent/core/queries";
-import { useEffect, type RefObject } from "react";
+import { useCallback, useEffect, useRef, type RefObject } from "react";
 
 /** Entries drawn above a message brought into view, so it reads with what led to it. */
 const CONTEXT = 4;
+
+/** Shows a stored message of the chat, at the heading of a reply when one is named. */
+export type ShowMessage = (rowId: number, heading?: string) => void;
+
+const plain = (text: string | null) => (text ?? "").replace(/\s+/g, " ").trim();
 
 /**
  * Brings a stored message of the chat into view: reads older pages until it is loaded, widens the
@@ -22,8 +27,9 @@ export function useShowRow({
   from: number;
   widenTo: (entryId: string) => void;
   loadTo: (rowId: number) => Promise<boolean>;
-}) {
+}): ShowMessage {
   const { target, show, reached } = useRowTarget(loadTo);
+  const part = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     if (target === null) return;
@@ -39,13 +45,20 @@ export function useShowRow({
     // Two frames: a drawer that was open closes and hands focus back first, then the message takes it.
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
-        const row = scroller.current?.querySelector<HTMLElement>(
+        const drawnEntry = scroller.current?.querySelector<HTMLElement>(
           `[data-entry="${CSS.escape(entry.id)}"]`,
         );
+        const heading = part.current;
+        const row =
+          (heading &&
+            [...(drawnEntry?.querySelectorAll<HTMLElement>('[role="heading"]') ?? [])].find(
+              ({ textContent }) => plain(textContent) === plain(heading),
+            )) ||
+          drawnEntry;
         if (!row) return;
         row.tabIndex = -1;
         // At once: a glide misses the message when the ones it passes measure on the way.
-        row.scrollIntoView({ block: "center", behavior: "instant" });
+        row.scrollIntoView({ block: row === drawnEntry ? "center" : "start", behavior: "instant" });
         row.focus({ preventScroll: true });
         row.removeAttribute("data-shown");
         void row.offsetWidth;
@@ -57,5 +70,11 @@ export function useShowRow({
     );
   }, [target, reached, drawn, from, widenTo, scroller]);
 
-  return show;
+  return useCallback(
+    (rowId, heading) => {
+      part.current = heading;
+      show(rowId);
+    },
+    [show],
+  );
 }

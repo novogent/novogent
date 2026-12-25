@@ -392,7 +392,8 @@ export function boardEvents(text: string): BoardEvent[] | null {
   return events.length > 0 ? events : null;
 }
 
-const rowText = (row: TranscriptRow): string => {
+/** A stored row's words, however Hermes kept them. */
+export const rowText = (row: TranscriptRow): string => {
   if (typeof row.text === "string") return row.text;
   if (typeof row.content === "string") return row.content;
   if (Array.isArray(row.content)) {

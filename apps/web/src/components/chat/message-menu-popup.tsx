@@ -1,8 +1,8 @@
 import { postponeChoices } from "@novogent/core";
 import { reminderText, useRemind } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import { AlarmClock, CalendarClock } from "lucide-react";
-import { useState } from "react";
+import { AlarmClock, CalendarClock, CornerLeftUp } from "lucide-react";
+import { useLayoutEffect, useState } from "react";
 
 import type { DeferredPopupProps } from "@/components/deferred-popup";
 import { PickMoment } from "@/components/for-you/later-menu";
@@ -28,6 +28,12 @@ export function MessageMenuPopup({
   const { t } = useTranslation();
   const [picking, setPicking] = useState(false);
   const remind = useRemind();
+  const { rowId, role } = message;
+  const [question, setQuestion] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    if (open && rowId !== null && role === "assistant")
+      setQuestion(place.questionOf?.(rowId) ?? null);
+  }, [open, rowId, role, place]);
   const remindAt = (at: number) =>
     remind.set({
       chat: place.chat,
@@ -41,6 +47,15 @@ export function MessageMenuPopup({
       <Menu open={open} onOpenChange={onOpenChange}>
         <MenuTrigger {...trigger} />
         <MenuContent align="end">
+          {question === null ? null : (
+            <MenuItem
+              data-action="to-question"
+              icon={<CornerLeftUp aria-hidden />}
+              onClick={() => place.show?.(question)}
+            >
+              {t("chat.asked.toQuestion")}
+            </MenuItem>
+          )}
           <MenuGroup>
             <MenuLabel>{t("chat.remind.label")}</MenuLabel>
             {postponeChoices(Date.now()).map(({ choice, until }) => (

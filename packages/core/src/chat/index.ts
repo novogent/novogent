@@ -9,6 +9,7 @@ export * from "./quotes.ts";
 export * from "./file-marks.ts";
 export * from "./named-files.ts";
 export * from "./find.ts";
+export * from "./finds.ts";
 export * from "./frame.ts";
 export * from "./frame-send.ts";
 export * from "./helpers.ts";

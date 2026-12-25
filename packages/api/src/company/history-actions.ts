@@ -10,6 +10,7 @@ import {
   historyPageSchema,
 } from "../schemas/chat";
 import { topicIdSchema } from "../schemas/topics";
+import { askedIn, askedResult, askerSchema, findsIn, findsResult } from "./chat-finds";
 
 export const historyFields = {
   history: {
@@ -17,12 +18,26 @@ export const historyFields = {
     cursor: z.string().max(4096).optional(),
   },
   export: { format: chatExportFormatSchema, redact: z.boolean() },
+  asked: {
+    cursor: z.string().max(4096).optional(),
+    /** Only messages from before this moment (ms). */
+    until: z.number().int().positive().optional(),
+  },
+  finds: { cursor: z.string().max(4096).optional() },
 };
 
 const topic = topicIdSchema.nullable();
 export const historyAction = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("history"), topic, ...historyFields.history }),
   z.strictObject({ op: z.literal("export"), topic, ...historyFields.export }),
+  z.strictObject({
+    op: z.literal("asked"),
+    topic,
+    /** Whose messages; null for everyone's. */
+    asker: askerSchema.nullable(),
+    ...historyFields.asked,
+  }),
+  z.strictObject({ op: z.literal("finds"), topic, ...historyFields.finds }),
 ]);
 
 // Only the company can resolve historical profile names and match steps to its decisions.
@@ -49,6 +64,8 @@ export const historyResult = z.discriminatedUnion("op", [
       .strictObject({ content: z.string() })
       .or(z.enum(["TOO_LARGE", "EMPTY", "NO_SUCH_TOPIC"])),
   }),
+  z.strictObject({ op: z.literal("asked"), outcome: askedResult.or(z.literal("NO_SUCH_TOPIC")) }),
+  z.strictObject({ op: z.literal("finds"), outcome: findsResult.or(z.literal("NO_SUCH_TOPIC")) }),
 ]);
 
 export async function executeHistory(
@@ -78,11 +95,17 @@ export async function executeHistory(
     }
   }
   try {
+    if (op === "asked") {
+      const { cursor, asker, until = null } = action;
+      return { op, outcome: await askedIn(bot, { topic, cursor, asker, until }) };
+    }
+    if (op === "finds")
+      return { op, outcome: await findsIn(bot, hub.install, { topic, cursor: action.cursor }) };
     const content = await bot.exportChat(topic, action.format, action.redact);
     return { op, outcome: { content } };
   } catch (error) {
     if (error instanceof NoSuchTopic) return { op, outcome: "NO_SUCH_TOPIC" };
-    if (error instanceof ChatNotExported)
+    if (op === "export" && error instanceof ChatNotExported)
       return { op, outcome: error.reason === "too_large" ? "TOO_LARGE" : "EMPTY" };
     throw error;
   }

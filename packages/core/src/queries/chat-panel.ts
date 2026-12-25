@@ -4,7 +4,16 @@ import { createContext, useContext } from "react";
 import type { AppPage, ChatFileDoor } from "../index.ts";
 
 /** The tabs of the chat's panel, in the order they show. */
-export const PANEL_TABS = ["info", "work", "routines", "files", "topics", "pins"] as const;
+export const PANEL_TABS = [
+  "info",
+  "work",
+  "routines",
+  "files",
+  "topics",
+  "pins",
+  "asked",
+  "finds",
+] as const;
 export type PanelTab = (typeof PANEL_TABS)[number];
 
 /** A file the chat's panel reads: one of the working folder, or one a chat named. */

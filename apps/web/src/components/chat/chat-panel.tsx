@@ -7,7 +7,7 @@ import { useTranslation } from "@novogent/i18n";
 import { IconButton } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
-import { Activity, AlarmClock, Folder, Info, Pin, X } from "lucide-react";
+import { Activity, AlarmClock, Folder, Info, Link2, MessageSquareText, Pin, X } from "lucide-react";
 import {
   lazy,
   Suspense,
@@ -40,6 +40,7 @@ import { PANEL_TABS, type PanelTab } from "./panel-state";
 import { PinsList } from "./pins-list";
 import type { PreviewChat } from "./preview-card";
 import { RoutinesPanel } from "./routines-panel";
+import type { ShowMessage } from "./use-show-row";
 import { WorkPanel } from "./work-panel";
 
 // The readers load only when a file opens beside the chat, so the chat keeps its bytes.
@@ -48,6 +49,12 @@ const PanelReader = lazy(() =>
 );
 const AppReader = lazy(() =>
   import("./app-reader").then((module) => ({ default: module.AppReader })),
+);
+const AskedList = lazy(() =>
+  import("./asked-list").then((module) => ({ default: module.AskedList })),
+);
+const FindsList = lazy(() =>
+  import("./finds-list").then((module) => ({ default: module.FindsList })),
 );
 const RunReader = lazy(() =>
   import("./run-reader").then((module) => ({ default: module.RunReader })),
@@ -60,6 +67,8 @@ const ICONS: Record<PanelTab, ComponentType<{ className?: string; strokeWidth?: 
   files: Folder,
   topics: TopicsIcon,
   pins: Pin,
+  asked: MessageSquareText,
+  finds: Link2,
 };
 
 interface PanelProps {
@@ -76,7 +85,10 @@ interface PanelProps {
   onNewTopic: () => void;
   pins: ChatPin[];
   pinsFailed: boolean;
-  onShowPin: (rowId: number) => void;
+  /** Goes to a message of the chat: a pin's, or one a list of the panel names. */
+  onShow: ShowMessage;
+  /** Several people write in this chat. */
+  shared: boolean;
   onUnpin: (pin: ChatPin) => void;
   entries: TimelineEntry[];
   /** Reads every message before the loaded ones; null once the chat is read to its start. */
@@ -97,7 +109,8 @@ interface PanelProps {
 
 /**
  * The side panel beside a chat in the wide frame: the chat's info, what the Bot works on, its
- * routines and their runs, the Bot's own files, its topics and the pinned messages, one at a time. A file a chat names or a tab lists, or an app
+ * routines and their runs, the Bot's own files, its topics, the pinned messages, the person's own
+ * messages and the chat's files and links, one at a time. A file a chat names or a tab lists, or an app
  * a reply links, opens over the tab at the panel's own width and goes back to it, focus on what opened it. It is a
  * white panel of its own on the island's grey ground, beside the chat's, and floats over the chat
  * where the window has no room for both. Its start edge sets
@@ -323,7 +336,8 @@ function PanelTabs({
   onNewTopic,
   pins,
   pinsFailed,
-  onShowPin,
+  onShow,
+  shared,
   onUnpin,
   entries,
   older,
@@ -353,6 +367,8 @@ function PanelTabs({
     files: t("chat.panel.files"),
     topics: t("chat.panel.topics"),
     pins: t("chat.panel.pins"),
+    asked: t("chat.panel.asked"),
+    finds: t("chat.panel.finds"),
   };
   // The folder the Files tab shows, relative to the Bot's own; another Bot starts at its top.
   const [place, setPlace] = useState({ botId, folder: "" });
@@ -378,7 +394,10 @@ function PanelTabs({
           aria-label={t("chat.panel.label")}
           className={cn(
             "me-auto flex max-w-120 min-w-0 flex-1 gap-0.5",
-            !drag && "justify-between",
+            // On a phone the row scrolls sideways, so each tab keeps the size a finger needs.
+            drag
+              ? "touch-pan-x overflow-x-auto [scrollbar-width:none] pointer-coarse:*:min-w-11"
+              : "justify-between",
           )}
         >
           {shownTabs.map((each) => {
@@ -507,12 +526,37 @@ function PanelTabs({
               onNewTopic={onNewTopic}
               onGo={(id) => void navigate(chatPlace({ botId, topic: id }))}
             />
+          ) : tab === "asked" || tab === "finds" ? (
+            <Suspense
+              fallback={<p className="px-4 text-footnote text-ink-3">{t("common.loading")}</p>}
+            >
+              {tab === "asked" ? (
+                <AskedList
+                  key={`${botId}/${topic}`}
+                  botId={botId}
+                  topic={topic}
+                  shared={shared}
+                  version={version}
+                  onShow={onShow}
+                />
+              ) : (
+                <FindsList
+                  key={`${botId}/${topic}`}
+                  botId={botId}
+                  topic={topic}
+                  name={name}
+                  version={version}
+                  onFile={onFile}
+                  onShow={onShow}
+                />
+              )}
+            </Suspense>
           ) : (
             <PinsList
               name={name}
               pins={pins}
               failed={pinsFailed}
-              onShow={onShowPin}
+              onShow={onShow}
               onUnpin={onUnpin}
               className="px-4"
             />
