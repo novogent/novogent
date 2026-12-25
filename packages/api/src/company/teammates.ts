@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 
 import { teammateReceipt } from "@novogent/db/schema/installations";
 import { relayDigest } from "./teammate-message";
+import { loadFixedT } from "@novogent/i18n/catalog";
 import { BotConnection, teammates } from "@novogent/hermes";
 import { z } from "zod";
 
@@ -15,8 +16,12 @@ import { COMPANY_BOT_ID } from "../schemas/bot-id";
 import { ToolRefusal } from "./desk";
 import { shownName } from "./organization";
 import { noReach, requireOpenLine } from "./origin";
+import { installationLanguage, personLanguage } from "./person-language";
 import { dropQuestion, keepQuestion } from "./turn";
 import { askerId, type Asker } from "../access/authority";
+import type { Context } from "../context";
+import type { TeammateWait } from "../waits/desk";
+import { waitDesk, waitForTeammate } from "../waits/start";
 
 /** `ask_teammate`: a question from a topic or across installations. */
 export const teammateArgs = z.object({
@@ -26,7 +31,8 @@ export const teammateArgs = z.object({
 export type TeammateArgs = z.infer<typeof teammateArgs>;
 
 /** How long a turn waits for the reply: under Hermes's 420 s tool deadline, which a
- * plugin tool cannot extend, so the Bot hears "still working" rather than a timeout. */
+ * plugin tool cannot extend, so the Bot hears "still working" rather than a timeout. The answer
+ * then starts a turn of its own where a wait may (`waitForTeammate`). */
 const ASK_TIMEOUT_MS = 5 * 60_000;
 
 /** Questions one session may put to one teammate within {@link REPEAT_WINDOW_MS}. A card's worker
@@ -63,6 +69,8 @@ export interface Asking {
   standing: () => Promise<Asker>;
   /** The Bots this turn's own question came through, the first one leading; none without one. */
   line: readonly string[];
+  /** Set in a routine's or a card's run, which is no chat a later answer could go on in. */
+  run?: boolean;
   timeoutMs?: number;
   now?: number;
   signal?: AbortSignal;
@@ -71,12 +79,13 @@ export interface Asking {
 /**
  * Asks `teammate` as `botId` and answers with its reply. The question shows as that Bot's message
  * in the teammate's conversation with the person the turn acts for; the asking turn waits for the
- * reply. Where that is the teammate's Bot Chat, on one installation, Hermes owns delivery from Bot
- * Chat through `message_agent`, except in a turn a teammate asked for: `message_agent` brings its
- * reply only after the turn, too late for the answer the asking Bot waits for.
+ * reply for five minutes, and a later one starts a turn in the chat it was asked from. Where that
+ * is the teammate's Bot Chat, on one installation, Hermes owns delivery from Bot Chat through
+ * `message_agent`, except in a turn a teammate asked for: `message_agent` brings its reply only
+ * after the turn, too late for the answer the asking Bot waits for.
  */
 export async function askTeammate(
-  source: CompanySource,
+  source: CompanySource & Pick<Context, "installation">,
   botId: string,
   args: TeammateArgs,
   asking: Asking,
@@ -152,6 +161,13 @@ export async function askTeammate(
     ),
     from: { profile, handle },
   };
+  const wait: TeammateWait = { kind: "teammate", botId: target.id, topic, delivery };
+  const name = shownName(target.name);
+  // Asked again after its wait was set, the same question already has a turn to come.
+  const kept = (await waitDesk(source).open()).some(
+    ({ condition }) => condition.kind === "teammate" && condition.delivery.id === id,
+  );
+  if (kept) return stillWorking(target.id, name, "comes");
   let recorded = false;
   let sent = false;
   const answer = await teammates.askTeammate(
@@ -201,17 +217,53 @@ export async function askTeammate(
   );
   // One still at work keeps the person it works for until it is done.
   if (answer.status !== "waiting") dropQuestion(source.db, id);
-  const name = shownName(target.name);
   switch (answer.status) {
     case "answered":
       return { teammate: target.id, reply: answer.reply };
     case "failed":
       throw new ToolRefusal(`${name} could not answer: ${answer.error}`);
-    case "waiting":
-      return {
-        teammate: target.id,
-        reply: null,
-        message: `${name} is still working on it. Its answer will be in its own chat; carry on without it or ask again later.`,
-      };
+    case "waiting": {
+      const behind = await standing();
+      // Work somebody outside may have written, and work a teammate asked for, wakes nobody later.
+      const comes =
+        typeof behind === "string" &&
+        !asking.run &&
+        line.length === 0 &&
+        (await answerLabel(source, behind, name)
+          .then((label) => waitForTeammate(source, { botId, session, userId: behind }, wait, label))
+          // The question is on its way whatever fails here, so the Bot hears that it is.
+          .catch(() => false));
+      return stillWorking(target.id, name, comes ? "comes" : turn ? "again" : "stays");
+    }
   }
+}
+
+/** What the chat says the Bot waits for, in the language of the person there. */
+async function answerLabel(
+  source: CompanySource & Pick<Context, "installation">,
+  userId: string,
+  name: string,
+): Promise<string> {
+  const language = await personLanguage(
+    source.db,
+    userId,
+    installationLanguage(source.installation),
+  );
+  const { t } = await loadFixedT(language);
+  return t("chat.waits.teammate", { name });
+}
+
+/**
+ * What a turn hears of a teammate that is not done: that the answer `comes` by itself, that asking
+ * `again` in this turn waits on for the same answer, or that it `stays` in the teammate's own chat.
+ */
+function stillWorking(teammate: string, name: string, then: "comes" | "again" | "stays") {
+  const what = {
+    comes:
+      "Its answer starts a turn of yours in this chat by itself, so do not ask again and set no wait for it. Do what works without it, then finish and tell the person what you still wait for.",
+    again:
+      "Its answer starts no turn of yours. Call ask_teammate again in this turn with exactly the same words to wait on for it, or carry on without it and say what is missing.",
+    stays: "Its answer will be in its own chat. Carry on without it and say what is missing.",
+  };
+  return { teammate, reply: null, message: `${name} is still working on it. ${what[then]}` };
 }

@@ -16,6 +16,8 @@ ASK_TEAMMATE = {
         "Ask a Bot on another machine a question, or ask from a topic or a private chat. For a "
         "teammate on this machine in your Bot Chat use message_agent. The question shows in the "
         "teammate's chat with the person you act for, and its reply comes back here as this tool's result. "
+        "When it needs longer than five minutes, the result says so, and whether its answer starts a "
+        "turn of yours in this chat by itself. "
         "Ask one clear question with the context it needs; do not ask the same teammate again "
         "while it is still working on your question."
     ),

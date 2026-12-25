@@ -111,7 +111,15 @@ export async function askedIn(
 }
 
 /** How Hermes settles a delivery: `settled` with the reply, or one of the ends without one. */
-const ENDED = new Set(["failed", "cancelled", "refused"]);
+const ENDED = new Set(["failed", "cancelled", "refused", "ambiguous"]);
+
+/** What a delivery's receipt says of the answer, by whoever reads it and however late. */
+export function answerIn(receipt: RelayReceipt): TeammateAnswer {
+  if (receipt.status === "settled") return { status: "answered", reply: receipt.reply ?? "" };
+  if (ENDED.has(receipt.status))
+    return { status: "failed", error: receipt.error || receipt.reason || receipt.status };
+  return { status: "waiting" };
+}
 
 /**
  * Delivers once and reads the same delivery's receipt until the teammate's turn settles or
@@ -125,11 +133,8 @@ export async function askTeammate(
   const now = options.now ?? Date.now;
   const until = now() + options.timeoutMs;
   for (;;) {
-    const receipt = await deliver();
-    if (receipt.status === "settled") return { status: "answered", reply: receipt.reply ?? "" };
-    if (ENDED.has(receipt.status))
-      return { status: "failed", error: receipt.error || receipt.reason || receipt.status };
-    if (now() >= until) return { status: "waiting" };
+    const answer = answerIn(await deliver());
+    if (answer.status !== "waiting" || now() >= until) return answer;
     await new Promise((resolve) => setTimeout(resolve, options.pollMs ?? 2000));
   }
 }

@@ -69,7 +69,8 @@ export const setWaitSchema = z.object({
 
 export const waitSchema = z.object({
   id: waitIdSchema,
-  kind: z.enum(["page", "card", "answer", "time"]),
+  /** `teammate`: the late answer of a Bot this one asked, which the server waits for by itself. */
+  kind: z.enum(["page", "card", "answer", "time", "teammate"]),
   label: z.string(),
   /** Epoch ms. */
   until: z.number(),

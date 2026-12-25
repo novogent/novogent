@@ -64,10 +64,15 @@ export class WaitUnread extends Error {}
 /** The time given is past or too far on. */
 export class WaitTimeRefused extends Error {}
 
+/** Set by the server alone, for a teammate still at work when the turn that asked it went on. */
+export type TeammateWait = Extract<WaitCondition, { kind: "teammate" }>;
+
 export interface WaitSources {
   db: Database;
   /** Looks at the condition with the rights the person has now. Uses no model. */
   look(userId: string, condition: Exclude<WaitCondition, { kind: "time" }>): Promise<Looked>;
+  /** A teammate's answer, for the turn that brings it; null when the person may not have it now. */
+  answered(userId: string, condition: TeammateWait): Promise<string | null>;
   /** When a person last wrote in the chat, by the clock of the Bot's computer (ms); 0 for never. */
   written(place: WaitPlace): Promise<number>;
   /** Whether the Bot may go on for the person now; see `CarryOnSources.may`. */
@@ -199,14 +204,15 @@ export class WaitDesk {
    */
   async set(
     turn: WaitPlace & { userId: string },
-    given: { condition: WaitGiven; label: string; next: string; until?: number },
+    given: { condition: WaitGiven | TeammateWait; label: string; next: string; until?: number },
     after: string | null = null,
   ): Promise<WaitRow | null> {
     const { label, next } = given;
     const until = this.timeOf(given.until ?? this.now() + WAIT_DEFAULT_MS, given.condition.kind);
     const chain = after === null ? 0 : await this.chainAfter(turn, given.condition, after);
     const condition = await this.kept(turn, given.condition);
-    if (condition.kind !== "time") {
+    // Whoever asked a teammate has just read that it is still at work.
+    if (condition.kind !== "time" && condition.kind !== "teammate") {
       const looked = await this.sources.look(turn.userId, condition).catch((error: unknown) => {
         throw new WaitUnread(condition.kind, { cause: error });
       });
@@ -258,7 +264,11 @@ export class WaitDesk {
    * The place in the row of returns without a person's message. It counts every one set since the
    * wait that started this turn, so two set in one turn cannot double from then on.
    */
-  private async chainAfter(place: WaitPlace, condition: WaitGiven, after: string): Promise<number> {
+  private async chainAfter(
+    place: WaitPlace,
+    condition: Pick<WaitCondition, "kind">,
+    after: string,
+  ): Promise<number> {
     const [from] = await this.db
       .select()
       .from(chatWait)
@@ -273,7 +283,7 @@ export class WaitDesk {
     return chain;
   }
 
-  private async kept(place: WaitPlace, given: WaitGiven): Promise<WaitCondition> {
+  private async kept(place: WaitPlace, given: WaitGiven | TeammateWait): Promise<WaitCondition> {
     if (given.kind !== "time") return given;
     if (!given.unlessWritten) return { kind: "time" };
     const after = await this.sources.written(place).catch((error: unknown) => {
@@ -481,10 +491,16 @@ export class WaitDesk {
         await this.db.update(chatWait).set({ attempts }).where(eq(chatWait.id, id));
         return;
       }
+      const { condition } = row;
+      const reply =
+        condition.kind === "teammate" && outcome === "met"
+          ? await this.sources.answered(row.userId, condition)
+          : "";
+      const ended = reply === null ? "gone" : outcome;
       // A try that broke off may have reached the chat, and it goes on only once.
       if (attempts === 0 || !(await this.sources.told(turn, id)))
-        await this.sources.send(turn, waitNote(row, outcome));
-      await this.end(row, outcome);
+        await this.sources.send(turn, waitNote(row, ended, reply ?? ""));
+      await this.end(row, ended);
     } catch (error) {
       this.sources.log?.(`waits: a chat did not go on (${String(error)})`);
       if (attempts + 1 >= TRIES_MAX) await this.end(row, "failed");
@@ -492,10 +508,20 @@ export class WaitDesk {
   }
 
   /** `until` tells whether a person moved it since `row` was read. */
-  private async end({ id, until }: WaitRow, end: NonNullable<WaitRow["end"]>): Promise<void> {
+  private async end(
+    { id, until, condition }: WaitRow,
+    end: NonNullable<WaitRow["end"]>,
+  ): Promise<void> {
     await this.db
       .update(chatWait)
-      .set({ end, endedAt: new Date(this.now()) })
+      .set({
+        end,
+        endedAt: new Date(this.now()),
+        // The question's words stay in the two chats; nothing reads them here any more.
+        ...(condition.kind === "teammate"
+          ? { condition: { ...condition, delivery: { ...condition.delivery, message: "" } } }
+          : {}),
+      })
       .where(and(eq(chatWait.id, id), eq(chatWait.until, until), isNull(chatWait.endedAt)));
     this.changed();
   }

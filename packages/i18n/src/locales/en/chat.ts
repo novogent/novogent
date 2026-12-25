@@ -188,6 +188,8 @@ export const chat = {
   /** What a Bot waits for in the chat; `label` is a noun phrase such as "Bora's price list". */
   waits: {
     list: "What {{name}} waits for",
+    /** The `label` of a teammate's late answer. */
+    teammate: "an answer from {{name}}",
     for: "Waiting for {{label}}, until {{when}}",
     time: "{{name}} comes back {{when}}: {{label}}",
     timeUnless: "{{name}} comes back {{when}}, unless somebody writes here first: {{label}}",

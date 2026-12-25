@@ -187,6 +187,7 @@ export const chat: Catalog["chat"] = {
   },
   waits: {
     list: "{{name}} neyi bekliyor",
+    teammate: "{{name}} adlı Bot’un yanıtı",
     for: "{{label}} bekleniyor, en geç {{when}}",
     time: "{{name}} geri dönecek, {{when}}: {{label}}",
     timeUnless: "Önce buraya biri yazmazsa {{name}} geri dönecek, {{when}}: {{label}}",

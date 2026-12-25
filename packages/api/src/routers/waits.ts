@@ -2,7 +2,6 @@ import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import type { Access } from "../access/access";
-import { runTeammateAction } from "../company/ability-dispatch";
 import { chatInput } from "../company/chat-input";
 import type { CompanySource } from "../company/installations";
 import { inChat } from "../company/shared";
@@ -29,7 +28,7 @@ import {
   type WaitPlace,
   type WaitRow,
 } from "../waits/desk";
-import { waitDesk, waitThatBegan } from "../waits/start";
+import { chatOfSession, waitDesk, waitThatBegan } from "../waits/start";
 
 // "Tell me when" and "I come back at 15:40" in a chat (rung 4: Hermes's routines and page monitor
 // start a run of their own on a schedule until somebody removes it, and none goes on with a chat
@@ -87,23 +86,6 @@ async function refused<T>(work: Promise<T>): Promise<T> {
   }
 }
 
-/** The chat the Bot's session is. A group's seat, a side session or a messaging app is none. */
-async function chatOf(
-  source: CompanySource,
-  botId: string,
-  session: string | null | undefined,
-): Promise<string | null> {
-  if (session) {
-    const origin = await runTeammateAction(source, botId, { op: "origin", session });
-    if (origin.op === "origin" && origin.topic !== null) return origin.topic;
-    const main = await runTeammateAction(source, botId, { op: "canonical", session });
-    if (main.op === "canonical" && main.main) return null;
-  }
-  throw new ORPCError("BAD_REQUEST", {
-    message: "You can only wait in your own chat with a person in Novogent.",
-  });
-}
-
 async function owned(
   context: CompanySource & { access: Access },
   place: WaitPlace,
@@ -133,7 +115,11 @@ export const waitsRouter = {
       const { bot, person, access } = context;
       if (!bot)
         throw new ORPCError("BAD_REQUEST", { message: "Ask the Bot in its chat to wait for it." });
-      const topic = await chatOf(context, bot.profile, bot.session);
+      const topic = await chatOfSession(context, bot.profile, bot.session);
+      if (topic === undefined)
+        throw new ORPCError("BAD_REQUEST", {
+          message: "You can only wait in your own chat with a person in Novogent.",
+        });
       const place = { botId: bot.profile, topic };
       if (!(await inChat(context.db, access, { ...place, userId: person.id })))
         throw new ORPCError("NOT_FOUND", { message: "No such conversation." });

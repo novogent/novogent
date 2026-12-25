@@ -10,6 +10,16 @@ export type WaitCondition =
   | { kind: "page"; url: string; text: string; gone: boolean }
   | { kind: "card"; cardId: string; states: string[] }
   | { kind: "answer"; decisionId: string }
+  /**
+   * The late answer to a question the Bot put to the Bot `botId`, in the conversation `topic` there
+   * (null for its Bot Chat). The same delivery handed over again reads its receipt.
+   */
+  | {
+      kind: "teammate";
+      botId: string;
+      topic: string | null;
+      delivery: { id: string; message: string; from: { profile: string; handle: string } };
+    }
   /** With `after`, the chat's newest message of a person then, a newer one makes it needless. */
   | { kind: "time"; after?: number };
 

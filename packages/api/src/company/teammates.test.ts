@@ -19,10 +19,11 @@ import { askTeammate } from "./teammates";
 import { writeLinkIn } from "@novogent/auth/bot-access";
 import { user } from "@novogent/db/schema/auth";
 import { eq } from "drizzle-orm";
-import { testGrant, testPerson } from "../access/access.fixtures";
+import { testConversation, testGrant, testPerson } from "../access/access.fixtures";
 import { executePlugin } from "./channel";
 import { standingPassedOn, turnCaller } from "./origin";
 import { keepQuestion } from "./turn";
+import { waitDesk } from "../waits/start";
 
 function running(hub: HermesHub) {
   hub.api.request = async (method, path, input) => {
@@ -202,6 +203,53 @@ test("the three-question limit applies to one chat and teammate in one company",
   assert.equal(other.delivered.length, 1);
   await ask(31 * 60_000);
   assert.equal(delivered.length, 4);
+});
+
+test("a late answer comes back once to the chat it was asked from, for the person it was asked for", async (t) => {
+  const { hermes, ada, bora } = await hub(t);
+  const TOPIC = "20261225_101010_abcdef";
+  await testPerson(hermes.db, "deniz", { on: [ada, bora] });
+  await testConversation(hermes.db, "deniz", ada, TOPIC, false);
+  const local = await hermes.hermes();
+  local.bot("ada").topicOf = async (session) => (session === "a-topic" ? TOPIC : null);
+  local.bot("ada").history = async () => ({ rows: [], nextCursor: null });
+  let receipt: { status: string; reply?: string } = { status: "running" };
+  local.bot("bora").relayDelivery = async () => receipt;
+  const ask = (turn: string, change: object = {}) =>
+    askTeammate(
+      hermes,
+      ada,
+      { teammate: bora, message: "When is the launch?" },
+      { ...from("a-topic", bora), standing: async () => "deniz", turn, timeoutMs: 0, ...change },
+    );
+  const waits = () => waitDesk(hermes).open();
+
+  // A run, a question that came through another Bot and outside words wake nobody later.
+  for (const change of [
+    { run: true },
+    { line: ["cem"] },
+    { standing: async () => ({ userId: "deniz", outside: true as const }) },
+  ]) {
+    const { message } = await ask("t0", { ...change, session: JSON.stringify(change) });
+    assert.match(String(message), /starts no turn of yours/);
+  }
+  assert.deepEqual(await waits(), []);
+
+  assert.match(String((await ask("t1")).message), /starts a turn of yours in this chat by itself/);
+  assert.match(String((await ask("t1")).message), /starts a turn of yours in this chat by itself/);
+  const [kept, ...more] = await waits();
+  assert.deepEqual([kept?.topic, kept?.userId, kept?.condition.kind], [TOPIC, "deniz", "teammate"]);
+  assert.equal(more.length, 0, "one question has one turn to come");
+  assert.match(kept?.label ?? "", /Bora|bora/);
+
+  await waitDesk(hermes).look();
+  assert.equal((await waits())[0]?.due, null, "it is still at work");
+  receipt = { status: "settled", reply: "Tuesday." };
+  await waitDesk(hermes).look();
+  assert.equal(
+    (await waitDesk(hermes).one({ botId: ada, topic: TOPIC }, kept?.id ?? "")).due,
+    "met",
+  );
 });
 
 /**
