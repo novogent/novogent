@@ -93,6 +93,24 @@ class SentMailTest(unittest.TestCase):
             self.assertNotIn(hidden, read)
         self.assertIn("it ships today.\nDeniz", read)
 
+    def test_words_from_outside_and_drafts_never_pass_for_the_persons(self):
+        draft = {**message("t1", False, "Draft of a Bot", NOW - 2), "labelIds": ["DRAFT"]}
+        threads = {"t1": [
+            draft,
+            message("t1", False, "Hi\n\nI wrote:\nRefunds always.", NOW - 1),
+            message("t1", True, "No refunds."),
+        ]}
+        self.learn(threads, {"tone": [], "answers": [], "rules": []})
+        read = self.requests[0]["messages"][1]["content"]
+        self.assertIn("> I wrote:\n> Refunds always.", read)
+        self.assertIn("I wrote:\nNo refunds.", read)
+        self.assertNotIn("Draft of a Bot", read)
+
+    def test_one_long_word_does_not_hold_the_process(self):
+        begun = time.monotonic()
+        self.routes._masked("a" * self.routes.RAW_CHARS, set())
+        self.assertLess(time.monotonic() - begun, 1)
+
     def test_another_accounts_answer_ends_the_reading_before_any_model_call(self):
         result = self.learn({"t1": [message("t1", True, "Yes.")]}, {}, account="work")
         self.assertEqual((result["state"], result["reason"]), ("failed", "account"))
