@@ -43,6 +43,9 @@ const pngSchema = z
   .instanceof(Uint8Array)
   .refine((bytes) => bytes.length <= LARGEST_BYTES && PNG.every((byte, at) => bytes[at] === byte));
 
+/** Shows a window without the focus; Wayland knows no such way, and the window must appear. */
+const appear = (window: BrowserWindow) => (isWayland ? window.show() : window.showInactive());
+
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 function pictureOf(image: NativeImage): ScreenPicture | null {
@@ -237,7 +240,7 @@ export class Screens {
         if (window.isDestroyed()) continue;
         if (locked) this.options.keep(window);
         else {
-          if (!window.isVisible()) window.showInactive();
+          if (!window.isVisible()) appear(window);
           if (full) window.setFullScreen(true);
         }
       }
@@ -313,8 +316,9 @@ export class Screens {
       const late = setTimeout(() => {
         if (this.sheets.some(({ drawn }) => !drawn)) fail();
       }, READY_MS);
-      // The keys reach these windows only with the focus, which a system may refuse.
-      const escape = globalShortcut.register("Escape", cancel);
+      // The keys reach these windows only with the focus, which a system may refuse. Wayland gives
+      // it to the one window there, and would ask the person about a key for every program.
+      const escape = !isWayland && globalShortcut.register("Escape", cancel);
       const end = (answer: ScreenAnswer) => {
         if (this.end !== end) return;
         this.end = null;
@@ -390,7 +394,7 @@ export class Screens {
   /** The screen the pointer is on takes the keyboard. */
   private show(sheet: Sheet): void {
     sheet.drawn = true;
-    sheet.window.showInactive();
+    appear(sheet.window);
     const here = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
     if (sheet.shot.display.id === here.id || this.sheets.length === 1) sheet.window.focus();
   }

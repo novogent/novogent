@@ -21,4 +21,4 @@ A person takes a picture of a part of the screen for a message. The button in a 
 
 ## Open
 
-No run is recorded on any system. The Mac's question, windows over full-screen apps, several screens with different scales and the Wayland chooser are unverified.
+No run is recorded on any system. The Mac's question, windows over full-screen apps, several screens with different scales and the Wayland chooser are unverified. No system tells the app which of its windows stood behind another program's, so after the shortcut over another program they may come back in front of it.

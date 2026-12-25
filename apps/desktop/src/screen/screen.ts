@@ -285,7 +285,6 @@ async function start(bridge: ScreenBridge): Promise<void> {
   const cut = (pair: Pair) => {
     const at = layStill();
     const box = boxOf(pair);
-    if (Math.min(box.width, box.height) < THINNEST) return;
     const part = wholePixels(
       {
         x: (box.x - at.x) / at.scale,
@@ -295,6 +294,8 @@ async function start(bridge: ScreenBridge): Promise<void> {
       },
       picture,
     );
+    // Measured in the picture, which may leave a margin on the screen that shows nothing either.
+    if (Math.min(part.width, part.height) * at.scale < THINNEST) return;
     const crop = document.createElement("canvas");
     crop.width = part.width;
     crop.height = part.height;
