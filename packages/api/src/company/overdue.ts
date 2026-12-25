@@ -103,7 +103,7 @@ export function followOverdue(source: StuckSource, log: (line: string) => void) 
     const watched = now - began >= QUIET_MS;
     for (const find of [
       () => quietGoals(source, now),
-      () => stuckCards(source, since, now),
+      () => stuckCards(source, since, { now, log }),
       () => (watched ? quietCards(source, now) : Promise.resolve([])),
     ]) {
       const found = await find().catch((error: unknown) => {

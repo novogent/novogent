@@ -6,10 +6,11 @@ import { accessFor } from "../access/access";
 import { askerId, standingBehind, type Asker } from "../access/authority";
 import type { Context } from "../context";
 import type { BoardCard, CardView } from "../schemas/board";
+import { CardGone } from "./board";
 import { cardDesk } from "./cards";
 import { cardEnded, companyBoard, companyCard, nativeCard } from "./company-board";
 import { firstOwner } from "./departures";
-import type { CompanySource } from "./installations";
+import { companyDirectory, type CompanySource } from "./installations";
 import { botsAbove, nearestWorker } from "./leads";
 import type { Quiet } from "./overdue";
 import { installationLanguage, personLanguage } from "./person-language";
@@ -74,12 +75,35 @@ async function tellPerson(
     .onConflictDoNothing();
 }
 
-/** Takes back what people were shown about cards that go on again. */
-async function takeBack(source: StuckSource, stuck: ReadonlySet<string>): Promise<void> {
+/** Whether the card is stuck no longer; one that cannot be read may still be. */
+const goesOn = (source: StuckSource, id: string): Promise<boolean> =>
+  companyCard(source, id).then(
+    ({ status }) => status !== "blocked",
+    (error: unknown) => error instanceof CardGone,
+  );
+
+/**
+ * Takes back what people were shown about cards that go on again. `whole`: every board answered, so
+ * a card missing from `stuck` is not stuck.
+ */
+async function takeBack(
+  source: StuckSource,
+  stuck: ReadonlySet<string>,
+  whole: boolean,
+): Promise<void> {
   const shown = await source.db.select().from(quietAsk).where(isNotNull(quietAsk.shownId));
-  const over = shown.filter(({ aboutId }) => !aboutId || !stuck.has(aboutId));
+  const over: typeof shown = [];
+  for (const row of shown) {
+    const { aboutId } = row;
+    if (aboutId && (stuck.has(aboutId) || !(whole || (await goesOn(source, aboutId))))) continue;
+    over.push(row);
+  }
   if (over.length === 0) return;
-  await cardDesk(source).withdraw(over.flatMap(({ shownId }) => shownId ?? []));
+  // Two stuck cards of one title share what was shown, which stays while one of them is stuck.
+  const kept = new Set(shown.filter((row) => !over.includes(row)).map(({ shownId }) => shownId));
+  await cardDesk(source).withdraw(
+    over.flatMap(({ shownId }) => (shownId && !kept.has(shownId) ? [shownId] : [])),
+  );
   await source.db
     .update(quietAsk)
     .set({ shownId: null })
@@ -117,14 +141,15 @@ async function nextAsk(
       return null;
     }
     if (now - last.closedAt.getTime() < STUCK_MS) return null;
-    const read = await companyCard(source, id);
-    const stopped = stoppedAt(read, at);
-    if (stopped !== at) {
-      since.set(id, stopped);
-      return null;
-    }
-    if (now - lastMoved(read) < STUCK_MS) return null;
   }
+  // It may have gone on and stopped again between two looks, which starts its day again.
+  const read = await companyCard(source, id);
+  const stopped = stoppedAt(read, at);
+  if (stopped !== at) {
+    since.set(id, stopped);
+    return null;
+  }
+  if (last && now - lastMoved(read) < STUCK_MS) return null;
   const asker = (await standingBehind(db, { kind: "card", cardId: id })) ?? null;
   const above = await botsAbove(source, botId);
   const asked = new Set(asks.map((ask) => ask.botId));
@@ -160,31 +185,35 @@ async function nextAsk(
 export async function stuckCards(
   source: StuckSource,
   since: Map<string, number>,
-  now: number,
+  { now, log }: { now: number; log: (line: string) => void },
 ): Promise<Quiet[]> {
   const { columns, offline } = await companyBoard(source);
   const stuck = columns.find((column) => column.status === "blocked")?.cards ?? [];
   const here = new Set(stuck.map((card) => card.id));
   // A board that did not answer says nothing about its cards.
-  if (offline.length === 0) {
-    for (const id of since.keys()) if (!here.has(id)) since.delete(id);
-    await takeBack(source, here);
-  }
+  const whole = offline.length === 0;
+  if (whole) for (const id of since.keys()) if (!here.has(id)) since.delete(id);
+  await takeBack(source, here, whole);
+  // A computer whose Bots were never read may hold the one to ask, so nobody is passed over then.
+  const known = whole || (await companyDirectory(source)).complete;
   const quiet: Quiet[] = [];
   for (const { id, title, botId } of stuck) {
-    if (!botId || (await openedHere(source, id))) continue;
-    let at = since.get(id);
-    if (at === undefined) {
-      at = stoppedAt(await companyCard(source, id), now);
-      since.set(id, at);
-    }
-    if (now - at < STUCK_MS) continue;
     // One card that cannot be read holds back no other.
-    const next = await nextAsk(source, { id, title, botId }, since, { at, now }).catch(() => null);
-    if (!next) continue;
-    // The Bot to ask may be on a computer that does not answer now, so nobody is passed over.
-    if (offline.length > 0 && !(await nearestWorker(source, next.candidates, next.asker))) continue;
-    quiet.push(next);
+    try {
+      if (!botId || (await openedHere(source, id))) continue;
+      let at = since.get(id);
+      if (at === undefined) {
+        at = stoppedAt(await companyCard(source, id), now);
+        since.set(id, at);
+      }
+      if (now - at < STUCK_MS) continue;
+      const next = await nextAsk(source, { id, title, botId }, since, { at, now });
+      if (!next) continue;
+      if (!known && !(await nearestWorker(source, next.candidates, next.asker))) continue;
+      quiet.push(next);
+    } catch (error) {
+      log(`company: the stuck card ${id} was not looked at (${String(error)})`);
+    }
   }
   return quiet;
 }

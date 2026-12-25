@@ -110,3 +110,57 @@ test("a card that somebody moved on is not raised, and a card opened here gets n
   assert.deepEqual(await s.shown(), []);
   assert.deepEqual(s.logged, []);
 });
+
+test("a card that cannot be read holds back no other, and a new stop starts the day again", async (t) => {
+  const s = await setup(t);
+  const { id: other } = await createCompanyCard(
+    s.source,
+    { botId: s.bora, title: "Book the room", body: "", goalMode: false },
+    "ece",
+  );
+  s.work.start(other);
+  s.work.block(other, "Which day?");
+  await s.look(1);
+  // It goes on and stops again before the next look.
+  s.work.start(s.id);
+  s.work.block(s.id, "The shop asks for an address.");
+  s.detail(s.id).events.push({
+    id: 99,
+    kind: "blocked",
+    payload: { reason: "The shop asks for an address." },
+    created_at: Math.floor(Date.now() / 1000) + 20 * 60 * 60,
+  });
+  await s.look(25);
+  const raised = async () => (await s.asked()).filter(({ id }) => id !== other).length;
+  assert.equal(await raised(), 1, "only the card that stood still is raised");
+  s.restart();
+  s.unread.add(other);
+  await s.look(46);
+  assert.equal(await raised(), 2);
+  assert.equal(s.logged.length, 1);
+});
+
+test("two stuck cards of one title share what their person is shown until both go on", async (t) => {
+  const s = await setup(t);
+  // Nobody stands above the main Bot, so its cards go to their person at once.
+  const cards: string[] = [];
+  for (let made = 0; made < 2; made += 1) {
+    const { id } = await createCompanyCard(
+      s.source,
+      { botId: s.main, title: "Pay the bill", body: "", goalMode: false },
+      "ece",
+    );
+    s.work.start(id);
+    s.work.block(id, "Which account?");
+    cards.push(id);
+  }
+  await s.look(25);
+  const open = async () => (await s.shown()).filter(({ doneAt }) => doneAt === null).length;
+  assert.equal(await open(), 1);
+  s.work.finish(cards[0] ?? "", "Paid.");
+  await s.look(26);
+  assert.equal(await open(), 1);
+  s.work.finish(cards[1] ?? "", "Paid.");
+  await s.look(27);
+  assert.equal(await open(), 0);
+});
