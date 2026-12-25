@@ -272,15 +272,14 @@ export function useNewRoutine({
       const check = checkInput(draft, made);
       try {
         const checked = check ? await client.routines.setCheck(check) : made;
-        if (!tried) return checked;
+        if (!tried) return { routine: checked, untried: null };
         const off = await client.routines.setOn({ ...ref, on: false });
         // The routine is there by now, so its page offers a trial that could not start again.
-        await client.routines
-          .startTrial(ref)
-          .catch((error: unknown) =>
-            tell({ tone: "error", text: failureText(error, t("routines.trial.startFailed")) }),
-          );
-        return off;
+        const untried = await client.routines.startTrial(ref).then(
+          () => null,
+          (error: unknown) => failureText(error, t("routines.trial.startFailed")),
+        );
+        return { routine: off, untried };
       } catch (error) {
         // Without its check it would wake the Bot on every run, and one to be tried first must not
         // run for real, so neither is left behind.
@@ -336,12 +335,14 @@ export function useNewRoutine({
     create.mutate(
       { input, tried },
       {
-        onSuccess: (routine) => {
+        onSuccess: ({ routine, untried }) => {
           void queryClient.invalidateQueries({ queryKey: orpc.routines.key() });
-          tell({
-            tone: "success",
-            text: t(tried ? "routines.trial.created" : "routines.created", { name: botName }),
-          });
+          if (untried !== null) tell({ tone: "error", text: untried });
+          else
+            tell({
+              tone: "success",
+              text: t(tried ? "routines.trial.created" : "routines.created", { name: botName }),
+            });
           onCreated(routine, tried);
         },
         onError: (error) => setFailure(failureText(error, t("routines.addFailed"))),
