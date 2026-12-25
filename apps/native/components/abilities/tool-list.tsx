@@ -1,5 +1,5 @@
 import type { ToolFamily } from "@novogent/api/schemas/abilities";
-import { countOn, groupToolFamilies } from "@novogent/core";
+import { canSetUp, countOn, groupToolFamilies } from "@novogent/core";
 import { useToolFamilies } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui-native/components/button";
@@ -74,16 +74,13 @@ export function ToolList({ botId, name }: { botId: string; name: string }) {
           <View className="px-1">
             <Fold title={t("knowledge.details")}>
               <Lines
-                lines={[
-                  t("knowledge.freshStart", { name }),
-                  ...tools.data.map((family) =>
-                    t("abilities.tools.detail", {
-                      tool: words.title(family),
-                      toolset: family.name,
-                      tools: list(family.tools),
-                    }),
-                  ),
-                ]}
+                lines={tools.data.map((family) =>
+                  t("abilities.tools.detail", {
+                    tool: words.title(family),
+                    toolset: family.name,
+                    tools: list(family.tools),
+                  }),
+                )}
               />
             </Fold>
           </View>
@@ -124,7 +121,7 @@ function ToolRow({
   const { t } = useTranslation();
   // Only an owner decides what a Bot can reach, whichever way the switch goes.
   const locked = !family.canTurnOn;
-  const setsUp = !locked && !family.ready && (!family.setUpElsewhere || settings !== null);
+  const setsUp = !locked && canSetUp(family) && (!family.setUpElsewhere || settings !== null);
   const models = settings?.home
     ? (`/settings/models?home=${encodeURIComponent(settings.home)}` as const)
     : "/settings/models";
@@ -139,7 +136,9 @@ function ToolRow({
         ) : null}
         {locked || !family.ready ? (
           <Text size="footnote" tone={locked ? "ink-2" : "warning"}>
-            {locked ? t("abilities.tools.ownerOnly") : t("abilities.tools.needsSetup")}
+            {locked
+              ? t("abilities.tools.ownerOnly")
+              : t(family.blocked ? "abilities.tools.blocked" : "abilities.tools.needsSetup")}
           </Text>
         ) : null}
         {setsUp ? (

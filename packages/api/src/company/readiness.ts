@@ -142,6 +142,12 @@ async function toolFix(
         EASE[a.input] - EASE[b.input] || Number(b.service.chosen) - Number(a.service.chosen),
     )
     .at(0);
+  // Its service has what it needs; the computer the Bot works on does not.
+  if (family.blocked && setup.why)
+    return {
+      fix: fix("abilities.setTool", "decision", bot.id, family.name),
+      words: `${at} cannot run where the Bot works: ${setup.why}`,
+    };
   if (!best)
     return {
       fix: fix("abilities.setTool", "decision", bot.id, family.name),

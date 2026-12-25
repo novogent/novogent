@@ -24,6 +24,7 @@ const family = (name: string, on = true): ToolFamily => ({
   description: `${name} does things\nsecond line`,
   on,
   ready: true,
+  blocked: false,
   tools: [name],
   canTurnOn: true,
   setUpElsewhere: false,

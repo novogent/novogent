@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { HermesApiError, type HermesApi } from "./api";
+import { checkTools, switchInRoutines, toolInstall } from "./tool-check";
 
 /**
  * A profile's toolsets over the Hermes HTTP API (`/api/tools/toolsets*`): every toolset the
@@ -19,6 +20,8 @@ export interface HermesToolset {
   enabled: boolean;
   /** Its provider has the credentials it needs. */
   configured: boolean;
+  /** Whether it can run where the Bot lives; null when that cannot be judged. */
+  runs: boolean | null;
   /** The tools it brings, by their technical names. */
   tools: string[];
 }
@@ -39,11 +42,15 @@ const toggleSchema = z.object({
 });
 
 export async function listToolsets(api: HermesApi, profile: string): Promise<HermesToolset[]> {
-  const rows = await api.request("GET", "/api/tools/toolsets", {
-    profile,
-    schema: z.array(toolsetRowSchema),
-  });
-  return rows.map((row) => ({ ...row, description: row.description.trim() }));
+  const [rows, { runs }] = await Promise.all([
+    api.request("GET", "/api/tools/toolsets", { profile, schema: z.array(toolsetRowSchema) }),
+    checkTools(api, profile),
+  ]);
+  return rows.map((row) => ({
+    ...row,
+    description: row.description.trim(),
+    runs: runs[row.name] ?? null,
+  }));
 }
 
 const suppressedSchema = z.object({
@@ -100,7 +107,8 @@ const switching = new WeakMap<Api, Map<string, Promise<unknown>>>();
 
 /**
  * Turns a toolset on or off for this profile, off meaning everywhere the Bot works: its chats,
- * messaging channels, routines and webhooks. The switch itself writes `platform_toolsets.cli` only.
+ * messaging channels, routines and webhooks, on its chats and its routines. The switch itself writes
+ * `platform_toolsets.cli` only, so the routines' list follows it.
  * Off suppresses the toolset first, so a failure in between leaves it off, as the list then shows
  * it; on needs no second write, because Hermes's switch also takes the toolset off the suppression
  * list. `setupStarted` is true when turning it on started Hermes's background install of what its
@@ -121,6 +129,7 @@ export async function setToolsetEnabled(
       body: { enabled },
       schema: toggleSchema,
     });
+    await switchInRoutines(api, profile, name, enabled);
     return { enabled: result.enabled, setupStarted: Boolean(result.post_setup_started) };
   };
   const mine = (running.get(profile) ?? Promise.resolve()).then(run, run);
@@ -248,6 +257,41 @@ export async function readToolsetSetup(
       })),
       install: provider.post_setup ?? null,
     })),
+  };
+}
+
+/** How a toolset stands where the Bot lives, once its service is chosen or it was turned on. */
+export interface ToolsetStanding {
+  /** Its service has what it needs and it can run: the Bot can use it once it is on. */
+  ready: boolean;
+  /** Hermes installs its program now. */
+  settingUp: boolean;
+  /** What keeps it from working, in English, when that is known. */
+  why: string | null;
+}
+
+/** Judges a toolset just read by the checks of the machine and the state of its install. */
+export async function toolsetStanding(
+  api: Api,
+  profile: string,
+  setup: ToolsetSetup,
+): Promise<ToolsetStanding> {
+  const [{ runs, why }, install] = await Promise.all([
+    checkTools(api, profile, setup.name),
+    toolInstall(api, profile),
+  ]);
+  const chosen = setup.services.find((service) => service.chosen);
+  // A tool's check can pass before its program is there: Hermes only looks for the browser's driver.
+  const uninstalled = chosen?.state === "install";
+  if (setup.ready && runs[setup.name] !== false && !uninstalled)
+    return { ready: true, settingUp: false, why: null };
+  if (install === "running") return { ready: false, settingUp: true, why: null };
+  const failed = install === "failed" ? "The last install on this server failed." : null;
+  const waits = uninstalled ? `The program of ${chosen.name} is not installed.` : null;
+  return {
+    ready: false,
+    settingUp: false,
+    why: [why ?? waits, failed].filter(Boolean).join(" ") || null,
   };
 }
 

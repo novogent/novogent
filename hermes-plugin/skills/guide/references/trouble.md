@@ -15,9 +15,20 @@ Find the cause before you try again. The same call with the same input fails the
 | `CONFLICT`                                    | It changed since you read it                                          | Read again, put your change on the new state                                                  |
 | `BAD_REQUEST`                                 | The input is wrong                                                    | Read the message and the action's input again. Do not guess at fields                         |
 | "Held as a draft"                             | The policy holds messages, or somebody outside started this work      | Say that it waits for a person. Do not send it another way                                    |
-| A tool says it is off or not ready            | It was turned off for you, or its service is missing                  | `abilities.tools` and `abilities.toolSetup`                                                   |
+| A tool says it is off or not ready            | It was turned off for you, or its service is missing                  | "A tool you lack" below                                                                       |
 
 An unclear outcome of something that sends, pays or creates: read the state before you try again. A second run can do it twice.
+
+## A tool you lack
+
+The work needs a tool you do not have, such as the browser, commands, watching a video or a screen. An owner's request for the work is the yes to turn it on. For anybody else, ask the owners as "The owner's actions" in `references/extend.md` says.
+
+1. Look for the family in `abilities.tools`. Nothing there does it: "Where it belongs" in `references/extend.md`.
+2. Turn it on with `abilities.setTool` and read the answer. What works depends on the computer Novogent runs on: Windows, a Mac, a server and a container differ.
+   - `ready`: go on with the work now, in this conversation. If the tool is not among yours yet, it is from the next message: say that it is on and ask them to write once more.
+   - `settingUp`: its program installs. Do the other parts, then run `abilities.setTool` again every minute or so until the answer changes. After ten minutes, say so and stop waiting.
+   - `why`: what is missing. Read `abilities.toolSetup`, set up what you can, and ask the person only for what is theirs: a key, a sign-in, a permission on their Mac.
+3. When it cannot work here, turn it off again and do the work another way, such as a service's API, a script or another Bot whose computer can. Say in one sentence what you did instead. Never say a tool is ready before the answer does.
 
 ## What people report
 

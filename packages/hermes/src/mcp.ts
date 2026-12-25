@@ -300,6 +300,22 @@ function reloadServers(bot: BotConnection): Promise<void> {
   return running;
 }
 
+const RELOAD_WAIT_MS = 20_000;
+
+/**
+ * Gives the Bot's open conversations the tools it has now, within the turn that is running. Returns
+ * after the reload or 20 seconds: a server that cannot be reached holds it up, and a conversation
+ * it did not reach has them from its next message.
+ */
+export async function refreshLiveTools(bot: BotConnection): Promise<void> {
+  let timer: NodeJS.Timeout | undefined;
+  const waited = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, RELOAD_WAIT_MS);
+  });
+  await Promise.race([reloadServers(bot).catch(() => undefined), waited]);
+  clearTimeout(timer);
+}
+
 /** A saved change survives failed discovery. Live chats can pick it up at their next start. */
 export function refreshServers(bot: BotConnection): void {
   void reloadServers(bot).catch(() => undefined);

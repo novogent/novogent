@@ -183,6 +183,14 @@ export function serviceChoices(setup: Pick<ToolSetup, "services">): ServiceChoic
   };
 }
 
+/** Families Hermes offers no service for, whose setup sheet would have nothing in it. */
+const NO_SERVICE = new Set(["terminal", "code_execution", "file"]);
+
+/** Whether a person can do something about a family that is not ready. */
+export function canSetUp(family: Pick<ToolFamily, "name" | "ready">): boolean {
+  return !family.ready && !NO_SERVICE.has(family.name);
+}
+
 /** How many of the switches are on: tool families or plugins. */
 export function countOn(items: readonly { on: boolean }[]): number {
   return items.filter((item) => item.on).length;

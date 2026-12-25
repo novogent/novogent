@@ -655,6 +655,20 @@ test("a member who manages a Bot reads its tool families, and only an owner swit
   ];
   const routes: Routes = {
     "GET /api/tools/toolsets": { body: toolsets },
+    "GET /api/env": { body: {} },
+    "GET /api/tools/toolsets/computer_use/config": {
+      body: {
+        providers: [
+          {
+            name: "Driver",
+            env_vars: [],
+            post_setup: "cua_driver",
+            is_active: true,
+            status: "needs_setup",
+          },
+        ],
+      },
+    },
     "PUT /api/tools/toolsets/computer_use": {
       body: { ok: true, name: "computer_use", enabled: true, post_setup_started: "cua_driver" },
     },
@@ -706,7 +720,12 @@ test("a member who manages a Bot reads its tool families, and only an owner swit
       { botId: asOwner.ada, name: "computer_use", on: true },
       { context: context(owner, asOwner.hub) },
     ),
-    { on: true, settingUp: true },
+    {
+      on: true,
+      ready: false,
+      settingUp: true,
+      why: null,
+    },
   );
 });
 
@@ -946,7 +965,7 @@ test("a tool family's service is set up by the owner; a Bot sets only what is no
       { ...choice, values: { BROWSERBASE_PROJECT_ID: "proj-1" } },
       { context: asBot(bot.hub) },
     ),
-    { on: false, ready: false, settingUp: false },
+    { on: false, ready: false, settingUp: false, why: null },
   );
   assert.deepEqual(
     bot

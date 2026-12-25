@@ -12,6 +12,7 @@ import {
   ServiceValueUnknown,
   setToolsetEnabled,
   setUpToolset,
+  toolsetStanding,
 } from "./toolsets";
 
 // The API host's answers as Hermes 1.0.5 gives them for a profile's toolsets
@@ -156,6 +157,12 @@ test("setting a service up writes its values, picks it and turns the toolset on 
       ["PUT", "/api/tools/toolsets/browser/env", "bora", { env: values }],
       ["PUT", "/api/tools/toolsets/browser/provider", "bora", { provider: "Browserbase" }],
       ["PUT", "/api/tools/toolsets/browser", "bora", { enabled: true }],
+      [
+        "POST",
+        "/api/plugins/novogent/tools/routines",
+        undefined,
+        { profile: "bora", name: "browser", enabled: true },
+      ],
       ["GET", "/api/tools/toolsets", "bora", undefined],
     ],
   );
@@ -251,6 +258,47 @@ test("a switch that fails half way says so and leaves the toolset suppressed, ne
   const { state, api } = switchHost([], true);
   await assert.rejects(setToolsetEnabled(api, "ada", "web", false), HermesApiError);
   assert.deepEqual(state.disabled, ["web"]);
+});
+
+test("a toolset Hermes calls configured is not ready where its check fails or its program is missing", async () => {
+  const stands = (runs: Record<string, boolean>, state: "ready" | "install", action: object) =>
+    toolsetStanding(
+      {
+        request: async (_method, path, request) =>
+          request.schema.parse(
+            path.endsWith("/check") ? { runs, why: runs.browser ? null : "No screen." } : action,
+          ),
+      },
+      "ada",
+      {
+        name: "browser",
+        on: true,
+        ready: true,
+        services: [
+          { name: "Local", about: "", state, chosen: true, fields: [], install: "chromium" },
+        ],
+      },
+    );
+  assert.deepEqual(await stands({ browser: true }, "ready", {}), {
+    ready: true,
+    settingUp: false,
+    why: null,
+  });
+  assert.deepEqual(await stands({ browser: false }, "ready", {}), {
+    ready: false,
+    settingUp: false,
+    why: "No screen.",
+  });
+  assert.deepEqual(await stands({ browser: true }, "install", { running: true }), {
+    ready: false,
+    settingUp: true,
+    why: null,
+  });
+  assert.deepEqual(await stands({ browser: true }, "install", { running: false, exit_code: 1 }), {
+    ready: false,
+    settingUp: false,
+    why: "The program of Local is not installed. The last install on this server failed.",
+  });
 });
 
 test("a service set up elsewhere, a value it does not read and a value Hermes refuses write nothing more", async () => {

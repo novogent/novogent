@@ -1,6 +1,7 @@
 import {
   accounts,
   HermesApiError,
+  mcp,
   NoSuchBot,
   plugins,
   profiles,
@@ -32,7 +33,7 @@ import { namesAddress } from "./saved-address";
 export const catalogQuery = z.string().trim().min(1).max(100);
 export const installAction = z.string().min(1).max(400);
 export const installState = z.enum(["running", "done", "failed"]);
-export const toolToggle = z.strictObject({ on: z.boolean(), settingUp: z.boolean() });
+export const toolToggle = toolSetUpResultSchema.strict();
 
 /** The company server authorizes each operation and identifies who supplied the setup values. */
 export const toolAction = z.discriminatedUnion("op", [
@@ -111,6 +112,13 @@ function outdatedSecrets(setup: toolsets.ToolsetSetup, chosen: string, addresses
   );
 }
 
+/** How a family stands after a change, once the Bot's open conversations have its tools. */
+async function standingNow(hub: HermesHub, profile: string, name: string) {
+  await mcp.refreshLiveTools(hub.bot(profile));
+  const setup = await toolsets.readToolsetSetup(hub.api, profile, name);
+  return { on: setup.on, ...(await toolsets.toolsetStanding(hub.api, profile, setup)) };
+}
+
 /** Read the selected profile's password flags again before sending any values to Hermes. */
 async function configure(
   hub: HermesHub,
@@ -141,7 +149,8 @@ async function configure(
       forget: [...new Set(outdated.map(({ key }) => key))],
     });
     if (keys.length) await accounts.reloadKeys(hub);
-    return { status: "done", result };
+    const now = await standingNow(hub, profile, action.name);
+    return { status: "done", result: { ...now, settingUp: now.settingUp || result.settingUp } };
   } catch (error) {
     if (error instanceof toolsets.ServiceUnknown) return { status: "unknownService" };
     if (error instanceof toolsets.ServiceElsewhere) return { status: "elsewhere" };
@@ -173,23 +182,22 @@ export async function executeTool(
         const families = await toolsets.listToolsets(hub.api, profile);
         return {
           op,
-          families: families.map(({ enabled, configured, ...family }) => ({
+          families: families.map(({ enabled, configured, runs, ...family }) => ({
             ...family,
             on: enabled,
-            ready: configured,
+            ready: configured && runs !== false,
+            blocked: configured && runs === false,
           })),
         };
       }
       case "toolSetup": {
-        const { services, ...family } = await toolsets.readToolsetSetup(
-          hub.api,
-          profile,
-          action.name,
-        );
+        const setup = await toolsets.readToolsetSetup(hub.api, profile, action.name);
+        const { services, ...family } = setup;
         return {
           op,
           setup: {
             ...family,
+            ...(await toolsets.toolsetStanding(hub.api, profile, setup)),
             services: services.map(({ install: _install, ...service }) => service),
           },
         };
@@ -197,8 +205,26 @@ export async function executeTool(
       case "setUpTool":
         return { op, outcome: await configure(hub, profile, action) };
       case "setTool": {
+        if (action.on) {
+          const before = await toolsets.readToolsetSetup(hub.api, profile, action.name);
+          const standing = await toolsets.toolsetStanding(hub.api, profile, before);
+          // Asked again while its program installs: a second switch would start a second install.
+          if (before.on && standing.settingUp) return { op, result: { on: true, ...standing } };
+        }
         const result = await toolsets.setToolsetEnabled(hub.api, profile, action.name, action.on);
-        return { op, result: { on: result.enabled, settingUp: result.setupStarted } };
+        if (!action.on)
+          return { op, result: { on: result.enabled, ready: false, settingUp: false, why: null } };
+        const now = await standingNow(hub, profile, action.name);
+        const settingUp = !now.ready && (now.settingUp || result.setupStarted);
+        return {
+          op,
+          result: {
+            on: result.enabled,
+            ready: now.ready,
+            settingUp,
+            why: settingUp ? null : now.why,
+          },
+        };
       }
       case "hubSearch": {
         const [found, company] = await Promise.all([

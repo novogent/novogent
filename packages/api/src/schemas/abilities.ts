@@ -197,8 +197,10 @@ export const toolFamilySchema = z.object({
   label: z.string(),
   description: z.string(),
   on: z.boolean(),
-  /** Its service has what it needs to work (keys, a signed-in account). */
+  /** Its service has what it needs (keys, a signed-in account) and it can run on the Bot's computer. */
   ready: z.boolean(),
+  /** Its service has what it needs, but the Bot's computer lacks something it runs with. */
+  blocked: z.boolean(),
   /** Its tools by their technical names, for the details line. */
   tools: z.array(z.string()),
   /** Whether the caller may turn it on; turning a family off is always allowed. */
@@ -254,7 +256,11 @@ export type ToolService = z.infer<typeof toolServiceSchema>;
 export const toolSetupSchema = z.object({
   name: toolNameSchema,
   on: z.boolean(),
+  /** Its service has what it needs and it can run on the Bot's computer. */
   ready: z.boolean(),
+  settingUp: z.boolean(),
+  /** What keeps it from working, in English, when that is known. */
+  why: z.string().nullable(),
   services: z.array(toolServiceSchema),
 });
 export type ToolSetup = z.infer<typeof toolSetupSchema>;
@@ -281,6 +287,8 @@ export const toolSetUpResultSchema = z.object({
   on: z.boolean(),
   ready: z.boolean(),
   settingUp: z.boolean(),
+  /** What keeps it from working, in English, when that is known. */
+  why: z.string().nullable(),
 });
 export type ToolSetUpResult = z.infer<typeof toolSetUpResultSchema>;
 

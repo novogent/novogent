@@ -264,6 +264,7 @@ export const abilities = {
     loadFailed: "Can’t load the tools right now.",
     empty: "No tools to show.",
     needsSetup: "Needs a service set up first",
+    blocked: "Doesn’t work on this Bot’s computer yet",
     setUp: "Set it up",
     setUpInModels: "Set it up in Models",
     ownerOnly:

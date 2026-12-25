@@ -1,6 +1,6 @@
 import { useBotModelSearch } from "@/components/settings/model-home";
 import type { ToolFamily } from "@novogent/api/schemas/abilities";
-import { countOn, groupToolFamilies } from "@novogent/core";
+import { canSetUp, countOn, groupToolFamilies } from "@novogent/core";
 import { useToolFamilies } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
@@ -80,7 +80,6 @@ export function ToolList({ botId, name }: { botId: string; name: string }) {
               {t("knowledge.details")}
             </summary>
             <ul className="mt-1 space-y-1 px-2 pb-2 [overflow-wrap:anywhere]">
-              <li>{t("knowledge.freshStart", { name })}</li>
               {tools.data.map((family) => (
                 <li key={family.name}>
                   {t("abilities.tools.detail", {
@@ -136,7 +135,7 @@ function ToolRow({
   const note = locked
     ? t("abilities.tools.ownerOnly")
     : !family.ready
-      ? t("abilities.tools.needsSetup")
+      ? t(family.blocked ? "abilities.tools.blocked" : "abilities.tools.needsSetup")
       : null;
   return (
     <li
@@ -157,7 +156,7 @@ function ToolRow({
           </p>
         ) : null}
         {locked ||
-        family.ready ||
+        !canSetUp(family) ||
         (family.setUpElsewhere && !settings) ? null : family.setUpElsewhere ? (
           <Link
             to="/settings/models"

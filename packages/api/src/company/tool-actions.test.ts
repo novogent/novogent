@@ -94,6 +94,7 @@ test("a saved secret never goes to an address it was not given for", async () =>
   const writes: unknown[] = [];
   let kept = true;
   hub.api.request = async (method, path, request) => {
+    if (path.startsWith("/api/plugins/")) return request.schema.parse({ runs: {}, why: null });
     if (method !== "GET") {
       writes.push([method, path, request.body]);
       if (method === "DELETE") throw new HermesApiError("Gone already", 404);

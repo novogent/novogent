@@ -39,7 +39,7 @@ Ask with `request_secret` when the field is not under `ownKeys`, when your comma
 4. Set it up, in this order:
    1. `set_up_bot` with the name, the title in the person's language, your instructions in English, in the shape `references/bot.md` gives, `answer_style` when the person said how you should talk, and three `starters` as "Its starters" there says.
    2. `update_directory` with what you keep, one thing per line.
-   3. Read your tools (`abilities.tools`) and turn on the ones the job needs (`abilities.setTool`).
+   3. Read your tools (`abilities.tools`) and turn on the ones the job needs (`abilities.setTool`). What the answer means: "A tool you lack" in `references/trouble.md`.
    4. Each routine with `routines.create` for yourself, as `references/bot.md` says under "Routines".
    5. Your place: `organization.set` with your key `bot:<your id>` and whom you report to (the lead of your team, or the main Bot when no team fits). Only an owner may; if it is refused, leave it for the next structure review.
 5. Read back your tools and routines, then say in a few lines what you chose, that they can change any of it, and how to give you work.

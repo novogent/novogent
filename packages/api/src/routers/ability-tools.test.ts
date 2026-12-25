@@ -19,13 +19,14 @@ let hub: HermesHub;
 let ada: string;
 let place: string;
 let writes: string[];
+let installing: boolean;
 let as: (who: "bot" | "owner") => { context: Context };
 
 const family = (name: string) => ({
   name,
   label: name,
   description: "",
-  enabled: false,
+  enabled: installing,
   configured: false,
   tools: [],
 });
@@ -41,8 +42,10 @@ beforeEach(async () => {
   store = createTestDatabase();
   hub = new HermesHub({ install: { home: "unused", agentDir: "unused", bin: "unused" } });
   writes = [];
+  installing = false;
   hub.api.request = async (method, path, input) => {
     const answer = () => {
+      if (path.startsWith("/api/plugins/novogent/tools/")) return { runs: {}, why: null };
       if (method !== "GET") {
         writes.push(`${method} ${path}`);
         return { ok: true, enabled: true, post_setup_started: null };
@@ -64,6 +67,8 @@ beforeEach(async () => {
           return [family("computer_use"), family("web")];
         case "/api/env":
           return {};
+        case "/api/actions/tools-post-setup/status":
+          return { running: installing };
         case "/api/tools/toolsets/computer_use/config":
           return { providers: [service("Driver", "needs_setup")] };
         case "/api/tools/toolsets/web/config":
@@ -182,4 +187,14 @@ test("a Bot whose commands run in a container installs no plugin and no tool's p
     "PUT /api/tools/toolsets/computer_use",
     "PUT /api/tools/toolsets/computer_use",
   ]);
+
+  // Asked again while its program installs, it answers how that goes and starts no second install.
+  installing = true;
+  assert.deepEqual(await call(abilities.setTool, turnOn, as("bot")), {
+    on: true,
+    ready: false,
+    settingUp: true,
+    why: null,
+  });
+  assert.equal(writes.length, 3);
 });

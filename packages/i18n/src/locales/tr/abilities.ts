@@ -265,6 +265,7 @@ export const abilities: Catalog["abilities"] = {
     loadFailed: "Araçlar şu an yüklenemiyor.",
     empty: "Gösterilecek araç yok.",
     needsSetup: "Önce bir servisin kurulması gerekiyor",
+    blocked: "Bu Bot’un bilgisayarında henüz çalışmıyor",
     setUp: "Kur",
     setUpInModels: "Modeller’de kur",
     ownerOnly: "Bunu yalnız Novogent’i kuran kişi açabilir, çünkü sunucuya bir program kurar.",
