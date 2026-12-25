@@ -2,7 +2,7 @@ import { companyBot } from "../company/identity";
 import { BindingError } from "../company/bindings";
 import { directoryParts, type CompanySource } from "../company/installations";
 import type { Access } from "../access/access";
-import { offers, readOffered, refused, type FileDoor } from "../files/downloads";
+import { offeredNow, offers, readOffered, refused, type FileDoor } from "../files/downloads";
 import { chatPlace, FileSeal, noSuchFile, openFileRef } from "../files/refs";
 import { uploadName } from "../files/upload-names";
 import { BOT_CHAT, readConversations } from "@novogent/auth/conversations";
@@ -17,6 +17,7 @@ import {
   ATTACHMENTS_FOLDER,
   chatFileSchema,
   entryNameSchema,
+  fileNowSchema,
   findInputSchema,
   foundFilesSchema,
   folderEntrySchema,
@@ -25,6 +26,7 @@ import {
   folderPathSchema,
   folderSearchSchema,
   handedOverSchema,
+  openChatFileSchema,
   pageFileSchema,
   previewSchema,
   TEXT_SAVE_MAX,
@@ -273,6 +275,39 @@ export const filesRouter = {
     .handler(async ({ context, input }) => {
       const hub = await context.hermes();
       return { absolute: await inFolder(() => folder.locate(hub.api, input.path)) };
+    }),
+
+  /** What became of a file a person has open: its last change and size, or that it is gone. */
+  version: protectedProcedure
+    .input(z.object({ path: folderPathSchema.min(1) }))
+    .output(fileNowSchema)
+    .handler(async ({ context, input }) => {
+      const hub = await context.hermes();
+      return inFolder(async () => {
+        try {
+          return { state: "here", ...(await folder.versionOnDisk(hub.api, input.path)) } as const;
+        } catch (error) {
+          if (error instanceof folder.FolderRefused && error.reason === "missing")
+            return { state: "gone" } as const;
+          throw error;
+        }
+      });
+    }),
+
+  /** The same for a file a chat named, asked with the address it was opened by. */
+  chatVersion: protectedProcedure
+    .input(openChatFileSchema)
+    .output(fileNowSchema)
+    .handler(async ({ context, input: { botId, path: address, door } }) => {
+      const { path, name: _, ...limits } = await openFileRef(context, botId, address);
+      if (await context.installations?.remoteBinding(botId)) return { state: "unknown" };
+      const hub = await context.hermes(botId);
+      try {
+        return await offeredNow(hub, companyBot(hub, botId), door, path, limits);
+      } catch (error) {
+        if (refused(error)) throw noSuchFile();
+        throw error;
+      }
     }),
 
   /** A text file whole, to edit in place. */

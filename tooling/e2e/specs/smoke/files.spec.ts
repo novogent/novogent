@@ -355,11 +355,26 @@ test("a text file is edited in place, saved, undone, refused over another's chan
   await toast(page).last().locator("[data-button]").click();
   await expect.poll(onDisk, { timeout: 30_000 }).toBe("First line\n");
 
-  // Someone else saves while the editor is open: the save is refused and the new text loads.
+  // The file changes while a person reads it: the new words show without a reload.
+  writeFileSync(join(here, EDIT), `First line\nWritten meanwhile ${tag}\n`);
+  await expect(page.locator("[data-text]")).toContainText(`Written meanwhile ${tag}`, {
+    timeout: 30_000,
+  });
+  await expect(page.locator('[data-file-version="updated"]')).toBeVisible();
+  writeFileSync(join(here, EDIT), "First line\n");
+  await expect(page.locator("[data-text]")).not.toContainText("meanwhile", { timeout: 30_000 });
+
+  // Someone else saves while the editor is open: the typed text stays, both ways are offered, a
+  // save is refused and the new text loads.
   await page.locator('[data-action="edit"]').click();
   await expect(page.locator("#file-editor")).toHaveValue("First line\n", { timeout: 30_000 });
-  writeFileSync(join(here, EDIT), `Other writer ${tag}\n`);
   await page.locator("#file-editor").fill("Mine\n");
+  writeFileSync(join(here, EDIT), `Other writer ${tag}\n`);
+  const editing = page.locator('[data-file-version="editing"]');
+  await expect(editing.locator('[data-action="show-newer"]')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator("#file-editor")).toHaveValue("Mine\n");
+  await editing.locator('[data-action="keep-mine"]').click();
+  await expect(editing).toHaveCount(0);
   await page.locator('[data-action="save"]').click();
   await expect(page.locator('[role="alert"]')).toBeVisible({ timeout: 30_000 });
   expect(onDisk()).toBe(`Other writer ${tag}\n`);

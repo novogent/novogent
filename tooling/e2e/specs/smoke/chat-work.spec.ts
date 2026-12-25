@@ -434,6 +434,16 @@ test("a reply's chart shows in place and its sheet is a card that downloads; a m
   await expect(panel.locator(`[data-panel-reader="${name}"]`)).toContainText("North", {
     timeout: 60_000,
   });
+  // The file changes while it is open: a table waits to be asked before it shows the new rows.
+  writeFileSync(sheet, "region,total\nNorth,120\nSouth,180\nEast,95\n");
+  const newer = panel.locator('[data-file-version="newer"]');
+  await expect(newer).toBeVisible({ timeout: 30_000 });
+  await expect(panel.locator(`[data-panel-reader="${name}"]`)).not.toContainText("East");
+  await newer.locator('[data-action="show-newer"]').click();
+  await expect(panel.locator(`[data-panel-reader="${name}"]`)).toContainText("East", {
+    timeout: 30_000,
+  });
+  await expect(newer).toHaveCount(0);
   // The chart opens in a lightbox inside the app's window, and the panel under it keeps its file
   // and its width. Escape closes the lightbox alone, focus back on the chart.
   const width = () => panel.evaluate((node) => node.getBoundingClientRect().width);

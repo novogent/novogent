@@ -15,6 +15,7 @@ import {
   readerOf,
   startHit,
   stepHit,
+  newestAddress,
   viewerOf,
   tellsStop,
   withStarter,
@@ -281,6 +282,12 @@ export function ChatScreen({
   // The thread draws from deferred copies, in slices between other work: a long chat opening, or a
   // change every turn reads, never holds the page still while it redraws.
   const drawn = useDeferredValue(entries);
+
+  // A file its Bot worked on again opens by the newest address the conversation gives it.
+  const reading = useMemo(() => {
+    const file = openFile?.file ?? null;
+    return file?.kind === "chat" ? { ...file, path: newestAddress(drawn, file.path) } : file;
+  }, [openFile, drawn]);
 
   const kept = useDraft(draftKey, initialText);
   const { text: draft, setText: setDraft, quotes, setQuotes } = kept;
@@ -652,7 +659,7 @@ export function ChatScreen({
             busy: chat.loadingOlder,
             load: () => void chat.loadAll().catch(() => toast.error(t("chat.cantOpen.body"))),
           },
-    file: openFile?.file ?? null,
+    file: reading,
     from: openFile?.from ?? openRun?.from ?? null,
     onFile: showFile,
     run: openRun?.run ?? null,

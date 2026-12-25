@@ -68,6 +68,14 @@ export const VIEW_LIMIT: Record<FileViewer, number> = {
   other: 0,
 };
 
+/** Viewers a newer version takes over in place; any other would jump, so it waits to be asked. */
+export const UPDATES_IN_PLACE: ReadonlySet<FileViewer> = new Set([
+  "text",
+  "markdown",
+  "json",
+  "code",
+]);
+
 /** Viewers whose file a person edits as text in place. */
 export const TEXT_EDITABLE: ReadonlySet<FileViewer> = new Set([
   "text",

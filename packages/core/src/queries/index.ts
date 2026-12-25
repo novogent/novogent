@@ -56,6 +56,7 @@ export * from "./decisions-takeover.ts";
 export * from "./error-key.ts";
 export * from "./failures.ts";
 export * from "./files.ts";
+export * from "./file-versions.ts";
 export * from "./file-marks.ts";
 export * from "./for-you.ts";
 export * from "./group-bots.ts";

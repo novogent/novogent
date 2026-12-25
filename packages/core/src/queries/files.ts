@@ -2,7 +2,7 @@ import type { Bot } from "@novogent/api/schemas/bots";
 import { botFolder, BOTS_FOLDER, type FolderEntry } from "@novogent/api/schemas/files";
 import { useTranslation } from "@novogent/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { fileSize } from "../chat/attachments.ts";
 import { botAbove, botOfFolder, joinPath, nameOf, parentOf, sortEntries } from "../files/folder.ts";
@@ -12,6 +12,7 @@ import { dateFormat, dayKey, daysApart, startOfToday, wallClock } from "../index
 import { errorCode } from "../voice/problems.ts";
 import { useApi } from "./api.ts";
 import { NAMELESS_BOT, useSayBot } from "./bot-name.ts";
+import { useFileNow } from "./file-versions.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 /** How many files a filtered list shows; the walk counts the rest. */
@@ -551,6 +552,17 @@ export function useTextEdit(path: string, onDone: () => void) {
   // What the person typed, on the version they began with: the file may be read again meanwhile, and
   // a save must still be checked against that one. Null shows the file as read.
   const [draft, setDraft] = useState<{ text: string; version: string } | null>(null);
+  // The version whose offer the person put away to go on with their own text.
+  const [kept, setKept] = useState<string | null>(null);
+  const look = useFileNow({ kind: "folder", path }).data;
+  const onDisk = look?.state === "here" ? `${look.at}:${look.size}` : null;
+  const seen = useRef<string | null>(null);
+  const { refetch: readAgain } = file;
+  useEffect(() => {
+    if (onDisk === null) return;
+    if (seen.current !== null && seen.current !== onDisk) void readAgain();
+    seen.current = onDisk;
+  }, [onDisk, readAgain]);
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: orpc.files.key() });
     void queryClient.invalidateQueries({ queryKey: ["files", "text", path] });
@@ -596,6 +608,10 @@ export function useTextEdit(path: string, onDone: () => void) {
     saving: save.isPending,
     failed: save.isError,
     changed: save.isError && errorCode(save.error) === "CONFLICT",
+    /** The file changed under what the person typed; without a word typed the new text just shows. */
+    newer: draft !== null && read !== undefined && draft.version !== read && kept !== read,
+    gone: look?.state === "gone",
+    keepMine: () => setKept(read ?? null),
     reload: () => {
       save.reset();
       setDraft(null);

@@ -1,4 +1,4 @@
-import { readFileRef } from "@novogent/api/schemas/file-ref";
+import { fileRefKey, readFileRef } from "@novogent/api/schemas/file-ref";
 import { isFolderPath } from "@novogent/api/schemas/folder-path";
 
 import type { ChatFileDoor } from "../files/chat-files.ts";
@@ -56,6 +56,23 @@ function fileNamed(entries: readonly TimelineEntry[], path: string): NamedFile |
     if (found) return found;
   }
   return null;
+}
+
+/**
+ * The newest address the conversation gives a file it named at `path`: a file its Bot worked on
+ * again opens only by one signed since, where several people share the working folder.
+ */
+export function newestAddress(entries: readonly TimelineEntry[], path: string): string {
+  const key = fileRefKey(path);
+  let newest = path;
+  for (const entry of entries)
+    for (const file of namedIn(entry))
+      if (
+        fileRefKey(file.path) === key &&
+        (readFileRef(file.path)?.at ?? 0) > (readFileRef(newest)?.at ?? 0)
+      )
+        newest = file.path;
+  return newest;
 }
 
 /**

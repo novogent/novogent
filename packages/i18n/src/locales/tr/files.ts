@@ -248,6 +248,17 @@ export const files = {
     saveError: "Bu dosya kaydedilemedi.",
     notEditable: "Bu dosya burada düzenlenemiyor.",
   },
+  fresh: {
+    updated: "Az önce güncellendi",
+    newer: "Daha yeni bir sürüm var.",
+    show: "Göster",
+    editing: "Sen düzenlerken bu dosya değişti. Yazdıkların duruyor.",
+    showNewer: "Yeni sürümü göster",
+    keep: "Benimkini tut",
+    gone: "Bu dosya artık yok. Hâlâ son hâlini görüyorsun.",
+    closed:
+      "Bu dosya sohbette adı geçtikten sonra değişti, bu yüzden yeni hâli buradan açılamıyor. Bot’tan dosyayı yeniden vermesini iste.",
+  },
   marks: {
     comment: "Yorum yap",
     copy: "Kopyala",
@@ -275,7 +286,6 @@ export const files = {
     gone: "Dosya artık yok",
     changed: "Dosya sonradan değişti",
     newer: "Daha yeni bir sürüm var. Burada hâlâ yorum yaptığın sürüm duruyor.",
-    showNewer: "Yeni sürümü göster",
     older: "Bu dosya yorumlarından sonra değişti, bir yer kaymış olabilir.",
     to: "Yorumların gideceği Bot",
     waiting_one: "{{name}} için yazdığın mesajda bir yorum bekliyor.",

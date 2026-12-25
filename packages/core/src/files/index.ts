@@ -6,4 +6,5 @@ export * from "./reading.ts";
 export * from "./search.ts";
 export * from "./upload.ts";
 export * from "./uploads.ts";
+export * from "./versions.ts";
 export * from "./viewer.ts";

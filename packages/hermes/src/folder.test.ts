@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readdir, realpath, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, realpath, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -15,6 +15,7 @@ import {
   readText,
   saveOnce,
   TextChanged,
+  versionOnDisk,
   writeText,
 } from "./folder";
 
@@ -57,6 +58,19 @@ const managed = (name: string, extra: Record<string, unknown> = {}) => ({
   mtime: 1_800_000_000.5,
   mime_type: "text/plain",
   ...extra,
+});
+
+test("an open file's version is read from the disk, and a missing one is told apart", async (t) => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), "novogent-version-")));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await writeFile(join(root, "plan.md"), "plan");
+  const api = { filesRoot: root };
+  const { mtimeMs } = await stat(join(root, "plan.md"));
+  assert.deepEqual(await versionOnDisk(api, "plan.md"), { at: Math.round(mtimeMs), size: 4 });
+  await assert.rejects(
+    versionOnDisk(api, "none.md"),
+    (error) => error instanceof FolderRefused && error.reason === "missing",
+  );
 });
 
 test("a folder lists from Hermes, as paths inside the working folder without broken links", async () => {

@@ -8,6 +8,7 @@ import { useCallback, useMemo } from "react";
 
 import { clockOf, type MarkSending } from "../chat/file-marks.ts";
 import { parentOf } from "../files/folder.ts";
+import { sameVersion } from "../files/versions.ts";
 import { errorCode } from "../voice/problems.ts";
 import { useApi } from "./api.ts";
 
@@ -65,7 +66,7 @@ function changeOf(
   if (!entries) return undefined;
   const entry = entries.find((each) => each.path === path && !each.folder);
   if (!entry) return "gone";
-  return mark.version.at !== null && entry.at !== null && entry.at !== mark.version.at
+  return mark.version.at !== null && entry.at !== null && !sameVersion(entry, mark.version)
     ? "changed"
     : undefined;
 }

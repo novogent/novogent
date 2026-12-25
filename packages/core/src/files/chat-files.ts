@@ -2,6 +2,8 @@ import type { AppRouterClient } from "@novogent/api/routers/index";
 import { fileRefKey, readFileRef } from "@novogent/api/schemas/file-ref";
 import type { PageFile } from "@novogent/api/schemas/files";
 
+import type { FileVersion } from "./versions.ts";
+
 /** How the server reads a file a chat named: a picture, a file handed over or one a person sent. */
 export type ChatFileDoor = "image" | "deliverable" | "attachment";
 
@@ -45,13 +47,20 @@ export const chatImageCopies = (botId: string, path: string) =>
 export const chatImageKey = (botId: string, path: string) =>
   [...chatImageCopies(botId, path), inHand(path)] as const;
 
-/** Where a file a chat named is kept once read as `as`; a picture's blob is the chat's own. */
+/**
+ * Where a file a chat named is kept once read as `as`; a picture's blob is the chat's own. A reader
+ * that knows which `version` it shows names it, so a newer address of the same one reads nothing.
+ */
 export function chatFileKey(
   botId: string,
   file: { door: ChatFileDoor; path: string },
   as: "text" | "bytes" | "blob" | "page",
+  version?: FileVersion,
 ): readonly unknown[] {
+  const which = version && version.at !== null ? `${version.at}:${version.size}` : null;
   return file.door === "image" && as === "blob"
-    ? chatImageKey(botId, file.path)
-    : ["chat-file", file.door, botId, fileRefKey(file.path), inHand(file.path), as];
+    ? which
+      ? [...chatImageCopies(botId, file.path), which]
+      : chatImageKey(botId, file.path)
+    : ["chat-file", file.door, botId, fileRefKey(file.path), which ?? inHand(file.path), as];
 }

@@ -352,6 +352,16 @@ export async function locate(api: Pick<HermesApi, "filesRoot">, path: string): P
   return real;
 }
 
+/** When a file of the working folder last changed (ms) and its size, as the disk has it now. */
+export async function versionOnDisk(
+  api: Pick<HermesApi, "filesRoot">,
+  path: string,
+): Promise<{ at: number; size: number }> {
+  const info = await stat(await locate(api, path));
+  if (!info.isFile()) throw new FolderRefused("missing");
+  return { at: Math.round(info.mtimeMs), size: info.size };
+}
+
 /** How much one read of a folder's files may take, so a stray build cannot fill the database. */
 export interface TreeLimits {
   files: number;

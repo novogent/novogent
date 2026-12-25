@@ -1,19 +1,27 @@
-import { chatFileKey, chatPageReader } from "@novogent/core";
-import { useFileEntry } from "@novogent/core/queries";
+import {
+  chatFileKey,
+  chatPageReader,
+  markedFileKey,
+  UPDATES_IN_PLACE,
+  viewerOf,
+} from "@novogent/core";
+import { useFileEntry, useOpenVersion } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton, iconButtonVariants } from "@novogent/ui/components/button";
 import { Spinner } from "@novogent/ui/components/spinner";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowDownToLine, ChevronLeft, Maximize2 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { FileReader } from "@/components/files/file-view";
 import { readFile, useDownload } from "@/components/files/shared";
+import { VersionLine } from "@/components/files/version-line";
 import { FileContent, type FileSource } from "@/components/files/viewers";
 import { Lightbox, LightboxDownload } from "@/components/lightbox";
-import { useFileMarks, type MarkableFile } from "@/components/marks/marking";
+import { MarkingContext, useFileMarks, type MarkableFile } from "@/components/marks/marking";
 import { usePictureMarks } from "@/components/marks/picture";
+import { ListSkeleton } from "@/components/states";
 import { useBlobUrl } from "@/lib/use-blob-url";
 import { client } from "@/utils/orpc";
 
@@ -22,21 +30,38 @@ import { panelFileName, type PanelFile } from "./panel-file";
 
 const iconButton = iconButtonVariants({ size: "sm" });
 
-/** A file a chat named, read through its door and shown by its kind. */
+/**
+ * A file a chat named, read through its door and shown by its kind, with a line when its Bot changed
+ * it. `turns` grows when a turn ends.
+ */
 export function ChatFile({
   botId,
   file,
+  turns,
 }: {
   botId: string;
   file: Extract<PanelFile, { kind: "chat" }>;
+  turns?: number;
 }) {
   const { t } = useTranslation();
   const download = useChatFileDownload(botId);
+  const quotes = useContext(MarkingContext)?.quotes;
+  const key = markedFileKey(file);
+  const version = useOpenVersion(
+    { kind: "chat", botId, door: file.door, path: file.path },
+    { at: null, size: file.size },
+    {
+      inPlace: UPDATES_IN_PLACE.has(viewerOf(file.name)),
+      heldBy: () => Boolean(quotes?.some(({ mark }) => mark && markedFileKey(mark.file) === key)),
+      turns,
+    },
+  );
+  const { at, size } = version.shown;
   const source = useMemo<FileSource>(
     () => ({
       name: file.name,
-      size: file.size,
-      key: (as) => chatFileKey(botId, file, as),
+      size,
+      key: (as) => chatFileKey(botId, file, as, { at, size }),
       read: (signal) => readChatFile(file.door, botId, file.path, signal),
       page: chatPageReader(client, file.door, botId, file.path),
       src: null,
@@ -53,9 +78,15 @@ export function ChatFile({
       ),
       mark: chatMark(file),
     }),
-    [botId, file, download, t],
+    [botId, file, at, size, download, t],
   );
-  return <FileContent source={source} />;
+  if (!version.ready) return <ListSkeleton label={t("common.loading")} rows={4} />;
+  return (
+    <>
+      <VersionLine version={version} />
+      <FileContent source={source} />
+    </>
+  );
 }
 
 /**
@@ -65,11 +96,14 @@ export function ChatFile({
 export function PanelReader({
   botId,
   file,
+  turns,
   backLabel,
   onBack,
 }: {
   botId: string;
   file: PanelFile;
+  /** Grows when a turn ends, when the Bot may have changed the file. */
+  turns: number;
   backLabel: string;
   onBack: () => void;
 }) {
@@ -79,7 +113,8 @@ export function PanelReader({
   const folderDownload = useDownload();
   const chatDownload = useChatFileDownload(botId);
   const downloading = folderDownload.isPending || chatDownload.isPending;
-  const id = file.kind === "folder" ? file.path : `${file.door}:${file.path}`;
+  // A file its Bot worked on again has a newer address and stays the one that is open.
+  const id = markedFileKey(file);
   useEffect(() => back.current?.focus(), [id]);
   let full: ReactNode = null;
   if (file.kind === "folder")
@@ -127,9 +162,9 @@ export function PanelReader({
         {full}
       </div>
       {file.kind === "folder" ? (
-        <FileReader key={file.path} path={file.path} />
+        <FileReader key={file.path} path={file.path} turns={turns} />
       ) : (
-        <ChatFile key={id} botId={botId} file={file} />
+        <ChatFile key={id} botId={botId} file={file} turns={turns} />
       )}
     </div>
   );

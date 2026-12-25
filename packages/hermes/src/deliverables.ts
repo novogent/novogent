@@ -1,4 +1,4 @@
-import { open, realpath } from "node:fs/promises";
+import { open, realpath, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, extname, isAbsolute, join, relative, sep } from "node:path";
 
@@ -301,6 +301,26 @@ export async function readAttachment(
   if (isAbsolute(named)) return readServed(named, await fileRoots(install, bot, "staged"));
   if (!bot.workspace) throw new DeliverableRefused("a relative path without a working folder");
   return readServed(join(bot.workspace, named), await fileRoots(install, bot, "reply"));
+}
+
+/**
+ * When a file a chat reads last changed (ms) and its size, from the folders its door serves; null
+ * when it is not there. It reads nothing of the file.
+ */
+export async function servedVersion(
+  install: HermesInstall,
+  bot: FileOwner,
+  door: "image" | "deliverable" | "attachment",
+  path: string,
+): Promise<{ at: number; size: number } | null> {
+  const named = expand(path.trim());
+  const absolute = isAbsolute(named) ? named : bot.workspace ? join(bot.workspace, named) : null;
+  if (!absolute) return null;
+  const kind =
+    door === "image" ? "image" : door === "attachment" && absolute === named ? "staged" : "reply";
+  const real = await servable(absolute, await fileRoots(install, bot, kind));
+  const info = real ? await stat(real).catch(() => null) : null;
+  return info?.isFile() ? { at: Math.round(info.mtimeMs), size: info.size } : null;
 }
 
 async function readServed(

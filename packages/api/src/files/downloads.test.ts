@@ -1,6 +1,6 @@
 import { serveBotImage } from "../bot-image";
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -229,7 +229,19 @@ test("a file opens only for the people of the conversation that named it, while 
   await testGrant(db, "bora", botId, "message");
   await assert.rejects(read(bora, run), gone);
 
-  await assert.rejects(read(ada, mine.path(path, Date.now() - 60_000)), gone, "written since");
+  const now = (address: string, session = ada) =>
+    call(
+      appRouter.files.chatVersion,
+      { botId, door: "deliverable", path: address },
+      { context: contextOf(session) },
+    );
+  const { mtimeMs } = await stat(path);
+  assert.deepEqual(await now(link), { state: "here", at: Math.round(mtimeMs), size: 10 });
+  assert.deepEqual(await now(mine.path(join(folder, "none.txt"), Date.now())), { state: "gone" });
+  await assert.rejects(now(link, bora), gone, "another person learns nothing of it");
+  const earlier = mine.path(path, Date.now() - 60_000);
+  assert.deepEqual(await now(earlier), { state: "closed" });
+  await assert.rejects(read(ada, earlier), gone, "written since");
   await testGrant(db, "ada", botId, "share");
   await assert.rejects(read(ada, link), gone, "her own chat closed with the right to it");
   await testGrant(db, "ada", botId, "message");

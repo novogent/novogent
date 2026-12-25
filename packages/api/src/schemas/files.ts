@@ -26,6 +26,23 @@ export const chatFileSchema = z.object({
   path: fileRefSchema,
 });
 
+/** The same for a reader that has the file open: `door` is the one it is read through. */
+export const openChatFileSchema = chatFileSchema.extend({
+  door: z.enum(["image", "deliverable", "attachment"]),
+});
+
+/** What became of a file a person has open. */
+export const fileNowSchema = z.discriminatedUnion("state", [
+  /** Its last change (ms) and size, which tell one version from another. */
+  z.object({ state: z.literal("here"), at: z.number(), size: z.number() }),
+  z.object({ state: z.literal("gone") }),
+  /** Written since the chat named it, where that may be another person's work: a later naming opens it. */
+  z.object({ state: z.literal("closed") }),
+  /** It lies on another computer, whose files are not looked at again. */
+  z.object({ state: z.literal("unknown") }),
+]);
+export type FileNow = z.infer<typeof fileNowSchema>;
+
 /** A web page to draw: its text, and its Tailwind classes and icons compiled to `css`. */
 export const pageFileSchema = z.object({ text: z.string(), css: z.string() });
 export type PageFile = z.infer<typeof pageFileSchema>;

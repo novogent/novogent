@@ -20,6 +20,7 @@ import { z } from "zod";
 import { BindingError } from "../company/bindings";
 import { readUserText, toHistoryItems } from "../live/mapping";
 import { deliverableSchema, type ChatEvent, type HistoryItem, type Upload } from "../schemas/chat";
+import type { FileNow } from "../schemas/files";
 import { topicIdSchema } from "../schemas/topics";
 import { CHUNK_BYTES, chunkText, digest } from "./attachments";
 
@@ -138,6 +139,21 @@ export async function readOffered(
       } as const;
     }
   }
+}
+
+/** What became of a file a chat named, under the limits its bytes are read with. */
+export async function offeredNow(
+  hub: HermesHub,
+  bot: BotConnection,
+  door: "image" | "deliverable" | "attachment",
+  path: string,
+  { before, folder }: OfferLimits,
+): Promise<FileNow> {
+  const found = await deliverables.servedVersion(hub.install, bot, door, path);
+  if (!found) return { state: "gone" };
+  await withinLimits(bot, path, { folder });
+  if (before !== undefined && found.at > before + WRITTEN_SLACK_MS) return { state: "closed" };
+  return { state: "here", ...found };
 }
 
 export const refused = (error: unknown) =>

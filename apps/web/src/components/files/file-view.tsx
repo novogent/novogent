@@ -44,7 +44,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useId, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useState, type CSSProperties, type ReactNode } from "react";
 
 import { BotFace } from "@/components/bot-face";
 import { useCopy } from "@/components/chat/use-copy";
@@ -67,6 +67,7 @@ import {
   useOpenOnComputer,
 } from "./file-actions";
 import { fileUrl, useDownload } from "./shared";
+import { VersionNote } from "./version-line";
 import { Reader } from "./viewers";
 
 /**
@@ -80,7 +81,8 @@ function TextEditor({ path, onDone }: { path: string; onDone: () => void }) {
   const { file, text } = edit;
 
   if (file.isPending) return <ListSkeleton label={t("common.loading")} rows={4} />;
-  if (file.isError)
+  // Once it was read, what the person typed stays on the page through a look that failed.
+  if (file.isError && !file.data)
     return (
       <LoadError
         message={t("files.view.loadError")}
@@ -97,6 +99,25 @@ function TextEditor({ path, onDone }: { path: string; onDone: () => void }) {
         edit.save();
       }}
     >
+      {edit.gone ? (
+        <VersionNote kind="gone">{t("files.fresh.gone")}</VersionNote>
+      ) : edit.newer && !edit.changed ? (
+        <VersionNote
+          kind="editing"
+          actions={
+            <>
+              <Button size="sm" data-action="show-newer" onClick={edit.reload}>
+                {t("files.fresh.showNewer")}
+              </Button>
+              <Button size="sm" variant="quiet" data-action="keep-mine" onClick={edit.keepMine}>
+                {t("files.fresh.keep")}
+              </Button>
+            </>
+          }
+        >
+          {t("files.fresh.editing")}
+        </VersionNote>
+      ) : null}
       <label htmlFor="file-editor" className="sr-only">
         {t("files.view.editorLabel", { name })}
       </label>
@@ -187,7 +208,10 @@ function FileHistory({ path }: { path: string }) {
   );
 }
 
-/** The file's entry from its folder's listing, or the listing's loading, error and missing states. */
+/**
+ * The file's entry from its folder's listing, or the listing's loading, error and missing states. An
+ * entry that was here once stays when the file goes away, and its reader says so.
+ */
 function WithEntry({
   path,
   children,
@@ -196,7 +220,13 @@ function WithEntry({
   children: (entry: FolderEntry) => ReactNode;
 }) {
   const { t } = useTranslation();
-  const { listing, entry, code } = useFileEntry(path);
+  const { listing, entry: listed, code } = useFileEntry(path);
+  const [last, setLast] = useState(listed);
+  useEffect(
+    () => setLast((was) => listed ?? (was?.path === path ? was : undefined)),
+    [listed, path],
+  );
+  const entry = listed ?? (last?.path === path ? last : undefined);
   if (listing.isPending) return <ListSkeleton label={t("common.loading")} rows={4} />;
   if (isForbidden(listing.error))
     return (
@@ -210,7 +240,7 @@ function WithEntry({
         {t("files.notGiven")}
       </EmptyState>
     );
-  if (listing.isError && code !== "NOT_FOUND")
+  if (!entry && listing.isError && code !== "NOT_FOUND")
     return (
       <LoadError
         message={code === "SERVICE_UNAVAILABLE" ? t("files.noFolder") : t("files.view.loadError")}
@@ -234,8 +264,10 @@ function WithEntry({
 }
 
 /** A working-folder file's reader alone, for the side panel beside a chat. */
-export function FileReader({ path }: { path: string }) {
-  return <WithEntry path={path}>{(entry) => <Reader key={path} file={entry} />}</WithEntry>;
+export function FileReader({ path, turns }: { path: string; turns?: number }) {
+  return (
+    <WithEntry path={path}>{(entry) => <Reader key={path} file={entry} turns={turns} />}</WithEntry>
+  );
 }
 
 /** Size, last change and folder of a file, the folder a link to it. */

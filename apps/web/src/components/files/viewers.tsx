@@ -1,18 +1,21 @@
 import type { PageFile } from "@novogent/api/schemas/files";
 import {
   codeLanguage,
+  type FileVersion,
   type FileViewer,
   nameOf,
   prettyJson,
+  sameVersion,
   splitFrontMatter,
+  UPDATES_IN_PLACE,
   VIEW_LIMIT,
   viewerOf,
 } from "@novogent/core";
+import { useOpenVersion } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import { Button } from "@novogent/ui/components/button";
 import { Segmented } from "@novogent/ui/components/segmented";
 import { cn } from "@novogent/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Expand, Maximize, Scan } from "lucide-react";
 import {
   Fragment,
@@ -48,6 +51,7 @@ import { client } from "@/utils/orpc";
 
 import { ActionPill, DownloadButton, OpenButtons, type ListedFile } from "./file-actions";
 import { fileUrl, readFile } from "./shared";
+import { VersionLine } from "./version-line";
 
 // The heavy readers load only when a file of their kind opens.
 const PdfReader = lazy(() => import("./pdf-reader"));
@@ -139,6 +143,8 @@ function useText(source: FileSource) {
   return useQuery({
     queryKey: source.key("text"),
     queryFn: async ({ signal }) => (await source.read(signal)).text(),
+    // The words stay while a newer version is read, and with them the place in them.
+    placeholderData: keepPreviousData,
     staleTime: Number.POSITIVE_INFINITY,
     meta: { ownErrorState: true },
   });
@@ -525,6 +531,9 @@ export function FileContent({ source }: { source: FileSource }) {
   const { t } = useTranslation();
   const [broken, setBroken] = useState(false);
   const onBroken = useCallback(() => setBroken(true), []);
+  // Another version may open where this one did not.
+  const content = JSON.stringify(source.key("blob"));
+  useEffect(() => setBroken(false), [content]);
   const viewer = viewerOf(source.name);
   const marks = useFileMarks(source.mark ?? null);
   const elsewhere = (why: string) => (
@@ -550,42 +559,31 @@ export function FileContent({ source }: { source: FileSource }) {
 }
 
 /**
- * A working-folder file shown by its kind, or the ways to open it elsewhere when it cannot be. The
- * version a person is commenting on stays when the file changes, until they ask for the newer one.
+ * A working-folder file shown by its kind, or the ways to open it elsewhere when it cannot be. Text
+ * takes a newer version in place; any other file, and one a person is commenting on, keeps the
+ * version that shows until they ask for the newer one. `turns` grows when a Bot may have changed it.
  */
-export function Reader({ file }: { file: ListedFile }) {
-  const { t } = useTranslation();
-  const [held, setHeld] = useState(file);
+export function Reader({ file, turns }: { file: ListedFile; turns?: number }) {
   const quotes = useContext(MarkingContext)?.quotes;
-  const versions = (quotes ?? []).flatMap(({ mark }) =>
-    mark?.file.kind === "folder" && mark.file.path === file.path ? [mark.version.at] : [],
+  const marked = (quotes ?? []).flatMap(({ mark }) =>
+    mark?.file.kind === "folder" && mark.file.path === file.path && mark.version.at !== null
+      ? [mark.version]
+      : [],
   );
-  const kept = versions.includes(held.at);
-  useEffect(() => {
-    if (!kept) setHeld(file);
-  }, [kept, file]);
-  const shown = kept ? held : file;
-  const source = useMemo(() => folderSource(shown), [shown]);
-  const newer = shown.at !== file.at;
-  const older = versions.some((at) => at !== null && at !== shown.at);
+  const on = (shown: FileVersion) => marked.some((version) => sameVersion(version, shown));
+  const version = useOpenVersion({ kind: "folder", path: file.path }, file, {
+    inPlace: UPDATES_IN_PLACE.has(viewerOf(file.path)),
+    heldBy: on,
+    turns,
+  });
+  const { at, size } = version.shown;
+  const source = useMemo(() => folderSource({ path: file.path, at, size }), [file.path, at, size]);
   return (
     <>
-      {newer || older ? (
-        <div
-          role="status"
-          data-mark-version={newer ? "newer" : "older"}
-          className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-fill-1 px-4 py-2.5 text-footnote text-ink-2"
-        >
-          <span className="min-w-0 flex-1 basis-48">
-            {newer ? t("files.marks.newer") : t("files.marks.older")}
-          </span>
-          {newer ? (
-            <Button size="sm" onClick={() => setHeld(file)}>
-              {t("files.marks.showNewer")}
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
+      <VersionLine
+        version={version}
+        older={marked.some((each) => !sameVersion(each, version.shown))}
+      />
       <FileContent source={source} />
     </>
   );

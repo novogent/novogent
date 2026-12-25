@@ -246,6 +246,17 @@ export const files = {
     saveError: "Couldn't save this file.",
     notEditable: "This file can't be edited here.",
   },
+  fresh: {
+    updated: "Updated just now",
+    newer: "There is a newer version.",
+    show: "Show it",
+    editing: "This file changed while you were editing. Your text is still here.",
+    showNewer: "Show the newer version",
+    keep: "Keep mine",
+    gone: "This file is gone. You still see it as it was last.",
+    closed:
+      "This file changed after the chat named it, so its new version can't be opened here. Ask the Bot to hand it over again.",
+  },
   marks: {
     comment: "Comment",
     copy: "Copy",
@@ -273,7 +284,6 @@ export const files = {
     gone: "The file is gone",
     changed: "The file changed since",
     newer: "There is a newer version. This is still the one you commented on.",
-    showNewer: "Show the newer version",
     older: "This file changed after your comments, so a place may have moved.",
     to: "Bot the comments go to",
     waiting_one: "One comment waits in your message to {{name}}.",
