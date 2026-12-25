@@ -30,6 +30,7 @@ export * from "./memory";
 export * from "./memory-notes";
 export * from "./memory-shares";
 export * from "./messaging";
+export * from "./mail";
 export * from "./actions";
 export * from "./routines";
 export * from "./routine-help";
