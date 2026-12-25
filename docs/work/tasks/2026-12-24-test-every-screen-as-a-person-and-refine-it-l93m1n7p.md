@@ -253,6 +253,30 @@ history:
     from: in_progress
     to: done
     reason: null
+  - at: 2026-12-25T10:56:35.897Z
+    actor: claude-d0adb935
+    action: transition
+    from: done
+    to: ready
+    reason: Write the corrected coverage, which the last edit left out.
+  - at: 2026-12-25T10:56:37.920Z
+    actor: claude-d0adb935
+    action: transition
+    from: ready
+    to: in_progress
+    reason: null
+  - at: 2026-12-25T10:56:39.547Z
+    actor: claude-d0adb935
+    action: edit
+    from: in_progress
+    to: in_progress
+    reason: null
+  - at: 2026-12-25T10:56:41.138Z
+    actor: claude-d0adb935
+    action: transition
+    from: in_progress
+    to: done
+    reason: null
 ---
 
 # Test every screen as a person and refine it
@@ -325,7 +349,7 @@ Each area is driven in a browser through its real route against the development 
 - Helpers: driven in a browser on the development Bot `bora` with `[[scenario: helpers hold]]`. Two rows showed task, last step and running time; one was stopped while the other went on; after the turn and a reload "Helpers are back" opened both with state, time and result. A helper of a helper was seen with a real model; a failed helper has a smoke spec (`chat-work`), because the running fake model is older than the `helpers-mixed` scenario.
 - Every route was opened at 1440 px and at 390 px with touch. A script measured the page heading and title, sideways overflow, target size, unnamed and hidden controls and the WCAG 2.2 AA rules of axe. No page overflows.
 - 72 addresses, every route among them, were opened by a script in the smoke stack in 23 runs and photographed. The owner had desktop light in Turkish, phone dark in Turkish, desktop dark in English, phone light in English with reduced motion, and a tablet, and also empty, failing and many-item data on a dark phone. A member with every right on their Bots and a person no Bot is open to had plain data on a desktop and a phone, and loading, empty, failing (500), offline, long texts and many items on a phone. Each page was scanned with axe against WCAG 2.2 AA and measured for layout shift, sideways overflow, refused requests and thrown errors. No page threw an error or overflowed, and axe found nothing that the made-up data had not caused. An earlier run opened the same addresses for a member who may only write to one Bot.
-- Counted from the results of the last such sweep, 30 runs and 2,160 openings: each of the 72 addresses was opened with plain, empty, loading, failing, offline, long and many-item data by each of three people, the owner, a member with every right on a Bot and a person no Bot is open to. No combination is missing, no page threw an error and none overflowed.
+- Counted from the results of the last such sweep, 30 runs and 2,160 openings: each of the 72 addresses was opened with plain, empty, loading, failing, offline, long and many-item data by each of three people, the owner, a member with every right on a Bot and a person no Bot is open to. No page threw an error and none overflowed. Two offline openings showed the browser's own page in place of Novogent: Files for the owner on a tablet, which the owner's desktop and phone runs cover, and a group for the member. The owner's three runs show that group offline, so one combination of person and state is open, and no page is.
 - Partial data: on the development data 53 pages were opened 241 times, each time with one other read failing. Three findings came out of it (`90e66783`), and each place was opened again with the same failure and then with Try again. Streaming exists in the chat, groups, the board and the runs of updates, backups and repairs, and was seen there only.
 - Offline and back was driven in the browser: the chat says so, an opened page keeps what it shows, and both go on when the network returns.
 - Real models: `bora` ran on OpenCode Go in the browser. Helpers in parallel, a helper with two helpers of its own, a missing file, a plan, a question with options answered by a press, a made file, a board task done by the Bot, a routine set up from the chat, a memory entry, stopping helpers, and helpers that answer in Markdown and in JSON were each seen.
