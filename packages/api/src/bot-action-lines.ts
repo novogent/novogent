@@ -362,6 +362,10 @@ export const ACTION_LINES: {
         "Set which Bot checks every result of a routine; null leaves only failures to the Bot above.",
       settleReport:
         "Give your verdict on a routine's run you were asked to check: accept, correct, rerun, hand over or escalate.",
+      opened: "Record that a person opened a run's result; only their own app does.",
+      worth: "Read whether a routine is marked as needed, and its time by hand.",
+      setWorth:
+        "Mark a routine as needed however quiet it is, or set the minutes its job takes a person by hand.",
       setOn: "Turn a routine on, or pause it.",
       skipWaiting:
         "Leave out the run of a routine that waits for a usage limit, an account or a sign-in, or take that back.",
@@ -614,7 +618,10 @@ export const ACTION_LINES: {
         finish: "Finish sending a file.",
         cancel: "Stop sending a file.",
       },
+      slides: "Read how the slides of a presentation file look when drawn.",
       chatVersion: "Read when a file from a chat last changed.",
+      chatSlides: "Read how the slides of a presentation from a chat look when drawn.",
+      sentSlides: "Draw the slides of a presentation a person holds.",
       image: "Read a picture from a chat.",
       preview: "Read the page file a reply shows.",
       deliverable: "Download a file a Bot's reply handed over.",
@@ -852,6 +859,9 @@ export const ACTION_LINES: {
       setLimit:
         "Limit starts without a person (of: starts) or the tokens a Bot, a team or the company uses in a day or week (of: use).",
       allowMore: "Let work that waits for a reached limit go on: half as much again for now.",
+      worthALook:
+        "List work that costs and nobody uses: routines that find nothing, keep failing or go unread, and Bots nobody writes to.",
+      leaveWorth: "Leave such a finding alone for 30 days, or bring it back.",
       pauseAll: "Pause the whole company: stop every Bot's work.",
       resumeAll: "End the company-wide pause.",
       resume: "Let a Bot its budget stopped work again.",

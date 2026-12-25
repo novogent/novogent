@@ -2,6 +2,7 @@ import { botIdSchema } from "@novogent/api/schemas/bots";
 import { workLimitValuesSchema } from "@novogent/api/schemas/limit-values";
 import { permissionsSchema } from "@novogent/api/schemas/people";
 import { pictureSchema } from "@novogent/api/schemas/picture";
+import { routineEditFieldSchema } from "@novogent/api/schemas/routine-edit";
 import { timezoneSchema } from "@novogent/api/schemas/time-zone";
 import { NOVOGENT_UPDATE, updateChangeSchema } from "@novogent/api/schemas/updates";
 import { workPlaceValueSchema } from "@novogent/api/schemas/work-place";
@@ -661,6 +662,15 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
     name: z.string(),
     on: z.boolean(),
     times: z.number().int().nullable(),
+  }),
+  /** A Bot changed a routine, or its change was taken back; `fields` names what differs. */
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("routineEdit"),
+    botId: z.string(),
+    routineId: z.string(),
+    name: z.string(),
+    fields: z.array(routineEditFieldSchema),
   }),
   /** A file put into an app or taken away; its name may be private and is not listed. */
   z.object({

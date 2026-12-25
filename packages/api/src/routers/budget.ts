@@ -10,6 +10,8 @@ import { companyUsage } from "../company/usage";
 import { namesOfWork, usageByWork, workCost } from "../company/work-cost";
 import { workLimitDesk } from "../company/work-limits";
 import { refreshWorkUsage } from "../company/work-usage";
+import { readPolicy } from "../company/policy";
+import { leaveWorth, worthALook } from "../company/worth";
 import { memoryUsageOver } from "../memory/model";
 import { noSuchBot, type Access } from "../access/access";
 import { personProcedure, protectedProcedure, superadminProcedure } from "../index";
@@ -34,6 +36,10 @@ import {
   workLimitsSchema,
   type LimitScope,
 } from "../schemas/work-limits";
+import { leaveWorthInputSchema, worthItemSchema } from "../schemas/worth";
+import { listRoutines } from "./routines";
+
+const WORTH_SHOWN = 20;
 
 async function requireMember(context: CompanySource, id: string) {
   const { bots, complete } = await companyDirectory(context);
@@ -167,6 +173,30 @@ export const budgetRouter = {
     .handler(async ({ context, input }) => {
       requireLimitScope(context.access, input);
       return { allowed: await workLimitDesk(context).allowMore(context.actor, input) };
+    }),
+
+  /**
+   * Work that costs and nobody seems to use, the costliest first: routines that find nothing, keep
+   * failing or bring results nobody opens, and Bots nobody writes to. It counts and names no reader.
+   */
+  worthALook: superadminProcedure.output(z.array(worthItemSchema)).handler(async ({ context }) => {
+    await refreshWorkUsage(context);
+    const [{ listing }, { policy }] = await Promise.all([
+      listRoutines(context),
+      readPolicy(context.db),
+    ]);
+    const { routines } = listing;
+    const found = await worthALook(context.db, { routines, reviewBot: policy.reviewBot });
+    return found.slice(0, WORTH_SHOWN);
+  }),
+
+  /** Leaves a finding alone for 30 days, or brings it back. */
+  leaveWorth: superadminProcedure
+    .input(leaveWorthInputSchema)
+    .output(z.object({ saved: z.literal(true) }))
+    .handler(async ({ context, input }) => {
+      await leaveWorth(context.db, input);
+      return { saved: true };
     }),
 
   /** Record the pause immediately. The state reports which machines have confirmed it. */

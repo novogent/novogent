@@ -12,6 +12,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { SpendBars } from "@/components/company/budget";
 import { UsageByWork } from "@/components/company/work-cost";
+import { WorthALook } from "@/components/company/worth";
 import { Page } from "@/components/page";
 import { ListGroup, Row } from "@/components/settings/list";
 import { PlanLimits } from "@/components/settings/plan-limits";
@@ -45,6 +46,7 @@ function UsageScreen() {
       back={{ to: "/company/budget" }}
       together
     >
+      <WorthALook />
       {/* What is left now, which the period below does not change. */}
       <PlanLimits />
       <Segmented<`${UsageWindow}`>

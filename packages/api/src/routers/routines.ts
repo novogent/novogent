@@ -29,6 +29,8 @@ import {
   type RoutineResult as ActionResult,
 } from "../company/routine-actions";
 import { namedReview } from "../company/reports";
+import { changeBack, editOf, recordEdit, replacedRoutine } from "../company/routine-edits";
+import { forgetWorth, noteOpening, setWorth, worthOf } from "../company/worth";
 import { CorrectedEnough, NoOpenReport, settleReport } from "../company/routine-reports";
 
 import type { Context } from "../context";
@@ -52,6 +54,7 @@ import {
 import { forgetWaits } from "../waiting/holds";
 import { askedToRead, withSources, type Looked } from "../waiting/runs";
 import { repairDesk } from "../waiting/start";
+import { routineWorthSchema, setRoutineWorthSchema } from "../schemas/worth";
 import { botIdSchema } from "../schemas/bots";
 import { cronFields } from "../schemas/cron-line";
 import {
@@ -543,6 +546,40 @@ async function requireInterval(
 const ANOTHERS =
   "Another person set this routine, so this work does not change it. Say in your result what should change.";
 
+/** The routine as it stands now. */
+async function current(context: CompanySource, botId: string, id: string, signal?: AbortSignal) {
+  const { value } = await request(context, botId, { op: "get", routineId: id }, signal);
+  return toRoutine(botId, value.job, value, await readResults(context.db));
+}
+
+/**
+ * Puts a routine back as it was before a Bot changed it, when `id` is such an entry of the change
+ * log; false for any other entry. One changed again since is refused, because that would be lost.
+ * Whoever its runs act for stays the same.
+ */
+export async function undoRoutineEdit(
+  context: Context,
+  id: string,
+  signal?: AbortSignal,
+): Promise<boolean> {
+  const replaced = await replacedRoutine(context.db, id);
+  if (!replaced) return false;
+  const { botId, routineId } = replaced;
+  const now = await current(context, botId, routineId, signal);
+  const { fields, on } = changeBack(id, replaced, editOf(now));
+  if (Object.keys(fields).length > 0)
+    await request(context, botId, { op: "update", routineId, ...fields }, signal);
+  if (on !== null)
+    await request(
+      context,
+      botId,
+      { op: "setOn", routineId, on, ...(on ? { skipMissed: true as const } : {}) },
+      signal,
+    );
+  await recordEdit(context.db, context.actor, now, await current(context, botId, routineId), id);
+  return true;
+}
+
 async function change(
   context: Context,
   botId: string,
@@ -559,6 +596,11 @@ async function change(
   )
     throw refusedToBot(ANOTHERS);
   if (context.bot && action.op !== "setOn") await requireInterval(context, botId, action, signal);
+  // What a Bot changes is in the change log with its undo.
+  const before =
+    context.bot && action.op !== "create"
+      ? await current(context, botId, action.routineId, signal)
+      : null;
   const reviews = asker !== null && (await holdsBotChat(context.db, botId, asker));
   if (action.op !== "setOn" && action.result === "review" && !reviews)
     action = { ...action, result: "card" };
@@ -584,7 +626,9 @@ async function change(
   const mode = action.op === "setOn" ? undefined : action.result;
   if (mode !== undefined && (action.op === "update" || mode === "list"))
     await saveResult(context.db, botId, job.id, mode);
-  return toRoutine(botId, job, value, await readResults(context.db));
+  const after = toRoutine(botId, job, value, await readResults(context.db));
+  if (before) await recordEdit(context.db, context.actor, before, after);
+  return after;
 }
 
 /** Whoever has a routine run is who it acts for; a Bot takes over none that another person set. */
@@ -811,13 +855,16 @@ export const routinesRouter = {
           `/bots/${botId}/routines`,
           "Your commands run apart from the server, and a check runs on it.",
         );
+      const before = context.bot ? await current(context, botId, routineId, signal) : null;
       const { value } = await request(
         context,
         botId,
         { op: "update", routineId, check: { ...file } },
         signal,
       );
-      return toRoutine(botId, value.job, value, await readResults(context.db));
+      const after = toRoutine(botId, value.job, value, await readResults(context.db));
+      if (before) await recordEdit(context.db, context.actor, before, after);
+      return after;
     }),
 
   /**
@@ -850,6 +897,33 @@ export const routinesRouter = {
         throw error;
       });
       return { settled: true };
+    }),
+
+  /** A person opened a run's result. It says that it was read, never by whom. */
+  opened: protectedProcedure
+    .input(routineRefSchema.extend({ runId: z.string().min(1).max(200) }))
+    .output(z.object({ noted: z.boolean() }))
+    .handler(async ({ context, input: { botId, ...run } }) => {
+      if (context.bot) return { noted: false };
+      await noteOpening(context.db, botId, run);
+      return { noted: true };
+    }),
+
+  /** Whether a person marked the routine as needed, its time by hand and how many results were read. */
+  worth: protectedProcedure
+    .input(routineRefSchema)
+    .output(routineWorthSchema)
+    .handler(({ context, input }) => worthOf(context.db, input.botId, input.routineId)),
+
+  /** Marks the routine as needed, so "Worth a look" never names it, or sets its time by hand. */
+  setWorth: protectedProcedure
+    .input(setRoutineWorthSchema)
+    .output(routineWorthSchema)
+    .errors(errors)
+    .handler(async ({ context, input, signal }) => {
+      await current(context, input.botId, input.routineId, signal);
+      await setWorth(context.db, input);
+      return worthOf(context.db, input.botId, input.routineId);
     }),
 
   /** Turns a routine on (from now on) or pauses it. */
@@ -936,6 +1010,7 @@ export const routinesRouter = {
       await forgetHookSecret(context.db, { botId, routineId });
       await forgetCalls(context.db, { botId, routineId });
       await forgetWaits(context.db, botId, routineId);
+      await forgetWorth(context.db, botId, routineId);
       return value;
     }),
 

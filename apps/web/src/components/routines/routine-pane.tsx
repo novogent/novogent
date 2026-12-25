@@ -34,6 +34,7 @@ import {
 } from "./routine-choices";
 import { RoutineHookSection } from "./routine-hook";
 import { RunHistory, RunStrip, Tile } from "./run-history";
+import { RoutineWorth } from "./routine-worth";
 import { NotifyChoice, ResultChoice } from "./when-fields";
 
 const sectionTitle = "mt-5.5 mb-2 text-footnote font-semibold text-ink-2 compact:text-subhead";
@@ -317,6 +318,9 @@ export function RoutinePane({
           </Detail>
         </dl>
         <div className="space-y-4 pb-4">
+          {routine.schedule.kind === "once" ? null : (
+            <RoutineWorth botId={routine.botId} routineId={routine.id} />
+          )}
           {/* A check or a watched page already decides whether the Bot is woken. */}
           {routine.check || routine.watch || routine.schedule.kind === "once" ? null : (
             <AfterChangesChoice

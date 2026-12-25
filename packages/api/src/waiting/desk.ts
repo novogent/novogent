@@ -78,8 +78,8 @@ export interface WaitingSources {
   /** The Bots within reach, by company ID. */
   bots(): Promise<string[]>;
   installation(botId: string): Promise<string>;
-  /** The routine's newest run that started; null when it has none. */
-  latest(botId: string, routineId: string): Promise<CronRun | null>;
+  /** The routine's newest run that started, and whether it found nothing; null when it has none. */
+  latest(botId: string, routineId: string): Promise<(CronRun & { quiet?: boolean }) | null>;
   account(botId: string): Promise<BotAccount | null>;
   tryAccount(botId: string, service: string, model: string): Promise<RepairCheck | "busy">;
   connections(
@@ -676,7 +676,14 @@ export class RepairDesk extends CompanyDesk {
         lastRun.outcome === "ok"
           ? [...new Set([...known, ...read.reached.filter((name) => name !== WEB)])]
           : known;
-      await save({ explained, cause: null, failures: 0, firstAt: null, sources });
+      await save({
+        explained,
+        cause: null,
+        failures: 0,
+        firstAt: null,
+        sources,
+        ...(run ? this.quietRuns(run, seen, lastRun.at) : {}),
+      });
       if (lastRun.outcome === "ok") await this.proven(routine);
       return explained;
     }
@@ -723,6 +730,17 @@ export class RepairDesk extends CompanyDesk {
     if (failures >= EQUAL_FAILURES && long && routine.status === "on" && !routine.waits)
       await this.pause(routine, failures, reason);
     return false;
+  }
+
+  /** Counts the runs in a row that found nothing; one its check left out called no model and ends it. */
+  private quietRuns(
+    run: { quiet?: boolean; startedAt: number | null },
+    seen: { quiet: number; quietSince: Date | null } | undefined,
+    endedAt: number,
+  ): { quiet: number; quietSince: Date | null } {
+    if (!run.quiet) return { quiet: 0, quietSince: null };
+    const began = new Date(run.startedAt === null ? endedAt : run.startedAt * 1000);
+    return { quiet: (seen?.quiet ?? 0) + 1, quietSince: seen?.quietSince ?? began };
   }
 
   /** The run used a connection whose sign-in ended, so its repair stands for the failure. */

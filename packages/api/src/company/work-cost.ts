@@ -74,7 +74,7 @@ function addRow(into: WorkLine, row: Row): void {
   into.unpriced ||= row.unpriced;
 }
 
-function sumOf(rows: readonly Row[]): WorkLine {
+export function sumOf(rows: readonly Row[]): WorkLine {
   const line = empty();
   for (const row of rows) addRow(line, row);
   return line;

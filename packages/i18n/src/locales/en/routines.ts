@@ -326,6 +326,15 @@ export const routines = {
       on: "Each run reads what the last one said, so it can tell only what is new.",
       off: "Each run starts without what the last one said.",
     },
+    worth: {
+      needed: "Needed, even when it stays quiet",
+      neededNote: "It never appears under “Worth a look” on the usage page.",
+      byHand: "Minutes this takes you by hand",
+      byHandNote: "Optional. Shows how much time it saved, by your own estimate.",
+      saved_one: "About {{time}} saved in 30 days, by your estimate: {{count}} result opened.",
+      saved_other: "About {{time}} saved in 30 days, by your estimate: {{count}} results opened.",
+      invalid: "Enter whole minutes, from 1 to {{max}}.",
+    },
     startsFrom: {
       label: "Start from the result of",
       none: "No other routine",

@@ -1,5 +1,11 @@
 import type { ListedRun } from "@novogent/api/schemas/routines";
-import { useRoutineWords, useRunAgain, useRunWords, useStopRun } from "@novogent/core/queries";
+import {
+  useOpenedResult,
+  useRoutineWords,
+  useRunAgain,
+  useRunWords,
+  useStopRun,
+} from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
@@ -35,6 +41,7 @@ export function RunDetail({
   className?: string;
 }) {
   const { t } = useTranslation();
+  useOpenedResult(run);
   const words = useRoutineWords();
   const says = useRunWords();
   const { duration } = useChatWords();

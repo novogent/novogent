@@ -327,6 +327,15 @@ export const routines: Catalog["routines"] = {
       on: "Her çalışma bir öncekinin ne dediğini okur, böylece yalnız yeni olanı anlatabilir.",
       off: "Her çalışma bir öncekinin ne dediğini bilmeden başlar.",
     },
+    worth: {
+      needed: "Sessiz kalsa da gerekli",
+      neededNote: "Kullanım sayfasındaki “Bakmaya değer” bölümünde hiç görünmez.",
+      byHand: "Elle yapınca kaç dakika sürüyor",
+      byHandNote: "İsteğe bağlı. Senin tahmininle ne kadar zaman kazandırdığını gösterir.",
+      saved_one: "Tahminine göre 30 günde yaklaşık {{time}} kazandırdı: {{count}} sonuç açıldı.",
+      saved_other: "Tahminine göre 30 günde yaklaşık {{time}} kazandırdı: {{count}} sonuç açıldı.",
+      invalid: "1 ile {{max}} arasında tam dakika gir.",
+    },
     startsFrom: {
       label: "Şunun sonucuyla başla",
       none: "Başka rutin yok",

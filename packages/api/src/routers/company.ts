@@ -26,6 +26,7 @@ import {
 import { companyZone, serverZone } from "../company/clock";
 import { moveReviews } from "../company/review-prompts";
 import { repairDesk } from "../waiting/start";
+import { undoRoutineEdit } from "./routines";
 import { isZone } from "../schemas/time-zone";
 import {
   EntryNotFound,
@@ -388,6 +389,7 @@ export const companyRouter = {
             "hermesSetting",
             "channelOwner",
             "routine",
+            "routineEdit",
             "workPlace",
             "view",
             "rule",
@@ -487,6 +489,17 @@ export const companyRouter = {
         if (!back) throw errors.NOT_UNDOABLE();
         return { subject: "routine" as const };
       }
+      const edited = await undoRoutineEdit(context, input.id, signal).catch((error: unknown) => {
+        // A routine or Bot that is gone, or a value Hermes no longer takes, cannot come back.
+        const gone =
+          (error instanceof ORPCError &&
+            (error.code === "NOT_FOUND" || error.code === "ROUTINE_REFUSED")) ||
+          (error instanceof BindingError &&
+            (error.reason === "unknown" || error.reason === "removed"));
+        if (gone || error instanceof NotUndoable) throw errors.NOT_UNDOABLE();
+        throw error;
+      });
+      if (edited) return { subject: "routineEdit" as const };
       const ownComputer = await turnedOnWorkPlace(context.db, input.id).catch((error: unknown) => {
         if (error instanceof NotUndoable) throw errors.NOT_UNDOABLE();
         throw error;

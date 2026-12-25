@@ -35,7 +35,11 @@ export function repairDesk(context: CompanySource): RepairDesk {
     async latest(botId, routineId) {
       const reply = await runRoutineAction(source, botId, { op: "runs", routineId, limit: 5 });
       if (reply.op !== "runs") throw new BindingError("mismatch");
-      return reply.value.find((run) => toRun(run).outcome !== "missed") ?? null;
+      for (const run of reply.value) {
+        const { outcome } = toRun(run);
+        if (outcome !== "missed") return { ...run, quiet: outcome === "quiet" };
+      }
+      return null;
     },
     async account(botId) {
       const reply = await runHealthAction(source, botId, { op: "account" });
