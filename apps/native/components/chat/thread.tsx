@@ -209,7 +209,8 @@ export function Thread({
     entries.some((entry) => entry.kind === "user" && bySomeoneElse(entry.author, reader)),
   );
   const list = useRef<FlashListRef<TimelineEntry>>(null);
-  const { atEnd, toEnd, stick, leave, keep, scroll } = useFollowEnd(list);
+  const box = useRef<View>(null);
+  const { atEnd, toEnd, stick, leave, scroll, frame } = useFollowEnd(list, box);
   const [marked, setMarked] = useState<string | null>(null);
 
   // A review of a routine's result is drawn inside the result's card.
@@ -396,7 +397,7 @@ export function Thread({
   };
 
   return (
-    <View className="flex-1" onLayout={keep}>
+    <View className="flex-1" {...frame}>
       <FlashList
         ref={list}
         testID="chat-thread"
