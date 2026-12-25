@@ -42,6 +42,8 @@ const hermesEnv = {
 };
 const HOLD_FILE = join(devHermesHome, "novogent", "held-sends.json");
 
+const CHECK_FILE = join(devHermesHome, "novogent", "check-sends.json");
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
@@ -169,6 +171,8 @@ const card = (page: Page, id: string) =>
   log(page).locator(`[data-event="draft"][data-decision="${id}"]`);
 const form = (page: Page) => page.locator("form#policy");
 const holdSwitch = (page: Page) => page.locator('#hold-sends [role="switch"]');
+const checkSwitch = (page: Page) => page.locator('#check-sends [role="switch"]');
+const checkFile = (): unknown => JSON.parse(readFileSync(CHECK_FILE, "utf8"));
 
 async function say(page: Page, text: string): Promise<void> {
   await composer(page).fill(text);
@@ -266,6 +270,23 @@ test("a company starts with sends going out, each recorded; the owner holds them
   await expect(page.locator('[data-policy-status="saved"]')).toBeVisible({ timeout: 30_000 });
   expect((await policyNow(stack, cookies)).policy).toEqual({ ...initial, holdSends: true });
   expect(holdFile()).toEqual({ hold: true });
+
+  // The check of what a send names is a switch of its own, off until an owner wants it.
+  const saveCheck = async (on: boolean) => {
+    await checkSwitch(page).click();
+    await expect(checkSwitch(page)).toHaveAttribute("aria-checked", String(on));
+    await page.locator('button[type="submit"][form="policy"]').click();
+    await expect.poll(checkFile, { timeout: 30_000 }).toEqual({ check: on });
+    await expect(page.locator('[data-policy-status="saved"]')).toBeVisible({ timeout: 30_000 });
+  };
+  expect(checkFile()).toEqual({ check: false });
+  await saveCheck(true);
+  await saveCheck(false);
+  unreached(
+    info,
+    "chat-step-looks-again",
+    "the fake model's words come from the person's message, which is a source; test_sources.py holds an unread link",
+  );
   await capture("policy-sends", async (each) => {
     await openPolicy(each);
     await expect(holdSwitch(each)).toHaveAttribute("aria-checked", "true");

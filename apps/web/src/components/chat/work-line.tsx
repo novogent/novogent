@@ -256,6 +256,11 @@ function StepList({
                 ))}
               </ul>
             ) : null}
+            {step.looksAgain ? (
+              <p data-step-looks-again className="ms-7 text-footnote text-ink-2">
+                {t("chat.work.looksAgain", { name: botName })}
+              </p>
+            ) : null}
             {step.risky ? <RiskNote botName={botName} /> : null}
           </li>
         );

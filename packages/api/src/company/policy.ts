@@ -35,6 +35,8 @@ export const DEFAULT_POLICY: OperatingPolicy = {
   approvalMode: "off",
   fileSnapshots: true,
   holdSends: false,
+  // Off until it is measured how often it holds what a Bot did read.
+  checkSends: false,
   planReserve: 0,
   plansOnly: false,
   advice: "matters",
@@ -43,6 +45,7 @@ export const DEFAULT_POLICY: OperatingPolicy = {
 
 /** The fields a Hermes setting or the server itself applies; no Bot's prompt reads them. */
 const SETTING_ONLY: ReadonlySet<PolicyField> = new Set([
+  "checkSends",
   "fileSnapshots",
   "planReserve",
   "plansOnly",
@@ -74,7 +77,7 @@ export class ApprovalsNeedAPerson extends Error {
   override name = "ApprovalsNeedAPerson";
   constructor() {
     super(
-      "Only a person makes the approval mode looser, lets held sends go out alone, lets Bots use services billed per call, raises the spending limit, rewords what Bots decide alone, or takes a topic off the closed list or rewords it: they change it on the operating policy page, or apply a limit or held sends you suggest with offer_settings. A Bot may lower the limit, add topics and make the approval mode and held sends stricter.",
+      "Only a person makes the approval mode looser, lets held sends go out alone, stops the check of what a send names, lets Bots use services billed per call, raises the spending limit, rewords what Bots decide alone, or takes a topic off the closed list or rewords it: they change it on the operating policy page, or apply a limit or held sends you suggest with offer_settings. A Bot may lower the limit, add topics and make the approval mode and held sends stricter.",
     );
   }
 }
@@ -95,6 +98,7 @@ export function keepingDecisions(now: OperatingPolicy, next: OperatingPolicy): O
         ? now.approvalMode
         : next.approvalMode,
     holdSends: now.holdSends || next.holdSends,
+    checkSends: now.checkSends || next.checkSends,
     plansOnly: now.plansOnly || next.plansOnly,
     closedList: [
       ...next.closedList.map((item) => kept.get(item.id) ?? item),
@@ -224,6 +228,10 @@ export function renderConduct(policy: OperatingPolicy): string {
 export const heldSendsFile = (policy: OperatingPolicy): string =>
   `${JSON.stringify({ hold: policy.holdSends })}\n`;
 
+/** The file the plugin reads: whether a send is held once for what its Bot has not read. */
+export const checkSendsFile = (policy: OperatingPolicy): string =>
+  `${JSON.stringify({ check: policy.checkSends })}\n`;
+
 /** Refuses a policy Hermes would drop from the prompt; returns its rendered length otherwise. */
 export function checkLength(policy: OperatingPolicy): number {
   const chars = renderPolicy(policy).length;
@@ -255,6 +263,7 @@ export async function readPolicy(db: Reader): Promise<StoredPolicy> {
       approvalMode: row.approvalMode,
       fileSnapshots: row.fileSnapshots,
       holdSends: row.holdSends,
+      checkSends: row.checkSends,
       planReserve: row.planReserve,
       plansOnly: row.plansOnly,
       advice: row.advice,
@@ -393,6 +402,10 @@ export async function applyHomePolicy(
     await each(company.setEveryApprovalMode(hub, change.after.approvalMode));
   if (change.fields.includes("fileSnapshots"))
     await each(company.setEveryFileSnapshots(hub, change.after.fileSnapshots));
+  if (change.fields.includes("checkSends"))
+    await each(
+      writePromptFile(hub, "check-sends.json", checkSendsFile(change.after)).then(() => []),
+    );
   if (change.fields.includes("plansOnly"))
     await each(plansOnly.setPlansOnly(hub, change.after.plansOnly).then(() => []));
   if (change.fields.includes("reviewBot")) {

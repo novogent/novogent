@@ -73,11 +73,15 @@ def _named(args: dict, names: frozenset[str]) -> bool:
     return any(value and re.sub(r"[^a-z]", "", str(key).lower()) in names for key, value in args.items())
 
 
+def words_of(tool_name: str) -> list[str]:
+    """The words a connection's tool is named with, without the connection's own name."""
+    spaced = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", tool_name.split("__", 2)[-1])
+    return [word for word in re.split(r"[^a-z0-9]+", spaced.lower()) if word]
+
+
 def _connection_sends(tool_name: str, args: dict) -> bool:
     """Whether a connection's tool sends: by the words of its name, then by whom the call names."""
-    name = tool_name.split("__", 2)[-1]
-    spaced = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", name)
-    words = [word for word in re.split(r"[^a-z0-9]+", spaced.lower()) if word]
+    words = words_of(tool_name)
     send = next((at for at, word in enumerate(words) if word in SENDS), None)
     kept = next((at for at, word in enumerate(words) if word in KEEPS), None)
     if send is not None and (kept is None or send < kept):
@@ -168,12 +172,15 @@ def gate(
     tool_call_id: str = "", **_kwargs
 ):
     """Hermes's `pre_tool_call`: asks the server whether a send to someone outside may go out."""
-    from . import company, trial, turns
+    from . import company, sources, trial, turns
 
     if not isinstance(args, dict):
         args = {}
     if not is_send(tool_name, args) or trial.on():
         return None
+    # Before the server records a draft, or a person would read one the Bot is still correcting.
+    if unread := sources.held(company._root(), args, session_id):
+        return unread
     try:
         run = turns.current_run()
     except Exception:

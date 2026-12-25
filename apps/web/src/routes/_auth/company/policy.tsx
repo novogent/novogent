@@ -428,6 +428,16 @@ function PolicyForm({
       >
         <SendCounts counts={sendTrust.counts} />
       </ToggleCard>
+      <ToggleCard
+        id="check-sends"
+        heading={t("company.policy.checkSends.heading")}
+        title={t("company.policy.checkSends.title")}
+        footer={t("company.policy.checkSends.footer")}
+        checked={draft.checkSends}
+        disabled={!canEdit}
+        onChange={(checkSends) => change({ ...draft, checkSends })}
+        wide={wide}
+      />
       {choice(
         "work-place",
         {

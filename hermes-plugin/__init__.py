@@ -1,7 +1,7 @@
 """Novogent's Hermes plugin: backend routes (dashboard/plugin_api.py) and the tools Bots use."""
 
 from . import actions, api, approvals, bots, budget, changes, chat, company, computer, events, facts, guide, reactions, replies, sends, snapshots, style, teammates, voice
-from . import apart, authority, connections, messages, notes, onboarding, own_notes, plans_only, reach, readings, rules, run_notes, scan_requests, secret_requests, settings_offers, standing, trial, turns, work, work_place
+from . import apart, authority, connections, messages, notes, onboarding, own_notes, plans_only, reach, readings, rules, run_notes, scan_requests, secret_requests, settings_offers, sources, standing, trial, turns, work, work_place
 
 
 def register(ctx):
@@ -95,6 +95,9 @@ def register(ctx):
     # While only plans may be used, a request a service bills on its own is not sent.
     ctx.register_middleware("llm_request", plans_only.gate)
     ctx.register_middleware("llm_request", readings.watch)
+    # What the conversation holds, against which `sends.gate` checks what a send names.
+    ctx.register_middleware("llm_request", sources.watch)
+    ctx.register_hook("post_compaction", sources.moved)
     # A note that a summary takes out while the turn still runs goes back into the turn's requests.
     ctx.register_middleware("llm_request", notes.keep)
     # A routine's run hears when it was due if it is late, and how to read its last report.
@@ -112,6 +115,7 @@ def register(ctx):
     ctx.register_hook("pre_tool_call", trial.gate)
     # A send to someone outside the company waits as a draft while the policy holds sends.
     ctx.register_hook("pre_tool_call", sends.gate)
+    ctx.register_hook("pre_tool_call", sources.gate)
     # A routine or card made with Hermes's own tools runs for the person behind the turn.
     ctx.register_hook("pre_tool_call", work.gate)
     ctx.register_hook("post_tool_call", work.record)

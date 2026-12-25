@@ -64,6 +64,7 @@ export {
 } from "./connection";
 export {
   clarifyFrom,
+  looksAgain,
   normalizeEvent,
   shortArgs,
   toolFailure,

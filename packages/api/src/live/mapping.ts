@@ -5,6 +5,7 @@ import {
   clarifyFrom,
   deliverables,
   deliveredReply,
+  looksAgain,
   personParts,
   readHelperReports,
   readLabel,
@@ -144,6 +145,7 @@ export function toChatEvent(event: BotEvent, at: number): ChatEvent | null {
         ...(event.decision ? { decision: event.decision } : {}),
         ...(event.changes ? { changes: event.changes } : {}),
         ...(event.repeated ? { repeated: event.repeated } : {}),
+        ...(event.looksAgain ? { looksAgain: true } : {}),
       };
     case "todo":
       return { type: "plan", items: event.items, revision: event.revision };
@@ -625,6 +627,7 @@ export function toHistoryItem(stored: TranscriptRow, index: number): HistoryItem
   if (row.display_kind && HIDDEN_KINDS.has(row.display_kind)) return null;
   if (row.role === "tool") {
     const text = rowText(row);
+    const failure = toolFailure(text);
     row = unbridged(row);
     const label = row.labels?.find((each) => each.text);
     const args = shortArgs(row.name ?? "tool", row.args);
@@ -643,7 +646,8 @@ export function toHistoryItem(stored: TranscriptRow, index: number): HistoryItem
       ...(label?.app ? { app: label.app } : {}),
       ...(row.context ? { context: row.context } : {}),
       ...(args ? { args } : {}),
-      ok: toolFailure(text) === false,
+      ok: failure === false,
+      ...(looksAgain(failure) ? { looksAgain: true } : {}),
       ...(plan ? { plan } : {}),
       ...(asked ? { asked } : {}),
       ...(image ? { image } : {}),

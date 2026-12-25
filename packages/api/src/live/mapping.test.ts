@@ -249,6 +249,32 @@ test("a call Hermes refused as a repeat says how often it was made, and a limit 
   assert.equal(limited.repeated, undefined);
 });
 
+test("a send held to look again says so live and in the history, without the Bot's instructions", () => {
+  const complete = (error: string) => {
+    const event = normalizeEvent({
+      type: "tool.complete",
+      session_id: "s",
+      payload: { tool_id: "t", name: "a2a_call", result: { error } },
+    });
+    assert.ok(event?.type === "tool.complete");
+    return toChatEvent(event, 0);
+  };
+  const text = "[Novogent check] Not sent yet. Nothing you read holds: https://a.example/x.";
+  assert.deepEqual(complete(text), { type: "step.end", id: "t", ok: false, looksAgain: true });
+  assert.deepEqual(complete("No such agent."), {
+    type: "step.end",
+    id: "t",
+    ok: false,
+    error: "No such agent.",
+  });
+  const stored = toHistoryItem(
+    { role: "tool", name: "a2a_call", tool_call_id: "t", content: JSON.stringify({ error: text }) },
+    1,
+  );
+  assert.ok(stored?.kind === "step");
+  assert.deepEqual([stored.ok, stored.looksAgain], [false, true]);
+});
+
 test("a taken-back answer reads as the chat's event; plain words that look alike stay a message", () => {
   const taken = toHistoryItem(
     { role: "user", row_id: 4, content: "[Novogent answer a1]\nDeniz takes back the answer" },

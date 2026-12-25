@@ -178,7 +178,7 @@ test("a stale policy editor cannot replace a newer decision or record a change",
   assert.deepEqual(await call(companyRouter.audit, {}, options), before);
 });
 
-test("a save that does not say whether only plans are used is refused and changes nothing", async () => {
+test("a save that leaves out a switch older policies lack is refused and changes nothing", async () => {
   const { owner } = await people();
   const options = { context: context(owner) };
   const kept = withPolicy({ plansOnly: true });

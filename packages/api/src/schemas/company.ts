@@ -67,6 +67,8 @@ export const operatingPolicySchema = z.object({
   fileSnapshots: z.boolean(),
   /** A Bot's message to someone outside the company waits as a draft a person sends or cancels. */
   holdSends: z.boolean(),
+  /** A send that names a link, address or number its Bot has not read is held once, to look again. */
+  checkSends: z.boolean().default(false),
   /**
    * The percent of every subscription Bots leave unused: a Bot whose own model runs on one stops
    * when no more than this is left, until the subscription starts again.

@@ -547,6 +547,12 @@ export const company: Catalog["company"] = {
       footer: "Bot bir karar için sormadan en fazla bu kadar harcar. Üstünde bir kişi karar verir.",
       invalid: "Dolar cinsinden bir tutar gir, örneğin 50 ya da 12.50.",
     },
+    checkSends: {
+      heading: "Mesajların içeriği",
+      title: "Mesaj gitmeden önce bağlantı ve adresleri kontrol et",
+      footer:
+        "Bir mesajda Bot’un o konuşmada okumadığı bir bağlantı, e-posta adresi ya da takip numarası varsa mesaj bir kez bekler, Bot yeniden bakar. Sonra yoluna devam eder, kimsenin yanıt vermesi gerekmez. Doğru olan bir şeyi de durdurabilir. Tutarlar ve isimler kontrol edilmez.",
+    },
     plansOnly: {
       heading: "Hizmetler",
       title: "Yalnızca bir planın kapsadığı hizmetleri kullan",
@@ -1619,6 +1625,7 @@ export const company: Catalog["company"] = {
       approvalMode: "riskli komutlar",
       fileSnapshots: "dosya kopyaları",
       holdSends: "dışarıya giden mesajlar",
+      checkSends: "bağlantı ve adres kontrolü",
       planReserve: "aboneliklerden ayrılan pay",
       plansOnly: "çağrı başına ücretli hizmetler",
       advice: "Bot’ların görüş bildirmesi",

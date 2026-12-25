@@ -545,6 +545,12 @@ export const company = {
       footer: "A Bot spends up to this on one decision without asking. Above it, a person decides.",
       invalid: "Enter an amount in dollars, like 50 or 12.50.",
     },
+    checkSends: {
+      heading: "What messages say",
+      title: "Check links and addresses before a message leaves",
+      footer:
+        "When a message names a link, an email address or a reference number that the Bot has not read in the conversation, it waits once and the Bot looks again. Then it goes on, so nobody has to answer. It may also stop something that was right. Amounts and names are not checked.",
+    },
     plansOnly: {
       heading: "Services",
       title: "Only use services that a plan covers",
@@ -1604,6 +1610,7 @@ export const company = {
       approvalMode: "risky commands",
       fileSnapshots: "file snapshots",
       holdSends: "messages to people outside",
+      checkSends: "the check of links and addresses",
       planReserve: "the share of subscriptions kept back",
       plansOnly: "services billed per call",
       advice: "when Bots speak up",

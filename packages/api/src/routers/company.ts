@@ -146,9 +146,9 @@ async function viewOf(db: Database): Promise<PolicyView> {
 const changedSchema = z.object({ view: policyViewSchema, applied: policyAppliedSchema.nullable() });
 
 /** A stored policy may lack these two; a save that did would switch off what an owner switched on. */
-const setPolicySchema = policyViewSchema
-  .pick({ updatedAt: true })
-  .extend({ policy: operatingPolicySchema.extend({ plansOnly: z.boolean() }) });
+const setPolicySchema = policyViewSchema.pick({ updatedAt: true }).extend({
+  policy: operatingPolicySchema.extend({ checkSends: z.boolean(), plansOnly: z.boolean() }),
+});
 
 /** A refusal of an answer or a reversal, as the procedure's own error. */
 function refusal(

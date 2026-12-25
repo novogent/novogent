@@ -299,6 +299,8 @@ export const chatEventSchema = z.discriminatedUnion("type", [
     changes: fileChangesSchema.optional(),
     /** It was not run: the turn had made this same call so often already. */
     repeated: z.number().int().positive().optional(),
+    /** It was held once: it names something the Bot has not read, which it looks up again. */
+    looksAgain: z.boolean().optional(),
   }),
   /** What the finished step brought from outside holds text that may try to instruct the Bot. */
   z.object({ type: z.literal("step.risk"), id: z.string() }),
@@ -617,6 +619,8 @@ export const historyItemSchema = z.discriminatedUnion("kind", [
     changes: fileChangesSchema.optional(),
     /** The first call of its turn that was not run because it had been made so often already. */
     repeated: z.number().int().positive().optional(),
+    /** It was held once: it names something the Bot has not read. */
+    looksAgain: z.boolean().optional(),
   }),
   /** Hermes summarized the messages before this point to make room. */
   z.object({

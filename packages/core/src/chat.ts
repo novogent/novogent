@@ -51,6 +51,8 @@ export interface Step {
   changes?: FileChanges;
   /** Set on the first call of a turn Hermes did not run again: how often it had been made. */
   repeated?: number;
+  /** It was held once: it names something the Bot has not read, which it looks up again. */
+  looksAgain?: boolean;
   /**
    * What it brought from outside holds text that may try to instruct the Bot (live steps only:
    * Hermes's stored rows do not say).
@@ -986,6 +988,7 @@ function applyEvent(state: ChatState, event: ChatEvent, at: number): Omit<ChatSt
               ...(event.allowed ? { allowed: true } : {}),
               ...(event.decision ? { decision: event.decision } : {}),
               ...(event.changes ? { changes: event.changes } : {}),
+              ...(event.looksAgain ? { looksAgain: true } : {}),
               ...(event.repeated && !Object.values(turn.steps).some((each) => each.repeated)
                 ? { repeated: event.repeated }
                 : {}),

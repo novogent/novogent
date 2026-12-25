@@ -225,6 +225,7 @@ function stepOf(item: Extract<HistoryItem, { kind: "step" }>): Step {
     ...(item.decision ? { decision: item.decision } : {}),
     ...(item.changes ? { changes: item.changes } : {}),
     ...(item.repeated ? { repeated: item.repeated } : {}),
+    ...(item.looksAgain ? { looksAgain: true } : {}),
   };
 }
 

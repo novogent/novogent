@@ -21,7 +21,8 @@ import { keepInUse } from "./skills";
  * The files Novogent's Hermes plugin reads: the policy, the company's goals and the directory of
  * what each Bot keeps for every prompt, each Bot's place in the organization and how people rated
  * its cards for that Bot's prompt,
- * whether its send check holds a send to someone outside, whether Bots work only on their own
+ * whether its send check holds a send to someone outside and looks at what a send names, whether
+ * Bots work only on their own
  * computer, the working folder each Bot keeps its
  * files in, and the channel to the server.
  */
@@ -31,6 +32,7 @@ export type CompanyFile =
   | "goals.md"
   | "directory.md"
   | "held-sends.json"
+  | "check-sends.json"
   | "work-place.json"
   | "plans-only.json"
   | "authority.json"

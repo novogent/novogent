@@ -361,6 +361,7 @@ export const chat = {
     yourComputer: "On your computer",
     didntFinish: "Didn’t finish",
     thought: "Thinking",
+    looksAgain: "Not sent yet. {{name}} is looking up what it had not read.",
     risky: "{{name}} read content from outside with text in it that may try to give orders.",
   },
   duration: {

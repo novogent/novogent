@@ -358,6 +358,7 @@ export const chat: Catalog["chat"] = {
     yourComputer: "Senin bilgisayarında",
     didntFinish: "Tamamlanmadı",
     thought: "Düşünce",
+    looksAgain: "Henüz gönderilmedi. {{name}} okumadığı bilgilere yeniden bakıyor.",
     risky:
       "{{name}} dışarıdan gelen bir içerik okudu. İçinde talimat vermeye çalışabilecek bir metin var.",
   },

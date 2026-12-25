@@ -154,6 +154,8 @@ export type HermesEvent =
       changes?: FileChanges;
       /** Hermes did not run it: the turn had made this same call so often already. */
       repeated?: number;
+      /** Held once: it names something the Bot has not read, which it looks up again. */
+      looksAgain?: boolean;
     }
   | { type: "todo"; sessionId: string; items: TodoItem[]; revision: number }
   | ({ type: "helper"; sessionId: string } & HelperUpdate)
@@ -636,6 +638,13 @@ function decisionFrom(result: unknown): string | undefined {
   return p.success ? p.data.result.id : undefined;
 }
 
+/** The start of the message with which Novogent's plugin holds such a call (`sources.py`). */
+const CHECK_MARK = "[Novogent check]";
+
+/** Whether a call was held once for what the Bot has not read, from its `toolFailure`. */
+export const looksAgain = (failure: string | undefined | false): boolean =>
+  typeof failure === "string" && failure.startsWith(CHECK_MARK);
+
 const DRAFT_MARK = /\[Novogent draft ([\w-]{1,64})\]/;
 
 /** The draft a held send recorded, named in the block message Novogent's plugin returned for it. */
@@ -846,7 +855,12 @@ export function normalizeEvent(raw: RawGatewayEvent): HermesEvent | null {
         ...(clarify ? { clarify } : {}),
         ...(note.success ? { approval: note.data.approval } : {}),
         ...(decision ? { decision } : {}),
-        ...(typeof failure === "string" ? { error: failure } : {}),
+        // The words of a held call are for the Bot; a person reads Novogent's own line.
+        ...(looksAgain(failure)
+          ? { looksAgain: true }
+          : typeof failure === "string"
+            ? { error: failure }
+            : {}),
         ...(p.data.summary ? { summary: p.data.summary } : {}),
         ...(p.data.duration_s != null ? { durationS: p.data.duration_s } : {}),
         ...(p.data.image_path ? { imagePath: p.data.image_path } : {}),
