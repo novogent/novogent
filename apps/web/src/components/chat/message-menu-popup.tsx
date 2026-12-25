@@ -12,6 +12,7 @@ import {
   CalendarClock,
   CornerLeftUp,
   ListChecks,
+  ListEnd,
   ListTodo,
   RotateCw,
   Shuffle,
@@ -26,6 +27,9 @@ import {
   MenuGroup,
   MenuItem,
   MenuLabel,
+  MenuSub,
+  MenuSubContent,
+  MenuSubTrigger,
   MenuTrigger,
 } from "@/components/shell/menu";
 
@@ -132,32 +136,34 @@ export function MessageMenuPopup({
           {taking?.to && takeId !== null ? (
             <MenuItem
               data-action="take-range"
-              icon={<ListChecks aria-hidden />}
+              icon={<ListEnd aria-hidden />}
               onClick={() => taking.to?.(takeId)}
             >
               {t("chat.take.toHere")}
             </MenuItem>
           ) : null}
-          <MenuGroup>
-            <MenuLabel>{t("chat.remind.label")}</MenuLabel>
-            {postponeChoices(Date.now()).map(({ choice, until }) => (
+          <MenuSub>
+            <MenuSubTrigger data-action="remind">{t("chat.remind.label")}</MenuSubTrigger>
+            <MenuSubContent>
+              {postponeChoices(Date.now()).map(({ choice, until }) => (
+                <MenuItem
+                  key={choice}
+                  data-remind={choice}
+                  icon={<AlarmClock aria-hidden />}
+                  onClick={() => remindAt(choice === "hour" ? Date.now() + 3_600_000 : until)}
+                >
+                  {t(`chat.remind.at.${choice}`)}
+                </MenuItem>
+              ))}
               <MenuItem
-                key={choice}
-                data-remind={choice}
-                icon={<AlarmClock aria-hidden />}
-                onClick={() => remindAt(choice === "hour" ? Date.now() + 3_600_000 : until)}
+                data-remind="pick"
+                icon={<CalendarClock aria-hidden />}
+                onClick={() => setPicking(true)}
               >
-                {t(`chat.remind.at.${choice}`)}
+                {t("shell.forYou.later.pick")}
               </MenuItem>
-            ))}
-            <MenuItem
-              data-remind="pick"
-              icon={<CalendarClock aria-hidden />}
-              onClick={() => setPicking(true)}
-            >
-              {t("shell.forYou.later.pick")}
-            </MenuItem>
-          </MenuGroup>
+            </MenuSubContent>
+          </MenuSub>
         </MenuContent>
       </Menu>
       {picking ? (

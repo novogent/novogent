@@ -42,6 +42,7 @@ test("a message comes back under For you when it was asked for, and leads to its
   await expect(menu).toBeAttached({ timeout: 120_000 });
   await message.hover();
   await menu.click();
+  await page.locator('[data-action="remind"]').click();
   await page.locator('[data-remind="hour"]').click();
 
   await page.goto("/waiting");
