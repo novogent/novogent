@@ -5,7 +5,7 @@ import { WhatsNewOnUpdate } from "@/components/settings/whats-new";
 import { Shell } from "@/components/shell/shell";
 import { useShownPath } from "@/components/shell/shown-path";
 import { deviceStorage } from "@/lib/device-storage";
-import { returnTo, sessionQuery } from "@/lib/session";
+import { lastSession, returnTo, sessionQuery } from "@/lib/session";
 
 /** The person whose pages this document holds in memory. */
 let shownTo: string | null = null;
@@ -16,14 +16,18 @@ export const Route = createFileRoute("/_auth")({
     // A server that does not answer gets about seven seconds (a restart, an update) before the
     // sign-in takes over the wait; only the server's own "no session" means signed out.
     // A session the server confirmed in the last minute lets a navigation through without asking
-    // again; no session is always asked, so a sign-in made since is seen at once.
+    // again; no session is always asked, so a sign-in made since is seen at once. Without an answer
+    // the pages this document already shows somebody stay open to them: offline, moving to another
+    // page must not end in the sign-in, and the server still checks every call.
+    const known = lastSession();
+    const held = known && known.user.id === shownTo ? known : null;
     const session = await context.queryClient
       .fetchQuery({
         ...sessionQuery,
-        retry: 3,
+        retry: held ? false : 3,
         staleTime: (query) => (query.state.data ? 60_000 : 0),
       })
-      .catch(() => null);
+      .catch(() => held);
     if (!session) {
       const back = returnTo(location.href);
       throw redirect({ to: "/login", search: back ? { redirect: back } : {} });

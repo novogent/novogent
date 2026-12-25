@@ -9,10 +9,22 @@ export class SessionUnreachable extends Error {
   }
 }
 
+// Beside the query cache, which forgets whatever no screen shows when a person's access changes.
+let lastAnswer: typeof authClient.$Infer.Session | null = null;
+
+/** The session of the server's last answer, or null when it named none or the person signed out. */
+export const lastSession = () => lastAnswer;
+
+/** Drops the last answer: the person signed out here. */
+export function forgetSession(): void {
+  lastAnswer = null;
+}
+
 /** This browser's session as the server reports it, or null once the server says there is none. */
 async function askSession() {
   const answer = await authClient.getSession().catch(() => null);
   if (!answer || answer.error) throw new SessionUnreachable();
+  lastAnswer = answer.data;
   return answer.data;
 }
 

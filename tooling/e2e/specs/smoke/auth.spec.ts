@@ -2,9 +2,11 @@ import { randomBytes } from "node:crypto";
 import type { Page } from "@playwright/test";
 
 import {
+  createInvitationToken,
   developmentBots,
   newCredentials,
   Refused,
+  rpc,
   signUp,
   takesOwnerSignUp,
 } from "../../src/account.ts";
@@ -221,6 +223,49 @@ test.describe("signed in", () => {
       new RegExp(`/bots/${fixtures.ada}$`),
       { timeout: 30_000 },
     );
+  });
+
+  test("moving to another page offline stays in the app instead of asking to sign in", async ({
+    browser,
+    owner,
+    stack,
+  }) => {
+    const { cookies } = await owner.session();
+    const { ada: botId } = await developmentBots(stack, owner);
+    const name = `Offline ${randomBytes(3).toString("hex")}`;
+    const rights = { message: true, share: false, assign: false, manage: false };
+    const token = await createInvitationToken(stack, cookies, name, [{ botId, rights }]);
+    const member = await signUp(stack, newCredentials(name), token);
+    const context = await browser.newContext({
+      baseURL: stack.web,
+      serviceWorkers: "block",
+      storageState: { cookies: member, origins: [] },
+    });
+    const page = await context.newPage();
+    const nav = (path: string) => page.locator(`nav a[href="${path}"]`).first();
+    await page.goto("/board");
+    await nav("/files").click();
+    await expect(page).toHaveURL(/\/files$/);
+    // A change of the person's access makes the page forget everything no screen shows.
+    const { members } = (await rpc(stack, "organization/chart", undefined, cookies)) as {
+      members: { ref: string; name: string }[];
+    };
+    const userId = members.find((each) => each.name === name)?.ref ?? "";
+    const readAgain = page.waitForResponse(/\/rpc\/settings\/menu/);
+    await rpc(
+      stack,
+      "botAccess/set",
+      { userId, botId, rights: { ...rights, share: true }, expected: rights },
+      cookies,
+    );
+    await readAgain;
+    // The session was confirmed over a minute ago, so the next page asks about it again.
+    await page.clock.setSystemTime(Date.now() + 90_000);
+    await context.setOffline(true);
+    await nav("/board").click();
+    await expect(page).toHaveURL(/\/board$/);
+    await expect(page.locator("main")).toBeVisible();
+    await context.close();
   });
 
   test("a signed-in visit to /login goes on to the page it names, never off the app", async ({
