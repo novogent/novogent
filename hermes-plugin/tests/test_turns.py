@@ -117,7 +117,7 @@ class TurnTest(unittest.TestCase):
         (self.folder / "authority.json").unlink()
         start = self.hooks["pre_llm_call"][0]
         self.assertIsNone(start(session_id="s1", turn_id="t1"))
-        self.assertEqual(self.server.call_args.args[3], {"revision": None})
+        self.assertEqual(self.server.call_args.args[3], {"revision": None, "starts": True})
         self.server.return_value = {"ok": True, "result": {"allowed": False, "withdrawn": True}}
         self.assertEqual(start(session_id="s1", turn_id="t2")["message"], module("authority").CHAT_WITHDRAWN)
         # Only that answer stops it: a server that is away leaves such a home as it is.

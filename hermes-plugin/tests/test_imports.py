@@ -20,6 +20,7 @@ HERMES_PROVIDES = {
     "hermes_cli",
     "hermes_constants",
     "hermes_yaml",
+    "persistence",
     "persistence_assembly",
     "plugins",
     "psutil",

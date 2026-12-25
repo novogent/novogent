@@ -42,4 +42,5 @@ provides_hooks:
   - post_approval_response
   - pre_transcription
 provides_middleware:
+  - tool_execution
   - llm_request

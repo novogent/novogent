@@ -62,16 +62,17 @@ class GuideTest(unittest.TestCase):
 
     def test_every_tool_the_guide_names_is_one_a_bot_has(self):
         tools = set(registrations().tools)
-        hermes = {"skill_view", "skill_manage", "message_agent", "kanban_complete", "delegate_task"}
+        hermes = {"skill_view", "skill_manage", "message_agent", "kanban_complete", "delegate_task", "kanban_block"}
         hermes |= {"browser_vault", "session_search", "cronjob_manage", "video_analyze", "vision_analyze"}
         # The memory provider's, which a Bot has while the company's memory is on.
         memory = {f"memory_{verb}" for verb in ("ask", "forget", "save", "search", "update")}
         inputs = {
             "for_owner", "from_now_on", "file_path", "answer_style", "enter_code", "key_files", "hand_over",
+            "done_when", "checked_by",
         }
-        # What skill_view and find_novogent_action return, and Hermes's own function an app's server
-        # part reads a key with.
-        named_not_tools = {"skill_dir", "key_folder", "get_env_value_prefer_dotenv"}
+        # What skill_view and find_novogent_action return, Hermes's own function an app's server part
+        # reads a key with, and the kind of a card blocked for a person.
+        named_not_tools = {"skill_dir", "key_folder", "get_env_value_prefer_dotenv", "needs_input"}
         folder = guide.SKILL_MD.parent
         for path in (guide.SKILL_MD, *sorted((folder / "references").glob("*.md"))):
             with self.subTest(path.name):
