@@ -29,6 +29,33 @@ export const cardPulse = sqliteTable("card_pulse", {
   lookerBotId: text("looker_bot_id"),
 });
 
+/**
+ * Each time the server asked somebody to see to work that went quiet: a Bot with a card on the
+ * board, or at last a person. It is what keeps a restart from asking twice.
+ */
+export const quietAsk = sqliteTable(
+  "quiet_ask",
+  {
+    /** What went quiet, since when and, for a stuck card, how far up it was raised. */
+    key: text("key").primaryKey(),
+    /** The card that went quiet, by its company id; null for a goal. */
+    aboutId: text("about_id"),
+    /** The Bot that was asked; null when a person was. */
+    botId: text("bot_id"),
+    /** The card that Bot was given, on the company's board. */
+    cardId: text("card_id"),
+    /** When that card was seen closed. */
+    closedAt: integer("closed_at", { mode: "timestamp_ms" }),
+    /** What the person was shown (`bot_card`), until the stuck card moves on. */
+    shownId: text("shown_id"),
+    at: integer("at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    index("quiet_ask_about_idx").on(table.aboutId, table.at),
+    index("quiet_ask_card_idx").on(table.cardId),
+  ],
+);
+
 /** What a card asks for, as people read it. */
 export interface CardWords {
   title: string;
