@@ -12,6 +12,9 @@ const HOSTS: Record<Phone["environment"], string> = {
 };
 const TOKEN_MS = 40 * 60_000;
 const TIMEOUT_MS = 10_000;
+/** A connection unused this long is asked for a sign of life first; both waits fit the 15 s a server waits. */
+const IDLE_MS = 30_000;
+const PING_MS = 2_000;
 
 export interface AppleKey {
   /** The `.p8` file's text. */
@@ -39,11 +42,14 @@ export interface AppleAnswer {
 export class Apple {
   private readonly key: KeyObject;
   private readonly sessions = new Map<string, ClientHttp2Session>();
+  /** When each connection last answered. */
+  private readonly heardAt = new WeakMap<ClientHttp2Session, number>();
   private token: { text: string; madeAt: number } | null = null;
 
   constructor(
     private readonly options: AppleKey,
     private readonly hosts = HOSTS,
+    private readonly idleMs = IDLE_MS,
   ) {
     this.key = createPrivateKey(options.key);
   }
@@ -60,10 +66,34 @@ export class Apple {
     return this.token.text;
   }
 
-  private session(host: string): ClientHttp2Session {
+  /** Whether a connection still reaches Apple: a network drops an unused one without telling either end. */
+  private alive(session: ClientHttp2Session): Promise<boolean> {
+    if (Date.now() - (this.heardAt.get(session) ?? 0) < this.idleMs) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => resolve(false), PING_MS);
+      const answer = (alive: boolean) => {
+        clearTimeout(timer);
+        resolve(alive);
+      };
+      try {
+        if (!session.ping((error) => answer(!error))) answer(false);
+      } catch {
+        answer(false);
+      }
+    });
+  }
+
+  private async session(host: string): Promise<ClientHttp2Session> {
     const open = this.sessions.get(host);
-    if (open && !open.closed && !open.destroyed) return open;
+    if (open && !open.closed && !open.destroyed) {
+      if (await this.alive(open)) return open;
+      open.destroy();
+      // Another note may have connected again meanwhile.
+      const newer = this.sessions.get(host);
+      if (newer && newer !== open) return newer;
+    }
     const session = connect(host);
+    this.heardAt.set(session, Date.now());
     this.sessions.set(host, session);
     const drop = () => {
       if (this.sessions.get(host) === session) this.sessions.delete(host);
@@ -76,9 +106,11 @@ export class Apple {
     return session;
   }
 
-  send({ phone, payload, expires, urgent }: AppleNote): Promise<AppleAnswer> {
+  async send({ phone, payload, expires, urgent }: AppleNote): Promise<AppleAnswer> {
+    const host = this.hosts[phone.environment];
+    const session = await this.session(host);
     return new Promise((resolve) => {
-      const request = this.session(this.hosts[phone.environment]).request({
+      const request = session.request({
         [constants.HTTP2_HEADER_METHOD]: "POST",
         [constants.HTTP2_HEADER_PATH]: `/3/device/${phone.token}`,
         authorization: `bearer ${this.bearer()}`,
@@ -99,6 +131,12 @@ export class Apple {
       });
       request.on("error", () => undefined);
       request.on("close", () => {
+        if (status) this.heardAt.set(session, Date.now());
+        else {
+          // No answer: the next note gets a new connection, and the others on this one may finish.
+          if (this.sessions.get(host) === session) this.sessions.delete(host);
+          session.close();
+        }
         const reason = /"reason"\s*:\s*"(\w+)"/.exec(text)?.[1];
         resolve({ status, ...(reason ? { reason } : {}) });
       });

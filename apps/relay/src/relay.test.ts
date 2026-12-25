@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createECDH, generateKeyPairSync, randomBytes } from "node:crypto";
 import { createServer, type ServerHttp2Stream } from "node:http2";
-import type { AddressInfo } from "node:net";
+import { type AddressInfo, connect, createServer as createTcpServer, type Socket } from "node:net";
 import { test } from "node:test";
 
 import { encryptPayload, generateVapidKeys, vapidHeader } from "@novogent/api/push/web-push";
@@ -100,6 +100,44 @@ test("a note that Apple could not carry is refused here", async () => {
     "the longest note a server sends",
   );
   assert.ok(Buffer.byteLength(sent[0]?.payload ?? "") <= 4096);
+});
+
+test("a note after a quiet time goes out though the network dropped the connection", async () => {
+  const apns = createServer((_, response) => response.end());
+  await new Promise<void>((resolve) => apns.listen(0, "127.0.0.1", resolve));
+  const between: Socket[] = [];
+  const network = createTcpServer((near) => {
+    const far = connect((apns.address() as AddressInfo).port, "127.0.0.1");
+    for (const socket of [near, far]) socket.on("error", () => undefined);
+    near.pipe(far).pipe(near);
+    between.push(near, far);
+  });
+  await new Promise<void>((resolve) => network.listen(0, "127.0.0.1", resolve));
+  const host = `http://127.0.0.1:${(network.address() as AddressInfo).port}`;
+  const { privateKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const key = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
+  const apple = new Apple(
+    { key, keyId: "KEY1234567", teamId: "TEAM123456", topic: "com.novogent.bot" },
+    { development: host, production: host },
+    0,
+  );
+  const note: AppleNote = {
+    phone: { token: "live", environment: "development", sender: "" },
+    payload: "{}",
+    expires: 5,
+    urgent: true,
+  };
+  assert.deepEqual(await apple.send(note), { status: 200 });
+  assert.deepEqual(await apple.send(note), { status: 200 });
+  assert.equal(between.length, 2, "one connection while it answers");
+  // Neither end hears that nothing passes any more.
+  for (const socket of between) socket.unpipe();
+  assert.deepEqual(await apple.send(note), { status: 200 });
+  assert.equal(between.length, 4);
+  apple.close();
+  for (const socket of between) socket.destroy();
+  network.close();
+  apns.close();
 });
 
 test("Apple gets the phone's address, the app and a signed token over one connection", async () => {
