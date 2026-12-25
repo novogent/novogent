@@ -3,6 +3,7 @@ import { useTranslation } from "@novogent/i18n";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
 
+import { asQuote } from "../index.ts";
 import type { MarkMessage } from "../react/use-bot-chat.ts";
 import { useApi } from "./api.ts";
 import { useRefreshTopics } from "./topics.ts";
@@ -16,16 +17,16 @@ export const sourceList = (sources: BotCard["sources"]): string =>
 
 /**
  * What a reply says to the Bot: the reply first, which names the new topic in the lists, then the
- * card, since the topic knows nothing of it.
+ * card, since the topic knows nothing of it. The card is quoted, because it may repeat a mail or a
+ * page, whose words are not the person's own.
  */
 export function cardReplyMessage(
   card: Pick<BotCard, "title" | "body" | "why" | "sources">,
   reply: string,
   about: string,
 ): string {
-  return [reply, `${about}\n**${card.title}**`, card.body, card.why, sourceList(card.sources)]
-    .filter(Boolean)
-    .join("\n\n");
+  const said = [`**${card.title}**`, card.body, card.why, sourceList(card.sources)];
+  return [reply, about, asQuote(said.filter(Boolean).join("\n\n"))].join("\n\n");
 }
 
 /**

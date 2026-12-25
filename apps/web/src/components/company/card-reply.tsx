@@ -57,7 +57,8 @@ export function CardReplies({ card, author }: { card: BotCard; author: string })
     mark: useSentFrom(),
     open: (topic) =>
       void navigate({ to: "/bots/$botId", params: { botId: card.botId }, search: { topic } }),
-    back: setWords,
+    // A press on an offered answer leaves the words somebody began to write in the box.
+    back: (refused) => setWords((was) => (was?.trim() ? was : refused)),
   });
   const own = words?.trim() ?? "";
   return (
