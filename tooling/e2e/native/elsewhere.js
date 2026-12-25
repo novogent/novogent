@@ -10,7 +10,7 @@
 // `publish` publishes the app of media/phone-tool.html as the edition TEXT, `lines` counts the records
 // it keeps and `unpublish` removes it; `raise` has BOT bring the decision TEXT to the owner;
 // `goal` makes the goal TEXT, `card` a task on nobody and `settled` archives it;
-// `count` says how many decisions wait; `say` writes TEXT to BOT;
+// `count` says how many decisions and cards wait for a person; `say` writes TEXT to BOT;
 // `rest` deletes BOT's routines named TEXT, which an earlier run may have left behind;
 // `handOver` has BOT give bora the task TEXT for the goal, `scan` has it bring a code to scan; `room` opens a conversation of ada
 // and bora with nobody else; `place` puts a file at PATH that holds TEXT, or media's file FROM, and
@@ -130,7 +130,7 @@ const acts = {
     call("board/move", { id: output.card, to: "archived" });
   },
   count() {
-    output.count = call("company/waiting").decisions.length;
+    output.count = call("company/waiting").decisions.length + call("hub/board").blocked.length;
   },
   rest() {
     const botId = bot(BOT);

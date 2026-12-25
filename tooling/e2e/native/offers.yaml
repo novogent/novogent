@@ -35,6 +35,12 @@ appId: com.novogent.bot
     direction: UP
     timeout: 60000
     centerElement: true
+# The button may still lie under the composer.
+- swipe:
+    start: "50%,60%"
+    end: "50%,35%"
+    duration: 500
+- waitForAnimationToEnd
 - takeScreenshot: offers-settings
 - tapOn:
     id: "offer-apply"

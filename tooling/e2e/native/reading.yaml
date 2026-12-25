@@ -22,16 +22,16 @@ appId: com.novogent.bot
       text: ".*That is the end of the long reply.*"
     timeout: 120000
 - swipe:
-    start: "50%,25%"
-    end: "50%,65%"
+    start: "50%,40%"
+    end: "50%,72%"
     duration: 500
 - swipe:
-    start: "50%,25%"
-    end: "50%,65%"
+    start: "50%,40%"
+    end: "50%,72%"
     duration: 500
 - swipe:
-    start: "50%,25%"
-    end: "50%,65%"
+    start: "50%,40%"
+    end: "50%,72%"
     duration: 500
 - waitForAnimationToEnd
 - takeScreenshot: reading-before
@@ -49,7 +49,7 @@ appId: com.novogent.bot
     timeout: 20000
 - takeScreenshot: reading-during
 - assertNotVisible:
-    text: "Second.*"
+    text: ".*Second.*"
 - tapOn:
     id: "latest"
 - extendedWaitUntil:

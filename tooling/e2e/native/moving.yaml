@@ -82,7 +82,7 @@ appId: com.novogent.bot
       TEXT: ${output.tag}
 - extendedWaitUntil:
     visible:
-      text: "${output.tag}.*"
+      text: ".*${output.tag}.*"
     timeout: 60000
 - takeScreenshot: moving-restarted
 # Its reply comes in too, so the Bot is free for the next message.
@@ -105,6 +105,6 @@ appId: com.novogent.bot
       TEXT: ${output.tag}
 - extendedWaitUntil:
     visible:
-      text: "${output.tag}.*"
+      text: ".*${output.tag}.*"
     timeout: 60000
 - takeScreenshot: moving-outside
