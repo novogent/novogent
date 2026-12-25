@@ -33,8 +33,21 @@ function useWithOwn<T extends { count: number }>(waiting: T) {
   const reminders = useReminders();
   const { unsent } = useLaterMessages();
   const { open: asked } = useAskedOfMe();
+  const own =
+    open +
+    limits.length +
+    pleas.length +
+    missed.length +
+    repeats.length +
+    suggestions.length +
+    offers.length +
+    reminders.due.length +
+    unsent.length +
+    asked.length;
   return {
     ...waiting,
+    /** Whether a card of these stands on the page, a repair that works again included. */
+    stands: own > 0 || repairs.length > 0,
     repairs,
     repairsUnread,
     rereadRepairs,
@@ -47,18 +60,7 @@ function useWithOwn<T extends { count: number }>(waiting: T) {
     reminders,
     unsent,
     asked,
-    count:
-      waiting.count +
-      open +
-      limits.length +
-      pleas.length +
-      missed.length +
-      repeats.length +
-      suggestions.length +
-      offers.length +
-      reminders.due.length +
-      unsent.length +
-      asked.length,
+    count: waiting.count + own,
   };
 }
 

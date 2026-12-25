@@ -87,8 +87,9 @@ type Opened = Waits | { type: "decision"; key: string; id: string; view?: Decisi
  * of the person, the messages they asked to be reminded of and those that could not go at their
  * time; reminders still to come fold under it.
  * Later puts an open item off for this person alone, and what they put off folds under the list.
- * A warning follows while the company's spending nears its budget; when nothing waits the Bots
- * look back happy.
+ * What Novogent proposes and nobody waits on (sending without asking, a routine) stands under it.
+ * A warning follows while the company's spending nears its budget; when nothing waits, neither in
+ * the list nor over or under it, the Bots look back happy.
  */
 export function ForYouScreen({ open }: { open?: string }) {
   const { t } = useTranslation();
@@ -112,6 +113,7 @@ export function ForYouScreen({ open }: { open?: string }) {
     reminders,
     unsent,
     asked,
+    stands,
   } = waiting;
   const { repairsUnread, rereadRepairs } = waiting;
   const [filter, setFilter] = useState<Filter>("all");
@@ -186,8 +188,6 @@ export function ForYouScreen({ open }: { open?: string }) {
         <ReachedLimits limits={limits} />
         <MissedWork missed={missed} />
         <Repeats repeats={repeats} />
-        <SendSuggestions suggestions={suggestions} />
-        <RoutineOffers offers={offers} />
         <AskedOfMe requests={asked} />
         <DueReminders reminders={reminders.due} />
         <UnsentMessages messages={unsent} />
@@ -208,24 +208,13 @@ export function ForYouScreen({ open }: { open?: string }) {
         {loading && items.length === 0 ? (
           <ListSkeleton rows={3} />
         ) : nothing ? (
-          decisions.isError ||
-          repairsUnread ||
-          boardUnread ||
-          repairs.length > 0 ||
-          limits.length > 0 ||
-          pleas.length > 0 ||
-          missed.length > 0 ||
-          repeats.length > 0 ||
-          suggestions.length > 0 ||
-          reminders.due.length > 0 ||
-          unsent.length > 0 ||
-          asked.length > 0 ? null : (
+          decisions.isError || repairsUnread || boardUnread || stands ? null : (
             <NothingWaits />
           )
         ) : wide ? (
           <div className="grid grid-cols-[minmax(16rem,2fr)_minmax(0,3fr)] items-start gap-4 min-[1240px]:grid-cols-[25.25rem_minmax(0,1fr)]">
             <div className="flex min-w-0 flex-col gap-3">
-              <WideList items={listed} answered={answered} current={target?.key} />
+              <WideList items={listed} answered={answered} current={target?.key} stands={stands} />
               <PutOffItems later={later} />
               <RemindersAhead reminders={reminders.ahead} />
               <BudgetWarning />
@@ -242,17 +231,19 @@ export function ForYouScreen({ open }: { open?: string }) {
                   titled
                   onAnswered={asks.answered}
                 />
-              ) : (
+              ) : stands ? null : (
                 <NothingWaits card />
               )}
             </div>
           </div>
         ) : (
-          <PhoneList items={items} answered={answered} />
+          <PhoneList items={items} answered={answered} stands={stands} />
         )}
         {nothing || !wide ? <PutOffItems later={later} /> : null}
         {nothing || !wide ? <RemindersAhead reminders={reminders.ahead} /> : null}
         {nothing || !wide ? <BudgetWarning /> : null}
+        <SendSuggestions suggestions={suggestions} />
+        <RoutineOffers offers={offers} />
         <AskLink />
       </div>
     </Page>
@@ -284,21 +275,28 @@ function WideList({
   items,
   answered,
   current,
+  stands,
 }: {
   items: Waits[];
   answered: Answered[];
   current: string | undefined;
+  /** Whether cards outside the list wait, so an empty list does not say that nothing does. */
+  stands: boolean;
 }) {
   const { t } = useTranslation();
   const groups = [
-    {
-      key: "waiting",
-      title: t("shell.forYou.waiting"),
-      aside: items.filter((each) => each.open).length,
-      rows: items.map((item) => (
-        <WaitRow key={item.key} item={item} current={item.key === current} wide />
-      )),
-    },
+    ...(items.length > 0 || !stands
+      ? [
+          {
+            key: "waiting",
+            title: t("shell.forYou.waiting"),
+            aside: items.filter((each) => each.open).length,
+            rows: items.map((item) => (
+              <WaitRow key={item.key} item={item} current={item.key === current} wide />
+            )),
+          },
+        ]
+      : []),
     ...(answered.length > 0
       ? [
           {
@@ -342,12 +340,23 @@ function WideList({
  * The phone's list under the large title: what waits in one card, or the Bots looking back happy
  * when nothing does, then what the person answered today in another.
  */
-function PhoneList({ items, answered }: { items: Waits[]; answered: Answered[] }) {
+function PhoneList({
+  items,
+  answered,
+  stands,
+}: {
+  items: Waits[];
+  answered: Answered[];
+  /** Whether cards outside the list wait. */
+  stands: boolean;
+}) {
   const { t } = useTranslation();
   return (
     <div className="flex flex-col gap-4.5">
       {items.length === 0 ? (
-        <NothingWaits />
+        stands ? null : (
+          <NothingWaits />
+        )
       ) : (
         <Section title={t("shell.forYou.waiting")} aside={items.filter((each) => each.open).length}>
           <ul className="card py-1">
