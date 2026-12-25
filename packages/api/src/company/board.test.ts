@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 
+import { workHold } from "@novogent/db/schema/waiting";
 import { createTestDatabase } from "@novogent/db/testing";
 import { HermesApiError, HermesHub } from "@novogent/hermes";
 import { z } from "zod";
 
 import { testAccess, testGrant, testPerson } from "../access/access.fixtures";
-import { authorityOf } from "../access/authority";
+import { authorityOf, recordAuthority } from "../access/authority";
 import { boardFor } from "../access/filters";
 import { BindingError } from "./bindings";
 import { CardGone, CardRefused } from "./board";
@@ -324,6 +325,22 @@ test("work whose person lost the right to give it is parked, and only somebody w
   await moveCard(source, { id: queued.id, to: "ready" }, "Olga", "olga");
   assert.equal(statusOf(queued.id), "ready");
   assert.equal(await authorityOf(db, { kind: "card", cardId: queued.id }), "olga");
+});
+
+test("a routine that waits is not switched on again once its person lost the right", async (t) => {
+  const { hub, source, db } = await hermes(t, []);
+  const ada = botIdOf(hub, "ada");
+  await testPerson(db, "mert", { on: [ada] });
+  await testPerson(db, "olga", { on: [ada] });
+  await recordAuthority(db, { kind: "routine", botId: ada, routineId: "r1" }, "mert");
+  const place = { botId: ada, kind: "routine", workId: "r1" } as const;
+  await db.insert(workHold).values({ ...place, cause: "limit", at: new Date() });
+  // This Hermes has no routines, so each look ends with an error of its own.
+  await stopWithdrawn(source).catch(() => undefined);
+  assert.equal((await db.select().from(workHold)).length, 1);
+  await testGrant(db, "mert", ada, "message");
+  await stopWithdrawn(source).catch(() => undefined);
+  assert.deepEqual(await db.select().from(workHold), []);
 });
 
 test("a goal hands work to the same Bot whose budget can park it", async (t) => {

@@ -8,6 +8,7 @@ import { and, eq, isNotNull } from "drizzle-orm";
 import { accessFor, type Access } from "../access/access";
 import { authorityOf, workOfKey } from "../access/authority";
 import type { BoardColumn } from "../schemas/board";
+import { forgetWaits } from "../waiting/holds";
 import { runRoutineAction } from "./ability-dispatch";
 import { boardValue, companyBoard, onBoard } from "./company-board";
 import { companyHomes, type CompanySource } from "./installations";
@@ -55,6 +56,8 @@ export async function stopWithdrawn(source: CompanySource): Promise<void> {
     if (work.kind !== "routine" || mayAssign(access, work.botId)) continue;
     try {
       const { botId, routineId } = work;
+      // One that waits is off already, and the end of its wait would turn it on again.
+      await forgetWaits(db, botId, routineId);
       const found = await runRoutineAction(source, botId, { op: "get", routineId });
       if (found.op === "get" && found.value.job.enabled !== false)
         await runRoutineAction(source, botId, { op: "setOn", routineId, on: false });
