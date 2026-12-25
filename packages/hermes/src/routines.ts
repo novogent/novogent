@@ -49,6 +49,8 @@ export const cronJobSchema = z.object({
   workdir: text,
   /** A web page Hermes reads first; a run whose page is as it was before does not wake the Bot. */
   monitor_url: text,
+  /** Jobs of the same profile whose newest result each run reads first; `self` is its own last one. */
+  context_from: z.union([z.string(), z.array(z.string())]).nullish(),
   /**
    * Whether a time that passed while nothing ran is made up for with one run. Unset, Hermes makes up
    * for a repeating job without `grace_minutes`, and drops a one-off it finds two minutes late.
@@ -205,6 +207,8 @@ export interface CronJobFields {
   workdir?: string;
   /** Whether a time that passed while nothing ran is made up for with one run. */
   catch_up?: boolean;
+  /** Jobs whose newest result each run reads first, `self` for its own; an empty list clears it. */
+  context_from?: string[];
 }
 
 /** What Hermes takes on a change alone: its create route has no field for a page to watch. */
@@ -234,6 +238,16 @@ function keptRuns(api: HermesApi): Map<string, CronRun> {
     finishedRuns.set(api, kept);
   }
   return kept;
+}
+
+/** What a job's runs read first: its own last result, and the newest results of other jobs. */
+export function readsFirst(job: Pick<CronJob, "id" | "context_from">): {
+  own: boolean;
+  others: string[];
+} {
+  const refs = [job.context_from ?? []].flat();
+  const isOwn = (ref: string) => ref.toLowerCase() === "self" || ref === job.id;
+  return { own: refs.some(isOwn), others: refs.filter((ref) => !isOwn(ref)) };
 }
 
 /** Hermes numbers the rows that have no session by their place in the list, so its id moves on. */

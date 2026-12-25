@@ -158,6 +158,11 @@ export function useRoutineActions(
     },
     /** What becomes of a time that passed while nothing ran, the picked choice while it is saved. */
     ifMissed: setting.ifMissed ?? routine.ifMissed,
+    /** Whether each run reads the last report. */
+    remembers: setting.remembers ?? routine.remembers,
+    /** The Bot's other routine whose newest result each run reads first. */
+    startsFrom: setting.startsFrom === undefined ? routine.startsFrom : setting.startsFrom,
+    changing: saveSetting.isPending,
     /** Saves one of the routine's own settings. */
     change: (fields: Omit<UpdateRoutineInput, "botId" | "routineId">) =>
       saveSetting.mutate(

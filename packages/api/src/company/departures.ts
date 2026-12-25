@@ -193,6 +193,7 @@ async function remake(source: CompanySource, to: string, { routine, asker }: Kep
     ...(timezone ? { timezone } : {}),
     ...(watch ? { watch } : {}),
     ifMissed: routine.ifMissed,
+    remembers: routine.remembers,
     channels: [],
     result: routine.result === "review" && !reviews ? "card" : routine.result,
   });

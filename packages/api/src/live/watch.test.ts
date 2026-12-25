@@ -94,6 +94,8 @@ function routine(over: Partial<Routine> & { id: string }): Routine {
     check: null,
     watch: null,
     ifMissed: "run",
+    remembers: false,
+    startsFrom: null,
     createdAt: null,
     review: null,
     model: null,

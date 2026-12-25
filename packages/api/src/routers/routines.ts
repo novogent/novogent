@@ -182,6 +182,7 @@ export function toRoutine(
       : job.enabled === false || job.state === "paused"
         ? "paused"
         : "on";
+  const reads = hermesRoutines.readsFirst(job);
   const lastAt = ms(job.last_run_at);
   const lastStatus = job.last_status ?? "";
   let failing: Routine["failing"] = null;
@@ -229,6 +230,8 @@ export function toRoutine(
       (job.catch_up ?? (job.schedule?.kind !== "once" && job.grace_minutes == null))
         ? "run"
         : "skip",
+    remembers: reads.own,
+    startsFrom: reads.others[0] ?? null,
     createdAt: ms(job.created_at),
     review: namedReview(job, name),
     model: job.model && job.provider ? { service: job.provider, model: job.model } : null,

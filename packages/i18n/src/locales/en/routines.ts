@@ -290,6 +290,18 @@ export const routines = {
     runsFirstOutside: "{{file}} (set outside Novogent)",
     runsFirstChanged:
       "The file, or one beside it, changed after it was set, so it doesn’t run until an owner saves it again.",
+    remembers: {
+      label: "Knows its last report",
+      on: "Each run reads what the last one said, so it can tell only what is new.",
+      off: "Each run starts without what the last one said.",
+    },
+    startsFrom: {
+      label: "Start from the result of",
+      none: "No other routine",
+      gone: "A deleted routine",
+      note: "Each run also reads the newest result of that routine.",
+      goneNote: "The routine it started from was deleted, so runs start without it.",
+    },
     ifMissed: {
       label: "If the server was off",
       run: "Run once when it is back",

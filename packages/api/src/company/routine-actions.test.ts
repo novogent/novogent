@@ -125,6 +125,31 @@ test("a new reminder comes late rather than never, and a person's choice to skip
   assert.doesNotMatch(last(), /catch_up/);
 });
 
+test("a routine that repeats reads its last report, and a deleted source leaves the list", async (t) => {
+  const { second } = await enrollmentFixture(t);
+  const sent: unknown[] = [];
+  const held = { ...job, context_from: ["self", "gone", "nightly"] };
+  second.api.request = async (method, path, input) => {
+    if (method !== "GET") sent.push(input.body);
+    if (path === "/api/profiles") return input.schema.parse({ profiles: [] });
+    return input.schema.parse(method === "GET" ? [held, { ...job, id: "nightly" }] : held);
+  };
+  const run = async (action: RoutineAction) => {
+    await executeRoutine(second, job.profile, action);
+    const body = JSON.stringify(sent.at(-1));
+    return /"context_from":(\[[^\]]*\])/.exec(body)?.[1];
+  };
+  assert.equal(await run(create), '["self"]');
+  const once = { kind: "once", at: Date.UTC(2026, 11, 1, 9) } as const;
+  assert.equal(await run({ ...create, when: once }), "[]");
+  assert.equal(await run({ ...create, watch: "https://shop.test/prices" }), "[]");
+
+  const update = { op: "update", routineId: job.id } as const;
+  assert.equal(await run({ ...update, remembers: false }), '["nightly"]');
+  assert.equal(await run({ ...update, startsFrom: null }), '["self"]');
+  assert.equal(await run({ ...update, name: "Renamed" }), undefined);
+});
+
 test("stopping a run cancels it in Hermes and says whether one was in flight", async (t) => {
   const { second } = await enrollmentFixture(t);
   let live = true;
@@ -228,6 +253,8 @@ test("writes check channels on the owning host and retain review delivery on cha
       name: "[bot:default] Report",
       schedule: "every 1h",
       deliver: "bot-chat:default",
+      catch_up: true,
+      context_from: ["self"],
       prompt: "Write a report",
     },
     { updates: { deliver: "bot-chat:default,telegram", script: "" } },

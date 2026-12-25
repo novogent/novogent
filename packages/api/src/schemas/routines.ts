@@ -228,6 +228,10 @@ export const routineSchema = z.object({
   /** The page read before each run, whose Bot is woken only when it changed. */
   watch: z.string().nullable(),
   ifMissed: routineIfMissedSchema.default("run"),
+  /** Whether each run reads what the last one that said something brought. */
+  remembers: z.boolean().default(false),
+  /** The Bot's other routine whose newest result each run reads first; it may be deleted by now. */
+  startsFrom: z.string().nullable().default(null),
   createdAt: z.number().nullable(),
   /**
    * The company review this routine runs while it keeps the name Novogent gave it, so a screen
@@ -368,6 +372,13 @@ export const createRoutineInputSchema = z.object({
   watch: routineWatchSchema.optional(),
   /** `run` without one, so that a reminder comes late rather than never. */
   ifMissed: routineIfMissedSchema.optional(),
+  /**
+   * Whether each run reads the last report, so it can say only what is new. On without one for a
+   * routine that repeats and watches no page; one that runs once has no last report.
+   */
+  remembers: z.boolean().optional(),
+  /** Another routine of the same Bot whose newest result each run reads first. */
+  startsFrom: routineIdSchema.optional(),
   /** For the person setting it up; everyone else keeps their own choice. */
   notify: routineNotifySchema.default("needs"),
   from: z.discriminatedUnion("kind", [
@@ -394,6 +405,10 @@ export const updateRoutineInputSchema = routineRefSchema.extend({
   /** The page whose change wakes the Bot; null watches none, so every run wakes it. */
   watch: routineWatchSchema.nullable().optional(),
   ifMissed: routineIfMissedSchema.optional(),
+  /** Whether each run reads the last report, so it can say only what is new. */
+  remembers: z.boolean().optional(),
+  /** Another routine of the same Bot whose newest result each run reads first; null for none. */
+  startsFrom: routineIdSchema.nullable().optional(),
   /** null removes the check, so every run wakes the Bot; `routines.setCheck` sets one. */
   check: z.null().optional(),
 });

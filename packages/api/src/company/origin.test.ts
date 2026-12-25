@@ -586,6 +586,18 @@ test("a skill every Bot reads changes only for an owner and in Novogent's own re
   assert.match(await teach(true, review), /only an owner/);
   await recordAuthority(store.db, routine, "olga");
   assert.equal(await teach(true, review), "");
+  // What it starts from counts too: a deleted routine brings nothing, one of outside words does.
+  const [job] = z.array(z.record(z.string(), z.unknown())).parse(answers["/api/cron/jobs"]);
+  answers["/api/cron/jobs"] = [{ ...job, context_from: ["feed"] }];
+  assert.equal(await teach(true, review), "");
+  answers["/api/cron/jobs"] = [
+    { ...job, context_from: ["feed"] },
+    { id: "feed", profile: "ada" },
+  ];
+  const feed = { kind: "routine", botId: ada, routineId: "feed" } as const;
+  await recordAuthority(store.db, feed, { userId: "olga", outside: true });
+  assert.match(await teach(true, review), /only an owner/);
+  answers["/api/cron/jobs"] = [job];
   await recordAuthority(store.db, routine, { userId: "olga", outside: true });
   assert.match(await teach(true, review), /only an owner/);
 });

@@ -273,6 +273,8 @@ const routine = (fields: Partial<Routine> = {}): Routine => ({
   check: null,
   watch: null,
   ifMissed: "run",
+  remembers: true,
+  startsFrom: null,
   createdAt: 1,
   review: null,
   model: null,
@@ -311,6 +313,14 @@ test("editing sends only what changed, and keeps a schedule the form cannot say"
     "Morning briefing",
   );
   assert.equal(asCard.result, "card");
+});
+
+test("a new routine with a check does not ask to know its last report", () => {
+  const draft = { ...ownDraft(now, "UTC"), instruction: "Check the orders." };
+  const made = (check: string) =>
+    createInput({ ...draft, check }, { botId: "ada", name: "Orders" })?.remembers;
+  assert.equal(made(""), undefined);
+  assert.equal(made("orders/check.py"), false);
 });
 
 test("a new routine is on the company's clock, and the form offers the reader's only when it differs", () => {

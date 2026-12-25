@@ -309,7 +309,15 @@ export function partsOf(plan: Plan, whole: Plan, place: Place): ApplyPart[] {
           (await named(botId))[0] ??
           (await call(
             routinesRouter.create,
-            { botId, name, when, result, from: { kind: "own", instruction } },
+            {
+              botId,
+              name,
+              when,
+              result,
+              from: { kind: "own", instruction },
+              // A check already compares what is there now with what was there before.
+              ...(check ? { remembers: false } : {}),
+            },
             { context },
           ));
         // A part tried again may find the routine made and its check still missing.

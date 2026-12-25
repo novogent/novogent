@@ -24,7 +24,7 @@ import { useNotificationChoices } from "@/components/notifications/use-choices";
 import { useRoutineToggle } from "./actions";
 import { EditRoutineSheet } from "./edit-routine-sheet";
 import { CheckerChoice, FailingNote, ReportNote } from "./parts";
-import { IfMissedChoice } from "./routine-choices";
+import { IfMissedChoice, RemembersRow, StartsFromChoice } from "./routine-choices";
 import { RoutineHookSection } from "./routine-hook";
 import { RunHistory, RunStrip, Tile } from "./run-history";
 import { NotifyChoice, ResultChoice } from "./when-fields";
@@ -219,6 +219,13 @@ export function RoutinePane({
           onClick={() => setPicking(true)}
         />
       </div>
+      {routine.schedule.kind === "once" ? null : (
+        <RemembersRow
+          value={act.remembers}
+          busy={act.changing}
+          onChange={(remembers) => act.change({ remembers })}
+        />
+      )}
 
       <section aria-labelledby="routine-runs">
         <div className="flex items-baseline justify-between gap-3">
@@ -290,6 +297,11 @@ export function RoutinePane({
           </Detail>
         </dl>
         <div className="space-y-4 pb-4">
+          <StartsFromChoice
+            routine={routine}
+            value={act.startsFrom}
+            onChange={(startsFrom) => act.change({ startsFrom })}
+          />
           <IfMissedChoice value={act.ifMissed} onChange={(ifMissed) => act.change({ ifMissed })} />
         </div>
       </details>

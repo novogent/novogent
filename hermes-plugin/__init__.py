@@ -95,7 +95,7 @@ def register(ctx):
     ctx.register_middleware("llm_request", readings.watch)
     # A note that a summary takes out while the turn still runs goes back into the turn's requests.
     ctx.register_middleware("llm_request", notes.keep)
-    # A routine's run that could not start on time hears when it was due.
+    # A routine's run hears when it was due if it is late, and how to read its last report.
     ctx.register_hook("pre_llm_call", run_notes.tell)
     # The person's reactions since the Bot's last turn reach it with the next message.
     ctx.register_hook("pre_llm_call", reactions.announce)

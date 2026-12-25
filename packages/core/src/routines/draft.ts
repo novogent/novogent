@@ -371,6 +371,8 @@ export function createInput(
     channels: draft.channels,
     result: draft.result,
     notify: draft.notify,
+    // A check already compares what is there now with what was there before.
+    ...(parseCheck(draft.check) ? { remembers: false } : {}),
     from: routine.preset
       ? {
           kind: "preset",

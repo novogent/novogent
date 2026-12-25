@@ -420,6 +420,13 @@ test("a routine's page runs it now and shows what it found, then edits it and de
     await choose(page, ifMissed, "skip");
     expect((await skipping).ok()).toBe(true);
     await expect(ifMissed).toHaveAttribute("data-value", "skip");
+    // A routine that repeats knows its last report until the person turns that off.
+    const remembers = page.locator("[data-routine-remembers]").getByRole("switch");
+    await expect(remembers).toHaveAttribute("aria-checked", "true");
+    const forgetting = page.waitForResponse(/\/rpc\/routines\/update/);
+    await remembers.click();
+    expect((await forgetting).ok()).toBe(true);
+    await expect(remembers).toHaveAttribute("aria-checked", "false");
     const scripts = join(devHermesHome, "profiles", "bora", "scripts");
     const written = readdirSync(scripts).filter((name) => name.startsWith("novogent-check-"));
     expect(written, "bora's home holds the routine's script").toHaveLength(1);

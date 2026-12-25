@@ -423,6 +423,10 @@ async function applyRoutine(
         ...(input.timezone ? { timezone: input.timezone } : {}),
         // Hermes drops a one-off it finds more than two minutes late unless it is told otherwise.
         catch_up: input.ifMissed !== "skip",
+        context_from: [
+          ...(input.when.kind !== "once" && (input.remembers ?? !input.watch) ? ["self"] : []),
+          ...(input.startsFrom ? [input.startsFrom] : []),
+        ],
       };
       if (from.kind === "own") {
         const job = await routines.create(
@@ -444,11 +448,24 @@ async function applyRoutine(
       return { op, value: await one(job) };
     }
     case "update": {
+      // Hermes refuses a list that names a deleted job, so one that is gone leaves it here.
+      const readsAfter = async (job: CronJob) => {
+        const { own, others } = hermesRoutines.readsFirst(job);
+        const there = new Set((await routines.list(profile)).map(({ id }) => id));
+        const from =
+          input.startsFrom === undefined
+            ? others.filter((id) => there.has(id))
+            : input.startsFrom && input.startsFrom !== job.id
+              ? [input.startsFrom]
+              : [];
+        return [...((input.remembers ?? own) ? ["self"] : []), ...from];
+      };
       if (input.channels) await checkChannels(routines, profile, input.channels);
       const delivering = input.channels !== undefined || input.result !== undefined;
       const once = input.when?.kind === "once" && input.ifMissed === undefined;
+      const reading = input.remembers !== undefined || input.startsFrom !== undefined;
       const before =
-        input.check === undefined && !delivering && !once
+        input.check === undefined && !delivering && !once && !reading
           ? null
           : await routines.get(profile, input.routineId);
       let deliver: string | undefined;
@@ -471,6 +488,7 @@ async function applyRoutine(
         ...(quietFailures ? { failure_deliver: "local" } : {}),
         ...(input.ifMissed ? { catch_up: input.ifMissed === "run" } : {}),
         ...(once && before?.catch_up == null ? { catch_up: true } : {}),
+        ...(before && reading ? { context_from: await readsAfter(before) } : {}),
         ...pinFields(input),
         ...watchField(input.watch),
         ...(await checkFields(hub, profile, input.check)),

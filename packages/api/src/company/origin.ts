@@ -3,7 +3,7 @@ import { readShared, readSharedOne, sharedTopicsOf } from "@novogent/auth/shared
 import type { Database } from "@novogent/db";
 import { botConversation } from "@novogent/db/schema/conversations";
 import { botBinding } from "@novogent/db/schema/installations";
-import { groups, kanban, ROOM_SOURCE, routineHooks, teammates } from "@novogent/hermes";
+import { groups, kanban, ROOM_SOURCE, routineHooks, routines, teammates } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
@@ -89,8 +89,32 @@ async function startedFromOutside(source: ServerContext, botId: string, routineI
 }
 
 /**
+ * Whether the routine's runs may read words somebody outside wrote: what started it, or the result
+ * of a routine it starts from. What cannot be read counts as such; a deleted routine brings nothing.
+ */
+async function readsOutsideWords(
+  source: ServerContext,
+  botId: string,
+  routineId: string,
+  seen: Set<string>,
+): Promise<boolean> {
+  if (seen.has(routineId)) return false;
+  seen.add(routineId);
+  const found = await runRoutineAction(source, botId, { op: "get", routineId }).catch(() => null);
+  if (found?.op === "error" && found.code === "NOT_FOUND" && seen.size > 1) return false;
+  if (found?.op !== "get") return true;
+  const recorded = await standingBehind(source.db, { kind: "routine", botId, routineId });
+  if (recorded !== null && typeof recorded === "object") return true;
+  if (await startedFromOutside(source, botId, routineId)) return true;
+  for (const from of routines.readsFirst(found.value.job).others)
+    if (await readsOutsideWords(source, botId, from, seen)) return true;
+  return false;
+}
+
+/**
  * Whose rights a run acts with, or null: nobody is on record, or the card is another Bot's by now. A
- * routine a webhook starts has its person's without `manage`.
+ * routine a webhook starts, or one that reads such a routine's result, has its person's without
+ * `manage`.
  */
 async function runAsker(source: ServerContext, botId: string, run: Run): Promise<Asker> {
   if (run.kind === "card") {
@@ -100,10 +124,7 @@ async function runAsker(source: ServerContext, botId: string, run: Run): Promise
   }
   const userId = await routinePerson(source, botId, run.id);
   if (!userId) return null;
-  const recorded = await standingBehind(source.db, { kind: "routine", botId, routineId: run.id });
-  const outside =
-    (recorded !== null && typeof recorded === "object") ||
-    (await startedFromOutside(source, botId, run.id));
+  const outside = await readsOutsideWords(source, botId, run.id, new Set());
   return outside ? { userId, outside: true } : userId;
 }
 

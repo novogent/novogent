@@ -17,10 +17,18 @@ def execution(late: timedelta | None):
 
 
 class RunNotesTest(unittest.TestCase):
-    def told(self, run) -> str:
-        with mock.patch("cron.execution_identity.current_cron_execution", return_value=run):
+    def told(self, run, refs=None) -> str:
+        with (
+            mock.patch("cron.execution_identity.current_cron_execution", return_value=run),
+            mock.patch("cron.jobs.get_job", return_value={"context_from": refs}),
+        ):
             answer = run_notes.tell(conversation_history=[], turn_id="turn")
         return answer["context"] if answer else ""
+
+    def test_only_a_run_that_knows_its_last_report_hears_how_to_read_it(self):
+        on_time = execution(timedelta(0))
+        self.assertIn("the last run failed", self.told(on_time, ["self"]))
+        self.assertEqual(self.told(on_time, ["other"]), "")
 
     def test_a_late_run_hears_when_it_was_due(self):
         with mock.patch("hermes_time.now", return_value=NOW):
