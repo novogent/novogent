@@ -90,7 +90,7 @@ export const meetings = {
       "Google Meet or the host turned {{name}} away. This can happen when its computer is a server in a data center.",
     notice: "{{name}} couldn’t write in the call’s chat, so it left and took no notes.",
     over: "Everybody left the call.",
-    left: "{{name}} left when you asked.",
+    left: "{{name}} left before the call ended.",
     removed: "Somebody removed {{name}} from the call.",
     long: "{{name}} left after {{hours}} hours, the longest it stays in a call.",
     unfit:

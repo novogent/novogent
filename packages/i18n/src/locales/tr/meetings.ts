@@ -89,7 +89,7 @@ export const meetings: Catalog["meetings"] = {
       "Google Meet ya da toplantı sahibi {{name}} için girişi reddetti. Kullanılan bilgisayar veri merkezindeki bir sunucuysa bu olabilir.",
     notice: "{{name}} görüşmenin sohbetine yazamadı, bu yüzden not almadan ayrıldı.",
     over: "Herkes görüşmeden ayrıldı.",
-    left: "Sen isteyince {{name}} ayrıldı.",
+    left: "{{name}} görüşme bitmeden ayrıldı.",
     removed: "Biri {{name}} adlı katılımcıyı görüşmeden çıkardı.",
     long: "{{name}} bir görüşmede en fazla {{hours}} saat kalır ve bu süre dolunca ayrıldı.",
     unfit:

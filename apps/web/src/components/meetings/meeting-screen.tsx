@@ -81,7 +81,7 @@ function Outcome({ meeting, view }: { meeting: MeetingNotes; view: View }) {
           }
         >
           <p role="status">{words.stage(meeting, view.now)}</p>
-          {meeting.notes === "failed" ? <p>{words.trouble(meeting)}</p> : null}
+          {meeting.notes === "failed" && meeting.words ? <p>{words.trouble(meeting)}</p> : null}
         </Notice>
       )}
       <p className="px-1 text-footnote text-pretty text-ink-2">{words.reason(meeting)}</p>
