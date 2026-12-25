@@ -1,15 +1,17 @@
 import { prettyModel } from "@novogent/core";
 import {
   LEAD_CHOICE,
+  useHelpersCarryOn,
   useHelpersChoice,
   useHelpersModel,
   usePickerOptions,
 } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
+import { Switch } from "@novogent/ui/components/switch";
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { ModelList } from "@/components/model/model-list";
-import { ButtonRow, ListGroup } from "@/components/settings/list";
+import { ButtonRow, LinkRow, ListGroup, Row } from "@/components/settings/list";
 import { ListSkeleton, LoadError } from "@/components/states";
 
 interface HelpersBot {
@@ -100,6 +102,41 @@ function HelpersPicker({ bot, onDone }: { bot: HelpersBot; onDone: () => void })
         }}
       />
       <p className="px-1 text-footnote text-pretty text-ink-2">{t("models.helpers.note")}</p>
+      <CarryOnRow bot={bot} />
     </div>
+  );
+}
+
+/** Lets helpers go on by themselves after a limit or a restart; a Bot without a budget gets the way to one. */
+function CarryOnRow({ bot }: { bot: HelpersBot }) {
+  const { t } = useTranslation();
+  const { on, budgeted, busy, set } = useHelpersCarryOn(bot.id);
+  const title = t("models.helpers.carryOn");
+  return (
+    <ListGroup>
+      <Row
+        id="helpers-carry-on"
+        title={title}
+        subtitle={t("models.helpers.carryOnHint")}
+        wrap
+        trailing={
+          <Switch
+            checked={on}
+            onCheckedChange={set}
+            label={title}
+            busy={busy}
+            disabled={!on && !budgeted}
+          />
+        }
+      />
+      {budgeted ? null : (
+        <LinkRow
+          to="/company/budget"
+          title={t("models.helpers.setBudget")}
+          subtitle={t("models.helpers.needsBudget", { name: bot.name })}
+          wrap
+        />
+      )}
+    </ListGroup>
   );
 }

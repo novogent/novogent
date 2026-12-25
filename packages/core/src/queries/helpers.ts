@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState, useSyncExternalStore } from "react";
 
-import { helperOut, helperRef, stepOf, type Helper } from "../index.ts";
+import { helperBusy, helperOut, helperRef, stepOf, type Helper } from "../index.ts";
 import { useApi } from "./api.ts";
 
 /** The chat whose Bot sent the helpers off. */
@@ -23,7 +23,7 @@ export function useHelperSteps(chat: HelperChat, helper: Helper, open: boolean) 
     }),
     enabled: open && ref !== null,
     // One that has ended is read once more, for the steps it took last.
-    refetchInterval: ({ state }) => (helperOut(helper) || state.data?.running ? LOOK_MS : false),
+    refetchInterval: ({ state }) => (helperBusy(helper) || state.data?.running ? LOOK_MS : false),
     meta: { ownErrorState: true },
   });
   const { data } = query;

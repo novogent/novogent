@@ -68,5 +68,11 @@ export const models = {
     note: "With a model of their own, helpers don’t switch to a backup model when it can’t answer.",
     saved: "New helpers will use {{model}}",
     savedOwn: "New helpers will use the Bot’s own model",
+    carryOn: "Continue by themselves",
+    carryOnHint:
+      "A helper that a usage limit or a restart cut off goes on where it stopped, at most twice and within six hours. This uses more of the Bot’s budget while nobody watches. One you stopped stays stopped.",
+    needsBudget:
+      "Helpers of {{name}} can continue by themselves once a budget limits what it spends.",
+    setBudget: "Set a budget first",
   },
 } as const;

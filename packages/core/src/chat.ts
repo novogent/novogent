@@ -17,7 +17,7 @@ import type { PreviewRef } from "@novogent/api/schemas/file-ref";
 import type { LookoutNote } from "@novogent/api/schemas/lookout";
 import type { TurnFailure } from "@novogent/api/schemas/turn-failure";
 
-import { helperOut, helpersBack } from "./chat/helpers.ts";
+import { helperBusy, helperOut, helpersBack } from "./chat/helpers.ts";
 import type { SendStop } from "./company/budget.ts";
 import { newerOperation } from "./connections/connection.ts";
 
@@ -78,6 +78,8 @@ export interface Helper {
   seconds?: number;
   /** The start of the turn that sent it. */
   turnAt: number;
+  /** When Hermes continues one that a limit or a restart cut off; null for once it is back up. */
+  resumes?: number | null;
   /** Read from a stored report, which names its batch and place there but not its id. */
   reported?: true;
 }
@@ -491,11 +493,11 @@ export function deriveState(state: Omit<ChatState, "state">, previous: BotState)
   if (turn) {
     const working =
       Object.values(turn.steps).some((step) => step.status === "running") ||
-      Object.values(state.helpers).some(helperOut) ||
+      Object.values(state.helpers).some(helperBusy) ||
       turn.parts.some((part) => part.kind === "text" && part.text);
     return working ? "working" : "thinking";
   }
-  if (Object.values(state.helpers).some(helperOut)) return "working";
+  if (Object.values(state.helpers).some(helperBusy)) return "working";
   // A turn that ended after the last send settles the face, even before history shows the message.
   if (state.ended)
     return state.ended.status === "complete" && previous !== "idle" ? "done" : "idle";
@@ -1024,7 +1026,9 @@ function applyEvent(state: ChatState, event: ChatEvent, at: number): Omit<ChatSt
         ...(event.detail ? { detail: event.detail } : {}),
         ...(event.summary ? { summary: event.summary } : {}),
         ...(event.seconds != null ? { seconds: event.seconds } : {}),
+        ...(event.resumes !== undefined ? { resumes: event.resumes } : {}),
       };
+      if (event.resumes === undefined) delete helper.resumes;
       return { ...state, helpers: { ...state.helpers, [event.id]: helper } };
     }
     case "status":
@@ -1118,7 +1122,9 @@ function applyEvent(state: ChatState, event: ChatEvent, at: number): Omit<ChatSt
         ? Object.fromEntries(
             Object.entries(state.helpers).map(([id, helper]) => [
               id,
-              helper.status === "queued" ? { ...helper, status: "stopped" as const } : helper,
+              helper.status === "queued" && helper.resumes === undefined
+                ? { ...helper, status: "stopped" as const }
+                : helper,
             ]),
           )
         : state.helpers;

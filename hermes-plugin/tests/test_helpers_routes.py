@@ -53,6 +53,37 @@ class HelpersRoutesTest(unittest.TestCase):
         self.assertEqual(ask("deleg_1", 2), {"helper": None})
         self.assertEqual(ask("deleg_gone", 0), {"helper": None})
 
+    def test_a_helper_that_waits_shows_in_its_own_chat_and_can_be_called_off(self):
+        from persistence.authority.subagents import SubagentState, SubagentWrite
+        from persistence_assembly import open_persistence, profile_scope
+
+        (self.home / "config.yaml").write_text("delegation:\n  auto_resume: true\n", encoding="utf-8")
+        at = time.time() + 600
+        store = open_persistence(profile_scope(home=self.home))
+        try:
+            store.coordination.put_subagent(
+                subagent_id="sa-0-aa",
+                write=SubagentWrite(
+                    state=SubagentState("resumable"), pinned=False, stop_cause=None, owner_pid=None,
+                    owner_started_at=None, expires_at=at + 3600,
+                    document={
+                        "goal": "Compare printers", "owners": ["chat-1"], "resume_mode": "AUTO_AT",
+                        "next_attempt_at": at, "stopped_at": time.time(), "auto_promised": True,
+                    },
+                ),
+                expected=None,
+            )
+        finally:
+            store.close()
+
+        post = lambda path, **body: self.client.post(path, json={"profile": "default", **body}).json()
+        mine = {"helpers": [{"id": "sa-0-aa", "goal": "Compare printers", "at": at}]}
+        self.assertEqual(post("/helpers/waiting", session="chat-1"), mine)
+        self.assertEqual(post("/helpers/waiting", session="chat-2"), {"helpers": []})
+        self.assertEqual(post("/helpers/cancel", session="chat-2", helper="sa-0-aa"), {"cancelled": False})
+        self.assertEqual(post("/helpers/cancel", session="chat-1", helper="sa-0-aa"), {"cancelled": True})
+        self.assertEqual(post("/helpers/waiting", session="chat-1"), {"helpers": []})
+
 
 if __name__ == "__main__":
     unittest.main()

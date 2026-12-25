@@ -12,6 +12,10 @@ export interface HelperNode {
 export const helperOut = (helper: Pick<Helper, "status">): boolean =>
   helper.status === "running" || helper.status === "queued";
 
+/** Whether the helper works or waits its turn, unlike one that waits until Hermes continues it. */
+export const helperBusy = (helper: Pick<Helper, "status" | "resumes">): boolean =>
+  helperOut(helper) && helper.resumes === undefined;
+
 /** What the server finds the helper's steps by; null for a report that does not say. */
 export function helperRef({ id, batch, index, reported }: Helper): HelperRef | null {
   if (!reported) return { id };
@@ -53,6 +57,6 @@ export const helpersBack = (helpers: readonly Helper[]): Helper[] => {
 
 /** Seconds a helper has worked by `now`, or took; undefined before it starts. */
 export function helperSeconds(helper: Helper, now: number): number | undefined {
-  if (!helperOut(helper)) return helper.seconds;
+  if (!helperBusy(helper)) return helper.seconds;
   return helper.since === undefined ? undefined : Math.max(0, (now - helper.since) / 1000);
 }

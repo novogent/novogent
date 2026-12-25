@@ -423,6 +423,8 @@ export const chat: Catalog["chat"] = {
     stopped: "Durduruldu",
     stop: "Bu yardımcıyı durdur",
     stopFailed: "Yardımcı durmadı. Tekrar dene.",
+    resumes: "{{time}} itibarıyla devam edecek",
+    resumesSoon: "Birazdan devam edecek",
     tell: "Bu yardımcıya bir şey söyle",
     send: "Söyle",
     told: "Bunu bir sonraki adımında okuyacak.",

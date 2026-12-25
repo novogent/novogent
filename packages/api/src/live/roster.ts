@@ -713,7 +713,12 @@ export class RosterWatch {
         live.steps.delete(event.id);
         break;
       case "helper":
-        if (event.status === "queued" || event.status === "running") live.helpers.add(event.id);
+        // One that waits for a limit to end does no work until Hermes continues it.
+        if (
+          event.resumes === undefined &&
+          (event.status === "queued" || event.status === "running")
+        )
+          live.helpers.add(event.id);
         else live.helpers.delete(event.id);
         break;
       case "ask.open":

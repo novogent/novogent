@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { budgetRule } from "@novogent/db/schema/budget";
 import type { HermesHub } from "@novogent/hermes";
 import { call, ORPCError } from "@orpc/server";
 
@@ -60,13 +61,17 @@ test("the helpers of a Bot get a model a connected service offers, or the Bot's 
   const { db, owner, installations, roster } = await enrollmentFixture(t);
   const hub = await installations.resolve();
   catalog(hub, "left");
-  const saved = { provider: "", model: "", base_url: "http://127.0.0.1:9/v1" };
+  const saved: Record<string, unknown> = {
+    provider: "",
+    model: "",
+    base_url: "http://127.0.0.1:9/v1",
+  };
   Object.assign(hub.api, {
     request: async (method: string, path: string, request: { body?: unknown; profile: string }) => {
       assert.equal(path, "/api/config");
       assert.equal(request.profile, "default");
       if (method === "GET") return { delegation: { ...saved } };
-      const { config } = request.body as { config: { delegation: Partial<typeof saved> } };
+      const { config } = request.body as { config: { delegation: typeof saved } };
       Object.assign(saved, config.delegation);
       return { ok: true };
     },
@@ -85,7 +90,8 @@ test("the helpers of a Bot get a model a connected service offers, or the Bot's 
   const helpers = () => call(appRouter.models.helpers, { botId: bot.id }, as);
   const set = (pick: { service: string; model: string } | null) =>
     call(appRouter.models.setHelpers, { botId: bot.id, pick }, as);
-  assert.deepEqual(await helpers(), { pick: null });
+  const rest = { carryOn: false, budgeted: false };
+  assert.deepEqual(await helpers(), { pick: null, ...rest });
   await set({ service: "local", model: "left" });
   assert.deepEqual(saved, { provider: "local", model: "left", base_url: "" });
   for (const pick of [
@@ -96,9 +102,22 @@ test("the helpers of a Bot get a model a connected service offers, or the Bot's 
       set(pick),
       (error: unknown) => error instanceof ORPCError && error.code === "CONFLICT",
     );
-  assert.deepEqual(await helpers(), { pick: { service: "local", model: "left" } });
+  assert.deepEqual(await helpers(), { pick: { service: "local", model: "left" }, ...rest });
   await set(null);
   assert.deepEqual(saved, { provider: "", model: "", base_url: "" });
+
+  // Nobody watches a run that goes on by itself, so only a Bot under a budget may have it.
+  const carryOn = (on: boolean) =>
+    call(appRouter.models.setHelpersCarryOn, { botId: bot.id, carryOn: on }, as);
+  await assert.rejects(
+    carryOn(true),
+    (error: unknown) => error instanceof ORPCError && error.code === "CONFLICT",
+  );
+  assert.equal(saved.auto_resume, undefined);
+  await db.insert(budgetRule).values({ id: `bot:${bot.id}`, limitCents: 500, warnPercent: 80 });
+  assert.deepEqual(await carryOn(true), { carryOn: true });
+  assert.equal(saved.auto_resume, true);
+  assert.deepEqual(await helpers(), { pick: null, carryOn: true, budgeted: true });
 });
 
 test("a picker writes the verified home even for identical models, pins and profile names", async (t) => {

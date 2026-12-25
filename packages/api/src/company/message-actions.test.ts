@@ -40,6 +40,8 @@ function chat(t: TestContext, rows: TranscriptRow[], running: string | null = nu
     runningProcesses: async () => [{ session_id: "job", status: "running" }],
     killProcess: async (id: string) => did.push(`kill ${id}`),
   });
+  // Hermes continues none of them later.
+  Object.assign(hub.api, { request: async () => ({ helpers: [] }) });
   return { hub, did, tell: (event: unknown) => heard.forEach((listener) => listener(event)) };
 }
 

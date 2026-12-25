@@ -2,6 +2,7 @@ import { companyBot } from "../company/identity";
 import {
   botModels,
   cacheOf,
+  helpers as hermesHelpers,
   profiles,
   type BotConnection,
   type HermesHub,
@@ -29,6 +30,12 @@ const MAX_BACKGROUNDS = 20;
 const STOPPED_REPORT_MS = 30_000;
 /** What Hermes calls the turn it starts to tell a Bot that its helpers are back. */
 const HELPERS_REPORT = "async_delegation_complete";
+/** Hermes notes that it will continue a helper just as the helper ends. */
+const WAIT_NOTED_MS = 1_500;
+/** How long after its time a waiting helper is looked for, and how often while it still waits. */
+const RESUMED_MS = 60_000;
+/** The longest a timer sleeps; a wait of days is looked at again before. */
+const LOOK_AGAIN_MS = 60 * 60_000;
 
 /** Adds an id to a set that forgets its oldest ids beyond the cap. */
 function remember(ids: Set<string>, id: string): void {
@@ -61,6 +68,8 @@ type BackgroundEvent = Extract<ChatEvent, { type: "background" }>;
 
 const helperDone = (event: HelperEvent) =>
   event.status === "done" || event.status === "failed" || event.status === "stopped";
+/** Cut off by a limit or a restart, and continued by Hermes later. */
+const helperWaits = (event: HelperEvent) => event.resumes !== undefined;
 
 /**
  * The server's live view of one chat of a Bot: its Bot Chat, or one of its topics. It stays subscribed for the server's lifetime, so a client
@@ -99,6 +108,7 @@ export class BotLive {
   private readonly resolving = new Set<string>();
   private ready: Promise<void> | null = null;
   private changedTimer: ReturnType<typeof setTimeout> | null = null;
+  private helpersTimer: ReturnType<typeof setTimeout> | null = null;
   /** The model in the Bot's profile, as last read: the one a backup stands in for. */
   private usual: string | null = null;
   /** The backup model writing the running turn, and the one that wrote the turn before. */
@@ -117,6 +127,8 @@ export class BotLive {
     private readonly busyInput: () => Promise<BusyInput | null> = async () => null,
     /** What the Bot Chat cost so far, from Hermes's session store; `session.info` has no cost. */
     private readonly chatCost: () => Promise<botModels.SessionCost | null> = async () => null,
+    /** The chat's helpers Hermes continues later. */
+    private readonly waitingHelpers: () => Promise<hermesHelpers.WaitingHelper[]> = async () => [],
   ) {
     bot.subscribe((event) => {
       // Hermes writes some things into the chat with no turn (a routine's result as a note) and
@@ -140,6 +152,10 @@ export class BotLive {
         return;
       }
       this.apply(out);
+      if (out.type === "helper" && (out.status === "failed" || out.status === "stopped"))
+        this.lookAtHelpers(WAIT_NOTED_MS);
+      if (event.type === "turn.start" && event.origin === HELPERS_REPORT)
+        void this.settleHelpers(false);
       if (event.type === "turn.start" && event.origin === HELPERS_REPORT && this.endReport) {
         if (Date.now() < this.endReport.until)
           void this.endReport.interrupt().catch(() => undefined);
@@ -191,20 +207,61 @@ export class BotLive {
   }
 
   /**
-   * Ends the helpers Hermes no longer runs: one lost with its gateway never reports back. A helper
-   * waits its turn only behind others, so one still queued is lost when Hermes runs none.
+   * Puts the helpers as Hermes holds them: one it continues later waits, and one it no longer runs
+   * has ended, because one lost with its gateway never reports back. A helper waits its turn only
+   * behind others, so one still queued is lost when Hermes runs none. Without `lost` only what waits
+   * is settled: between two events of a batch, one that has not begun looks lost.
    */
-  async settleHelpers(): Promise<void> {
-    const asked = this.helpersOut();
+  async settleHelpers(lost = true): Promise<void> {
+    const asked = [...this.helpers.values()].filter((each) => each.status !== "done");
     if (asked.length === 0) return;
-    const running = await this.bot.runningHelpers(this.topic).catch(() => null);
+    const [running, waiting] = await Promise.all([
+      this.bot.runningHelpers(this.topic).catch(() => null),
+      this.waitingHelpers().catch(() => null),
+    ]);
+    if (waiting) this.showWaiting(waiting);
     if (!running) return;
-    for (const id of asked) {
+    for (const { id } of asked) {
       const helper = this.helpers.get(id);
-      if (!helper || helperDone(helper) || running.includes(id)) continue;
-      if (helper.status === "queued" && running.length > 0) continue;
-      this.apply({ ...helper, status: "stopped" });
+      if (!helper || helperDone(helper) || waiting?.some((each) => each.id === id)) continue;
+      const { resumes, ...rest } = helper;
+      if (!lost && resumes === undefined) continue;
+      if (running.includes(id)) {
+        if (resumes !== undefined)
+          this.apply({ ...rest, status: "running", since: rest.since ?? Date.now() });
+        continue;
+      }
+      // What waits cannot be told apart from what was lost while the list does not answer.
+      if (resumes !== undefined && !waiting) continue;
+      if (helper.status === "queued" && resumes === undefined && running.length > 0) continue;
+      this.apply({ ...rest, status: "stopped" });
     }
+  }
+
+  /** Shows the helpers Hermes continues later, and looks again once the first one's time has come. */
+  private showWaiting(waiting: readonly hermesHelpers.WaitingHelper[]): void {
+    for (const { id, goal, at } of waiting) {
+      const held = this.helpers.get(id);
+      if (held?.status === "queued" && held.resumes === at) continue;
+      this.apply({
+        ...(held ?? { type: "helper", id, goal, index: 0, count: 1 }),
+        status: "queued",
+        resumes: at,
+      });
+    }
+    if (waiting.length === 0) return;
+    const first = Math.min(...waiting.map(({ at }) => at ?? 0));
+    const left = Math.max(first - Date.now(), 0) + RESUMED_MS;
+    this.lookAtHelpers(Math.min(left, LOOK_AGAIN_MS));
+  }
+
+  private lookAtHelpers(after: number): void {
+    if (this.helpersTimer) clearTimeout(this.helpersTimer);
+    this.helpersTimer = setTimeout(() => {
+      this.helpersTimer = null;
+      void this.settleHelpers(false);
+    }, after);
+    this.helpersTimer.unref();
   }
 
   private storedChanged(): void {
@@ -220,7 +277,13 @@ export class BotLive {
     return this.turn.length > 0;
   }
 
-  /** The helpers still at work; they may outlive the turn that sent them. */
+  /** Whether a helper was cut off and waits until Hermes continues it. */
+  helperWaits(id: string): boolean {
+    const helper = this.helpers.get(id);
+    return helper !== undefined && helperWaits(helper);
+  }
+
+  /** The helpers still out, those that wait to be continued too; they may outlive their turn. */
   helpersOut(): string[] {
     return [...this.helpers.values()].filter((each) => !helperDone(each)).map((each) => each.id);
   }
@@ -343,6 +406,10 @@ export class BotLive {
         // After the turn, so the queue behind it reads as waiting.
         this.applyPending(chat.pending);
         void this.refreshInfo();
+        void this.waitingHelpers().then(
+          (waiting) => this.showWaiting(waiting),
+          () => undefined,
+        );
         // A goal or loop set before this server started shows without waiting for a change.
         void this.bot.readControl(this.topic).then(
           (control) => {
@@ -470,9 +537,12 @@ export class BotLive {
       case "ask.close":
         if (!this.asks.delete(event.id)) return;
         break;
-      case "helper":
-        this.helpers.set(event.id, { ...this.helpers.get(event.id), ...event });
+      case "helper": {
+        const helper = { ...this.helpers.get(event.id), ...event };
+        if (event.resumes === undefined) delete helper.resumes;
+        this.helpers.set(event.id, helper);
         break;
+      }
       case "connection": {
         // A frame whose write counter is not higher than the one held is older, and dropped.
         const held = this.connections.get(event.operation.id);
@@ -606,6 +676,23 @@ export function botLive(hub: HermesHub, botId: string, topic: string | null = nu
   return connectionLive(hub, companyBot(hub, botId), topic);
 }
 
+/** Stops one helper of a chat: at work, or waiting to be continued, which it then never is. */
+export async function endHelper(
+  hub: HermesHub,
+  bot: BotConnection,
+  helperId: string,
+  topic: string | null,
+): Promise<void> {
+  const live = connectionLive(hub, bot, topic);
+  if (!live.helperWaits(helperId)) return bot.interruptHelper(helperId, topic);
+  const chat = await bot.open(topic);
+  const session = chat.storedSessionId ?? chat.sessionId;
+  // One that went on in the meantime is at work now.
+  if (!(await hermesHelpers.cancelWaiting(hub, bot.profile, session, helperId)))
+    await bot.interruptHelper(helperId, topic);
+  await live.settleHelpers();
+}
+
 /** A companion already verified the profile on its own hub. Both paths reuse the same listener. */
 export function connectionLive(
   hub: HermesHub,
@@ -627,6 +714,14 @@ export function connectionLive(
       async () => {
         const chat = await bot.open(topic);
         return botModels.sessionCost(hub, bot.profile, chat.storedSessionId ?? chat.sessionId);
+      },
+      async () => {
+        const chat = await bot.open(topic);
+        return hermesHelpers.waitingHelpers(
+          hub,
+          bot.profile,
+          chat.storedSessionId ?? chat.sessionId,
+        );
       },
     );
     lives.set(topic, live);

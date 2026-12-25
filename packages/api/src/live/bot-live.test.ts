@@ -438,6 +438,43 @@ test("a helper lost with its gateway stops after a reconnect; one Hermes still r
   assert.deepEqual(live.helpersOut(), []);
 });
 
+test("a helper a limit cut off waits for its time, and one called off has stopped", async () => {
+  let hermes: ((event: BotEvent) => void) | null = null;
+  let waiting = [{ id: "h1", goal: "Read", at: 5_000_000 as number | null }];
+  const source: BotLiveSource = {
+    subscribe: (listener) => {
+      hermes = listener;
+      return () => undefined;
+    },
+    belongsTo: () => true,
+    open: () => Promise.reject(new Error("not opened in this test")),
+    openAsks: () => [],
+    chatInfo: async () => ({}),
+    queueState: async () => ({ running: false, queued: [], started: [], lost: [] }),
+    readControl: async () => ({ goal: null, loop: null }),
+    resolveLost: async () => undefined,
+    runningHelpers: async () => [],
+  };
+  const live = new BotLive(
+    source,
+    null,
+    async () => null,
+    undefined,
+    undefined,
+    async () => waiting,
+  );
+  const shown = () => live.snapshot().find((event) => event.type === "helper");
+  const helper = { type: "helper", sessionId: "s1", id: "h1", goal: "Read", index: 0, count: 1 };
+  hermes!({ ...helper, phase: "start" } as BotEvent);
+  hermes!({ ...helper, phase: "complete", status: "failed" } as BotEvent);
+  await live.settleHelpers();
+  assert.deepEqual([shown()?.status, shown()?.resumes], ["queued", 5_000_000]);
+  assert.equal(live.helperWaits("h1"), true);
+  waiting = [];
+  await live.settleHelpers();
+  assert.deepEqual([shown()?.status, shown()?.resumes], ["stopped", undefined]);
+});
+
 test("a chat opened while its reply waits for an answer tells the turn before the question", async () => {
   const source: BotLiveSource = {
     subscribe: () => () => undefined,

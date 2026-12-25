@@ -240,7 +240,10 @@ export function useHelpersChoice(botId: string, current: ModelPick | null, onDon
   const save = useMutation(
     orpc.models.setHelpers.mutationOptions({
       onSuccess: ({ pick }) => {
-        queryClient.setQueryData(orpc.models.helpers.queryKey({ input: { botId } }), { pick });
+        queryClient.setQueryData(
+          orpc.models.helpers.queryKey({ input: { botId } }),
+          (held) => held && { ...held, pick },
+        );
         tell({
           text: pick
             ? t("models.helpers.saved", { model: prettyModel(pick.model) })
@@ -259,6 +262,31 @@ export function useHelpersChoice(botId: string, current: ModelPick | null, onDon
     },
     /** The choice being saved, as a model list marks it. */
     saving: pending === undefined ? null : pending ? pinKey(pending) : LEAD_CHOICE,
+  };
+}
+
+/** Whether a Bot's helpers go on by themselves after a limit or a restart, and the way to change it. */
+export function useHelpersCarryOn(botId: string) {
+  const { t } = useTranslation();
+  const { orpc, tell } = useApi();
+  const queryClient = useQueryClient();
+  const { data } = useHelpersModel(botId);
+  const save = useMutation(
+    orpc.models.setHelpersCarryOn.mutationOptions({
+      onSuccess: ({ carryOn }) =>
+        queryClient.setQueryData(
+          orpc.models.helpers.queryKey({ input: { botId } }),
+          (held) => held && { ...held, carryOn },
+        ),
+      onError: () => tell({ tone: "error", text: t("models.saveFailed") }),
+    }),
+  );
+  return {
+    on: save.isPending ? save.variables.carryOn : (data?.carryOn ?? false),
+    /** Without a budget it can only be turned off. */
+    budgeted: data?.budgeted ?? false,
+    busy: save.isPending,
+    set: (carryOn: boolean) => save.mutate({ botId, carryOn }),
   };
 }
 

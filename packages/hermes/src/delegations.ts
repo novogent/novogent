@@ -41,7 +41,9 @@ export function readHelperReports(text: string): HelperReport[] {
     .map((form) => [...text.matchAll(form)])
     .find((found) => found.length > 0);
   const batches = [...text.matchAll(HEAD)];
-  return (heads ?? []).map((head, at) => {
+  return (heads ?? []).flatMap((head, at) => {
+    // One that Hermes continues by itself has not come back; its own report follows.
+    if (head[2] === "waiting_to_resume") return [];
     const batch = batches.findLast((each) => each.index < head.index);
     const place = /^--- [^\w\s]+ TASK (\d+)\//.exec(head[0])?.[1] ?? batch?.[2] ?? "1";
     const next = heads?.[at + 1]?.index ?? text.length;

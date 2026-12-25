@@ -325,6 +325,11 @@ export const chatEventSchema = z.discriminatedUnion("type", [
     detail: z.string().optional(),
     summary: z.string().optional(),
     seconds: z.number().optional(),
+    /**
+     * Set on a `queued` one that a limit or a restart cut off: when Hermes continues it by itself
+     * (epoch milliseconds), or null for as soon as it is back up.
+     */
+    resumes: z.number().nullable().optional(),
   }),
   /**
    * A transient state of the turn: summarizing earlier messages, or waiting before the model is

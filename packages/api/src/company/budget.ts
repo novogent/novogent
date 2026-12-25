@@ -173,6 +173,16 @@ export function coveredBy(
   return rule.botId === null ? [...bots] : bots.filter((id) => id === rule.botId);
 }
 
+/** Whether a budget limits the Bot: its own, a team's it belongs to or the company's. */
+export async function hasBudget(db: Database, botId: string): Promise<boolean> {
+  const rules = (await db.select({ id: budgetRule.id }).from(budgetRule)).map(({ id }) =>
+    scopeOfRule(id),
+  );
+  if (rules.length === 0) return false;
+  const lines = await reportingLines(db);
+  return rules.some((rule) => coveredBy(rule, [botId], lines).length > 0);
+}
+
 /** A single budget pass reads all homes once. Every effect verifies its target again. */
 export function budgetHermes(context: CompanySource): BudgetHermes {
   let readings: ReturnType<typeof companySpend> | undefined;

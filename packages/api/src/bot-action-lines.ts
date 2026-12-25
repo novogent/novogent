@@ -770,6 +770,8 @@ export const ACTION_LINES: {
       helpers: "Read which model a Bot's helpers work with.",
       setHelpers:
         "Give a Bot's helpers their own model, or the Bot's own again. Hermes gives no warning here, so tell the person the price first.",
+      setHelpersCarryOn:
+        "Let a Bot's helpers go on by themselves after a usage limit or a restart cut them off, or not. Turning it on needs a budget over the Bot.",
       pin: "Pin a model to the top of the model lists, or unpin it.",
     },
   },

@@ -114,11 +114,16 @@ export async function setBotModel(
 
 const helpersSchema = z.object({
   delegation: z
-    .object({ provider: z.string().nullish(), model: z.string().nullish() })
+    .object({
+      provider: z.string().nullish(),
+      model: z.string().nullish(),
+      auto_resume: z.unknown(),
+    })
     .nullish()
     .transform((set) => ({
       provider: set?.provider?.trim() ?? "",
       model: set?.model?.trim() ?? "",
+      carryOn: set?.auto_resume === true,
     })),
 });
 
@@ -126,7 +131,7 @@ const helpersSchema = z.object({
 export async function helpersModel(
   hub: Pick<HermesHub, "api">,
   profile: string,
-): Promise<{ provider: string; model: string }> {
+): Promise<{ provider: string; model: string; carryOn: boolean }> {
   assertProfileName(profile);
   const config = await hub.api.request("GET", "/api/config", { profile, schema: helpersSchema });
   return config.delegation;
@@ -153,6 +158,26 @@ export async function setHelpersModel(
   const kept = await helpersModel(hub, profile);
   if (kept.provider !== wanted.provider || kept.model !== wanted.model)
     throw new Error("Hermes kept the helpers' model it had");
+}
+
+/**
+ * Whether Hermes continues a helper of the Bot by itself after a limit or a restart cut it off, at
+ * most twice and within six hours. Hermes never continues one a person stopped.
+ */
+export async function setHelpersCarryOn(
+  hub: Pick<HermesHub, "api">,
+  profile: string,
+  on: boolean,
+): Promise<void> {
+  assertProfileName(profile);
+  await hub.api.request("PUT", "/api/config", {
+    profile,
+    body: { config: { delegation: { auto_resume: on } } },
+    schema: z.object({ ok: z.literal(true) }),
+  });
+  // Hermes skips a setting an administrator locked without a word.
+  if ((await helpersModel(hub, profile)).carryOn !== on)
+    throw new Error("Hermes kept what helpers do after a limit");
 }
 
 /** The Bot's reasoning effort as Hermes names it ("medium" when unset, "none" when off). */

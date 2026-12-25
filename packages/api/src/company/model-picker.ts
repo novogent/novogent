@@ -4,6 +4,7 @@ import { z } from "zod";
 import { refreshBotInfo } from "../live/bot-live";
 import { restingModelsOf, restingUntil } from "./account-actions";
 import {
+  helpersCarryOnSchema,
   helpersModelSchema,
   modelOptionsSchema,
   modelPickSchema,
@@ -35,6 +36,7 @@ export const pickerAction = z.discriminatedUnion("op", [
   modelPickSchema.extend({ op: z.literal("pin"), pinned: z.boolean() }).strict(),
   z.strictObject({ op: z.literal("helpers") }),
   z.strictObject({ op: z.literal("setHelpers"), ...helpersModelSchema.shape }),
+  z.strictObject({ op: z.literal("setCarryOn"), ...helpersCarryOnSchema.shape }),
 ]);
 export type PickerAction = z.infer<typeof pickerAction>;
 export const pickerResult = z.discriminatedUnion("op", [
@@ -42,7 +44,13 @@ export const pickerResult = z.discriminatedUnion("op", [
   setModelResultSchema.extend({ op: z.literal("set") }),
   z.strictObject({ op: z.literal("thinking"), thinking: thinkingSchema }),
   z.strictObject({ op: z.literal("pin"), pins: z.array(z.string()) }),
-  z.strictObject({ op: z.enum(["helpers", "setHelpers"]), ...helpersModelSchema.shape }),
+  z.strictObject({
+    op: z.literal("helpers"),
+    ...helpersModelSchema.shape,
+    ...helpersCarryOnSchema.shape,
+  }),
+  z.strictObject({ op: z.literal("setHelpers"), ...helpersModelSchema.shape }),
+  z.strictObject({ op: z.literal("setCarryOn"), ...helpersCarryOnSchema.shape }),
   z.strictObject({ op: z.literal("unavailable") }),
 ]);
 
@@ -103,8 +111,11 @@ async function offered(hub: HermesHub, profile: string, pick: ModelPick): Promis
 }
 
 /** The helpers' own model; a half set by hand takes its other half from the Bot, as Hermes does. */
-async function helpersPick(hub: HermesHub, profile: string): Promise<ModelPick | null> {
-  const { provider, model } = await botModels.helpersModel(hub, profile);
+async function helpersPick(
+  hub: HermesHub,
+  profile: string,
+  { provider, model }: { provider: string; model: string },
+): Promise<ModelPick | null> {
   if (!provider && !model) return null;
   if (provider && model) return { service: provider, model };
   const own = await botModels.botModelOptions(hub, profile);
@@ -125,7 +136,14 @@ export async function pickModel(
     await refreshBotInfo(hub.bot(profile));
     return { op, thinking: input.thinking };
   }
-  if (op === "helpers") return { op, pick: await helpersPick(hub, profile) };
+  if (op === "helpers") {
+    const set = await botModels.helpersModel(hub, profile);
+    return { op, pick: await helpersPick(hub, profile, set), carryOn: set.carryOn };
+  }
+  if (op === "setCarryOn") {
+    await botModels.setHelpersCarryOn(hub, profile, input.carryOn);
+    return { op, carryOn: input.carryOn };
+  }
   if (op === "setHelpers") {
     const { pick } = input;
     if (pick && !(await offered(hub, profile, pick))) return { op: "unavailable" };

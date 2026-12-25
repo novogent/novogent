@@ -461,6 +461,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     setThinking: manage,
     helpers: owner,
     setHelpers: owner,
+    setHelpersCarryOn: owner,
     pin: manage,
   },
   setup: {

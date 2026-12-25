@@ -246,6 +246,10 @@ test("an owner gives a Bot's helpers their own model and the Bot's own again", a
       helpers.locator("[data-model-option]").first(),
       "helpers start with the Bot's own model",
     ).toHaveAttribute("aria-checked", "true");
+    await expect(
+      helpers.locator("#helpers-carry-on").getByRole("switch"),
+      "helpers go on by themselves only when an owner says so",
+    ).toHaveAttribute("aria-checked", "false");
     await helpers.getByRole("radio", { name: "Novogent Fake 2" }).click();
     await expect(sheet(page), "the choice closes its own sheet only").toHaveCount(1);
     await expect(row(page)).toContainText("Novogent Fake 2");

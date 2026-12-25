@@ -2,6 +2,7 @@ import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import { pickOnHome as picker } from "../company/bot-model";
+import { hasBudget } from "../company/budget";
 import { organizationDesk } from "../company/organization";
 import { MainFollowsNothing, ModelForNobody, teamModels } from "../company/team-models";
 import { protectedProcedure, superadminProcedure } from "../index";
@@ -10,7 +11,9 @@ import { memberKeySchema } from "../schemas/company";
 import {
   confirmedSchema,
   followedModelSchema,
+  helpersCarryOnSchema,
   helpersModelSchema,
+  helpersSettingsSchema,
   modelOptionsSchema,
   modelPickSchema,
   setHelpersInputSchema,
@@ -115,14 +118,34 @@ export const modelsRouter = {
       return { thinking: result.thinking };
     }),
 
-  /** The model the Bot's helpers work with, or null for the Bot's own. */
+  /**
+   * The model the Bot's helpers work with, or null for the Bot's own, and whether one that a limit or
+   * a restart cut off goes on by itself.
+   */
   helpers: superadminProcedure
     .input(z.object({ botId: botIdSchema }))
-    .output(helpersModelSchema)
+    .output(helpersSettingsSchema)
     .handler(async ({ context, input, signal }) => {
-      const result = await picker(context, input.botId, { op: "helpers" }, signal);
+      const [result, budgeted] = await Promise.all([
+        picker(context, input.botId, { op: "helpers" }, signal),
+        hasBudget(context.db, input.botId),
+      ]);
       if (result.op !== "helpers") throw new ORPCError("CONFLICT");
-      return { pick: result.pick };
+      return { pick: result.pick, carryOn: result.carryOn, budgeted };
+    }),
+
+  /**
+   * Whether helpers go on by themselves after a limit or a restart. Nobody watches such a run, so it
+   * is turned on only for a Bot whose budget stops it: `CONFLICT` without one.
+   */
+  setHelpersCarryOn: superadminProcedure
+    .input(helpersCarryOnSchema.extend({ botId: botIdSchema }))
+    .output(helpersCarryOnSchema)
+    .handler(async ({ context, input: { botId, carryOn }, signal }) => {
+      if (carryOn && !(await hasBudget(context.db, botId))) throw new ORPCError("CONFLICT");
+      const result = await picker(context, botId, { op: "setCarryOn", carryOn }, signal);
+      if (result.op !== "setCarryOn") throw new ORPCError("CONFLICT");
+      return { carryOn: result.carryOn };
     }),
 
   /** Gives the Bot's helpers their own model, or the Bot's with null, from the next helper on. */

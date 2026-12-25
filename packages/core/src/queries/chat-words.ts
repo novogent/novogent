@@ -6,6 +6,7 @@ import { readableLine } from "../chat/markdown.ts";
 import {
   chatMarkdown,
   durationParts,
+  messageClock,
   onPersonsComputer,
   stepLabel,
   timeHeader,
@@ -18,7 +19,8 @@ import {
 
 /** How a chat says durations and steps in the current language. */
 export function useChatWords() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const clock = useCallback((at: number) => messageClock(at, i18n.language), [i18n.language]);
   const duration = useCallback(
     (seconds: number) =>
       durationParts(seconds)
@@ -34,7 +36,7 @@ export function useChatWords() {
     },
     [t],
   );
-  return { t, duration, step };
+  return { t, duration, step, clock };
 }
 
 type ChatWords = ReturnType<typeof useChatWords>;
@@ -78,7 +80,10 @@ export function workSummary(
 }
 
 /** What a helper does now, or what it came back with. */
-export function helperDoing(helper: Helper, { t, step }: ChatWords): string {
+export function helperDoing(helper: Helper, { t, step, clock }: ChatWords): string {
+  if (helper.resumes === null) return t("chat.helpers.resumesSoon");
+  if (helper.resumes !== undefined)
+    return t("chat.helpers.resumes", { time: clock(helper.resumes) });
   if (helper.status === "queued") return t("chat.helpers.queued");
   if (helper.status === "running") {
     if (!helper.tool) return t("chat.helpers.thinking");

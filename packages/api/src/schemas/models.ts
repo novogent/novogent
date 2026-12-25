@@ -84,6 +84,16 @@ export const helpersModelSchema = z.object({ pick: modelPickSchema.nullable() })
 
 export const setHelpersInputSchema = helpersModelSchema.extend({ botId: botIdSchema });
 
+export const helpersCarryOnSchema = z.object({
+  /** Whether a helper that a limit or a restart cut off goes on by itself. */
+  carryOn: z.boolean(),
+});
+
+/** `budgeted`: a budget covers the Bot, without which the switch cannot be turned on. */
+export const helpersSettingsSchema = helpersModelSchema
+  .extend(helpersCarryOnSchema.shape)
+  .extend({ budgeted: z.boolean() });
+
 /** Why Hermes asks first: the price, training on what the model is sent, or its own English words. */
 export const modelWarningSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("cost") }),

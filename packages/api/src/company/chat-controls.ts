@@ -1,7 +1,7 @@
 import { CommandRefused, type CommandsCatalog, type HermesHub } from "@novogent/hermes";
 import { z } from "zod";
 
-import { connectionLive } from "../live/bot-live";
+import { connectionLive, endHelper } from "../live/bot-live";
 import {
   askFirstStateSchema,
   commandResultSchema,
@@ -122,7 +122,7 @@ export async function executeControl(
       return { op, rowId, reactions };
     }
     case "stopHelper":
-      await bot.interruptHelper(action.helperId, topic);
+      await endHelper(hub, bot, action.helperId, topic);
       return { op };
     case "tellHelper":
       return { op, taken: await bot.steerHelper(action.helperId, action.text, topic) };

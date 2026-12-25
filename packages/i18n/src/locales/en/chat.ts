@@ -425,6 +425,8 @@ export const chat = {
     stopped: "Stopped",
     stop: "Stop this helper",
     stopFailed: "The helper didn’t stop. Try again.",
+    resumes: "Continues at {{time}}",
+    resumesSoon: "Continues in a moment",
     tell: "Tell this helper something",
     send: "Tell",
     told: "It reads this at its next step.",

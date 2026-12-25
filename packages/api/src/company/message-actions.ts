@@ -12,7 +12,7 @@ import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import type { TurnComputer } from "../devices/desk";
-import { connectionLive, type BotLive } from "../live/bot-live";
+import { connectionLive, endHelper, type BotLive } from "../live/bot-live";
 import { BUSY, submitWhenFree } from "../live/submit";
 import { topicIdSchema } from "../schemas/topics";
 import {
@@ -437,7 +437,7 @@ async function performMessage(
         await bot.respond(ask.id, { kind: "dismiss" }).catch(() => false);
       await bot.interrupt(topic);
       if (helpers.length > 0) live.helpersStopped(() => bot.interrupt(topic));
-      for (const id of helpers) await bot.interruptHelper(id, topic).catch(() => undefined);
+      for (const id of helpers) await endHelper(hub, bot, id, topic).catch(() => undefined);
       if (helpers.length > 0) await live.settleHelpers();
       return { op, stopped: true };
     }
@@ -466,7 +466,7 @@ async function performMessage(
       // What a turn left at work goes on without it.
       if (input.own) {
         for (const id of live.helpersOut())
-          await bot.interruptHelper(id, topic).catch(() => undefined);
+          await endHelper(hub, bot, id, topic).catch(() => undefined);
         for (const { session_id } of await bot.runningProcesses(topic))
           await bot.killProcess(session_id, topic);
       }

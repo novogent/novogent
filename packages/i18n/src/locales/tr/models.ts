@@ -72,5 +72,11 @@ export const models: Catalog["models"] = {
     note: "Kendi modeli olan yardımcılar, o model cevap veremediğinde yedek modele geçmez.",
     saved: "Yeni yardımcılar {{model}} kullanacak",
     savedOwn: "Yeni yardımcılar Bot’un kendi modelini kullanacak",
+    carryOn: "Kendiliğinden devam etsinler",
+    carryOnHint:
+      "Kullanım sınırı ya da yeniden başlatma yüzünden yarım kalan yardımcı kaldığı yerden devam eder: en çok iki kez ve altı saat içinde. Bu, kimse bakmazken Bot’un bütçesinden daha çok harcar. Senin durdurduğun yardımcı durmuş kalır.",
+    needsBudget:
+      "{{name}} için harcamayı sınırlayan bir bütçe olunca yardımcıları kendiliğinden devam edebilir.",
+    setBudget: "Önce bir bütçe belirle",
   },
 };

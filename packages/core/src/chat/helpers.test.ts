@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import type { ChatEvent } from "@novogent/api/schemas/chat";
+
 import { chatReducer, initialChatState, type ChatState, type Helper } from "../chat.ts";
 import { helperRef, helperSeconds, helperTree } from "./helpers.ts";
 import { timeline } from "./timeline.ts";
@@ -32,6 +34,20 @@ test("helpers stand under the one that sent them, and one without a known sender
       ["e", []],
     ],
   );
+});
+
+test("a helper that waits for a limit to end keeps no chat busy, and a stopped turn leaves it", () => {
+  const helperEvent = { type: "helper", id: "h", goal: "a", index: 0, count: 1 } as const;
+  const run = (state: typeof initialChatState, event: ChatEvent, at: number) =>
+    chatReducer(state, { type: "event", at, event });
+  let state = run(initialChatState, { type: "turn.start", at: 1 }, 1);
+  state = run(state, { ...helperEvent, status: "queued", resumes: 9 }, 2);
+  state = run(state, { type: "turn.end", status: "interrupted", text: "" }, 3);
+  assert.deepEqual([state.helpers.h?.status, state.helpers.h?.resumes], ["queued", 9]);
+  assert.notEqual(state.state, "working");
+  state = run(state, { ...helperEvent, status: "running" }, 10);
+  assert.equal(state.helpers.h?.resumes, undefined);
+  assert.equal(state.state, "working");
 });
 
 test("a stored report leads to its helper's steps by batch and place, and an old one to none", () => {
