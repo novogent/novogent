@@ -27,6 +27,11 @@ test("the reply to a message sent here is read once it is finished", () => {
   assert.equal(reply.text, "Three.");
 });
 
+test("a message that never went out leaves no later reply to read", () => {
+  const failed = chatReducer(sent(initialChatState, 1_000), { type: "failed", id: "m1" });
+  assert.equal(look(failed, 1_000), null);
+});
+
 test("a stopped reply is not read, nor one that ended while the message still waited", () => {
   const running = heard(initialChatState, 500, { type: "turn.start", at: 500 });
   let queued = sent(running, 1_000);

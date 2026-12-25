@@ -7,13 +7,16 @@ import { dropReady, readyToRead } from "./reading.ts";
 
 /**
  * The reply that answers a message sent from this device at `since`, once it is finished: "wait"
- * until then, null when it was stopped, failed or said nothing.
+ * until then, null when it was stopped, failed or said nothing, or the message never went out.
  */
 export function replyToRead(
   { ended, turn, pending }: Pick<ChatState, "ended" | "turn" | "pending">,
   entries: readonly TimelineEntry[],
   since: number,
 ): "wait" | { id: string; text: string } | null {
+  // No reply comes for it, and the next one to finish may be a routine's.
+  const own = pending.findLast(({ author }) => !author);
+  if (own?.state === "failed" && own.at >= since) return null;
   if (turn || !ended || ended.at <= since) return "wait";
   // A turn that ended before this device's message got its own is not the answer to it.
   const behind = pending.some(
