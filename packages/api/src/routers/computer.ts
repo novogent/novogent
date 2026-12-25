@@ -9,15 +9,23 @@ import { BindingError } from "../company/bindings";
 import { decisionDesk, waitingTakeover } from "../company/decisions";
 import { requireOwnPlace } from "../company/work-place";
 import type { Context, Person } from "../context";
-import { protectedProcedure, signedInProcedure, superadminProcedure } from "../index";
+import {
+  personProcedure,
+  protectedProcedure,
+  signedInProcedure,
+  superadminProcedure,
+} from "../index";
 import { botIdSchema } from "../schemas/bots";
 import {
   commandPlaceNameSchema,
   commandPlacesSchema,
   computerSettingsSchema,
+  computerSignInsSchema,
+  computerSignOutSchema,
   computerStatusSchema,
   computerStillSchema,
   setupPasswordSchema,
+  siteNameSchema,
   viewerKeySchema,
   type ComputerStatus,
 } from "../schemas/computer";
@@ -98,6 +106,23 @@ async function settings(
   const result = await runComputerAction(context, botId, { op: "settings", on }, signal);
   if (result.op !== "settings") throw new BindingError("mismatch");
   return result.settings;
+}
+
+/** A Bot names a site as it likes: an address, or a name in capitals. */
+function siteOf(text: string): string | null {
+  try {
+    const { hostname } = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(text) ? text : `https://${text}`);
+    return siteNameSchema.safeParse(hostname).data ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Lists the sites a person was asked to sign the Bot in to. The computer is back whatever comes of it. */
+async function noteSignIns(context: Caller, botId: string, sites: string[]): Promise<void> {
+  for (const site of new Set(sites.map(siteOf)))
+    if (site)
+      await runComputerAction(context, botId, { op: "signedIn", site }).catch(() => undefined);
 }
 
 export const computerRouter = {
@@ -203,7 +228,8 @@ export const computerRouter = {
       );
       if (status.availability !== "available") return status;
       const { id: viewerId } = context.session.user;
-      await decisionDesk(context).handBack({ kind: "person", id: viewerId }, botId);
+      const sites = await decisionDesk(context).handBack({ kind: "person", id: viewerId }, botId);
+      await noteSignIns(context, botId, sites);
       return { ...status, ask: await waitingTakeover(context.db, botId, viewerId) };
     }),
 
@@ -221,6 +247,31 @@ export const computerRouter = {
     .input(botInput.extend({ on: z.boolean() }))
     .output(computerSettingsSchema)
     .handler(({ context, input, signal }) => settings(context, input.botId, signal, input.on)),
+
+  /** The websites the Bot's browser is signed in to. */
+  signIns: protectedProcedure
+    .input(botInput)
+    .output(computerSignInsSchema)
+    .handler(async ({ context, input, signal }) => {
+      const result = await runComputerAction(context, input.botId, { op: "signIns" }, signal);
+      if (result.op !== "signIns") throw new BindingError("mismatch");
+      return result.signIns;
+    }),
+
+  /**
+   * Signs the Bot's browser out of one website and every address that shares its sign-in; while the
+   * browser is off, when it starts next. The account itself and its other devices stay as they are.
+   * Nothing brings a sign-in back, so work that no person started never ends one.
+   */
+  signOut: personProcedure
+    .input(botInput.extend({ site: siteNameSchema }))
+    .output(computerSignOutSchema)
+    .handler(async ({ context, input, signal }) => {
+      const action = { op: "signOut", site: input.site } as const;
+      const result = await runComputerAction(context, input.botId, action, signal);
+      if (result.op !== "signOut") throw new BindingError("mismatch");
+      return result.end;
+    }),
 
   /** Where the Bot runs its commands and the other places Hermes offers, each with what it needs. */
   commandPlaces: protectedProcedure

@@ -77,6 +77,27 @@ export const passwords = {
     not_found: "It was already removed.",
     failed: "Couldn’t save it. Try again.",
   },
+  signIns: {
+    title: "Signed in to",
+    note: "The websites {{name}} is signed in to in its browser. Signing out here does not end sign-ins anywhere else, and the account stays. To end those too, use the website’s own settings.",
+    empty:
+      "No websites yet. One shows here when {{name}} signs in with a saved login, or when you sign in for it on its computer.",
+    loadError: "Couldn’t read where the Bot is signed in.",
+    by: {
+      login: "Since {{day}}, with a saved login",
+      person: "Since {{day}}, by a person on its computer",
+    },
+    waiting: "Waiting. It signs out when the browser starts next.",
+    signOut: "Sign out",
+    signOutOf: "Sign out of {{site}}",
+    ask: "Signing out can’t be undone. The Bot has to sign in again to use this site.",
+    along: "These go with it: {{sites}}.",
+    alongMore_one: "These go with it: {{sites}} and {{count}} more.",
+    alongMore_other: "These go with it: {{sites}} and {{count}} more.",
+    ended: "Signed out of {{site}}.",
+    willEnd: "The browser is off. It signs out of {{site}} when it starts next.",
+    failed: "Couldn’t sign out. Try again.",
+  },
   keys: {
     title: "Keys",
     note: "Connections and services keep the keys they gave {{name}} here, next to the keys you add for its commands. Novogent never shows a key’s value.",

@@ -50,6 +50,14 @@ ASK_TO_TAKE_OVER = {
                 "description": "What they should know first: what the screen shows, and what to leave for you.",
                 "maxLength": 2000,
             },
+            "site": {
+                "type": "string",
+                "description": (
+                    "For a sign-in to a website in your browser, that site's address, such as "
+                    "github.com. Once you have the computer back, people see that you are signed in there."
+                ),
+                "maxLength": 253,
+            },
         },
         "required": ["step"],
         "additionalProperties": False,

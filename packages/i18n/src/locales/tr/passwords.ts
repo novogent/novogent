@@ -80,6 +80,27 @@ export const passwords: Catalog["passwords"] = {
     not_found: "Zaten kaldırılmış.",
     failed: "Kaydedilemedi. Tekrar dene.",
   },
+  signIns: {
+    title: "Oturum açık siteler",
+    note: "{{name}} Bot’unun tarayıcısında oturumu açık olan siteler. Buradan çıkış yapmak başka yerlerdeki oturumları kapatmaz, hesap da yerinde kalır. Onları da kapatmak için sitenin kendi ayarlarını kullan.",
+    empty:
+      "Henüz site yok. {{name}} kayıtlı bir girişle oturum açtığında ya da sen onun bilgisayarında oturum açtığında site burada görünür.",
+    loadError: "Bot’un nerelerde oturum açtığı okunamadı.",
+    by: {
+      login: "{{day}} tarihinden beri, kayıtlı girişle",
+      person: "{{day}} tarihinden beri, bilgisayarında bir kişi açtı",
+    },
+    waiting: "Bekliyor. Tarayıcı bir sonraki açılışında çıkış yapar.",
+    signOut: "Çıkış yap",
+    signOutOf: "{{site}} oturumundan çık",
+    ask: "Çıkış geri alınamaz. Bot’un bu siteyi kullanmak için yeniden oturum açması gerekir.",
+    along: "Şunların oturumu da kapanır: {{sites}}.",
+    alongMore_one: "Şunların oturumu da kapanır: {{sites}} ve {{count}} adres daha.",
+    alongMore_other: "Şunların oturumu da kapanır: {{sites}} ve {{count}} adres daha.",
+    ended: "{{site}} oturumu kapatıldı.",
+    willEnd: "Tarayıcı kapalı. Bir sonraki açılışında {{site}} oturumunu kapatır.",
+    failed: "Çıkış yapılamadı. Tekrar dene.",
+  },
   keys: {
     title: "Anahtarlar",
     note: "Bağlantı ve hizmetlerin {{name}} için verdiği anahtarlar, komutları için senin eklediklerinle birlikte burada durur. Novogent bir anahtarın değerini hiçbir zaman göstermez.",

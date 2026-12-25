@@ -1,7 +1,7 @@
 """Novogent's Hermes plugin: backend routes (dashboard/plugin_api.py) and the tools Bots use."""
 
 from . import actions, api, approvals, bots, budget, changes, chat, company, computer, events, facts, fence, group, guide, reactions, replies, sends, snapshots, style, teammates, voice
-from . import apart, authority, connections, messages, never, notes, onboarding, own_notes, plans_only, reach, readings, rules, run_notes, scan_requests, secret_requests, settings_offers, sources, standing, trial, turns, work, work_place
+from . import apart, authority, connections, messages, never, notes, onboarding, own_notes, plans_only, reach, readings, rules, run_notes, scan_requests, secret_requests, settings_offers, sign_ins, sources, standing, trial, turns, work, work_place
 
 
 def register(ctx):
@@ -145,6 +145,9 @@ def register(ctx):
     ctx.register_hook("pre_tool_call", work_place.gate)
     # A Bot's browser and screen tools act on its own screen, never on the desktop of the machine.
     ctx.register_hook("pre_tool_call", computer.own_screen)
+    # A sign-out a person asked for while the browser was off is done before the Bot sees a page again.
+    ctx.register_hook("pre_tool_call", sign_ins.gate)
+    ctx.register_hook("post_tool_call", sign_ins.note)
     # A chat's undo covers every file a Bot changes below its working folder.
     ctx.register_hook("pre_tool_call", snapshots.hold_working_folder)
     # Each tool call Hermes ran reaches the Bot's actions page.

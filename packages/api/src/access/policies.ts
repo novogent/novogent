@@ -519,6 +519,8 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     giveBack: screen,
     settings: manage,
     setBrowserOnScreen: owner,
+    signIns: manage,
+    signOut: manage,
     commandPlaces: manage,
     setCommandPlace: owner,
     setUp: owner,

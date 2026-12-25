@@ -254,6 +254,11 @@ test("a Bot's login step reaches the person, who takes the computer over, does i
         },
       )
       .toContain(`Back on my computer after \\"${SIGN_IN}\\". Carrying on from there.`);
+    const signIns = await rpc(stack, "computer/signIns", { botId: testBotId }, cookies);
+    expect(signIns, "the site the person signed in to is on the Bot's list").toMatchObject({
+      kept: true,
+      sites: [{ site: "notes.example.com", how: "person", waiting: false }],
+    });
     const settled = await rpc(stack, "company/decision", { id }, cookies);
     expect(settled).toMatchObject({
       kind: "takeover",

@@ -624,6 +624,7 @@ function scenario(
           tool: "ask_to_take_over",
           args: {
             step: arg || "Sign in to the notes site",
+            site: "notes.example.com",
             detail:
               "The sign-in page is open in my browser. Leave the page open when you are done.",
           },

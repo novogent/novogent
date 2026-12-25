@@ -227,7 +227,7 @@ A Bot's reply can carry more than text:
 - **Models.** Connect a service by sign-in, key or a model server on your network, set the default and backup models for each Bot, or run models on this computer. A reply a backup model wrote says so and why.
 - **Abilities and connections.** Turn know-how, plugins and tools on for each Bot, and let it sign in to the services it works in.
 - **Teach a Bot something.** Hand it a manual, a page, a text, a screen recording or the work you just did together. It shows what it learned beside the sentence it came from, with an undo, and proposes rules you tick.
-- **Passwords.** The logins, cards, addresses and keys a Bot needs, kept in a vault on the server.
+- **Passwords.** The logins, cards, addresses and keys a Bot needs, kept in a vault on the server, and the websites its browser is signed in to, with a way to sign it out.
 - **Messaging.** Reach a Bot on Telegram, WhatsApp and the other platforms Hermes supports.
 - **A computer of its own.** A desktop on the server that you can watch and take over.
 - **Your computer, if you allow it.** Through the desktop app, a Bot that only you use can work with commands and files on the computer you sit at. It asks once, you see each command and you can stop it.

@@ -40,7 +40,7 @@ class ComputerTest(unittest.TestCase):
     def test_the_schema_needs_the_step_and_takes_only_its_detail_besides(self):
         parameters = computer.ASK_TO_TAKE_OVER["parameters"]
         self.assertEqual(parameters["required"], ["step"])
-        self.assertEqual(set(parameters["properties"]), {"step", "detail"})
+        self.assertEqual(set(parameters["properties"]), {"step", "detail", "site"})
         self.assertFalse(parameters["additionalProperties"])
         self.assertEqual(computer.ASK_TO_TAKE_OVER["name"], "ask_to_take_over")
 

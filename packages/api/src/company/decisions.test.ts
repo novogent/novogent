@@ -1001,10 +1001,10 @@ test("handing the computer back settles the request and tells the Bot to carry o
   const { hermes, turns } = fakeHermes();
   const now = { at: Date.UTC(2026, 11, 1, 9) };
   const company = desk(hermes, now);
-  await company.handBack({ kind: "person", id: "u1" }, "ada");
+  assert.deepEqual(await company.handBack({ kind: "person", id: "u1" }, "ada"), []);
   assert.equal(turns.length, 0, "a computer given back with no request tells the Bot nothing");
 
-  const asked = await company.askTakeover("ada", { step: STEP });
+  const asked = await company.askTakeover("ada", { step: STEP, site: "notes.example.com" });
   assert.deepEqual(await waitingTakeover(store.db, "ada", "u1"), {
     id: asked.id,
     step: STEP,
@@ -1015,7 +1015,11 @@ test("handing the computer back settles the request and tells the Bot to carry o
   await company.takeoverTaken(String(asked.id), "u1");
   assert.equal((await waitingTakeover(store.db, "ada", "u1"))?.takenBy, "Deniz");
 
-  await company.handBack({ kind: "person", id: "u1" }, "ada");
+  assert.deepEqual(
+    await company.handBack({ kind: "person", id: "u1" }, "ada"),
+    ["notes.example.com"],
+    "the site stays known after a person took the computer over",
+  );
   await company.idle();
   assert.equal(turns.length, 1);
   assert.equal(readDecisionMark(turns[0]?.text ?? "")?.id, asked.id);

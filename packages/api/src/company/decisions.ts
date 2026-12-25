@@ -187,6 +187,8 @@ export type HeldSendArgs = z.infer<typeof heldSendArgs>;
 export const takeoverArgs = z.object({
   step: z.string().trim().min(1).max(300),
   detail: z.string().trim().max(2000).optional(),
+  /** The website a sign-in is for. */
+  site: z.string().trim().max(253).optional(),
 });
 export type TakeoverArgs = z.infer<typeof takeoverArgs>;
 
@@ -1740,7 +1742,7 @@ export class DecisionDesk extends CompanyDesk {
     const result = await this.db.transaction(
       async (tx) => {
         const [waiting] = await tx
-          .select({ id: decision.id, title: decision.title })
+          .select({ id: decision.id, title: decision.title, data: decision.data })
           .from(decision)
           .where(
             and(
@@ -1753,7 +1755,12 @@ export class DecisionDesk extends CompanyDesk {
           if (waiting.title !== args.step)
             await tx
               .update(decision)
-              .set({ title: args.step, detail: args.detail ?? null, createdAt: now })
+              .set({
+                title: args.step,
+                detail: args.detail ?? null,
+                data: { ...waiting.data, site: args.site },
+                createdAt: now,
+              })
               .where(eq(decision.id, waiting.id));
           return { id: waiting.id, fresh: false };
         }
@@ -1768,6 +1775,7 @@ export class DecisionDesk extends CompanyDesk {
           botId: profile,
           title: args.step,
           detail: args.detail ?? null,
+          ...(args.site ? { data: { site: args.site } } : {}),
           options: TAKEOVER_OPTIONS,
           status: "pending",
           createdAt: now,
@@ -1912,18 +1920,23 @@ export class DecisionDesk extends CompanyDesk {
 
   /** Notes who took the Bot's computer over for its waiting request, once they have it. */
   async takeoverTaken(id: string, userId: string): Promise<void> {
+    const [asked] = await this.db
+      .select({ data: decision.data })
+      .from(decision)
+      .where(eq(decision.id, id));
     await this.db
       .update(decision)
-      .set({ data: { takenBy: userId, takenAt: this.now() } })
+      .set({ data: { ...asked?.data, takenBy: userId, takenAt: this.now() } })
       .where(and(eq(decision.id, id), eq(decision.status, "pending")));
     this.changed();
   }
 
   /**
    * Settles the Bot's waiting takeover request once its computer is back with it, which tells the
-   * Bot in its Bot Chat to carry on. Nothing when no request waits.
+   * Bot in its Bot Chat to carry on. Nothing when no request waits. Returns the websites the
+   * settled requests were to sign in to.
    */
-  async handBack(actor: Exclude<Actor, { kind: "system" }>, botId: string): Promise<void> {
+  async handBack(actor: Exclude<Actor, { kind: "system" }>, botId: string): Promise<string[]> {
     const settled = await this.db
       .update(decision)
       .set({
@@ -1934,8 +1947,9 @@ export class DecisionDesk extends CompanyDesk {
         settledAt: new Date(this.now()),
       })
       .where(and(waitingTakeoverOf(botId), isFor(actor.kind === "person" ? actor.id : null)))
-      .returning({ id: decision.id });
+      .returning({ id: decision.id, data: decision.data });
     for (const { id } of settled) this.afterSettled(id);
+    return settled.flatMap(({ data }) => (typeof data?.site === "string" ? [data.site] : []));
   }
 
   /** Parks the escalation's card until its answer; the deadline bounds the wait. */

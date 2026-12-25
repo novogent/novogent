@@ -77,6 +77,62 @@ async function openPasswords(page: Page): Promise<void> {
   await expect(busy(page)).toHaveCount(0, { timeout: 60_000 });
 }
 
+test("the websites a Bot is signed in to are listed, and signing out of one asks once", async ({
+  page,
+  capture,
+}) => {
+  // The development Bots keep no browser profile, so the server's answers are written here.
+  let sites = [
+    {
+      site: "mail.shop.example",
+      how: "login",
+      at: Date.now(),
+      waiting: false,
+      also: ["shop.example"],
+    },
+    { site: "bank.example", how: "person", at: Date.now(), waiting: false, also: [] },
+  ];
+  const answer = (value: unknown) => ({
+    contentType: "application/json",
+    body: JSON.stringify({ json: value }),
+  });
+  const mocked = async (each: Page) => {
+    await each.route(/\/rpc\/computer\/signIns/, (route) =>
+      route.fulfill(answer({ kept: true, sites })),
+    );
+    await each.route(/\/rpc\/computer\/signOut/, (route) => {
+      sites = sites.map((one) => ({
+        ...one,
+        waiting: one.waiting || one.site.startsWith("mail."),
+      }));
+      return route.fulfill(answer({ state: "waiting", also: [] }));
+    });
+  };
+  const row = (each: Page, site: string) => each.locator(`[data-site="${site}"]`);
+  await mocked(page);
+  await openPasswords(page);
+  await expect(row(page, "bank.example")).toBeVisible();
+  await row(page, "mail.shop.example").getByRole("button").click();
+  await expect(row(page, "mail.shop.example")).toContainText(": shop.example");
+  await capture("passwords-sign-ins", async (each) => {
+    await mocked(each);
+    await openPasswords(each);
+    await expect(row(each, "bank.example")).toBeVisible();
+  });
+  await row(page, "mail.shop.example").getByRole("group").getByRole("button").first().click();
+  await expect(row(page, "mail.shop.example").getByRole("button")).toHaveCount(0);
+  await expect(row(page, "bank.example").getByRole("button")).toHaveCount(1);
+
+  // A browser that forgets its sign-ins has no list.
+  await page.unroute(/\/rpc\/computer\/signIns/);
+  await page.route(/\/rpc\/computer\/signIns/, (route) =>
+    route.fulfill(answer({ kept: false, sites: [] })),
+  );
+  await openPasswords(page);
+  await expect(page.locator("#bot-keys")).toBeVisible();
+  await expect(page.locator("#bot-sign-ins")).toHaveCount(0);
+});
+
 test("a key typed into the card a Bot shows in its chat reaches the connection and the Bot's credential store, never the chat", async ({
   page,
   capture,

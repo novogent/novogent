@@ -1,4 +1,10 @@
-import { display, terminalBackends, type BotConnection, type HermesHub } from "@novogent/hermes";
+import {
+  display,
+  signIns,
+  terminalBackends,
+  type BotConnection,
+  type HermesHub,
+} from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 import { digest } from "../files/attachments";
@@ -6,9 +12,12 @@ import {
   commandPlaceNameSchema,
   commandPlacesSchema,
   computerSettingsSchema,
+  computerSignInsSchema,
+  computerSignOutSchema,
   computerStatusSchema,
   computerStillSchema,
   setupPasswordSchema,
+  siteNameSchema,
   viewerKeySchema,
   type ComputerControl,
   type ComputerSetup,
@@ -45,6 +54,9 @@ export const computerAction = z.discriminatedUnion("op", [
     actor: z.enum(["person", "bot"]),
   }),
   z.strictObject({ op: z.literal("answer"), owner, password: setupPasswordSchema.nullable() }),
+  z.strictObject({ op: z.literal("signIns") }),
+  z.strictObject({ op: z.literal("signedIn"), site: siteNameSchema }),
+  z.strictObject({ op: z.literal("signOut"), site: siteNameSchema }),
 ]);
 export type ComputerAction = z.infer<typeof computerAction>;
 export const computerResult = z.discriminatedUnion("op", [
@@ -54,6 +66,9 @@ export const computerResult = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("places"), places: commandPlacesSchema }),
   z.strictObject({ op: z.literal("move"), places: commandPlacesSchema }),
   z.strictObject({ op: z.literal("answer"), answered: z.boolean() }),
+  z.strictObject({ op: z.literal("signIns"), signIns: computerSignInsSchema }),
+  z.strictObject({ op: z.literal("signedIn"), kept: z.boolean() }),
+  z.strictObject({ op: z.literal("signOut"), end: computerSignOutSchema }),
   z.strictObject({
     op: z.literal("refused"),
     reason: z.enum([
@@ -322,6 +337,12 @@ export async function executeComputer(
         answer(input.password);
         return { op, answered: true };
       }
+      case "signIns":
+        return { op, signIns: await signIns.listSignIns(hub, profile) };
+      case "signedIn":
+        return { op, kept: await signIns.addSignIn(hub, profile, input.site) };
+      case "signOut":
+        return { op, end: await signIns.endSignIn(hub, profile, input.site) };
     }
   } catch (error) {
     if (error instanceof display.ScreenError && error.reason !== "failed") {

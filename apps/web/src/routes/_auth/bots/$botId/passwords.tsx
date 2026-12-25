@@ -10,6 +10,7 @@ import { useShell } from "@/components/shell/shell-context";
 import { AddPasswordForm } from "@/components/passwords/add-form";
 import { BotKeys } from "@/components/passwords/keys";
 import { PasswordList } from "@/components/passwords/password-list";
+import { BotSignIns } from "@/components/passwords/sign-ins";
 import { PasswordSources } from "@/components/passwords/sources";
 import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states";
 
@@ -134,7 +135,12 @@ function PasswordsScreen() {
       }
     >
       {body()}
-      {add ? null : <BotKeys botId={botId} name={name} />}
+      {add ? null : (
+        <>
+          <BotSignIns botId={botId} name={name} />
+          <BotKeys botId={botId} name={name} />
+        </>
+      )}
     </BotSubpage>
   );
 }

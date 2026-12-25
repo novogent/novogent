@@ -854,6 +854,9 @@ export const ACTION_LINES: {
       stop: "Stop a Bot's computer.",
       settings: "Read whether a Bot's browser opens on its computer.",
       setBrowserOnScreen: "Set whether a Bot's browser opens on its computer's screen.",
+      signIns: "List the websites a Bot's browser is signed in to.",
+      signOut:
+        "Sign a Bot's browser out of a website, when a person asks for it. It cannot be undone.",
       commandPlaces:
         "List where a Bot's commands can run: this machine, a container, another server.",
       setCommandPlace: "Set where a Bot's commands run: this machine, a container, another server.",

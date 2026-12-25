@@ -90,6 +90,40 @@ export const computerStillSchema = z.object({
 });
 export type ComputerStill = z.infer<typeof computerStillSchema>;
 
+/** A website's address without its scheme, in small letters, as the Bot's sign-ins are kept. */
+export const siteNameSchema = z
+  .string()
+  .max(253)
+  .regex(/^[a-z0-9_-]+(\.[a-z0-9_-]+)*$/);
+
+/**
+ * The websites the Bot's browser is signed in to, the newest first. `kept` is false when the browser
+ * forgets its sign-ins between two sessions, so there is no list to show.
+ */
+export const computerSignInsSchema = z.object({
+  kept: z.boolean(),
+  sites: z.array(
+    z.object({
+      site: z.string(),
+      /** `login`: the Bot filled in a saved login. `person`: somebody signed in on its computer. */
+      how: z.enum(["login", "person"]),
+      at: z.number(),
+      /** A sign-out waits for the browser to start. */
+      waiting: z.boolean(),
+      /** The other addresses that share this sign-in and end with it, as far as they are known. */
+      also: z.array(z.string()),
+    }),
+  ),
+});
+export type ComputerSignIns = z.infer<typeof computerSignInsSchema>;
+export type ComputerSignIn = ComputerSignIns["sites"][number];
+
+export const computerSignOutSchema = z.object({
+  /** `waiting`: done when the browser starts next. `unknown`: the site was not on the list. */
+  state: z.enum(["out", "waiting", "unknown"]),
+  also: z.array(z.string()),
+});
+
 /** Whether the Bot's browser opens on its computer (and the computer starts when the Bot needs it). */
 export const computerSettingsSchema = z.object({ browserOnScreen: z.boolean() });
 export type ComputerSettings = z.infer<typeof computerSettingsSchema>;
