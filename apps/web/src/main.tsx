@@ -23,6 +23,7 @@ import { showLanguage, storedLanguage } from "./components/settings/preferences"
 import { startAppUpdates } from "./lib/app-update";
 import { trackLastInput } from "./lib/last-input";
 import { startLiveWake } from "./lib/live-wake";
+import { startNetwork } from "./lib/network";
 import { routeTree } from "./routeTree.gen";
 import { client, orpc, queryClient } from "./utils/orpc";
 
@@ -58,6 +59,7 @@ function Written({ children }: { children: React.ReactNode }) {
 }
 
 async function start(rootElement: HTMLElement): Promise<void> {
+  startNetwork();
   startLiveWake();
   trackLastInput();
   startAppUpdates(router);

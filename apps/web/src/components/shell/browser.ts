@@ -1,6 +1,8 @@
 import type { RosterStorage } from "@novogent/core";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
+import { isOnline, onNetworkChange } from "@/lib/network";
+
 /** localStorage for the roster's marks; a browser that refuses it (private mode) keeps them in memory. */
 export const browserStorage: RosterStorage = {
   getItem(key) {
@@ -19,20 +21,8 @@ export const browserStorage: RosterStorage = {
   },
 };
 
-/** Whether the device says it has a network. */
-export function useOnline(): boolean {
-  const [online, setOnline] = useState(() => navigator.onLine);
-  useEffect(() => {
-    const update = () => setOnline(navigator.onLine);
-    window.addEventListener("online", update);
-    window.addEventListener("offline", update);
-    return () => {
-      window.removeEventListener("online", update);
-      window.removeEventListener("offline", update);
-    };
-  }, []);
-  return online;
-}
+/** Whether the server can be reached; one on this computer can be without any network. */
+export const useOnline = (): boolean => useSyncExternalStore(onNetworkChange, isOnline);
 
 /** Whether the tab is in front; a chat counts as read only while it is. */
 export function usePageVisible(): boolean {

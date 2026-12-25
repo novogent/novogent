@@ -1,5 +1,7 @@
 import { wakeLiveStreams } from "@novogent/core";
 
+import { onNetworkBack } from "./network";
+
 /** Hidden at least this long, a page starts its live streams over when it comes back into view. */
 const LONG_AWAY_MS = 15_000;
 
@@ -16,7 +18,7 @@ export function startLiveWake(): void {
   if (started) return;
   started = true;
   let hiddenAt = document.visibilityState === "hidden" ? Date.now() : null;
-  window.addEventListener("online", () => wakeLiveStreams(true));
+  onNetworkBack(() => wakeLiveStreams(true));
   window.addEventListener("pageshow", (event) => {
     if (event.persisted) wakeLiveStreams(true);
   });

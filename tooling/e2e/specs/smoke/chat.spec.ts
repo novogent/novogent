@@ -430,6 +430,20 @@ test("offline, the chat says the live stream is gone and keeps the history on sc
   });
 });
 
+test("without a network, a server that still answers keeps the chat going", async ({ page }) => {
+  // What a browser says on a computer with no network that runs the server itself.
+  await page.addInitScript(() =>
+    Object.defineProperty(Navigator.prototype, "onLine", { get: () => false }),
+  );
+  await settleChat(page, fixtures.ada);
+  await page.evaluate(() => window.dispatchEvent(new Event("offline")));
+  const words = `No network ${randomBytes(4).toString("hex")}`;
+  await composer(page).fill(words);
+  await composer(page).press("Enter");
+  await expect(log(page).getByText(`Fake reply: ${words}`).last()).toBeVisible({ timeout: 60_000 });
+  await expect(offlineNote(page)).toHaveCount(0);
+});
+
 test("a message the server does not accept shows that it was not sent", async ({ capture }) => {
   await capture("chat-send-failed", async (page) => {
     await openChat(page);
