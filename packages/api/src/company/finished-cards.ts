@@ -7,7 +7,7 @@ import { foldText } from "../schemas/fold-text";
 import { seesCard } from "../access/filters";
 import type { ArchivedCards, BoardCard } from "../schemas/board";
 import { latestEntry, NotUndoable } from "./audit";
-import { CardRefused } from "./board";
+import { CardGone, CardRefused } from "./board";
 import { bringBack } from "./card-returns";
 import {
   companyArchive,
@@ -102,7 +102,8 @@ async function record(
 
 /**
  * Brings the cards of one look back as they were, when `id` is such an entry. `left` counts the ones
- * that stay put away, because a Bot works on a later card that would start over.
+ * that stay put away, because a Bot works on a later card that would start over. A card deleted since
+ * is passed over, so it does not keep the others from coming back.
  */
 export async function undoArchived(
   source: CompanySource,
@@ -122,6 +123,7 @@ export async function undoArchived(
       await bringBack(source, card.id, name);
       back.push(card);
     } catch (error) {
+      if (error instanceof CardGone) continue;
       if (!(error instanceof CardRefused)) throw error;
       left += 1;
     }

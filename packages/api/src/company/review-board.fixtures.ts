@@ -152,6 +152,8 @@ export async function reviewBoard(t: TestContext) {
     detail,
     unread,
     unstoppable,
+    /** Deletes a card, after which Hermes answers 404 for it. */
+    remove: (id: string) => cards.delete(id),
     /** What the Bots do on their card with Hermes's own tools. */
     work: {
       start(id: string) {

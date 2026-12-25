@@ -64,6 +64,22 @@ test("a card finished 15 days ago goes to the archive, is found there and comes 
   assert.equal(await statusOf(open), "ready");
 });
 
+test("undo brings the others back when a card was deleted since", async (t) => {
+  const { source, ids, finished, remove, statusOf, look, entries } = await boardOf(t, [
+    "Deleted report",
+    "Kept report",
+  ]);
+  const [deleted = "", kept = ""] = ids;
+  finished(deleted, 16);
+  finished(kept, 15);
+  await look();
+  const [entry] = await entries();
+  assert.ok(entry);
+  remove(deleted);
+  assert.deepEqual(await undoArchived(source, person, entry.id, "Mert"), { left: 0 });
+  assert.equal(await statusOf(kept), "done");
+});
+
 test("a finished card stays while open work waits for it", async (t) => {
   const { ids, detail, finished, statusOf, look, entries } = await boardOf(t, ["Data", "Report"]);
   const [data = "", report = ""] = ids;
