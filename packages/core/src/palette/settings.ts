@@ -49,11 +49,6 @@ const SETTINGS = {
     label: "voice.language.title",
     marks: ["settings-speech-language"],
   },
-  writingStyle: {
-    to: "/settings/profile",
-    label: "readyJobs.style.title",
-    marks: ["settings-writing"],
-  },
   workspaceName: {
     to: "/settings/company",
     label: "palette.settingNames.workspaceName",

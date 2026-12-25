@@ -52,6 +52,8 @@ export const LACKS: readonly (PalettePage | BotScreen)[] = [
   "bringOver",
   "menu.activity",
   "colleagues",
+  "writing",
+  "mailAddresses",
   "following",
 ];
 

@@ -68,6 +68,7 @@ import { AskedOfMe } from "@/components/colleagues/asked-of-me";
 import { AskLink } from "@/components/colleagues/ask-link";
 
 import { BringBack, ItemLater, PutOffList } from "./put-off";
+import { MailNotices } from "./mail-notices";
 import { DueReminders, RemindersAhead } from "./reminders";
 import { LimitTitle, ReachedLimits } from "./reached-limits";
 import { Repairs, RepairTitle } from "./repairs";
@@ -92,8 +93,8 @@ type Opened = Waits | { type: "decision"; key: string; id: string; view?: Decisi
  * `open` names the open item: `decision:<id>`, `ask:<bot or group>:<ask>`, `card:<id>` or
  * `request:<bot>:<platform>:<id>`.
  * What an owner has to put right before work goes on stands over the list, then what colleagues ask
- * of the person, the messages they asked to be reminded of and those that could not go at their
- * time; reminders still to come fold under it.
+ * of the person, the messages they asked to be reminded of, those that could not go at their time
+ * and mail in their name that started nothing; reminders still to come fold under it.
  * Later puts an open item off for this person alone and Remove takes it off their list, as it does a
  * repair, a reached limit or a stopped Bot over the list; both fold under the list.
  * What Novogent proposes and nobody waits on (sending without asking, a routine) stands under it,
@@ -123,6 +124,7 @@ export function ForYouScreen({ open }: { open?: string }) {
     shares,
     reminders,
     unsent,
+    mail,
     asked,
     stands,
     removed,
@@ -203,6 +205,7 @@ export function ForYouScreen({ open }: { open?: string }) {
         <AskedOfMe requests={asked} />
         <DueReminders reminders={reminders.due} />
         <UnsentMessages messages={unsent} />
+        <MailNotices notices={mail} />
         {decisions.isError || repairsUnread ? (
           <LoadError
             message={t("company.hub.waitingError")}

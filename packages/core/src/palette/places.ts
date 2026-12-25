@@ -33,6 +33,8 @@ const OTHER_PAGES = {
     in: "settings.title",
     needs: "owner",
   },
+  writing: { to: "/settings/writing", label: "readyJobs.style.title", in: "settings.title" },
+  mailAddresses: { to: "/settings/mail", label: "mail.my.title", in: "settings.title" },
   localModels: {
     to: "/settings/local-models",
     label: "localModels.title",

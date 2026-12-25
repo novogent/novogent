@@ -142,6 +142,7 @@ export * from "./routine-offers.ts";
 export * from "./routine-calls.ts";
 export * from "./rules.ts";
 export * from "./lessons.ts";
+export * from "./mail.ts";
 export * from "./run-words.ts";
 export * from "./data.ts";
 export * from "./autonomy.ts";

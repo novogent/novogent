@@ -114,6 +114,13 @@ function ProfileScreen() {
           subtitle={t("readyJobs.style.row")}
           wrap
         />
+        <LinkRow
+          id="settings-mail"
+          to="/settings/mail"
+          title={t("mail.my.title")}
+          subtitle={t("mail.my.row")}
+          wrap
+        />
       </ListGroup>
       <SignOut />
     </SettingsPage>

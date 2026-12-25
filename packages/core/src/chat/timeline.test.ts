@@ -1047,6 +1047,22 @@ test("a reply that went on and stopped again still offers the message it answers
   assert.equal(wakes(chatReducer(writing, { type: "history", items, cursor: null })), 1);
 });
 
+test("a mail that came in shows with the person's own words before the Bot's reply", () => {
+  const mail = { id: "m1", subject: "Offer", by: "Deniz", words: "Compare it.", files: [] };
+  const state = withItems([
+    { kind: "message", id: "1", rowId: 1, role: "user", text: "", at: 1000, via: "mail", mail },
+    { kind: "message", id: "2", rowId: 2, role: "assistant", text: "It is dearer.", at: 1001 },
+  ]);
+  const shown = timeline(state).filter(({ kind }) => kind !== "time");
+  assert.deepEqual(
+    shown.map(({ kind }) => kind),
+    ["wake", "turn"],
+  );
+  const [came] = shown;
+  assert.ok(came?.kind === "wake");
+  assert.deepEqual([came.origin, came.mail], ["mail", mail]);
+});
+
 test("a wait that ended shows as an event before the reply it began", () => {
   const wait = { id: "w1", outcome: "deadline" as const, label: "Bora's list" };
   const state = withItems([

@@ -18,6 +18,7 @@ import { useBotRights } from "@/components/bot-page/rights";
 import { DecisionMadeLine } from "@/components/company/decisions";
 
 import { HelpersBack } from "./helpers";
+import { MailCameLine } from "./mail-came";
 import { UserMessage } from "./message";
 import { FailedLine, StoppedLine } from "./notes";
 import { RestoreLine } from "./restore";
@@ -239,6 +240,8 @@ export const Thread = memo(function Thread({
                   dimmed={dimmed}
                 />
               );
+            if (entry.mail)
+              return <MailCameLine key={entry.id} mail={entry.mail} dimmed={dimmed} />;
             return (
               <p
                 key={entry.id}

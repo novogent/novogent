@@ -2,6 +2,7 @@ import { limitStanding, pleaStanding, repairStanding } from "@novogent/core";
 import {
   useAskedOfMe,
   useLaterMessages,
+  useMailNotices,
   useMissedRoutines,
   useNewShares,
   usePutOffs,
@@ -20,7 +21,7 @@ import { needKind } from "@/components/roster/row";
 import { useShell } from "@/components/shell/shell-context";
 
 /**
- * Adds what an owner has to repair, the person's due reminders, their messages that could not go,
+ * Adds what an owner has to repair, the person's due reminders, their messages and mails that did not go,
  * what colleagues ask of them and what people shared to what waits; a repair that works again only
  * offers to run things. What the person took off their list of these is in `removed` instead.
  */
@@ -39,6 +40,7 @@ function useWithOwn<T extends { count: number }>(waiting: T) {
   const reminders = useReminders();
   const { unsent } = useLaterMessages();
   const { open: asked } = useAskedOfMe();
+  const mail = useMailNotices();
   const own =
     open +
     limits.length +
@@ -50,6 +52,7 @@ function useWithOwn<T extends { count: number }>(waiting: T) {
     shares.count +
     reminders.due.length +
     unsent.length +
+    mail.length +
     asked.length;
   return {
     ...waiting,
@@ -67,6 +70,7 @@ function useWithOwn<T extends { count: number }>(waiting: T) {
     shares,
     reminders,
     unsent,
+    mail,
     asked,
     removed: { repairs: repairsAway, limits: limitsAway, pleas: pleasAway },
     count: waiting.count + own,
