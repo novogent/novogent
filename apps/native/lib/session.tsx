@@ -105,8 +105,14 @@ function open(workspace: Workspace, personId: string, kept: string, onLost: () =
   });
   const live = liveSocketLink(() => {
     const opened = socket(LIVE_SOCKET_PATH);
+    let reached = false;
+    opened.addEventListener("open", () => {
+      reached = true;
+    });
     opened.addEventListener("close", (event) => {
       if (event.code === SIGNED_OUT) onLost();
+      // The address may be gone while the phone's network stays, so the next try asks for another.
+      else if (!reached) void door.settle();
     });
     return opened;
   });
