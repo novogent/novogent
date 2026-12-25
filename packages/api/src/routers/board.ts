@@ -23,6 +23,7 @@ import {
 } from "../company/company-board";
 import { archivedCards } from "../company/finished-cards";
 import { changeCards, moveSeen, undoCards } from "../company/many-cards";
+import { changeTask, RunNotStopped } from "../company/task-changes";
 import { uploadName } from "../files/upload-names";
 import { protectedProcedure, signature, signedInProcedure } from "../index";
 import {
@@ -32,6 +33,7 @@ import {
   cardFileInputSchema,
   cardLinkInputSchema,
   cardViewSchema,
+  changeTaskInputSchema,
   commentCardInputSchema,
   createCardInputSchema,
   editCardInputSchema,
@@ -91,6 +93,16 @@ const CHECK_CODES = {
   lines: "CHECK_LINES",
 } as const;
 type CheckCode = (typeof CHECK_CODES)[keyof typeof CHECK_CODES];
+
+/** Why a changed task does not start again, on top of a refused change. */
+const taskErrors = {
+  ...checkErrors,
+  /** The new words are kept, and the Bot still works on the old ones. */
+  RUN_NOT_STOPPED: {
+    status: 409,
+    message: "The task was changed, but the run on the old version could not be stopped.",
+  },
+} as const;
 
 /** Who a change is written down for, and whose rights a card started by it runs with. */
 const askingOf = (context: Parameters<typeof signature>[0] & Parameters<typeof standingOf>[0]) => ({
@@ -256,6 +268,25 @@ export const boardRouter = {
         .then(() => editCard(context, input, standingOf(context)))
         .then((card) => linksFor(context, card))
         .catch((error: unknown) => refusal(error, errors));
+    }),
+
+  /**
+   * Changes what a task asks for while a Bot works on it: the run ends, the card keeps both
+   * versions and goes back up next. A task that is not running only takes the new words.
+   */
+  changeTask: protectedProcedure
+    .input(changeTaskInputSchema)
+    .output(cardViewSchema)
+    .errors(taskErrors)
+    .handler(({ context, input, errors }) => {
+      if (input.checkedBy) context.access.require(input.checkedBy, "assign");
+      return cardFor(context, input.id)
+        .then(() => changeTask(context, input, askingOf(context)))
+        .then((card) => linksFor(context, card))
+        .catch((error: unknown) => {
+          if (error instanceof RunNotStopped) throw errors.RUN_NOT_STOPPED();
+          return refusal(error, errors);
+        });
     }),
 
   /**

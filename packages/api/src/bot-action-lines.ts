@@ -959,6 +959,8 @@ export const ACTION_LINES: {
       move: "Move a card to another column, put it off until a date, finish it or archive it.",
       assign: "Assign or reassign a card (task) to another Bot, or to nobody.",
       edit: "Change a card's title, what it asks for, how to handle it, what done means, who checks it or its priority.",
+      changeTask:
+        "Change what a running card (task) asks for: its run stops and starts again on the new words.",
       firstTime: "Say how often a Bot's work was accepted the first time this month.",
       restarts: "Name the later cards that start over when a finished card is sent back.",
       sendBack:

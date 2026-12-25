@@ -326,6 +326,46 @@ test("a person comments on, parks, gives, blocks, archives and brings back a car
   await expect(searchDisc).toBeFocused();
 });
 
+test("a comment reaches a Bot at work, and a changed task is the only one that gets done", async ({
+  page,
+  owner,
+  stack,
+}) => {
+  const { cookies } = await owner.session();
+  const old = `Smoke Ankara ${tag} [[hold]]`;
+  const fresh = `Smoke Izmir ${tag}`;
+  const created = await rpc(
+    stack,
+    "board/create",
+    { title: old, body: "Find three hotels.", botId: fixtures.bora, goalMode: false },
+    cookies,
+    60_000,
+  );
+  if (!isRecord(created) || typeof created.id !== "string") throw new Error("No card.");
+  const id = created.id;
+  made.push(id);
+  await page.goto(`/board/${id}`);
+  await expect(standing(page)).toHaveAttribute("data-status", "running", { timeout: 90_000 });
+
+  await page.locator('textarea[name="comment"]').fill("Near the sea.");
+  await page.locator('[data-action="send-comment"]').click();
+  await expect(page.locator("#card-comments li [data-read]")).toHaveCount(1, { timeout: 45_000 });
+
+  await page.locator('[data-action="edit-card"]').click();
+  const sheet = page.getByRole("dialog");
+  await sheet.locator("input").first().fill(fresh);
+  await sheet.locator('[data-action="save-card"]').click();
+  await expect(sheet).toHaveCount(0, { timeout: 60_000 });
+  await expect(page.locator("#card-result")).toContainText(`Done: ${fresh}`, { timeout: 120_000 });
+  await expect(page.locator("#card-result")).not.toContainText(old);
+
+  const change = history(page, "changed");
+  await expect(change).toHaveCount(1);
+  await change.locator("summary").click();
+  await expect(change.locator('[data-version="before"]')).toContainText(old);
+  await expect(change.locator('[data-version="after"]')).toContainText(fresh);
+});
+
 test("a card is dragged between columns Hermes allows, refused elsewhere, and moved from its menu by keyboard", async ({
   page,
   owner,

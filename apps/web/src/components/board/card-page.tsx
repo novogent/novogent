@@ -1,16 +1,19 @@
 import type { Bot } from "@novogent/api/schemas/bots";
-import { cardStatusSchema, type CardEvent, type CardView } from "@novogent/api/schemas/board";
+import { cardStatusSchema, type CardView } from "@novogent/api/schemas/board";
 import { cardMoves, cardQuestions, checkDraft, checkStory, doneProblem } from "@novogent/core";
 import {
   cardAnswerKey,
+  cardStory,
   cardTarget,
   errorCodeOf,
   heldBy,
   plannable,
+  type TaskChange,
   useAnswerDraft,
   useAnswerFiles,
   useAssignCard,
   useCard,
+  useChangeTask,
   useCommentCard,
   useEditCard,
   useHistoryLine,
@@ -68,6 +71,7 @@ import { CheckFields, CheckStory, DoneWhen } from "./check";
 import { useBoardBots } from "./live";
 import { BlockSheet, MoveItems, sendsBack } from "./moves";
 import { CardFace, StatusChip, StatusMark } from "./parts";
+import { HandlingChoice } from "./plan-fields";
 import { SendBackSheet } from "./send-back";
 
 /** The id of the card open beside the board, which its card on the board says it controls. */
@@ -132,20 +136,62 @@ function Standing({ card }: { card: CardView }) {
   );
 }
 
+/** Who changed the task, and both versions of it once it is opened. */
+function Change({ change, bots }: { change: TaskChange; bots: Bot[] }) {
+  const { t } = useTranslation();
+  const by = bots.find(({ id }) => id === change.botId)?.name ?? change.by;
+  return (
+    <details>
+      <summary className="flex min-h-11 cursor-pointer items-center select-none hover:text-ink compact:min-h-8">
+        {t("board.change.line", { name: by })}
+      </summary>
+      <dl className="mb-2 space-y-2.5 rounded-xl bg-elevated px-3.5 py-3 select-text">
+        {(["before", "after"] as const).map((version) => (
+          <div key={version} data-version={version}>
+            <dt className="text-caption text-ink-2 compact:text-footnote">
+              {t(`board.change.${version}`)}
+            </dt>
+            <dd className="mt-0.5 whitespace-pre-wrap break-words">
+              <span className="font-medium">{change[version].title}</span>
+              {[
+                change[version].body,
+                ...change[version].doneWhen.map((point) => `- ${point}`),
+                change[version].handling === "handle"
+                  ? ""
+                  : t(`board.handling.${change[version].handling}`),
+              ]
+                .filter(Boolean)
+                .map((text) => `\n${text}`)}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  );
+}
+
 /** What happened to the card, newest first, in the board's words. */
-function History({ events, bots }: { events: CardEvent[]; bots: Bot[] }) {
+function History({ card, bots }: { card: CardView; bots: Bot[] }) {
   const when = useWhen();
   const line = useHistoryLine(bots);
   return (
     <ol>
-      {[...events].reverse().map((event) => (
-        <li key={event.id} data-kind={event.kind} className="flex items-baseline gap-3 py-1.25">
+      {cardStory(card).map((entry) => (
+        <li
+          key={entry.kind === "event" ? entry.event.id : entry.change.id}
+          data-kind={entry.kind === "event" ? entry.event.kind : "changed"}
+          className="flex items-baseline gap-3 py-1.25"
+        >
           <span aria-hidden className="size-1.5 shrink-0 -translate-y-0.5 rounded-full bg-ink-3" />
-          <span className="min-w-0 flex-1 text-footnote text-pretty break-words compact:text-subhead">
-            {line(event)}
-          </span>
+          <div className="min-w-0 flex-1 text-footnote text-pretty break-words compact:text-subhead">
+            {entry.kind === "event" ? (
+              line(entry.event)
+            ) : (
+              <Change change={entry.change} bots={bots} />
+            )}
+          </div>
           <span className="shrink-0 text-caption text-ink-3 tabular-nums compact:text-footnote">
-            {when.stamp(event.at)}
+            {when.stamp(entry.at)}
           </span>
         </li>
       ))}
@@ -197,6 +243,9 @@ function Comments({ card, bot, bots }: { card: CardView; bot: Bot | undefined; b
                     </span>
                     <span className="shrink-0 text-ink-3 tabular-nums">
                       {when.stamp(comment.at)}
+                      {comment.read && comment.author !== bot?.id ? (
+                        <span data-read>{` · ${t("board.card.commentRead")}`}</span>
+                      ) : null}
                     </span>
                   </p>
                   <p className="mt-0.5 text-footnote whitespace-pre-wrap break-words select-text compact:text-subhead">
@@ -236,7 +285,12 @@ function Comments({ card, bot, bots }: { card: CardView; bot: Bot | undefined; b
               className="min-w-0 flex-1 text-caption text-ink-3 compact:text-footnote"
             >
               {bot
-                ? t("board.card.commentHint", { bot: bot.name })
+                ? t(
+                    card.status === "running"
+                      ? "board.card.commentHintNow"
+                      : "board.card.commentHint",
+                    { bot: bot.name },
+                  )
                 : t("board.card.commentHintNobody")}
             </span>
             <Button
@@ -256,7 +310,10 @@ function Comments({ card, bot, bots }: { card: CardView; bot: Bot | undefined; b
   );
 }
 
-/** Changes a card's words, what done means and who checks it. */
+/**
+ * Changes a card's words, what done means and who checks it. While a Bot works on the card this
+ * changes the task under it: the run ends and starts again on the new version.
+ */
 function EditSheet({
   card,
   bots,
@@ -272,22 +329,28 @@ function EditSheet({
   const [body, setBody] = useState(card.body);
   const [check, setCheck] = useState(() => checkDraft(card));
   const [checkChanged, setCheckChanged] = useState(false);
-  const { pending, save } = useEditCard(card.id, () => onOpenChange(false));
+  const [handling, setHandling] = useState(card.handling);
+  const running = card.status === "running";
+  const worker = bots.find((each) => each.id === card.botId);
+  const edit = useEditCard(card.id, () => onOpenChange(false));
+  const task = useChangeTask(card.id, worker, () => onOpenChange(false));
+  const saveLabel = t(running ? "board.change.title" : "board.card.save");
   return (
     <Sheet
       open
       onOpenChange={onOpenChange}
-      title={t("board.card.editTitle")}
+      title={t(running ? "board.change.title" : "board.card.editTitle")}
       footer={
         <Button
           variant="primary"
           size="lg"
           type="submit"
           form={formId}
+          data-action="save-card"
           disabled={!title.trim() || doneProblem(check.text) !== null}
-          busy={pending}
+          busy={edit.pending || task.pending}
         >
-          {t("board.card.save")}
+          {saveLabel}
         </Button>
       }
     >
@@ -296,14 +359,21 @@ function EditSheet({
         className="space-y-5"
         onSubmit={(event) => {
           event.preventDefault();
-          if (title.trim())
-            save({
-              title: title.trim(),
-              body: body.trim(),
-              ...(checkChanged ? { check } : {}),
-            });
+          if (!title.trim()) return;
+          const words = {
+            title: title.trim(),
+            body: body.trim(),
+            ...(checkChanged ? { check } : {}),
+          };
+          if (running) task.save({ ...words, handling });
+          else edit.save(words);
         }}
       >
+        {running ? (
+          <p className="text-footnote text-pretty text-ink-2 compact:text-subhead">
+            {t("board.change.note", { bot: worker?.name ?? t("board.unknownBot") })}
+          </p>
+        ) : null}
         <Field label={t("board.newCard.name")}>
           {({ id, describedBy }) => (
             <Input
@@ -337,6 +407,7 @@ function EditSheet({
           maker={card.maker ?? card.botId ?? ""}
           bots={bots}
         />
+        {running ? <HandlingChoice value={handling} onChange={setHandling} /> : null}
       </form>
     </Sheet>
   );
@@ -448,7 +519,7 @@ function Actions({ card, bots, place }: { card: CardView; bots: Bot[]; place: Pl
           data-action="edit-card"
           disabled={busy}
           onClick={() => setEditing(true)}
-          label={t("board.card.edit")}
+          label={t(card.status === "running" ? "board.change.title" : "board.card.edit")}
           className="compact:size-10 [&_svg]:size-4.5"
         >
           <PencilLine aria-hidden strokeWidth={1.8} />
@@ -786,7 +857,7 @@ function CardBody({ card, bots, place }: { card: CardView; bots: Bot[]; place: P
       </Block>
       {card.history.length > 0 ? (
         <Block title={t("board.card.history")} id="card-history" place={place}>
-          <History events={card.history} bots={bots} />
+          <History card={card} bots={bots} />
         </Block>
       ) : null}
     </div>

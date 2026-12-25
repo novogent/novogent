@@ -34,6 +34,8 @@ export interface CardWords {
   title: string;
   body: string;
   doneWhen: string[];
+  /** What its Bot does before it asks. */
+  handling: "handle" | "plan" | "prepare";
 }
 
 /** A task changed while a Bot was on it: both versions, and who changed it. */

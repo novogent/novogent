@@ -5,6 +5,7 @@ import { z } from "zod";
 import { CHECK_ROUNDS, type CardView } from "../schemas/board";
 import { boardDesk, CardRefused } from "./board";
 import type { Run } from "./callbacks";
+import { changesOf } from "./card-runs";
 import {
   addVerdict,
   checkOf,
@@ -44,11 +45,15 @@ interface Checked {
 async function checkedCard(source: CompanySource, cardId: string): Promise<Checked | null> {
   const check = await checkOf(source.db, cardId);
   if (!check) return null;
-  const [card, { detail }, verdicts] = await Promise.all([
+  const [card, { detail }, judged, changes] = await Promise.all([
     companyCard(source, cardId),
     nativeCard(source, cardId),
     verdictsOf(source.db, cardId),
+    changesOf(source.db, cardId),
   ]);
+  // A check of the task as it was before it changed says nothing about the task as it is.
+  const changed = changes.at(-1)?.at;
+  const verdicts = changed ? judged.filter(({ at }) => at > changed) : judged;
   if (!card.check || card.doneWhen.length === 0) return null;
   const since = kanban.reviewSince(detail);
   return {

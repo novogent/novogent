@@ -131,6 +131,9 @@ def register(ctx):
     ctx.register_hook("pre_tool_call", snapshots.hold_working_folder)
     # Each tool call Hermes ran reaches the Bot's actions page.
     ctx.register_hook("post_tool_call", actions.record)
+    # A card's run says which step it is on and which comments reached it.
+    ctx.register_hook("on_tool_start", actions.begin)
+    ctx.register_hook("on_steer_drained", actions.heard)
     # The gateway exposes the pending ID only before it settles the approval.
     ctx.register_hook("pre_approval_request", approvals.remember)
     ctx.register_hook("post_approval_response", approvals.record)

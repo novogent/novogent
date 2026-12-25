@@ -42,6 +42,7 @@ import {
   touchedAt,
 } from "./board";
 import type { BoardAction, BoardResult } from "./board-actions";
+import { changesOf, changesView, pulseOf } from "./card-runs";
 import { checksWithMaker, makerOf, returnsToMaker, setCheck, setMaker, withCheck } from "./checks";
 import { joinBody, splitBody } from "./done-when";
 import { countSends } from "./earlier-sends";
@@ -165,7 +166,8 @@ async function viewAt(source: CompanySource, where: CardLocation) {
   const card = presentCard(detail, owner, at);
   for (const link of card.links) link.id = (await registerCard(source, home, link.id)).id;
   if (assignee && !card.botId) card.leftBy = null;
-  return { card, handed: kanban.handedToReview(detail), touched: touchedAt(detail) };
+  const began = Math.max(0, ...(detail.runs ?? []).map((run) => run.started_at)) * 1000;
+  return { card, handed: kanban.handedToReview(detail), touched: touchedAt(detail), began };
 }
 
 /** How long a card up next stays without a word before it asks what to do with it. */
@@ -202,9 +204,15 @@ async function withUntouched(source: CompanySource, cards: BoardCard[], now: num
 }
 export async function companyCard(source: CompanySource, id: string): Promise<CardView> {
   const row = await findRoute(source, id);
-  const { card: read, handed, touched } = await viewAt(source, row);
+  const { card: read, handed, touched, began } = await viewAt(source, row);
   const current = await withCheck(source.db, { ...read, id }, row.installationId);
   current.sends = await countSends(source.db, { kind: "card", id });
+  const [changed, pulse] = await Promise.all([changesOf(source.db, id), pulseOf(source.db, id)]);
+  if (changed.length > 0) current.changes = changesView(changed);
+  // A number counts on this board only, and one written after the run was last heard is a later one.
+  for (const comment of current.comments)
+    if (pulse && comment.id <= (pulse.readThrough ?? 0) && comment.at <= pulse.heardAt.getTime())
+      comment.read = true;
   // Hermes keeps the words of whoever finished the card, which is the Bot that checked it.
   if (current.maker && handed) current.result = handed;
   if (row.handoff) {
@@ -222,6 +230,8 @@ export async function companyCard(source: CompanySource, id: string): Promise<Ca
   if (earlier.length !== sources.length) current.historyIncomplete = true;
   current.history = earlier.flatMap((item) => item.history).concat(current.history);
   current.comments = earlier.flatMap((item) => item.comments).concat(current.comments);
+  // Whoever starts on a card is given every comment it has.
+  for (const comment of current.comments) if (comment.at <= began) comment.read = true;
   // Numeric history IDs are only unique on one native board.
   if (row.previous.length) {
     current.comments.forEach((comment, index) => {
@@ -566,6 +576,28 @@ export function commentCard(
   });
 }
 
+/** What a card asks for once `input` is changed on it, and who checks it then; refuses an idle check. */
+export async function wordsOf(
+  source: CompanySource,
+  home: Home,
+  card: CardView,
+  input: {
+    body?: string;
+    handling?: CardHandling;
+    doneWhen?: readonly string[];
+    checkedBy?: string | null;
+  },
+) {
+  const typed = splitBody(input.body ?? card.body);
+  const lines = input.doneWhen ?? (typed.doneWhen.length > 0 ? typed.doneWhen : card.doneWhen);
+  const manner = input.handling ?? (typed.handling === "handle" ? card.handling : typed.handling);
+  const checker = input.checkedBy === undefined ? (card.check?.botId ?? null) : input.checkedBy;
+  if (checker && input.checkedBy !== undefined)
+    await requireChecker(source, home.id, { checker, maker: card.maker ?? card.botId, lines });
+  else if (checker && lines.length === 0) throw new CheckRefused("lines");
+  return { body: typed.body, lines, manner, checker };
+}
+
 export function editCard(
   source: CompanySource,
   input: {
@@ -583,20 +615,15 @@ export function editCard(
   return withCompanyCard(source, input.id, async (home, id) => {
     const words = (body ?? handling ?? doneWhen) !== undefined;
     const card = words || checkedBy !== undefined ? await companyCard(source, input.id) : null;
-    const typed = splitBody(body ?? card?.body ?? "");
-    const lines = doneWhen ?? (typed.doneWhen.length > 0 ? typed.doneWhen : (card?.doneWhen ?? []));
-    const manner = handling ?? (typed.handling === "handle" ? card?.handling : typed.handling);
-    const checker = checkedBy === undefined ? (card?.check?.botId ?? null) : checkedBy;
-    if (card && checker && checkedBy !== undefined)
-      await requireChecker(source, home.id, { checker, maker: card.maker ?? card.botId, lines });
-    else if (checker && lines.length === 0) throw new CheckRefused("lines");
+    const next = card && (await wordsOf(source, home, card, input));
     // Before the change: a worker that starts meanwhile must not carry new words with old rights.
     if (title !== undefined || words || checkedBy !== undefined)
       await handTo(source, home, { id: input.id, cardId: id }, askedBy);
-    if (card && checkedBy !== undefined) await changeChecker(source, home, id, card, checker);
+    if (card && next && checkedBy !== undefined)
+      await changeChecker(source, home, id, card, next.checker);
     const patch = {
       title,
-      ...(words ? { body: joinBody(typed.body, lines, manner) } : {}),
+      ...(words && next ? { body: joinBody(next.body, next.lines, next.manner) } : {}),
       ...(priority ? { priority: PRIORITY[priority] } : {}),
     };
     if (Object.values(patch).some((value) => value !== undefined))
@@ -606,7 +633,7 @@ export function editCard(
 }
 
 /** Changes who checks a card, and gives it to them when it already lies with the check. */
-async function changeChecker(
+export async function changeChecker(
   source: CompanySource,
   home: Home,
   native: string,

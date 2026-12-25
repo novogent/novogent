@@ -23,6 +23,8 @@ import { chargeCalls } from "./tool-charges";
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** The plugin sends at most this many actions in one call. */
 const BATCH_MAX = 100;
+/** The same limit as READ_MAX in hermes-plugin/actions.py. */
+const READ_TEXT_MAX = 20_000;
 /** Old actions are deleted at most this often, by the batch that arrives next. */
 const PRUNE_EVERY_MS = 60 * 60 * 1000;
 
@@ -47,6 +49,8 @@ export const actionArgs = z.object({
         /** The id Hermes's stored chat gives the step. */
         call: z.string().min(1).max(256).nullable().default(null),
         unattended: z.boolean().default(false),
+        /** The board card the turn works on, by its id on the Bot's own board. */
+        card: z.string().min(1).max(256).nullish(),
         /**
          * Hermes refused the call because the turn had made it `tries` times already; `run` is the
          * routine or card the turn works on.
@@ -63,8 +67,25 @@ export const actionArgs = z.object({
           .default(null),
       }),
     )
-    .min(1)
-    .max(BATCH_MAX),
+    .max(BATCH_MAX)
+    .default([]),
+  /** Each step a card's run began, so that one that takes long is known while it runs. */
+  steps: z
+    .array(
+      z.object({
+        card: z.string().min(1).max(256),
+        tool: z.string().min(1).max(128),
+        call: z.string().min(1).max(256).nullable(),
+        at: z.number().int().positive(),
+      }),
+    )
+    .max(BATCH_MAX)
+    .default([]),
+  /** What Hermes handed a card's run while it worked: the comments written meanwhile. */
+  read: z
+    .array(z.object({ card: z.string().min(1).max(256), text: z.string().max(READ_TEXT_MAX) }))
+    .max(BATCH_MAX)
+    .default([]),
 });
 export type ActionArgs = z.infer<typeof actionArgs>;
 
@@ -74,14 +95,17 @@ const prunedAt = new WeakMap<Database, number>();
 
 /**
  * Keeps one batch of a Bot's actions, and every hour deletes those older than the retention. A
- * time in the future, from a clock that runs ahead of the server's, is kept as now.
+ * time in the future, from a clock that runs ahead of the server's, is kept as now. `cards` holds
+ * the company's id of each card by the one the Bot's own board knows it by.
  */
 export async function recordActions(
   db: Database,
   botId: string,
-  args: ActionArgs,
+  args: Pick<ActionArgs, "actions">,
   now = Date.now(),
+  cards: ReadonlyMap<string, string> = new Map(),
 ): Promise<void> {
+  if (args.actions.length === 0) return;
   const repeated = await repeatDesk(db).note(botId, args.actions);
   await chargeCalls(db, botId, args.actions, now);
   await db.insert(botAction).values(
@@ -96,6 +120,7 @@ export async function recordActions(
       session: action.session,
       call: action.call,
       unattended: action.unattended,
+      card: (action.card && cards.get(action.card)) || null,
       repeated: repeated[index] ?? null,
       at: new Date(Math.min(action.at, now)),
     })),

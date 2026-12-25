@@ -180,6 +180,14 @@ export const cardVerdictSchema = z.object({
 });
 export type CardVerdict = z.infer<typeof cardVerdictSchema>;
 
+/** What a card asks for: its words, what done means and what its Bot does before it asks. */
+const cardWordsSchema = z.object({
+  title: z.string(),
+  body: z.string(),
+  doneWhen: z.array(z.string()),
+  handling: cardHandlingSchema,
+});
+
 /** A card with what to do, what came of it, its files, its comments, its history and its links. */
 export const cardViewSchema = boardCardSchema.extend({
   historyIncomplete: z.literal(true).optional(),
@@ -216,8 +224,29 @@ export const cardViewSchema = boardCardSchema.extend({
   result: z.string().nullable(),
   files: z.array(cardFileSchema),
   comments: z.array(
-    z.object({ id: z.number().int(), author: z.string(), text: z.string(), at: z.number() }),
+    z.object({
+      id: z.number().int(),
+      author: z.string(),
+      text: z.string(),
+      at: z.number(),
+      /** It reached a Bot that worked on the card, in its run or as it started; absent until then. */
+      read: z.literal(true).optional(),
+    }),
   ),
+  /** Each time the task was changed after a Bot had it, oldest first, with both versions. */
+  changes: z
+    .array(
+      z.object({
+        id: z.string(),
+        by: z.string(),
+        /** The Bot that changed it; null for a person. */
+        botId: botIdSchema.nullable(),
+        before: cardWordsSchema,
+        after: cardWordsSchema,
+        at: z.number(),
+      }),
+    )
+    .optional(),
   history: z.array(cardEventSchema),
   links: z.array(
     z.object({
@@ -312,6 +341,21 @@ export const editCardInputSchema = z
   .refine(
     ({ title, body, priority, handling, doneWhen, checkedBy }) =>
       (title ?? body ?? priority ?? handling ?? doneWhen) !== undefined || checkedBy !== undefined,
+  );
+
+/** What the task asks for from now on; what is left out stays as it is. */
+export const changeTaskInputSchema = z
+  .object({
+    id: cardIdSchema,
+    title: z.string().trim().min(1).max(200).optional(),
+    body: z.string().trim().max(10_000).optional(),
+    handling: cardHandlingSchema.optional(),
+    doneWhen: doneWhenSchema.optional(),
+    checkedBy: botIdSchema.nullable().optional(),
+  })
+  .refine(
+    ({ title, body, handling, doneWhen, checkedBy }) =>
+      (title ?? body ?? handling ?? doneWhen) !== undefined || checkedBy !== undefined,
   );
 
 /** The later cards that start over when a finished one is sent back. */

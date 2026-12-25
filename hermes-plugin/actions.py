@@ -5,6 +5,9 @@ it ended, how long it took, its arguments in short with secrets hidden) and retu
 thread per process sends the queue through the channel. Neither the full arguments nor the result
 leave Hermes, whose session keeps them. While the server cannot be reached the records are dropped:
 the Bot's work never waits on them.
+
+The run of a board card also says which step it begins, so that a long one is not taken for a Bot
+that hangs, and which comments Hermes handed it while it worked, so that whoever wrote one sees it read.
 """
 
 import atexit
@@ -31,6 +34,8 @@ REASON_MAX = 300
 # What Hermes says of a command that only ended with an error code, which is no reason.
 _EXIT_CODE = re.compile(r"^(?:exit|error)?\s*(?:code\s*)?-?\d*$", re.IGNORECASE)
 VALUE_MAX = 60
+# Characters of what reached a run; the server takes twice as many, since it counts in UTF-16.
+READ_MAX = 10_000
 BATCH_MAX = 100
 QUEUE_MAX = 1000
 SEND_TIMEOUT_S = 5
@@ -105,9 +110,10 @@ class Recorder:
         self._started = False
         self._lock = threading.Lock()
 
-    def add(self, profile: str, action: dict) -> None:
+    def add(self, profile: str, record: dict, kind: str = "actions") -> None:
+        """Queues one record under the name the server reads it by: `actions`, `steps` or `read`."""
         try:
-            self._queue.put_nowait((profile, action))
+            self._queue.put_nowait((profile, kind, record))
         except queue.Full:
             return
         if not self._started:
@@ -127,12 +133,12 @@ class Recorder:
         return batch
 
     def _deliver(self, batch: list) -> None:
-        by_profile: dict[str, list] = {}
-        for profile, action in batch:
-            by_profile.setdefault(profile, []).append(action)
-        for profile, actions in by_profile.items():
+        by_profile: dict[str, dict[str, list]] = {}
+        for profile, kind, record in batch:
+            by_profile.setdefault(profile, {}).setdefault(kind, []).append(record)
+        for profile, records in by_profile.items():
             try:
-                self._send(profile, actions)
+                self._send(profile, records)
             except Exception:
                 pass
 
@@ -151,13 +157,38 @@ class Recorder:
             self._deliver(self._take(first))
 
 
-def _send(profile: str, actions: list) -> None:
+def _send(profile: str, records: dict) -> None:
     from .company import _root
 
-    call_server(_root(), NAME, profile, {"actions": actions}, route=ROUTE, timeout=SEND_TIMEOUT_S)
+    call_server(_root(), NAME, profile, records, route=ROUTE, timeout=SEND_TIMEOUT_S)
 
 
 _recorder = Recorder(_send)
+
+
+def _card(run) -> str | None:
+    return run["id"] if run and run["kind"] == "card" else None
+
+
+def begin(tool_name="", tool_call_id="", **_kwargs):
+    """`on_tool_start`: the step a card's run begins; any other turn's steps are told once they end."""
+    card = _card(turns.current_run()) if tool_name and tool_name not in SKIPPED else None
+    if not card:
+        return
+    from .company import _profile
+
+    step = {"card": card, "tool": str(tool_name)[:128], "call": tool_call_id or None, "at": int(time.time() * 1000)}
+    _recorder.add(_profile(), step, "steps")
+
+
+def heard(text="", **_kwargs):
+    """`on_steer_drained`: words that reached a card's run while it worked, a new comment's among them."""
+    card = _card(turns.current_run()) if text else None
+    if not card:
+        return
+    from .company import _profile
+
+    _recorder.add(_profile(), {"card": card, "text": str(text)[:READ_MAX]}, "read")
 
 
 def record(tool_name="", args=None, status=None, duration_ms=0, session_id="", tool_call_id="",
@@ -167,6 +198,7 @@ def record(tool_name="", args=None, status=None, duration_ms=0, session_id="", t
         return
     from .company import _profile
 
+    run = turns.current_run()
     _recorder.add(
         _profile(),
         {
@@ -178,7 +210,8 @@ def record(tool_name="", args=None, status=None, duration_ms=0, session_id="", t
             "at": int(time.time() * 1000),
             "session": session_id or None,
             "call": tool_call_id or None,
-            "unattended": turns.current_run() is not None,
+            "unattended": run is not None,
+            "card": _card(run),
             "repeat": repeat_of(error_type, result, turn_id),
         },
     )

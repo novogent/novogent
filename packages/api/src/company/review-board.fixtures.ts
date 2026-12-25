@@ -10,6 +10,7 @@ import { bindTestProfiles } from "./identity.fixtures";
 const patchSchema = z.object({
   status: z.string().optional(),
   assignee: z.string().optional(),
+  title: z.string().optional(),
   body: z.string().optional(),
   priority: z.number().optional(),
   result: z.string().nullish(),
@@ -34,6 +35,8 @@ export async function reviewBoard(t: TestContext) {
   const children = new Map<string, string[]>();
   /** Cards whose detail Hermes does not answer for. */
   const unread = new Set<string>();
+  /** Cards whose run Hermes does not end. */
+  const unstoppable = new Set<string>();
   // Hermes counts in seconds, so each step takes one.
   let clock = Math.floor(Date.now() / 1000) - 600;
   const tick = () => (clock += 1);
@@ -49,6 +52,7 @@ export async function reviewBoard(t: TestContext) {
   const endRun = (id: string, outcome: string, summary: string | null) => {
     const run = detail(id).runs?.at(-1);
     if (run && !run.ended_at) Object.assign(run, { ended_at: tick(), outcome, summary });
+    detail(id).task.current_run_started_at = null;
   };
   const laterOf = (id: string): string[] =>
     (children.get(id) ?? []).flatMap((child) => [child, ...laterOf(child)]);
@@ -56,6 +60,10 @@ export async function reviewBoard(t: TestContext) {
   function setStatus(id: string, status: string) {
     const { task } = detail(id);
     const before = task.status;
+    if (before === "running" && status !== "done") {
+      if (unstoppable.has(id)) throw new HermesApiError("transition refused", 409);
+      endRun(id, "reclaimed", null);
+    }
     if (before === "review" && status === "ready") {
       const asked = detail(id).events.findLast(({ kind }) => kind === "review_requested");
       task.assignee = z.string().parse(asked?.payload?.implementer);
@@ -124,10 +132,13 @@ export async function reviewBoard(t: TestContext) {
     if (method === "PATCH") {
       const patch = patchSchema.parse(input.body);
       if (patch.assignee !== undefined) card.task.assignee = patch.assignee || null;
-      if (patch.body !== undefined) card.task.body = patch.body;
+      const { status, title, body } = patch;
+      // As Hermes does it: a status it refuses leaves the words as they were.
+      if (status) setStatus(id, status);
+      if (title !== undefined) card.task.title = title;
+      if (body !== undefined) card.task.body = body;
       if (patch.result !== undefined) card.task.result = patch.result;
       if (patch.priority !== undefined) event(id, "reprioritized", { priority: patch.priority });
-      if (patch.status) setStatus(id, patch.status);
     } else if (unread.has(id)) throw new HermesApiError("database is locked", 503);
     return input.schema.parse(card);
   };
@@ -140,6 +151,7 @@ export async function reviewBoard(t: TestContext) {
     bora: botIdOf(hub, "bora"),
     detail,
     unread,
+    unstoppable,
     /** What the Bots do on their card with Hermes's own tools. */
     work: {
       start(id: string) {
@@ -147,7 +159,9 @@ export async function reviewBoard(t: TestContext) {
         const from = task.status;
         task.status = "running";
         event(id, "claimed", from === "review" ? { source_status: "review" } : null);
-        runs?.push({ started_at: tick(), ended_at: null });
+        const started = tick();
+        runs?.push({ started_at: started, ended_at: null });
+        task.current_run_started_at = started;
       },
       handToReview(id: string, reviewer: string, summary: string) {
         const { task } = detail(id);

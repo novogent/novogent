@@ -1,6 +1,7 @@
 """A Bot's tool calls as the plugin records them: a short summary, secrets hidden, sent in batches."""
 
 import importlib
+import json
 import sys
 import types
 import unittest
@@ -67,7 +68,7 @@ class RecorderTest(unittest.TestCase):
         sent = []
 
         def send(profile, batch):
-            sent.append((profile, [each["tool"] for each in batch]))
+            sent.append((profile, [each["tool"] for each in batch["actions"]]))
             if profile == "bora":
                 raise OSError("server gone")
 
@@ -91,6 +92,24 @@ class RecorderTest(unittest.TestCase):
             actions.record("web_search", {}, session_id="s2")
         self.assertEqual([(each["session"], each["call"], each["unattended"]) for each in kept],
                          [("s1", "c1", False), ("s2", None, True)])
+
+
+class CardRunTest(unittest.TestCase):
+    def test_a_cards_run_tells_its_step_and_the_words_that_reached_it_and_a_chat_does_not(self):
+        kept = []
+        company = importlib.import_module("novogent_plugin.company")
+        card = {"kind": "card", "id": "t_1"}
+        with mock.patch.object(actions._recorder, "add", lambda _profile, each, kind="actions": kept.append((kind, each))), \
+                mock.patch.object(company, "_profile", return_value="ada"), \
+                mock.patch.object(actions.turns, "current_run", side_effect=[card, card, card, None, None]):
+            actions.begin("terminal", tool_call_id="c1")
+            actions.heard("- Ece: Not Ankara, Izmir")
+            actions.record("terminal", {}, tool_call_id="c1")
+            actions.begin("terminal", tool_call_id="c2")
+            actions.heard("- Ece: Not Ankara, Izmir")
+        self.assertEqual([(kind, each["card"]) for kind, each in kept],
+                         [("steps", "t_1"), ("read", "t_1"), ("actions", "t_1")])
+        self.assertEqual(kept[1][1]["text"], "- Ece: Not Ankara, Izmir")
 
 
 if __name__ == "__main__":

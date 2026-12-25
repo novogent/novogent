@@ -128,7 +128,8 @@
 //              there were none
 //
 // A Kanban worker's turn ("work kanban task <id>", as Hermes's dispatcher opens it) reads the card,
-// works for about 4 s and completes it with a summary naming its title.
+// works for about 4 s and completes it with a summary naming its title. "[[hold]]" in the title keeps
+// it working for a minute, one short step after another.
 // A turn that carries Novogent's weekly or nightly review instruction plays that review: the
 // nightly one writes the skill check-covers-first with skill_manage, and each publishes its report
 // with the company plugin's publish_report. The morning brief's instruction raises the brief and a
@@ -1303,9 +1304,13 @@ function workerMoves(card, results, header) {
   } catch {
     // An unreadable title leaves the card's id.
   }
+  const steps = title.includes("[[hold]]") ? 20 : 1;
   return [
     { tool: "kanban_show", args: { task_id: card } },
-    { tool: "terminal", args: { command: "sleep 4 && echo worked" } },
+    ...Array.from({ length: steps }, (_, step) => ({
+      tool: "terminal",
+      args: { command: steps > 1 ? `sleep 3 && echo step ${step + 1}` : "sleep 4 && echo worked" },
+    })),
     {
       tool: "kanban_complete",
       args: { task_id: card, summary: `Finished "${title}".`, result: `Done: ${title}` },

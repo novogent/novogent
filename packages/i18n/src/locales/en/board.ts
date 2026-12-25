@@ -47,6 +47,16 @@ export const board = {
   openedAt: "Opened {{time}}",
   dayAt: "{{day}} {{time}}",
   comesBackAt: "Put off until {{time}}",
+  change: {
+    title: "Change the task",
+    note: "{{bot}} stops what it is doing and starts again on the new version. The history keeps both.",
+    done: "Task changed. {{bot}} starts again.",
+    notStopped:
+      "The new version is saved, but {{bot}} couldn’t be stopped and is still on the old one.",
+    line: "{{name}} changed the task",
+    before: "Before",
+    after: "After",
+  },
   untouched: {
     line_one: "Nobody has touched this for one week",
     line_other: "Nobody has touched this for {{count}} weeks",
@@ -185,7 +195,9 @@ export const board = {
     comments: "Comments",
     noComments: "No comments yet.",
     commentLabel: "Add a comment",
-    commentHint: "{{bot}} reads comments the next time it works on the task.",
+    commentHint: "{{bot}} reads comments whenever it works on the task.",
+    commentHintNow: "{{bot}} reads this in a moment.",
+    commentRead: "Read",
     commentHintNobody: "Whoever takes the task reads the comments.",
     send: "Send",
     commentFailed: "Couldn't add the comment. Try again.",

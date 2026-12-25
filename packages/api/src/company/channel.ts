@@ -75,6 +75,8 @@ import {
 } from "./decisions";
 import { actionArgs, recordActions } from "./actions";
 import { keepAnswerPatterns } from "./answers";
+import { changeNote } from "./card-runs";
+import { noteSteps } from "./card-steps";
 import { cardDesk, raiseCardArgs } from "./cards";
 import { ToolRefusal } from "./desk";
 import { lastingPermissions, requirePermission, standingAccess } from "./standing-permissions";
@@ -478,7 +480,13 @@ async function executeCall(
         run: input.run,
       });
     case "actions":
-      await recordActions(server.db, bot, call.value);
+      await recordActions(
+        server.db,
+        bot,
+        call.value,
+        undefined,
+        await noteSteps(server, bot, call.value),
+      );
       return {};
     case "approval":
       return { kept: await keepAnswerPatterns(server.db, bot, call.value) };
@@ -707,6 +715,7 @@ async function runTool(
       const id = await workerCardId(options, profile, run.id);
       const { detail } = await nativeCard(options, id);
       const told = await Promise.all([
+        changeNote(options.db, id),
         checkNote(options, id),
         cardSendsNote(options.db, { id, detail }, own),
       ]);
