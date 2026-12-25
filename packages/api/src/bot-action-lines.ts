@@ -767,7 +767,7 @@ export const ACTION_LINES: {
       "Earlier versions of a file you handed over in a chat: read, open, go back to one, how much space they take.",
     actions: {
       read: "List the kept versions of a file handed over in a chat, by the id files.handedOver gives.",
-      open: "Read one earlier version of a file.",
+      open: "Download one earlier version of a file.",
       use: "Put an earlier version back in the file's place, as its newest version.",
       forget:
         "Only a person does this, on their own device: delete a file's kept versions for good.",

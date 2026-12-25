@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { posix, win32 } from "node:path";
 
-import { BOT_CHAT, holderOf, solePerson } from "@novogent/auth/conversations";
+import { solePerson } from "@novogent/auth/conversations";
 import { FULL_REACH, readReach } from "@novogent/auth/bot-reach";
 import type { Database } from "@novogent/db";
 import { fileVersion, handedFile } from "@novogent/db/schema/file-versions";
@@ -14,7 +14,7 @@ import { workspaceFrameKey } from "../apps/frame";
 import { activeBinding, BindingError } from "../company/bindings";
 import type { CompanySource } from "../company/installations";
 import { requireRoom } from "../company/rooms";
-import { sharedTopic } from "../company/shared";
+import { inChat } from "../company/shared";
 import type { ChatEvent, HistoryItem, Upload } from "../schemas/chat";
 import { isFolderPath } from "../schemas/folder-path";
 import {
@@ -177,8 +177,7 @@ export async function mayOpen(
         throw error;
       },
     );
-  if (id && (await sharedTopic(db, access, botId, id))) return true;
-  return access.may(botId, "message") && (await holderOf(db, botId, id || BOT_CHAT)) === person.id;
+  return inChat(db, access, { botId, topic: id || null, userId: person.id });
 }
 
 /** When the conversation last went back to an earlier version of the file (ms), which wrote it anew. */

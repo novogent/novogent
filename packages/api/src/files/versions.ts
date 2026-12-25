@@ -12,6 +12,7 @@ import {
   fileVersionSpace,
   handedFile,
 } from "@novogent/db/schema/file-versions";
+import { hermesPeer } from "@novogent/db/schema/installations";
 import { deliverables } from "@novogent/hermes";
 import {
   and,
@@ -27,7 +28,7 @@ import {
 } from "drizzle-orm";
 
 import type { Access } from "../access/access";
-import { BindingError } from "../company/bindings";
+import { activeBinding, BindingError } from "../company/bindings";
 import { companyBot } from "../company/identity";
 import type { CompanySource } from "../company/installations";
 import type { HistoryItem } from "../schemas/chat";
@@ -384,7 +385,7 @@ export async function withVersions(
 
 // ── One file ────────────────────────────────────────────────────────────────
 
-/** The file, when the reader is in the conversation it was handed over in. */
+/** The file, when the reader is in the conversation it was handed over in and its Bot is here. */
 async function openHanded(source: Reader, id: string): Promise<Handed> {
   const [file] = await source.db.select().from(handedFile).where(eq(handedFile.id, id)).limit(1);
   if (
@@ -393,7 +394,22 @@ async function openHanded(source: Reader, id: string): Promise<Handed> {
     !(await mayOpen(source, { botId: file.botId, place: chatPlace(file.topic) }))
   )
     throw noSuchFile();
+  // A deleted Bot's chats are closed until it is restored, and so are its files.
+  await activeBinding(source.db, file.botId).catch((error: unknown) => {
+    throw error instanceof BindingError ? noSuchFile() : error;
+  });
   return file;
+}
+
+/** Whether the Bot works on another computer, from the record, because that one may be off now. */
+async function worksElsewhere(db: Database, botId: string): Promise<boolean> {
+  const { installationId } = await activeBinding(db, botId);
+  const [peer] = await db
+    .select({ id: hermesPeer.installationId })
+    .from(hermesPeer)
+    .where(eq(hermesPeer.installationId, installationId))
+    .limit(1);
+  return peer !== undefined;
 }
 
 /** Whether the caller answers for the conversation: its one person, or whoever hosts a shared one. */
@@ -447,7 +463,7 @@ export async function readHandedFile(source: Reader, id: string): Promise<Handed
       at: other.at.getTime(),
       count: other.count,
     })),
-    canUse: !(await source.installations?.remoteBinding(botId)),
+    canUse: !(await worksElsewhere(db, botId)),
     canForget: await answersFor(source, file),
   };
 }
@@ -494,7 +510,7 @@ export async function goBackTo(
   const { db, access } = source;
   const file = await openHanded(source, id);
   const { botId, path } = file;
-  if (await source.installations?.remoteBinding(botId)) throw new VersionUnusable("elsewhere");
+  if (await worksElsewhere(db, botId)) throw new VersionUnusable("elsewhere");
   return inTurn(db, async () => {
     const wanted = await contentOf(db, id, versionId);
     const hub = await source.hermes(botId);

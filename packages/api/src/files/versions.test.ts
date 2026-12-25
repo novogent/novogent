@@ -6,6 +6,8 @@ import { test, type TestContext } from "node:test";
 
 import { botReach } from "@novogent/db/schema/access";
 import { fileContent, fileVersion, handedFile } from "@novogent/db/schema/file-versions";
+import { hermesInstallation, hermesPeer } from "@novogent/db/schema/installations";
+import { trash } from "@novogent/db/schema/trash";
 import { call } from "@orpc/server";
 import { eq } from "drizzle-orm";
 
@@ -130,6 +132,42 @@ test("deleting the record or its topic deletes the copies, and the file is not c
   await forgetTopic(db, { botId: place.botId, topic: "ada-chat" });
   for (const table of [handedFile, fileVersion, fileContent])
     assert.equal((await db.select().from(table)).length, 0);
+});
+
+test("a deleted topic closes its versions until it is restored, and a Bot elsewhere takes none back while its computer is off", async (t) => {
+  const { db, place, as, handOver } = await workspace(t);
+  const ada = await testPerson(db, "ada", { on: [place.botId] });
+  await testConversation(db, "ada", place.botId, "ada-chat", false);
+  const start = Date.now() - 60_000;
+  await handOver("offer.md", "first", 1, start);
+  const { path } = await handOver("offer.md", "second", 2, start + 20_000);
+  const id = (await heldVersions(db, place)).get(path)?.id;
+  assert.ok(id);
+  const read = () => call(appRouter.fileVersions.read, { id }, as(ada));
+  const first = (await read()).versions[1];
+  assert.ok(first);
+
+  await db.insert(trash).values({ id: "gone", kind: "topic", ...place });
+  await assert.rejects(read(), { code: "NOT_FOUND" });
+  await assert.rejects(call(appRouter.fileVersions.use, { id, version: first.id }, as(ada)), {
+    code: "NOT_FOUND",
+  });
+  await db.delete(trash);
+
+  const [home] = await db.update(hermesInstallation).set({ primary: false }).returning();
+  assert.ok(home);
+  await db.insert(hermesPeer).values({
+    installationId: home.id,
+    label: "Studio",
+    address: "studio",
+    version: "1",
+    lastSeenAt: new Date(),
+  });
+  assert.equal((await read()).canUse, false);
+  await assert.rejects(call(appRouter.fileVersions.use, { id, version: first.id }, as(ada)), {
+    code: "ELSEWHERE",
+  });
+  assert.equal(await readFile(path, "utf8"), "second");
 });
 
 test("a file keeps ten versions for 90 days, and the space lets the oldest go first", async (t) => {
