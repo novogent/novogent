@@ -90,8 +90,9 @@ export function useOpenVersion(
   });
   const [kept, setKept] = useState<FileVersion | null>(null);
   const looked = look.isFetched;
-  const { at, size } =
-    now?.state === "here" ? now : !view.opened || file.kind === "folder" ? listed : view.shown;
+  // A list names a file's older version for a while after the file went away, so it is not asked then.
+  const last = view.opened && (file.kind === "chat" || now?.state === "gone");
+  const { at, size } = now?.state === "here" ? now : last ? view.shown : listed;
   const held = how.heldBy(view.shown);
   const { inPlace } = how;
   useEffect(() => {
@@ -119,7 +120,8 @@ export function useOpenVersion(
   }, [stale, folder, at, size, queryClient, orpc]);
 
   const newest = { at, size };
-  const newer = view.opened && !sameVersion(view.shown, newest);
+  // One that takes its place by itself does so right after this drawing, without an offer.
+  const newer = view.opened && (held || !inPlace) && !sameVersion(view.shown, newest);
   const showNewest = useCallback(
     () => setView({ shown: { at, size }, opened: true, updatedAt: null }),
     [at, size],
