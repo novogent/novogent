@@ -676,16 +676,17 @@ export class MemoryService {
 
   /**
    * The facts nearest to the turn's message, within the company's recall budget: the `context` the
-   * Bot reads and which facts of this installation's memories stand in it.
+   * Bot reads and which facts of this installation's memories stand in it. `silent` when not one of
+   * this installation's memories answered.
    */
   async recall(
     profile: string,
     session: CallSession,
     query: string,
     author: TurnAuthor | null,
-  ): Promise<{ context: string; used: RecalledFact[] }> {
+  ): Promise<{ context: string; used: RecalledFact[]; silent: boolean }> {
     const text = query.trim().slice(0, 2000);
-    if (!text) return { context: "", used: [] };
+    if (!text) return { context: "", used: [], silent: false };
     const company = this.spaces.company.within(RECALL_TIMEOUT_MS);
     const local = this.spaces.private.within(RECALL_TIMEOUT_MS);
     const own = peerOf({ kind: "bot", profile });
@@ -761,6 +762,7 @@ export class MemoryService {
       }
     }
     const missed: string[] = [];
+    let answered = false;
     const current = await this.current();
     const sections: RecalledSection[] = await Promise.all(
       sources.map(async (source) => ({
@@ -773,12 +775,13 @@ export class MemoryService {
             observer: source.observer,
             observed: source.observed,
           })
-          .then((found) =>
-            found
+          .then((found) => {
+            answered ||= !source.linked;
+            return found
               .filter((each) => current.holds(refOfPeer(source.observer), each.id))
               .slice(0, RECALL_PER_MEMORY)
-              .map((each) => ({ id: each.id, text: each.content })),
-          )
+              .map((each) => ({ id: each.id, text: each.content }));
+          })
           .catch(() => {
             missed.push(source.title);
             return [];
@@ -787,6 +790,7 @@ export class MemoryService {
     );
     const recalled = formatRecall(sections, this.policy.recallTokens * CHARS_PER_TOKEN);
     return {
+      silent: !answered && sources.some((source) => !source.linked),
       context: [recalled.text, missedNote(missed, sources.length)].filter(Boolean).join("\n\n"),
       used: recalled.kept.flatMap(({ section, id }) => {
         const source = sources[section];

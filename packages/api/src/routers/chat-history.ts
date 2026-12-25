@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { markFailedSteps } from "../company/actions";
 import { attachBackups } from "../company/backup-replies";
+import { attachMissingParts } from "../company/missing-parts";
 import { BindingError } from "../company/bindings";
 import { runChat } from "../company/chat-dispatch";
 import { chatInput } from "../company/chat-input";
@@ -45,7 +46,15 @@ export const chatHistoryRouter = {
           await attachEscalations(
             context.db,
             botId,
-            await attachBackups(context.db, botId, await markFailedSteps(context.db, botId, items)),
+            await attachMissingParts(
+              context.db,
+              botId,
+              await attachBackups(
+                context.db,
+                botId,
+                await markFailedSteps(context.db, botId, items),
+              ),
+            ),
           ),
           context.access.owner,
         ),

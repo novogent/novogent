@@ -16,7 +16,7 @@ import { chatAction, chatResult, executeChat, turnOf } from "./chat-actions";
 import { findsResult } from "./chat-finds";
 import { connectionLive } from "../live/bot-live";
 import { streamFrom } from "../live/stream";
-import { chatEventSchema, type ChatEvent } from "../schemas/chat";
+import { BESIDE_EVENTS, chatEventSchema, type ChatEvent } from "../schemas/chat";
 import { topicIdSchema } from "../schemas/topics";
 import { digest } from "../files/attachments";
 import {
@@ -584,7 +584,7 @@ export class PeerHost {
             AbortSignal.any([signal, connection.retired]),
             live.snapshot(),
           )) {
-            if (event.type === "lookout" || event.type === "carry") continue;
+            if (BESIDE_EVENTS.has(event.type)) continue;
             const offered =
               event.type === "connection"
                 ? { ...event, operation: companionCard(event.operation) }

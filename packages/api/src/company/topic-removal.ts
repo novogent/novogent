@@ -7,6 +7,7 @@ import { botConversation } from "@novogent/db/schema/conversations";
 import { lookoutNote } from "@novogent/db/schema/lookout";
 import { memoryTrace } from "@novogent/db/schema/memory-notes";
 import { chatPin } from "@novogent/db/schema/pins";
+import { replyWithout } from "@novogent/db/schema/reply-without";
 import { fileRestore } from "@novogent/db/schema/restores";
 import { chatDraft } from "@novogent/db/schema/drafts";
 import { sharedConversation } from "@novogent/db/schema/shared";
@@ -47,6 +48,7 @@ export async function forgetTopic(
         lookoutNote,
         fileRestore,
         backupReply,
+        replyWithout,
         carryOn,
         chatWait,
         memoryTrace,

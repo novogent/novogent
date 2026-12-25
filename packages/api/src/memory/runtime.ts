@@ -195,13 +195,31 @@ export async function memorySilentSince(
   const own = ownSpaces(spaces);
   const pulse = pulseOf(db, row.url);
   if (!row.enabled || !own || pulse.silentSince === null) return null;
-  await new Honcho({ url: row.url, key: own.private.key }, own.private.workspace, {
+  await askAgain(db, row, own.private);
+  return pulse.silentSince;
+}
+
+/** Whether the Honcho of the private space answers a small question now. */
+const askAgain = (
+  db: Pick<Database, "select">,
+  row: MemoryRow,
+  space: MemorySpaceRow,
+): Promise<boolean> =>
+  new Honcho({ url: row.url, key: space.key }, space.workspace, {
     timeoutMs: LOOK_MS,
-    pulse,
+    pulse: pulseOf(db, row.url),
   })
     .check()
-    .catch(() => {});
-  return pulse.silentSince;
+    .then(
+      () => true,
+      () => false,
+    );
+
+/** Whether memory answers now. Memory that is off is not silent, so it counts as answering. */
+export async function memoryAnswers(db: Pick<Database, "select">): Promise<boolean> {
+  const [row, spaces] = await Promise.all([readMemoryRow(db), readMemorySpaces(db)]);
+  const own = ownSpaces(spaces);
+  return !row?.enabled || !own || askAgain(db, row, own.private);
 }
 
 /**

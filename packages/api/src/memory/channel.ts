@@ -34,6 +34,7 @@ import { accessOf, currentPerson } from "../access/access";
 import { readNote } from "../lookout/mark";
 import { runMemoryAction } from "../company/ability-dispatch";
 import { botSession, fromMessagingApp, memoryOf, verifyMemoryTarget } from "./runtime";
+import { memorySilence } from "./silence";
 import { keepTrace } from "./traces";
 import { recordMemoryWrite } from "./writes";
 
@@ -469,6 +470,7 @@ export async function runMemoryOp(
 ): Promise<Record<string, unknown>> {
   const memory = await memoryOf(options);
   if (!memory) return { context: "" };
+  const silence = memorySilence(options.db);
   try {
     // Neither the cards nor what Honcho learns from a turn depends on a guest being told apart.
     const asks = call.op === "recall" || call.op === "mirror";
@@ -501,12 +503,13 @@ export async function runMemoryOp(
         };
       case "recall": {
         const at = new Date();
-        const { context, used } = await memory.recall(
+        const { context, used, silent } = await memory.recall(
           botId,
           session,
           ownWords(call.args.query, call.args.author),
           author,
         );
+        silence.recalled(botId, !silent);
         // The turn waits for its recall and for nothing else.
         if (!turn.run && !from?.work)
           void keepTrace(options, botId, { ...session, id: sessionId }, { used }, at).catch(
@@ -524,6 +527,7 @@ export async function runMemoryOp(
             assistant: call.args.assistant,
           }),
         );
+        silence.brought(botId, call.args.event_id, true);
         return {};
       case "mirror":
         // A note the Bot added to Hermes's built-in memory also becomes a fact of its own memory,
@@ -541,9 +545,14 @@ export async function runMemoryOp(
     if (error instanceof MemoryUnavailable || error instanceof MemoryRefusal) {
       if (call.op === "turn" || call.op === "mirror") {
         // The provider brings an event that was not kept again.
-        if (error instanceof MemoryUnavailable && !error.unsure) return { kept: false };
+        if (error instanceof MemoryUnavailable && !error.unsure) {
+          if (call.op === "turn") silence.brought(botId, call.args.event_id, false);
+          return { kept: false };
+        }
         throw new ToolRefusal("Memory could not confirm the write.");
       }
+      if (call.op === "recall" && error instanceof MemoryUnavailable)
+        silence.recalled(botId, false);
       return { context: "" };
     }
     throw error;

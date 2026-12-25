@@ -253,8 +253,8 @@ const statusSchema = z.object({
   ),
 });
 
-/** `unknown`: Hermes has not used it since it started, so it cannot say. */
-export type ServerState = "ok" | "signIn" | "down" | "off" | "unknown";
+/** `slow`: Hermes is still connecting. `unknown`: it has not used it since it started. */
+export type ServerState = "ok" | "signIn" | "down" | "slow" | "off" | "unknown";
 
 /**
  * How each of the Bot's servers stands, from what Hermes last saw: it connects to none for this, so
@@ -272,9 +272,11 @@ export async function serverStates(
         ? "ok"
         : status === "failed"
           ? "down"
-          : status === "disabled"
-            ? "off"
-            : "unknown",
+          : status === "connecting"
+            ? "slow"
+            : status === "disabled"
+              ? "off"
+              : "unknown",
   }));
 }
 

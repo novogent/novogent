@@ -7,6 +7,7 @@ import { connectionOperationSchema } from "./connections";
 import { previewRefSchema } from "./file-ref";
 import { cardIdSchema } from "./hub";
 import { lookoutNoteSchema } from "./lookout";
+import { memoryStandingSchema, missingPartSchema } from "./missing-parts";
 import { thinkingSchema } from "./models";
 import { scanEndSchema } from "./scan-requests";
 import { offerAnswerSchema } from "./settings-offers";
@@ -469,9 +470,25 @@ export const chatEventSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("lookout"), note: lookoutNoteSchema.nullable() }),
   /** The reply that stopped halfway here and how it goes on, or null when none waits any more. */
   z.object({ type: z.literal("carry"), carry: carryOnSchema.nullable() }),
+  /** The reply stored at `rowId` was written without parts of the Bot that did not answer. */
+  z.object({
+    type: z.literal("without"),
+    rowId: z.number(),
+    parts: z.array(missingPartSchema),
+  }),
+  /** Whether the company's memory answers this Bot; the stream opens with it. */
+  memoryStandingSchema.extend({ type: z.literal("memory") }),
   z.object({ type: z.literal("error"), message: z.string() }),
 ]);
 export type ChatEvent = z.infer<typeof chatEventSchema>;
+
+/** Events the company's server adds beside a chat's stream; no other computer's Novogent sends them. */
+export const BESIDE_EVENTS: ReadonlySet<ChatEvent["type"]> = new Set([
+  "lookout",
+  "carry",
+  "without",
+  "memory",
+]);
 
 /**
  * A file that came with a message. Images are served by `files.image`, any other file by
@@ -552,6 +569,8 @@ export const historyItemSchema = z.discriminatedUnion("kind", [
     author: authorSchema.optional(),
     /** The backup model that wrote an `assistant` message, when the Bot's own did not answer. */
     backup: backupReplySchema.optional(),
+    /** The Bot's own parts that did not answer while it wrote an `assistant` message. */
+    without: z.array(missingPartSchema).optional(),
     /**
      * How the message was made, when not typed: spoken on a call, sent by a routine, a message
      * Hermes wrote for itself (helpers reporting back) that stands for no one's words, another

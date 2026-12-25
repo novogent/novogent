@@ -170,7 +170,7 @@ export const connectionResult = z.discriminatedUnion("op", [
     states: z.array(
       z.strictObject({
         name: z.string(),
-        state: z.enum(["ok", "signIn", "down", "off", "unknown"]),
+        state: z.enum(["ok", "signIn", "down", "slow", "off", "unknown"]),
       }),
     ),
   }),

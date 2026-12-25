@@ -54,7 +54,11 @@ export function repairDesk(context: CompanySource): RepairDesk {
     async connections(botId) {
       const reply = await runConnectionAction(source, botId, { op: "states" });
       if (reply.op !== "states") throw new BindingError("mismatch");
-      return reply.states;
+      // One still connecting has shown neither that it works nor that it is down.
+      return reply.states.map(({ name, state }) => ({
+        name,
+        state: state === "slow" ? "unknown" : state,
+      }));
     },
     async tryConnection(botId, connection) {
       const reply = await runConnectionAction(source, botId, { op: "health", connection });

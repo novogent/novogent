@@ -19,6 +19,7 @@ export * from "./highlight.ts";
 export * from "./info.ts";
 export * from "./later.ts";
 export * from "./markdown.ts";
+export * from "./missing-parts.ts";
 export * from "./offers.ts";
 export * from "./page-titles.ts";
 export * from "./pages.ts";

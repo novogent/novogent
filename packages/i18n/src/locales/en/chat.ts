@@ -249,6 +249,15 @@ export const chat = {
     explain:
       "{{name}} normally uses {{usual}}. When that model doesn’t answer, a backup writes the reply. {{name}} goes back to {{usual}} by itself once it answers again.",
   },
+  without: {
+    memory: "Memory",
+    failed_one: "{{parts}} did not answer, so {{name}} worked without it.",
+    failed_other: "{{parts}} did not answer, so {{name}} worked without them.",
+    slow_one: "{{parts}} was too slow to connect, so {{name}} worked without it.",
+    slow_other: "{{parts}} were too slow to connect, so {{name}} worked without them.",
+    signIn_one: "{{parts}} needs a new sign-in, so {{name}} worked without it.",
+    signIn_other: "{{parts}} need a new sign-in, so {{name}} worked without them.",
+  },
   connectionLost: "Connection lost. Reconnecting…",
   offline: "You’re offline. The chat updates once you’re back.",
   cantOpen: {
@@ -1078,6 +1087,11 @@ export const chat = {
   },
   above: {
     close: "Close this line",
+    memory: {
+      silent: "Memory is not answering. {{name}} works without it for now.",
+      lost: "Memory answers again, but some of what you told {{name}} meanwhile was not saved.",
+      open: "Check memory",
+    },
     cost: {
       line: "This chat is long. The next reply costs about {{cost}} to begin.",
       topic: "Continue in a new topic",

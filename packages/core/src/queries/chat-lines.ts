@@ -1,4 +1,5 @@
 import type { ChatInfo } from "@novogent/api/schemas/chat";
+import type { MemoryStanding } from "@novogent/api/schemas/missing-parts";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 import { costlyReply } from "../index.ts";
@@ -26,6 +27,21 @@ export function useClosedLine(name: string, reason: string | null): [boolean, ()
     for (const listener of listeners) listener();
   }, [name, reason]);
   return [reason !== null && held === reason, close];
+}
+
+/**
+ * What a chat says of the Bot's memory: that it is silent, once per outage however many chats show
+ * it, or afterwards that something said meanwhile was not saved. Null while there is nothing to say.
+ */
+export function useMemoryLine(
+  botId: string,
+  { since, lost }: MemoryStanding,
+): { kind: "silent" | "lost"; close: () => void } | null {
+  const silence = useClosedLine("memory", since === null ? null : String(since));
+  const loss = useClosedLine(`memory-lost:${botId}`, lost === null ? null : String(lost));
+  const kind = since !== null ? "silent" : lost !== null ? "lost" : null;
+  const [hidden, close] = kind === "silent" ? silence : loss;
+  return kind === null || hidden ? null : { kind, close };
 }
 
 /** True once `moment` (ms) has passed; the longest a timer sleeps is past any cache's life. */

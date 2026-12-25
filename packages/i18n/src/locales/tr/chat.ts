@@ -248,6 +248,15 @@ export const chat: Catalog["chat"] = {
     explain:
       "{{name}} normalde {{usual}} kullanır. O model cevap vermezse cevabı bir yedek yazar. {{usual}} yeniden cevap verince {{name}} kendiliğinden ona döner.",
   },
+  without: {
+    memory: "Hafıza",
+    failed_one: "{{parts}} cevap vermedi, {{name}} onsuz çalıştı.",
+    failed_other: "{{parts}} cevap vermedi, {{name}} onlarsız çalıştı.",
+    slow_one: "{{parts}} çok yavaş bağlandı, {{name}} onsuz çalıştı.",
+    slow_other: "{{parts}} çok yavaş bağlandı, {{name}} onlarsız çalıştı.",
+    signIn_one: "{{parts}} için yeniden giriş yapmak gerekiyor, {{name}} onsuz çalıştı.",
+    signIn_other: "{{parts}} için yeniden giriş yapmak gerekiyor, {{name}} onlarsız çalıştı.",
+  },
   connectionLost: "Bağlantı koptu. Yeniden bağlanıyor…",
   offline: "Çevrimdışısın. Bağlantı gelince sohbet güncellenir.",
   cantOpen: {
@@ -1077,6 +1086,11 @@ export const chat: Catalog["chat"] = {
   },
   above: {
     close: "Bu satırı kapat",
+    memory: {
+      silent: "Hafıza cevap vermiyor. {{name}} şimdilik onsuz çalışıyor.",
+      lost: "Hafıza yeniden cevap veriyor ama bu arada {{name}} ile konuştuklarının bir kısmı kaydedilemedi.",
+      open: "Hafızaya bak",
+    },
     cost: {
       line: "Bu sohbet uzun. Bir sonraki yanıtın yalnızca başlaması yaklaşık {{cost}} tutar.",
       topic: "Yeni bir konuda sürdür",

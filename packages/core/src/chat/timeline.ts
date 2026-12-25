@@ -9,6 +9,7 @@ import type {
   SecretAnswer,
 } from "@novogent/api/schemas/chat";
 import type { BackupReply } from "@novogent/api/schemas/backup-replies";
+import type { MissingPart } from "@novogent/api/schemas/missing-parts";
 import type { FileRestore } from "@novogent/api/schemas/checkpoints";
 import type { ConnectionOperation } from "@novogent/api/schemas/connections";
 import { personId } from "@novogent/api/schemas/person";
@@ -173,6 +174,8 @@ export type TimelineEntry =
       endedAt: number | null;
       /** The backup model that wrote it, because the Bot's own did not answer. */
       backup?: BackupReply;
+      /** The Bot's own parts that did not answer while it wrote it. */
+      without?: MissingPart[];
     }
   /**
    * A routine's result: the run's words (`text`), as Hermes wrote them into the chat or as the list
@@ -461,6 +464,7 @@ function fromHistory(items: HistoryItem[]): TimelineEntry[] {
         {
           const entry = current(item);
           if (item.backup) entry.backup = item.backup;
+          if (item.without) entry.without = item.without;
           if (item.reasoning) work(entry, item.id).reasoning += item.reasoning;
           entry.groups.push({
             kind: "text",
@@ -582,6 +586,7 @@ function fromLive(
     startedAt: turn.startedAt,
     endedAt: turn.endedAt ?? null,
     ...(turn.backup ? { backup: turn.backup } : {}),
+    ...(turn.without ? { without: turn.without } : {}),
   };
 }
 
@@ -670,9 +675,11 @@ function keptKeys(stored: TurnEntry, turns: readonly HandedTurn[]): TurnEntry {
     (stored.startedAt ?? Number.POSITIVE_INFINITY) >= (first?.startedAt ?? 0) - TURN_START_SLACK_MS;
   // The history can be read before the server kept which model wrote the reply.
   const backup = stored.backup ?? turns.findLast(({ live }) => live.backup)?.live.backup;
+  const without = stored.without ?? turns.findLast(({ live }) => live.without)?.live.without;
   return {
     ...stored,
     ...(backup ? { backup } : {}),
+    ...(without ? { without } : {}),
     id: first && begins ? first.id : stored.id,
     groups: stored.groups.map((group) => {
       const id = keys.get(group);

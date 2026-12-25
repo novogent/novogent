@@ -19,6 +19,7 @@ import { PlanCard } from "./plan-card";
 import { ReplyFiles } from "./reply-files";
 import { ChangeRestore } from "./restore";
 import { ReplyTo } from "./teammate";
+import { WithoutLines } from "./without-line";
 import { WorkLine } from "./work-line";
 
 type Turn = Extract<TimelineEntry, { kind: "turn" }>;
@@ -41,6 +42,8 @@ export interface TurnContext {
   onModel?: () => void;
   /** More actions under a finished reply (Read aloud), given the reply's id and words. */
   replyActions?: (reply: { id: string; text: string }) => ReactNode;
+  /** The line over the message box says that the Bot's memory is silent. */
+  memorySaid?: boolean;
 }
 
 /** Whether a turn has ended with words, so its reply carries the row of actions under it. */
@@ -74,6 +77,14 @@ export const TurnView = memo(function TurnView({
       className="group/reply animate-rise flex flex-col gap-3"
     >
       {turn.to ? <ReplyTo botId={turn.to} /> : null}
+      {turn.without ? (
+        <WithoutLines
+          parts={turn.without}
+          botId={ctx.botId}
+          botName={ctx.botName}
+          memorySaid={ctx.memorySaid === true}
+        />
+      ) : null}
       {turn.plan && turn.plan.length > 0 ? <PlanCard items={turn.plan} /> : null}
       {turn.groups.map((group) => {
         switch (group.kind) {

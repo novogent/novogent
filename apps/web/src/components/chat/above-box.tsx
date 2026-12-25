@@ -1,9 +1,13 @@
 import type { ChatInfo } from "@novogent/api/schemas/chat";
-import { useCostlyReply, useSummarize } from "@novogent/core/queries";
+import type { MemoryStanding } from "@novogent/api/schemas/missing-parts";
+import { useCostlyReply, useMemoryLine, useSummarize } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import { Button, IconButton } from "@novogent/ui/components/button";
-import { CircleDollarSign, X } from "lucide-react";
+import { Button, buttonVariants, IconButton } from "@novogent/ui/components/button";
+import { Link } from "@tanstack/react-router";
+import { BrainCog, CircleDollarSign, X } from "lucide-react";
 import type { ReactNode } from "react";
+
+import { useBotRights } from "@/components/bot-page/rights";
 
 /** A line over the message box: what it says, what can be done about it, and closing it. */
 export function BoxLine({
@@ -71,6 +75,34 @@ export function AboveBox({
       {readers}
       {later}
     </>
+  );
+}
+
+/** The line that says the Bot works without its memory, or that a silence of it lost something. */
+export function useMemoryBoxLine(
+  botId: string,
+  botName: string,
+  standing: MemoryStanding,
+): ReactNode | null {
+  const { t } = useTranslation();
+  const line = useMemoryLine(botId, standing);
+  const opens = useBotRights(botId).may("owner");
+  if (!line) return null;
+  return (
+    <BoxLine
+      data-box-line="memory"
+      icon={<BrainCog strokeWidth={1.85} />}
+      onClose={line.close}
+      actions={
+        opens ? (
+          <Link to="/settings/memory" className={buttonVariants({ size: "sm" })}>
+            {t("chat.above.memory.open")}
+          </Link>
+        ) : null
+      }
+    >
+      {t(`chat.above.memory.${line.kind}`, { name: botName })}
+    </BoxLine>
   );
 }
 

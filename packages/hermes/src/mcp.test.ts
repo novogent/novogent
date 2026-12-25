@@ -13,12 +13,13 @@ test("a server that needs a sign-in is told from one that is down or was not use
           { name: "shop", status: "failed" },
           { name: "wiki", status: "connected" },
           { name: "notes", status: "lazy" },
+          { name: "maps", status: "connecting" },
         ],
       }),
   });
   assert.deepEqual(
     states.map(({ state }) => state),
-    ["signIn", "down", "ok", "unknown"],
+    ["signIn", "down", "ok", "unknown", "slow"],
   );
 });
 

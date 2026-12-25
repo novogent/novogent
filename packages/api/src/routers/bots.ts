@@ -7,6 +7,7 @@ import { recheckMain } from "../company/conversations";
 import { carryOnDesk } from "../carry-on/start";
 import { keepBackupReply } from "../company/backup-replies";
 import { runChatAt, runMessage } from "../company/chat-dispatch";
+import { missingPartsDesk } from "../company/missing-parts";
 import { locateProfile } from "../company/profile-dispatch";
 import { BotConnection, folder, NoSuchTopic, profiles, type HermesHub } from "@novogent/hermes";
 import { ORPCError, eventIterator } from "@orpc/server";
@@ -29,6 +30,7 @@ import { botLive, refreshBotInfo } from "../live/bot-live";
 import { streamFrom } from "../live/stream";
 import { lookoutDesk, NoSuchNote } from "../lookout/desk";
 import { withNote } from "../lookout/mark";
+import { memorySilence } from "../memory/silence";
 import { botSchema, busyInputSchema } from "../schemas/bots";
 import { speechLanguageSchema } from "../schemas/appearance";
 import { budgetStopperSchema, type BudgetStopper } from "../schemas/budget";
@@ -285,10 +287,14 @@ export const botsRouter = {
       const lookout = lookoutDesk(context);
       const note = userId ? await lookout.current(userId, botId, topic).catch(() => null) : null;
       const carryOn = carryOnDesk(context);
+      const parts = missingPartsDesk(context);
+      const silence = memorySilence(context.db);
       // What the server keeps beside the chat; no Hermes stream carries it.
       const subscribeBeside = (listener: (event: ChatEvent) => void) => {
         const releases = [
           carryOn.subscribe({ botId, topic }, (carry) => listener({ type: "carry", carry })),
+          parts.subscribe(botId, topic, (reply) => listener({ type: "without", ...reply })),
+          silence.subscribe(botId, (standing) => listener({ type: "memory", ...standing })),
           ...(userId
             ? [
                 lookout.subscribe(botId, topic, userId, (shown) =>
@@ -303,6 +309,7 @@ export const botsRouter = {
       };
       const carry = carryOn.current({ botId, topic });
       const initial: ChatEvent[] = [
+        { type: "memory", ...silence.standing(botId) },
         ...(note ? [{ type: "lookout", note } as const] : []),
         ...(carry ? [{ type: "carry", carry } as const] : []),
       ];
@@ -317,7 +324,7 @@ export const botsRouter = {
       if (target.kind === "remote") {
         const done = new AbortController();
         const active = signal ? AbortSignal.any([signal, done.signal]) : done.signal;
-        const hear = lookout.observeTurn(botId, topic);
+        const hearing = [lookout.observeTurn(botId, topic), parts.observeTurn(botId, topic)];
         let failure: unknown;
         yield* streamFrom<ChatEvent>(
           (listener) => {
@@ -325,7 +332,7 @@ export const botsRouter = {
             const follow = async () => {
               for await (const event of target.home.followChat(target.bot, topic, active)) {
                 if (active.aborted) return;
-                hear(event);
+                for (const hear of hearing) hear(event);
                 keep(event);
                 listener(shown(event));
               }
@@ -356,6 +363,7 @@ export const botsRouter = {
         throw error;
       });
       lookout.follow(botId, topic, live);
+      parts.follow(botId, topic, live);
       yield* streamFrom<ChatEvent>(
         (listener) => {
           const release = live.subscribe((event) => {

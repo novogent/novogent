@@ -15,6 +15,7 @@ import type { CarryOn } from "@novogent/api/schemas/carry-on";
 import type { ConnectionOperation } from "@novogent/api/schemas/connections";
 import type { PreviewRef } from "@novogent/api/schemas/file-ref";
 import type { LookoutNote } from "@novogent/api/schemas/lookout";
+import type { MemoryStanding, MissingPart } from "@novogent/api/schemas/missing-parts";
 import type { TurnFailure } from "@novogent/api/schemas/turn-failure";
 
 import { helperBusy, helperOut, helpersBack } from "./chat/helpers.ts";
@@ -126,6 +127,8 @@ export interface LiveTurn {
   assistantRowId?: number;
   /** The backup model that writes it, because the Bot's own did not answer. */
   backup?: BackupReply;
+  /** The Bot's own parts that did not answer while it wrote it. */
+  without?: MissingPart[];
 }
 
 /** A file that goes with a message the person sent, as the device shows it before the history does. */
@@ -274,6 +277,8 @@ export interface ChatState {
   lookout: LookoutNote | null;
   /** The reply that stopped halfway here and how it goes on; null while none does. */
   carry: CarryOn | null;
+  /** Whether the company's memory answers this Bot. */
+  memory: MemoryStanding;
   goal: Goal | null;
   loop: Loop | null;
   info: ChatInfo;
@@ -383,6 +388,7 @@ export const initialChatState: ChatState = {
   learned: [],
   lookout: null,
   carry: null,
+  memory: { since: null, lost: null },
   goal: null,
   loop: null,
   info: {},
@@ -1307,6 +1313,22 @@ function applyEvent(state: ChatState, event: ChatEvent, at: number): Omit<ChatSt
         ...state,
         carry,
         ...(goesOn && state.turn ? { turn: { ...state.turn, origin: "carry" as const } } : {}),
+      };
+    }
+    case "memory":
+      return { ...state, memory: { since: event.since, lost: event.lost } };
+    case "without": {
+      const { rowId, parts: without } = event;
+      const onIts = (turn: LiveTurn) =>
+        turn.assistantRowId === rowId ? { ...turn, without } : turn;
+      return {
+        ...state,
+        settled: state.settled && onIts(state.settled),
+        earlier: state.earlier.map(onIts),
+        // The history may have been read before the server kept this.
+        items: state.items.map((item) =>
+          item.kind === "message" && item.rowId === rowId ? { ...item, without } : item,
+        ),
       };
     }
     case "vibe":

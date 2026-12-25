@@ -91,7 +91,7 @@ import { moveDraft, movedFiles, useDraft } from "@/lib/use-draft";
 import { orpc } from "@/utils/orpc";
 
 import "./chat.css";
-import { AboveBox, useCostLine } from "./above-box";
+import { AboveBox, useCostLine, useMemoryBoxLine } from "./above-box";
 import { AskCard } from "./ask-card";
 import { HeldNote } from "./ask-owner";
 import { BranchContext } from "./branch";
@@ -388,6 +388,9 @@ export function ChatScreen({
     onNewTopic: continueInTopic,
   });
 
+  const memoryLine = useMemoryBoxLine(botId, name, chat.memory);
+  const memorySaid = memoryLine !== null && chat.memory.since !== null;
+
   const editableRow = useMemo(() => lastUserRow(entries), [entries]);
 
   // Long chats draw a window near the end; "Earlier" widens it, then reads older pages. The window
@@ -595,6 +598,7 @@ export function ChatScreen({
       onQuote: quote,
       ...(manages ? { onModel: () => openModel() } : {}),
       replyActions: voice.readAloud,
+      memorySaid,
     }),
     [
       botId,
@@ -611,6 +615,7 @@ export function ChatScreen({
       manages,
       openModel,
       voice.readAloud,
+      memorySaid,
     ],
   );
   const drawnCtx = useDeferredValue(ctx);
@@ -1033,7 +1038,7 @@ export function ChatScreen({
                   <RunningCommands processes={processes} onStop={stopProcess} />
                 ) : null
               }
-              lines={talks ? [costLine] : []}
+              lines={talks ? [memoryLine, costLine] : []}
               tray={
                 <ChatTray
                   key={botId}

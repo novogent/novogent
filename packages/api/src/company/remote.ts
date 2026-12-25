@@ -13,7 +13,7 @@ import { LIVE_CLOSE as CLOSE } from "../schemas/computer";
 import { MAX_RECORDING_BYTES } from "../schemas/voice";
 import { abilityReply, type AbilityRequest } from "./ability-actions";
 import { chatResult, turnOf, type ChatAction } from "./chat-actions";
-import { chatEventSchema } from "../schemas/chat";
+import { BESIDE_EVENTS, chatEventSchema } from "../schemas/chat";
 import type { ProfileAction } from "./profile-actions";
 import type { SettingAction } from "./setting-actions";
 import type { TurnMoment } from "./turn";
@@ -583,8 +583,7 @@ export class RemoteHome {
       const event = chatEventSchema.safeParse(JSON.parse(data.complete(result.summary).toString()));
       if (
         !event.success ||
-        event.data.type === "lookout" ||
-        event.data.type === "carry" ||
+        BESIDE_EVENTS.has(event.data.type) ||
         (room && !memberEventAllowed(event.data))
       )
         throw new BindingError("mismatch");
