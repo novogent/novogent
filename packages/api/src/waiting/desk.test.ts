@@ -417,6 +417,7 @@ test("only a call whose name says so counts as reading", () => {
   assert.ok(reads("mcp__gmail__listMessages"));
   assert.ok(reads("run_novogent_action", "action: goals.list; input: {}"));
   assert.equal(reads("mcp__crm__get_or_create_contact"), false);
+  assert.equal(reads("mcp__sheets__find_replace"), false);
   assert.equal(reads("run_novogent_action", "action: goals.measure; input: {}"), false);
   assert.equal(reads("terminal"), false);
 });

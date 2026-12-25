@@ -42,6 +42,8 @@ DOES = sends.SENDS | sends.POSTS | sends.MAKES | frozenset(
     "reject accept decline cancel complete assign subscribe unsubscribe watch enable disable "
     "pay charge refund publish share save sync trash restore book order".split()
 )
+# These name nothing a tool could look at, so they change something wherever they stand.
+ALWAYS = frozenset("replace delete remove update insert append upsert rename".split())
 
 # The last part of the names of Novogent's own actions that only read.
 READING_ACTIONS = frozenset(
@@ -78,9 +80,9 @@ def _connection_reads(tool_name: str) -> bool:
     first = next((at for at, word in enumerate(words) if word in LOOKS | DOES), None)
     if first is None or words[first] in DOES:
         return False
-    # "get_order" only reads; "get_or_create" and "fetch_and_mark" do not.
-    rest_of = words[first + 1:]
-    return not (("and" in rest_of or "or" in rest_of) and DOES & set(rest_of))
+    # "get_order" only reads; "get_or_create", "fetch_and_mark" and "find_replace" do not.
+    rest_of = set(words[first + 1:])
+    return not (ALWAYS & rest_of or ({"and", "or"} & rest_of and DOES & rest_of))
 
 
 def _reads(tool_name: str, args: dict) -> bool:

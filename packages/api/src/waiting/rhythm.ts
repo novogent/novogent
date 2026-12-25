@@ -38,6 +38,9 @@ const READS = new Set(
   ).split(" "),
 );
 const LOOKS = /^(?:get|list|search|find|read|fetch|view|show|count|lookup|query)(?:$|[^a-z])/;
+/** What tells that it does more than look: "get_or_create", "find_replace". */
+const DOES =
+  /_(?:and|or)_|_(?:replace|delete|remove|update|insert|append|upsert|rename)(?:$|[^a-z])/;
 
 /** Whether a call only looked something up, by its tool's name and, for an action here, its own. */
 export function onlyReads({ tool, summary }: { tool: string; summary: string }): boolean {
@@ -48,7 +51,7 @@ export function onlyReads({ tool, summary }: { tool: string; summary: string }):
       : /^mcp__.+?__(.+)$/.exec(tool)?.[1];
   if (!name) return false;
   const words = name.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase();
-  return LOOKS.test(words) && !/_(?:and|or)_/.test(words);
+  return LOOKS.test(words) && !DOES.test(words);
 }
 
 /**

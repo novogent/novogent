@@ -41,6 +41,7 @@ class TrialTest(unittest.TestCase):
         for tool, args in [
             ("write_file", {"path": "a.md"}),
             ("mcp__shop__get_or_create_order", {}),
+            ("connectors__googlesheets__GOOGLESHEETS_FIND_REPLACE", {}),
             ("mcp__shop__sync", {}),
             ("run_novogent_action", {"action": "goals.save"}),
             ("report_metric", {}),
