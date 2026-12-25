@@ -181,6 +181,30 @@ history:
     from: in_progress
     to: done
     reason: null
+  - at: 2026-12-25T10:36:53.858Z
+    actor: claude-d0adb935
+    action: transition
+    from: done
+    to: ready
+    reason: Record the inventory of layers with who opens each, and the last findings; no scope changes.
+  - at: 2026-12-25T10:36:55.397Z
+    actor: claude-d0adb935
+    action: transition
+    from: ready
+    to: in_progress
+    reason: null
+  - at: 2026-12-25T10:36:56.934Z
+    actor: claude-d0adb935
+    action: edit
+    from: in_progress
+    to: in_progress
+    reason: null
+  - at: 2026-12-25T10:36:58.473Z
+    actor: claude-d0adb935
+    action: transition
+    from: in_progress
+    to: done
+    reason: null
 ---
 
 # Test every screen as a person and refine it
@@ -261,6 +285,78 @@ Each area is driven in a browser through its real route against the development 
 - Opening a page missed offline was driven on a production build without a service worker.
 - `pnpm hermes:contract` and `pnpm hermes:plugin` passed on Hermes 1.1.0.
 - The desktop app was driven in a real macOS window with system clicks. The passkey race has a smoke spec only. The phone app belongs to its own plan.
+
+### Panels, sheets, dialogs and menus
+
+Every layer the web app can open, by the component that draws it. "Live" means it was opened by pressing on the development company; the other names are smoke specs that open it. Who opens it was read from the access policy of its procedures and pressed as four people: the owner, a member who may only write to one Bot, a member with every right on that Bot, and a person no Bot is open to. The three without ownership pressed every kind of button on 65 of the 72 addresses at 390 px and 1280 px, the owner at 390 px in the same run and at desktop width on the development company. The first-run pages under `/welcome` were left out, because their buttons move to the next step; the specs auth and onboarding walk through them. No page threw an error, and no owner's action was offered to anyone else as usable: the plugin and skill stores, which who manages a Bot may browse, say that an owner installs.
+
+| Layer                                                       | What it is                                            | Who opens it                                                                      | Proof                               |
+| ----------------------------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------------- |
+| **Shell and palette**                                       |                                                       |                                                                                   |                                     |
+| AccountPopup, Options                                       | account menu and its language and theme lists         | everyone                                                                          | live; shell                         |
+| PaletteLayers                                               | search and commands                                   | everyone                                                                          | live; palette                       |
+| ShortcutsSheet                                              | keyboard shortcuts                                    | everyone                                                                          | palette                             |
+| NewMenu, NewMenuPopup                                       | new Bot, group, section                               | who makes Bots or shares one, others get no button for it                         | shell, groups                       |
+| MoreMenuPopup, MenuDraft, MenuEditor                        | the rail's rest and the menu editor                   | everyone                                                                          | live; shell, for-you                |
+| menu drawer                                                 | the menu on a tablet                                  | everyone                                                                          | shell                               |
+| UpdateSheet, WhatsNewSheet                                  | the app's update and its news                         | owner; the news everyone                                                          | desktop-update; live                |
+| **Roster**                                                  |                                                       |                                                                                   |                                     |
+| RowMenu, RowMenuPopup, RowTopicMenuPopup                    | a chat's menu in the list, and a topic's              | who sees the Bot                                                                  | live; roster, shell                 |
+| SectionHead, SectionMenuPopup                               | a section's name and menu                             | owner                                                                             | shell                               |
+| FacePeekPopup                                               | what a Bot does now                                   | who sees the Bot                                                                  | roster                              |
+| GiveTaskSheet, DateField                                    | give a task now, once or repeating, with its calendar | everyone                                                                          | live; for-you, roster               |
+| **Chat**                                                    |                                                       |                                                                                   |                                     |
+| ChatHeader, ChatBar, PaneMore                               | the chat's and the panel's menus                      | who writes to the Bot                                                             | live; roster, files                 |
+| Composer, BesideChooser                                     | what the composer adds, a chat beside this one        | who writes to the Bot                                                             | live; chat-composer                 |
+| AskFirstChip, LoopChip, GoalChip, ContextMeter              | chips over the composer                               | who writes to the Bot                                                             | chat-asks, chat-composer, chat-work |
+| ReactionPicker, SkinTones                                   | reactions, all emoji, skin tone                       | who is in the chat                                                                | live; chat-composer                 |
+| QuoteLayer                                                  | quote a passage with a comment                        | who is in the chat                                                                | chat                                |
+| ApprovalBody                                                | once, always or deny a command                        | who is in the chat                                                                | chat-asks                           |
+| RestoreSheet, ExportSheet                                   | restore files, save a chat                            | who is in the chat                                                                | restore, chat-composer              |
+| SentDocument, lightbox                                      | a sent file, a picture                                | who is in the chat                                                                | group-files, chat-composer          |
+| TopicsButton, TopicsSheet, TopicRow, Picker, Question       | topics, their icon and deletion                       | who writes to the Bot                                                             | live; shell, topic-delete           |
+| WordsSheet, VoiceSheet                                      | names and terms, voice settings                       | everyone                                                                          | live; voice                         |
+| **Groups**                                                  |                                                       |                                                                                   |                                     |
+| RoomSheet                                                   | members, name, pin, leave                             | who is in the group                                                               | groups                              |
+| TopicAudience, OwnTopicReaders                              | who reads a conversation                              | who owns the conversation, or an owner                                            | shared-conversations                |
+| **Bot**                                                     |                                                       |                                                                                   |                                     |
+| ModelSheet, HelpersSheet                                    | the Bot's model and its helpers' model                | who manages the Bot; the helpers' model the owner                                 | live; bot-page                      |
+| ManageSection, ShareTemplateSheet, DeleteDialog             | copy, share, delete                                   | owner                                                                             | live; bot-editor                    |
+| ArrivalSheet                                                | what an imported Bot brings                           | owner                                                                             | bot-editor                          |
+| look drawer                                                 | face, colour, expression                              | who manages the Bot                                                               | live; bot-editor, avatar            |
+| PluginSheet, PluginStoreSheet, ToolSetupSheet               | plugins and tools                                     | who manages the Bot looks, the owner installs                                     | live; knowledge                     |
+| SkillFormSheet, SkillHubSheet, SkillFiles                   | write, find and read skills                           | who manages the Bot; from the store the owner                                     | live; knowledge                     |
+| AdvancedSettings                                            | one advanced setting                                  | owner                                                                             | bot-settings                        |
+| SetupPasswordSheet                                          | a password a Bot's computer asks for                  | owner                                                                             | computer                            |
+| **Routines**                                                |                                                       |                                                                                   |                                     |
+| AllRoutines, NewRoutineSheet, EditRoutineSheet              | choose a Bot, make and change a routine               | who gives the Bot work                                                            | live; routines                      |
+| RoutinePane, RunsList                                       | how a result arrives, one run                         | who gives the Bot work                                                            | live; routines                      |
+| HookSheet, TrialSheet                                       | webhook and its trial                                 | owner                                                                             | live; routines                      |
+| **Board**                                                   |                                                       |                                                                                   |                                     |
+| NewCardSheet, EditSheet                                     | make and change a task                                | everyone                                                                          | live; board                         |
+| WideCard, Actions, BlockSheet                               | a card's menu, move, mark as waiting                  | who sees the card                                                                 | live; board                         |
+| PutOffSheet                                                 | put a task off                                        | who sees the card                                                                 | board-fields                        |
+| **Files**                                                   |                                                       |                                                                                   |                                     |
+| FilterMenu, EntryMenu                                       | filters, a file's menu                                | owner, or a person given the files                                                | live; files                         |
+| NameSheet, MoveSheet                                        | name, move                                            | owner, or a person given the files                                                | live; files                         |
+| **Company**                                                 |                                                       |                                                                                   |                                     |
+| GoalSheet, ProjectSheet, ProjectMenu                        | goals and projects                                    | everyone, for what they see                                                       | live; goals                         |
+| BudgetSheet, PostponeMenu                                   | budgets, put a decision off                           | everyone reads their Bots' budgets; the owner or a person given budgets sets them | budget, cards                       |
+| OrganizationScreen, MemberSheet, HandOverSheet, AccessSheet | a person's place, hand over, access                   | everyone reads a person's card; the owner changes place and access                | live; organization                  |
+| PersonSheet, InviteSheet                                    | a person's card, invite                               | owner; an invitation also a person given invites                                  | people, invitations                 |
+| PolicyForm                                                  | who decides, spending limit, on a phone               | owner                                                                             | live; company                       |
+| RuleSheet, useOwnComputerRule                               | standing rules, the rule for own computers            | everyone, for what they see                                                       | live; rules, work-place             |
+| DatasetSheet, WeekScorecard                                 | a data set, earlier weeks                             | who works with the Bot that keeps it                                              | data; reports                       |
+| **Apps**                                                    |                                                       |                                                                                   |                                     |
+| SharingSheet, LimitsSheet, AppVersions                      | who opens an app, its limits, its versions            | who the app is open to; its limits the owner                                      | live; company-apps                  |
+| CaptureSheet                                                | an app asks for camera or microphone                  | who the app is open to                                                            | company-apps                        |
+| **Settings**                                                |                                                       |                                                                                   |                                     |
+| AddService, ServiceSheet, DisconnectSheet                   | model services                                        | owner                                                                             | live; settings                      |
+| ModelPicker, Models, BackupsGroup                           | default, spare, memory and task models                | owner                                                                             | live; settings                      |
+| LocalModels, LocalModelRow, LocalModelRemove                | models on this computer                               | owner                                                                             | live; local-models                  |
+| HermesMachines, Restore                                     | pair a computer, restore a backup                     | owner                                                                             | live; backups                       |
+
+A page a person may not open says so in words and what to do next. Of the 72 addresses, the member met 10 such pages on the Bot and the person without a Bot met "This Bot is no longer here" on each of them, so an address does not reveal that a Bot exists.
 
 ## Notes
 
@@ -354,6 +450,8 @@ Each area is driven in a browser through its real route against the development 
 | Company                              | P2       | A tile of the workspace page whose figure could not be read showed a loading bar without end.                                                                                                                                                                                                                                                     | fixed in 90e66783                   |
 | All                                  | P2       | Webhook, learning, helper models, ready-made views, app limits and the setup with a Bot were gone without a word when their read failed.                                                                                                                                                                                                          | fixed in 90e66783                   |
 | Bot page                             | P3       | When the list of Bots cannot be read, "Bot" stands in for the name and some Turkish sentences say "Bot Bot'unun".                                                                                                                                                                                                                                 | stays, only while that read fails   |
+| All                                  | P2       | A long list with a search field (language, time zone, hours, a Bot) opened as a dialog without a name, so a screen reader said only "dialog".                                                                                                                                                                                                     | fixed, `41954ed4`, seen, smoke      |
+| Bot page                             | P3       | A page a person may not open still asks the server for its data before the list of Bots says so, and a chat asks for the model and the last runs. The server refuses each, and the person sees only the words that name the missing right.                                                                                                        | stays, nothing shows                |
 
 ### Resume here
 
