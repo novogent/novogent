@@ -1073,6 +1073,18 @@ test("the header's thinking menu opens the model sheet, and the composer's \"+\"
   await expect(sheet).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
+  // The message box says the model and the level, and changes both.
+  const chip = page.locator('[data-chip="model"]');
+  await chip.click();
+  await page.locator('[role="menuitem"][data-thinking="quick"]').click();
+  await expect(chip).toContainText(/Quick|Hızlı/, { timeout: 30_000 });
+  await chip.click();
+  await page.locator('[role="menuitem"][data-thinking="auto"]').click();
+  await chip.click();
+  await page.locator('[data-action="change-model"]').click();
+  await expect(sheet).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
   await page.locator('[data-composer="add"]').click();
   await page.locator('[data-composer="connections"]').click();
   await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.bora}/connections$`), {

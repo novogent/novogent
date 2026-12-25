@@ -596,6 +596,7 @@ export const chat: Catalog["chat"] = {
     stopEditing: "Düzenlemeyi bırak",
     editFailed: "Düzenleme gönderilmedi. Tekrar dene.",
     moreWays: "Diğer gönderme yolları",
+    model: "Model",
     askFirst: {
       label: "Riskli bir adımdan önce",
       on: "Önce sorar",

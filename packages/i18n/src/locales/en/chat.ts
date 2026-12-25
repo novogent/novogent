@@ -598,6 +598,7 @@ export const chat = {
     stopEditing: "Stop editing",
     editFailed: "The edit wasn’t sent. Try again.",
     moreWays: "More ways to send",
+    model: "Model",
     askFirst: {
       label: "Before a risky step",
       on: "Asks first",

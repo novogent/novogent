@@ -107,6 +107,7 @@ import {
   TeachItem,
   useConnectionsNote,
 } from "./composer-tools";
+import { ModelChip, ThinkingSub } from "./thinking-sub";
 import { ContextMeter } from "./context-meter";
 import { FindBar } from "./find-bar";
 import { LaterStrip } from "./later-strip";
@@ -1132,13 +1133,34 @@ export function ChatScreen({
               onStop={() => void chat.stop()}
               addItems={
                 <>
+                  {manages ? (
+                    <ThinkingSub
+                      botId={botId}
+                      name={name}
+                      thinking={chat.info.thinking}
+                      onChangeModel={() => openModel()}
+                    />
+                  ) : null}
                   <TeachItem onOpen={() => setTeaching(true)} />
                   {connections ? <ConnectionsItem botId={botId} label={connections.label} /> : null}
                   <AskFirstItems state={askFirstShown} name={name} onChange={setAskFirst} />
                 </>
               }
               addDot={connections?.waiting ?? false}
-              chips={<AskFirstChip state={askFirstShown} name={name} onChange={setAskFirst} />}
+              chips={
+                <>
+                  {manages ? (
+                    <ModelChip
+                      botId={botId}
+                      name={name}
+                      thinking={chat.info.thinking}
+                      model={chat.info.model ?? null}
+                      onChangeModel={() => openModel()}
+                    />
+                  ) : null}
+                  <AskFirstChip state={askFirstShown} name={name} onChange={setAskFirst} />
+                </>
+              }
               chipsDot={askFirstShown !== null && askFirstShown !== "on"}
               meter={
                 <ContextMeter

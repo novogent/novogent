@@ -1,6 +1,7 @@
 import type { AskFirstState } from "@novogent/api/schemas/chat";
 import { useConnectionsSummary } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
+import { cn } from "@novogent/ui/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
 import { GraduationCap, LayoutGrid, ShieldOff } from "lucide-react";
 
@@ -16,10 +17,7 @@ import {
   MenuTrigger,
 } from "@/components/shell/menu";
 
-import { ROOM } from "./composer-parts";
-
-const chip =
-  "pressable relative inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-footnote text-ink hover:bg-fill-2 data-popup-open:bg-fill-2 pointer-coarse:h-11 [&_svg]:size-4";
+import { COMPOSER_CHIP, ROOM } from "./composer-parts";
 
 /**
  * Whether the Bot asks before a risky step in this chat, as radio items for the composer's "+"
@@ -80,7 +78,11 @@ export function AskFirstChip({
   if (state === null || state === "on") return null;
   return (
     <Menu>
-      <MenuTrigger data-chip="ask-first" data-asks={state} className={chip}>
+      <MenuTrigger
+        data-chip="ask-first"
+        data-asks={state}
+        className={cn(COMPOSER_CHIP, "shrink-0")}
+      >
         <ShieldOff aria-hidden className="shrink-0 text-warning" />
         <span className="sr-only">{t("chat.composer.askFirst.label")}: </span>
         <span className={ROOM.chipWords}>{t("asks.stopAsking.chip")}</span>

@@ -16,11 +16,12 @@ export const shortName = (name: string): string =>
 
 /**
  * How the wide box's row gives way as the box narrows (a chat beside its side panel, a split pane),
- * whatever the window's width: under 34rem the desktop app's screen button stays in "+" alone, under
+ * whatever the window's width: under 40rem the model chip keeps only its icon, under 34rem the desktop app's screen button stays in "+" alone, under
  * 30rem the chips keep only their icon, under 24rem Send and Stop keep only theirs, under 22rem the
  * chips fold into "+", which carries a dot for what they showed, and under 19rem the context ring goes. Each width is the row's measured need in rem.
  */
 export const ROOM = {
+  modelWords: "@max-[40rem]/composer:sr-only",
   screen: "@max-[34rem]/composer:hidden",
   chipWords: "@max-[30rem]/composer:sr-only",
   sendWords: "@max-[24rem]/composer:sr-only",
@@ -89,6 +90,10 @@ export function composerTool(
  */
 export const OVER_BOX_LIST =
   "glass absolute inset-x-0 bottom-full z-10 mb-2 max-h-[min(20.5rem,42dvh)] overflow-y-auto rounded-xl p-1.5 shadow-float";
+
+/** A chip of the wide box's row, an icon and a word that opens a choice. */
+export const COMPOSER_CHIP =
+  "pressable relative inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full px-3 text-footnote text-ink hover:bg-fill-2 data-popup-open:bg-fill-2 pointer-coarse:h-11 [&_svg]:size-4";
 
 /** The chevron that opens the ways to send, inside the Send pill. */
 export const SEND_MENU =
