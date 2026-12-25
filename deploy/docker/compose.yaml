@@ -1,7 +1,8 @@
 # Novogent with Docker Compose. From this folder:
 #   docker compose up -d --build                    the company at http://localhost:5831
 #   docker compose --profile tunnel up -d --build   and a Cloudflare Tunnel in front of it
-# Settings come from a .env file beside this one; deploy/docker/README.md lists them.
+# Settings come from a .env file beside this one; deploy/README.md lists them, with the steps to
+# back up, update, go back and restore. `docker compose down -v` deletes the volume and the company in it.
 name: novogent
 
 services:
@@ -13,12 +14,16 @@ services:
         HERMES_IMAGE: ${HERMES_IMAGE:-nousresearch/hermes-agent:v1.1.0-desktop}
     image: novogent:local
     restart: unless-stopped
+    # The server ends its work and closes its database within 30 seconds; Hermes stops after it.
+    stop_grace_period: 60s
     environment:
       # The address people open. Sign-in and passkeys work only at this address and localhost.
       NOVOGENT_URL: ${NOVOGENT_URL:-http://localhost:5831}
       # The first account's sign-up needs it; when empty, Novogent makes one in the volume
       # (/opt/data/.novogent/owner-code).
       NOVOGENT_OWNER_CODE: ${NOVOGENT_OWNER_CODE:-}
+      # Novogent refuses to start when its company's data is missing. `yes` starts a new, empty one.
+      NOVOGENT_START_NEW: ${NOVOGENT_START_NEW:-}
       # Whose word about a visitor's address counts: Docker's own networks, where the tunnel and the
       # published port arrive from. Set it empty when people reach the port with no proxy before it.
       TRUSTED_PROXIES: ${NOVOGENT_TRUSTED_PROXIES-172.16.0.0/12}

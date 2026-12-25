@@ -109,6 +109,7 @@ Settings, in `deploy/docker/.env`:
 | `NOVOGENT_TRUSTED_PROXIES` | The addresses and ranges of proxies that name each visitor, for the sign-in limit; default `172.16.0.0/12`, Docker's own networks. Set it empty when you publish the port with `NOVOGENT_BIND=0.0.0.0` and no proxy, or a visitor could pose as another |
 | `NOVOGENT_PORT`            | The published port; default `5831`                                                                                                                                                                                                                      |
 | `HERMES_UID`, `HERMES_GID` | The host user that owns the files in the volume; default `10000`                                                                                                                                                                                        |
+| `NOVOGENT_START_NEW`       | `yes` starts a new, empty company where Novogent refuses to start because the earlier one's data is missing. Remove it once the owner account exists                                                                                                    |
 | `HERMES_IMAGE`             | The Hermes image to build on; default `nousresearch/hermes-agent:v1.1.0-desktop`, whose Bots have a screen of their own. The plain tag is about 1 GB smaller                                                                                            |
 | `TUNNEL_TOKEN`             | The Cloudflare Tunnel token, for the `tunnel` profile                                                                                                                                                                                                   |
 
@@ -116,17 +117,143 @@ With a Cloudflare Tunnel: create a tunnel in the Cloudflare dashboard (Zero Trus
 
 A model account that Hermes signs in to only from a terminal runs inside the container: `docker compose exec novogent <the command the app shows>`.
 
-Update in this order, because the new version changes the database at its first start:
+### Keep the data
+
+The company lives in the volume `novogent_novogent-data` and nowhere else. The container holds nothing you need.
+
+> **Warning.** `docker compose down -v` deletes that volume, and the company with it. `docker compose down` without `-v` keeps it. Running the image with `docker run` and no `-v <name>:/opt/data` puts the company in a volume without a name, which the next container does not use. Novogent warns about that in its log and on the page that creates the first account.
+
+What Novogent does at a start:
+
+- **The data is missing.** Once a company has an account, Novogent does not start without its database. The log (`docker compose logs novogent`) says what is missing, where it belongs and what to do. When the whole volume is another one, nothing in it tells of the company, so the page that creates the first account asks you to stop if you already had one.
+- **A new company on purpose.** Set `NOVOGENT_START_NEW=yes` in `.env`, run `docker compose up -d`, create the owner account, then remove the line and run `docker compose up -d` again.
+- **Two servers on one volume.** The second waits up to a minute for the first to stop, then refuses to start.
+- **An update that changes the database.** Novogent tries the changes on a copy first and keeps the database as it was beside it, as `novogent.db.before-update-<time>-<last migration>`. The last three stay. If the changes fail, or the disk has no room for the copies, Novogent does not start and the database stays as it was.
+- **An older version on a newer database.** Novogent does not start, and the log names the kept database that version can open.
+
+### Back up
+
+Run this in `deploy/docker`. It stops Novogent, writes a dated archive into your home folder and stops at the first step that fails:
 
 ```bash
-docker compose stop
-docker run --rm --volumes-from "$(docker compose ps -aq novogent)" -v "$HOME":/backup debian:trixie-slim \
-  tar -czf /backup/novogent-data.tar.gz -C /opt data
-git pull
-docker compose up -d --build
+(
+  set -eu
+  umask 077
+  volume=novogent_novogent-data
+  file="$HOME/novogent-$(date +%Y%m%d-%H%M%S).tar.gz"
+  docker volume inspect "$volume" > /dev/null
+  docker compose stop novogent
+  docker run --rm -v "$volume":/data:ro debian:trixie-slim \
+    tar -cz --numeric-owner --exclude='./.replaced-*' -C /data . > "$file.part"
+  tar -tzf "$file.part" ./.novogent/data/novogent.db
+  mv "$file.part" "$file"
+  echo "Saved $file"
+)
 ```
 
-The archive, `novogent-data.tar.gz` in your home folder, holds the company's data and secrets, so keep it private and outside this repository. Novogent also tries the changes on a copy of its database first and keeps the database as it was at `/opt/data/.novogent/data/novogent.db.before-update`, replaced at each update that changes it. If the trial fails, the server does not start and the database stays as it was: start the earlier version again. To go back after an update, stop the container, put that copy in place of `novogent.db`, delete `novogent.db-wal` and `novogent.db-shm`, and start the earlier version. The copy holds only Novogent's own records; Hermes's data comes back from the archive.
+It is done when it prints `Saved` and the archive's name. Then start Novogent again with `docker compose start novogent`, after a failure too. A file that ends in `.part` is not a backup.
+
+The archive holds the company's data and secrets, so keep it private and outside this repository, with a copy on another computer. Keep `deploy/docker/.env` with it.
+
+If you run Honcho for memory, back up its database too, while Novogent is stopped, so both are from the same moment. Run this in the folder of Honcho's compose file:
+
+```bash
+(
+  set -eu
+  umask 077
+  volume=honcho_honcho-db
+  file="$HOME/honcho-$(date +%Y%m%d-%H%M%S).tar.gz"
+  docker volume inspect "$volume" > /dev/null
+  docker compose stop
+  docker run --rm -v "$volume":/data:ro debian:trixie-slim \
+    tar -cz --numeric-owner --exclude='./.replaced-*' -C /data . > "$file.part"
+  tar -tzf "$file.part" ./pgdata/PG_VERSION
+  mv "$file.part" "$file"
+  echo "Saved $file"
+)
+```
+
+Then run `docker compose start` there. Keep Honcho's own `.env` as well, because its database opens only with the password it was made with. If the volume has another name, `docker volume ls --filter name=honcho-db` shows it.
+
+### Update
+
+1. In `deploy/docker`, keep the image you run now and build the new one. Novogent keeps running meanwhile:
+
+   ```bash
+   docker image tag novogent:local novogent:previous && git pull --ff-only && docker compose build
+   ```
+
+2. [Back up](#back-up). Go on only when it printed `Saved`.
+3. Start the new version and watch its first start:
+
+   ```bash
+   docker compose up -d && docker compose logs -f novogent
+   ```
+
+With a Cloudflare Tunnel, write `docker compose --profile tunnel up -d` instead.
+
+### Go back to the version before
+
+An older version cannot open a database a newer one changed, so the database goes back with it. What people and Bots recorded in Novogent since the update is then missing. Hermes's own data stays as it is now; to take that back too, [restore](#restore) the archive from before the update.
+
+1. List the kept databases and pick the one from the time of the update:
+
+   ```bash
+   docker run --rm -v novogent_novogent-data:/data:ro debian:trixie-slim ls -l /data/.novogent/data
+   ```
+
+2. Put its name in the third line and run this in `deploy/docker`. The database in use moves to a folder named `replaced-<time>` beside it:
+
+   ```bash
+   (
+     set -eu
+     copy=novogent.db.before-update-PUT-THE-REST-OF-THE-NAME-HERE
+     docker image inspect novogent:previous > /dev/null
+     docker compose stop novogent
+     docker run --rm -e COPY="$copy" -v novogent_novogent-data:/data debian:trixie-slim sh -euc '
+       cd /data/.novogent/data
+       test -s "$COPY"
+       aside="replaced-$(date +%Y%m%d-%H%M%S)"
+       mkdir "$aside"
+       for file in novogent.db novogent.db-wal novogent.db-shm novogent.db-journal; do
+         if [ -e "$file" ]; then mv "$file" "$aside/"; fi
+       done
+       cp -p "$COPY" novogent.db
+     '
+     docker image tag novogent:previous novogent:local
+     docker compose up -d --no-build
+   )
+   ```
+
+If the update changed nothing in the database, there is no copy from its time. Then `docker image tag novogent:previous novogent:local && docker compose up -d --no-build` is enough.
+
+### Restore
+
+Use the version that made the backup, or a newer one. On a new server, clone this repository, put your `.env` into `deploy/docker` and stop the old server first, so the company never runs twice.
+
+Put the archive's name in the third line and run this in `deploy/docker`. What the volume held moves to `.replaced-<time>` inside it:
+
+```bash
+(
+  set -eu
+  file="$HOME/novogent-PUT-THE-TIME-HERE.tar.gz"
+  volume=novogent_novogent-data
+  tar -tzf "$file" ./.novogent/data/novogent.db
+  docker compose stop novogent
+  docker compose up --no-start novogent
+  docker run --rm -i -v "$volume":/data debian:trixie-slim sh -euc '
+    aside="/data/.replaced-$(date +%Y%m%d-%H%M%S)"
+    mkdir "$aside"
+    find /data -mindepth 1 -maxdepth 1 ! -name ".replaced-*" -exec mv -t "$aside" {} +
+    tar -xzp --numeric-owner -f - -C /data
+  ' < "$file"
+  docker compose up -d
+)
+```
+
+Restore Honcho's archive the same way in its own folder, before you start Novogent: set `volume` to its volume, check for `./pgdata/PG_VERSION` instead of the database, and leave the word `novogent` off the `docker compose` lines.
+
+Sign in and look around. When everything is there, delete what was replaced, because it takes room: `docker run --rm -v novogent_novogent-data:/data debian:trixie-slim sh -c 'rm -rf /data/.replaced-*'`.
 
 ## Coolify
 
@@ -135,7 +262,26 @@ The archive, `novogent-data.tar.gz` in your home folder, holds the company's dat
 3. Deploy. Coolify gives the service a domain (change it on the service before the first deploy if you want your own) and passes it to Novogent as `NOVOGENT_URL`.
 4. The owner code is `SERVICE_PASSWORD_OWNER` in the resource's environment variables. Open `https://<domain>/login`, enter it and create the owner account.
 
-Coolify's proxy serves the address over HTTPS, so passkeys and notifications work. The data lives in the `novogent-data` volume. Stop the service and back that volume up before you deploy a new version; what the first start then does with the database is described under [Docker Compose](#docker-compose).
+Coolify's proxy serves the address over HTTPS, so passkeys and notifications work. The data lives in the `novogent-data` volume. What Novogent does with it at a start is under [Keep the data](#keep-the-data).
+
+> **Warning.** Coolify finds the volume by its name. Rename the storage, change `novogent-data` in the compose file, or add the resource a second time, and the next deployment starts with an empty volume. The old one stays on the server. If the page asks you to create the first account of a company you already have, do not: put the old name back and deploy again. When you delete a resource, Coolify also deletes its volumes unless you clear that choice. A clone starts empty unless you choose **Clone volume data**.
+
+Under **Advanced > Operations**, set **Stop Grace Period (seconds)** to `60` where Coolify shows it, so the server can finish its work. On the server, leave **Delete Unused Volumes** off.
+
+### Back up on Coolify
+
+1. Open the resource, then **Backups**. Under **Storage backups**, press **Add**.
+2. As **Backup target**, choose the volume whose name ends in `novogent-data`. Set **Frequency** to `daily` and press **Create schedule**.
+3. Under **General > Backup schedule**, set **Archive behavior** to **Stop containers during archive**. A copy made while Novogent writes can be damaged.
+4. Turn on **S3** and choose a storage, because without it the archives lie on the same server as the company. Press **Save changes**.
+5. Press **Back up now** and check that **Executions** shows **Success**.
+6. Do the same for the `honcho-db` volume if you run Honcho on Coolify.
+
+Back up before each deployment of a new version.
+
+To restore, stop the resource in Coolify and download the archive. Coolify has no button that puts it back. On the server, `docker volume ls --filter name=novogent-data` shows the volume's name. List the archive with `tar -tzf <archive>` to see whether its files start at `./` or in a folder. For files at `./`, use the block under [Restore](#restore) with that volume name and without its `docker compose` lines, then deploy the resource. If they are in a folder, add `--strip-components=1` to the second `tar`, and leave out the first, which looks for the database at `./`.
+
+To go back to an earlier version, stop the resource, put the kept database back with the `docker run` part under [Go back to the version before](#go-back-to-the-version-before) and the volume's name on your server, then deploy the earlier commit.
 
 ## Memory (Honcho)
 
@@ -148,6 +294,9 @@ On Linux and macOS with Docker and Compose, Novogent sets Honcho up itself, and 
 1. In Novogent, open Settings, Memory as the owner and choose the thinking model (a small one is enough) and the search model. Connect a service that makes embeddings under Settings, Models first, such as OpenRouter: the search model's sheet lists that service's embedding models with their prices and suggests one (`qwen/qwen3-embedding-8b` on OpenRouter), and a model it does not list can be typed by name. Honcho asks the search model for 1536 dimensions (`HONCHO_EMBEDDING_DIMENSIONS`, fixed when its database is made), so Novogent tries the model at that size and keeps it only if it answers in it. Pick it once: facts kept with one model are found poorly by another.
 2. Copy the model address and the model key under For Honcho's settings, and set them with two secrets of your own in the compose file's environment: `NOVOGENT_MODEL_ADDRESS`, `NOVOGENT_MODEL_KEY`, `HONCHO_DB_PASSWORD` and `HONCHO_JWT_SECRET` (a long random value).
 3. Start it. Honcho listens on `http://127.0.0.1:5836` and its database on `127.0.0.1:5837`; every container uses the machine's network, because the model route answers this machine only, and nothing listens on another interface. The database keeps the `HONCHO_DB_PASSWORD` it was made with and asks every connection for it, so do not change the value afterwards.
+
+   Start it from the same folder each time. Docker names the database's volume after the folder (`honcho_honcho-db` for `deploy/honcho`), so a start from another folder, or with another `-p` name, makes an empty one. To move the file, find the old name with `docker volume ls --filter name=honcho-db` and start it with `docker compose -p <the part before _honcho-db> up -d`. `docker compose down -v` deletes the volume and all of memory.
+
 4. Make a key for each of two workspaces, a shared one and this computer's own. Each is a JWT signed with `HONCHO_JWT_SECRET`; Novogent refuses an admin key:
 
    ```bash

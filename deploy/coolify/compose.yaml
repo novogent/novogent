@@ -2,6 +2,8 @@
 #   Base Directory: /deploy/coolify    Docker Compose Location: /compose.yaml
 # Coolify gives the service a domain and passes it as NOVOGENT_URL, and makes the owner code the
 # first account's sign-up needs (shown as SERVICE_PASSWORD_OWNER in the resource's variables).
+# The company lives in the volume below. A new name for it here or in Coolify's storages starts an
+# empty one; deploy/README.md has the steps for backups and for a move.
 services:
   novogent:
     build:
@@ -9,12 +11,16 @@ services:
       dockerfile: deploy/docker/Dockerfile
       args:
         HERMES_IMAGE: ${HERMES_IMAGE:-nousresearch/hermes-agent:v1.1.0-desktop}
+    # The server ends its work and closes its database within 30 seconds; Hermes stops after it.
+    stop_grace_period: 60s
     environment:
       - SERVICE_URL_NOVOGENT_5831
       - NOVOGENT_URL=${SERVICE_URL_NOVOGENT_5831}
       # Coolify's proxy reaches Novogent over Docker's networks and names each visitor's address.
       - TRUSTED_PROXIES=10.0.0.0/8,172.16.0.0/12
       - NOVOGENT_OWNER_CODE=${SERVICE_PASSWORD_OWNER}
+      # Novogent refuses to start when its company's data is missing. `yes` starts a new, empty one.
+      - NOVOGENT_START_NEW=${NOVOGENT_START_NEW:-}
     volumes:
       - novogent-data:/opt/data
 

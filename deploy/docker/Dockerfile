@@ -37,6 +37,9 @@ RUN mkdir -p /opt/novogent/node_modules/novogent && \
       --no-audit --no-fund && \
     ln -s /opt/novogent/node_modules/novogent/bin/novogent.mjs /usr/local/bin/novogent && \
     rm /tmp/novogent.tgz && npm cache clean --force
+# On a stop, Hermes's supervisor signals the server first and waits for it. Without this it stops
+# everything else first and then gives the server three seconds.
+ENV S6_CMD_RECEIVE_SIGNALS=1
 # Not /opt/data/novogent: that folder is the company's, shared with the Bots through the plugin.
 ENV NOVOGENT_HOME=/opt/data/.novogent \
     NOVOGENT_WORKSPACE=/opt/data/workspace \
