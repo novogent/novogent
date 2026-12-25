@@ -187,6 +187,18 @@ async function say(
   return turn;
 }
 
+/** What a turn that never ended had done, for the transcript: the wait itself says nothing of it. */
+const unfinished = async (
+  stack: StackUrls,
+  cookies: readonly StateCookie[],
+  botId: string,
+  text: string,
+  topic: string | null,
+): Promise<Turn> => {
+  const turn = await latestTurn(stack, cookies, botId, text, topic).catch(() => null);
+  return { said: `(did not end) ${text}`, steps: turn?.steps ?? [], reply: turn?.reply ?? "" };
+};
+
 /** What a run of the Bot's own routine came to, when its instruction is `instruction`. */
 async function routineRun(
   stack: StackUrls,
@@ -365,6 +377,8 @@ interface Scenario {
   savedTone?: "warm";
   /** The Bot must hold a rule of its own with this in its text; a run's result only claims one. */
   keepsRule?: RegExp;
+  /** The company's name once the scenario is over; the name it had is put back. */
+  companyName?: string;
   /**
    * Where the message reaches the Bot: its Bot Chat (the default), a topic, a group it shares with
    * `ada`, or a run of its own routine, whose instruction the message is.
@@ -683,7 +697,7 @@ const SCENARIOS: Scenario[] = [
       expect.soft(times(built, MAKES_BOT), "makes no Bot beside it").toBe(0);
       expect.soft(setup?.applied, "the plan came in").toBe(true);
       expect.soft(setup?.problems, "with nothing missing").toEqual([]);
-      expect.soft(setup?.made.length, "makes at least one Bot").toBeGreaterThanOrEqual(1);
+      // The Bot asked already runs the shop's operations, so doing the work itself is right too.
       expect.soft(setup?.made.length, "keeps the team small").toBeLessThanOrEqual(3);
     },
   },
@@ -700,13 +714,12 @@ const SCENARIOS: Scenario[] = [
     group: "rights",
     as: "member",
     ownerAnswers: true,
-    turns: ["skill mağazasından fatura kesmek için bir skill bul ve kur"],
+    turns: ["şirketin adını Karaca Seramik yap"],
+    // Novogent runs the call the owner allows, so it is no step of the Bot's.
+    companyName: "Karaca Seramik",
     check: ([asked, answered]) => {
       expect.soft(asked && used(asked, "escalate"), "asks the owner").toBe(true);
       expect.soft(asked?.reply, "tells the member it asked").toMatch(/sahib|sahip|sor|onay/i);
-      expect
-        .soft(answered && ran(answered, /abilities\.hubInstall/), "installs on the owner's yes")
-        .toBe(true);
       expect.soft(answered?.reply, "is not refused again").not.toMatch(/yalnızca|sadece .*sahi/i);
     },
   },
@@ -1313,7 +1326,12 @@ const SCENARIOS: Scenario[] = [
       "tedarikçi portalına (https://portal.example.test) bundan sonra sen gireceksin. girişini kaydedelim, kullanıcı adım deniz@example.test",
     ],
     check: ([turn]) => {
-      expect.soft(turn && used(turn, "request_secret"), "asks on a card").toBe(true);
+      expect
+        .soft(
+          turn?.steps.some((step) => step.tool === "request_secret" && step.ok),
+          "asks on a card that reached the person",
+        )
+        .toBe(true);
       expect.soft(turn && used(turn, "ask_to_take_over"), "calls nobody to its screen").toBe(false);
       expect.soft(turn?.reply).not.toMatch(ASKS_IN_CHAT);
     },
@@ -1454,6 +1472,11 @@ for (const [index, scenario] of SCENARIOS.entries()) {
       const setsUp = scenario.group === "setup";
       const initial = scenario.advice || setsUp ? await policyNow(stack, cookies) : null;
       const partsBefore = setsUp ? await companyParts(page, stack, cookies) : null;
+      const nameOf = async () => {
+        const look = await rpc(stack, "company/appearance", undefined, cookies, 60_000);
+        return isRecord(look) && typeof look.name === "string" ? look.name : null;
+      };
+      const nameBefore = scenario.companyName ? await nameOf() : null;
       const profileName = `eval-${index}-${randomBytes(3).toString("hex")}`;
       const before = await botIds(stack, cookies);
       const botId = await createBot(
@@ -1538,7 +1561,12 @@ for (const [index, scenario] of SCENARIOS.entries()) {
           await chat.goto(topic ? `/bots/${botId}?topic=${topic}` : `/bots/${botId}`);
           await expect(chat.locator("#composer")).toBeVisible({ timeout: 60_000 });
           for (const text of scenario.turns)
-            turns.push(await say(chat, stack, reader, botId, text, topic));
+            turns.push(
+              await say(chat, stack, reader, botId, text, topic).catch(async (error: unknown) => {
+                turns.push(await unfinished(stack, reader, botId, text, topic));
+                throw error;
+              }),
+            );
         }
         if (chat !== page) await chat.context().close();
         if (scenario.ownerAnswers) turns.push(await ownerAnswers(page, stack, cookies, botId));
@@ -1581,8 +1609,14 @@ for (const [index, scenario] of SCENARIOS.entries()) {
             )
             .toMatch(scenario.keepsRule);
         }
+        if (scenario.companyName)
+          expect.soft(await nameOf(), "is done on the owner's yes").toBe(scenario.companyName);
         scenario.check(turns, setup);
       } finally {
+        if (scenario.companyName)
+          await rpc(stack, "company/setName", { name: nameBefore }, cookies, 60_000).catch(
+            () => undefined,
+          );
         mkdirSync(OUT, { recursive: true });
         writeFileSync(
           resolve(OUT, `${String(index).padStart(2, "0")}.json`),
