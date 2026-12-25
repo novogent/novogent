@@ -127,6 +127,8 @@ export async function workspaceApplication(
       const { headers } = c.res;
       if (!headers.has("x-content-type-options")) c.header("x-content-type-options", "nosniff");
       if (!headers.has("referrer-policy")) c.header("referrer-policy", "same-origin");
+      // An iPhone writes every answer that says nothing to its disk, a chat's messages too (ADR-019).
+      if (!headers.has("cache-control")) c.header("cache-control", "no-store");
       if (new URL(c.req.raw.url).pathname.startsWith("/app-frame/")) return;
       c.header("x-frame-options", "DENY");
       if (!headers.has("content-security-policy"))

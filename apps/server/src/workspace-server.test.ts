@@ -229,6 +229,8 @@ if (!["profile list","plugins enable novogent"].includes(process.argv.slice(2).j
   const guarded = await fetch(root + "/api/health");
   assert.equal(guarded.headers.get("x-frame-options"), "DENY");
   assert.equal(guarded.headers.get("content-security-policy"), "frame-ancestors 'none'");
+  const answered = await fetch(root + status, { method: "POST", body: "{}" });
+  assert.equal(answered.headers.get("cache-control"), "no-store", "no device keeps an answer");
   const large = { padding: "x".repeat(70_000) };
   assert.equal((await post(port, host, status, "", large)).status, 413);
   assert.equal((await post(port, host, status, primary.cookie, large)).status, 200);

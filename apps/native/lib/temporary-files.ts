@@ -1,5 +1,6 @@
 import { Directory, File, Paths } from "expo-file-system";
 import { useSyncExternalStore } from "react";
+import { Platform } from "react-native";
 
 // Files on their way through the phone live in the cache folder, in two directories. What the person
 // opened goes when the app locks, starts or loses its session. What they send or hand to another app
@@ -33,9 +34,9 @@ function place(within: Directory, name: string): File {
   return new File(folder, cleanName(name));
 }
 
-function empty(directory: Directory): void {
+function empty(kept: Directory | File): void {
   try {
-    if (directory.exists) directory.delete();
+    if (kept.exists) kept.delete();
   } catch {
     // The system empties the cache too; what is left goes at the next start.
   }
@@ -98,8 +99,23 @@ export function emptyOpenedFiles(): void {
   for (const listener of listeners) listener();
 }
 
+/** Removes the server's answers that iOS keeps on its own, from a server that did not forbid it. */
+function emptyAnswers(): void {
+  if (Platform.OS !== "ios") return;
+  try {
+    for (const folder of Paths.cache.list()) {
+      if (!(folder instanceof Directory) || !new File(folder, "Cache.db").exists) continue;
+      empty(new Directory(folder, "fsCachedData"));
+      for (const end of ["", "-wal", "-shm"]) empty(new File(folder, `Cache.db${end}`));
+    }
+  } catch {
+    // A folder that cannot be listed is tried again at the next start.
+  }
+}
+
 /** Empties everything, as the app starts and as a session ends. */
 export function emptyTemporaryFiles(): void {
+  emptyAnswers();
   empty(OUTGOING);
   emptyOpenedFiles();
 }
