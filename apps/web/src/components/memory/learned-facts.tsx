@@ -294,7 +294,8 @@ function FactCard({ memory, fact }: { memory: string; fact: LearnedFact }) {
   );
 }
 
-function FactEditor({
+/** A fact's words and last day, changed in place; `onDone` leaves the editor. */
+export function FactEditor({
   memory,
   fact,
   finePointer,

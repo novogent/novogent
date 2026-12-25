@@ -161,7 +161,7 @@ test("recall reads each team nearest first, with its key, and what the team lear
     fact("t1", ada, "Invoices go out on Fridays."),
     fact("t2", cem, "Deniz prefers short reports.", "person-u2"),
   ]);
-  const text = await service(fake.honcho).recall(
+  const { context: text, used } = await service(fake.honcho).recall(
     CEM,
     { id: "s1", title: "Bot Chat", behind: DENIZ },
     "When do invoices go out?",
@@ -171,6 +171,10 @@ test("recall reads each team nearest first, with its key, and what the team lear
     text.includes(`The team @ada leads (team:bot:${ADA}):\n- "Invoices go out on Fridays." [t1]`),
   );
   assert.match(text, /What the team you lead learned about Ece:\n- "Deniz prefers short reports\./);
+  assert.deepEqual(
+    used.find(({ id }) => id === "t2"),
+    { id: "t2", memory: `team:bot:${CEM}`, observed: "person-u2" },
+  );
 });
 
 test("a hand-over moves a team's facts, its own and what it learned of others, and records each move", async () => {
@@ -247,14 +251,15 @@ test("a group learns from each member's copy of the room, and a member recalls w
     user: "Hi",
     assistant: "Hello",
   });
-  const text = await memory.recall(SOLO, room, "What currency?", ece);
+  const { context: text } = await memory.recall(SOLO, room, "What currency?", ece);
 
   const [made] = fake.sessions;
   assert.deepEqual(made?.peers?.[group], { observe_me: false, observe_others: true });
   assert.equal(made?.scopes, undefined, "no scope: leaving one deletes what it learned");
   assert.match(text, /What this group learned about Ece:\n- "Ece wants totals in euros\." \[g1\]/);
-  const own = await memory.recall(SOLO, { id: "s1", title: "Bot Chat" }, "What currency?", ece);
-  assert.doesNotMatch(own, /this group/);
+  const alone = { id: "s1", title: "Bot Chat" };
+  const own = await memory.recall(SOLO, alone, "What currency?", ece);
+  assert.doesNotMatch(own.context, /this group/);
 });
 
 test("the memory Bot starts each session with the steps of this version, and other Bots never do", async () => {

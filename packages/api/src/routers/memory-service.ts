@@ -33,7 +33,7 @@ import { z } from "zod";
 
 import type { Access } from "../access/access";
 import { chartFor } from "../access/filters";
-import { organizationDesk, parseMember } from "../company/organization";
+import { organizationDesk } from "../company/organization";
 import type { Context } from "../context";
 import { protectedProcedure, superadminProcedure } from "../index";
 import {
@@ -66,8 +66,11 @@ import {
   MemoryNotReachable,
   MemorySpaceConflict,
 } from "../memory/setup";
+import { aboutCaller, leads, opensMemory } from "../memory/opening";
+import { factsOfNotes, readReplyNotes } from "../memory/traces";
 import {
   MemoryChangeNotUndoable,
+  factNow,
   memoryChangesSince,
   memoryOfEntry,
   readerOf,
@@ -75,7 +78,9 @@ import {
   recordMemoryWrite,
   undoMemoryWrite,
 } from "../memory/writes";
+import { chatInput } from "../company/chat-input";
 import { botDraftSchema, botIdSchema, type BotDraftInput } from "../schemas/bots";
+import { groupIdSchema } from "../schemas/groups";
 import {
   addLinkedMemorySpaceSchema,
   embeddingModelsInputSchema,
@@ -92,10 +97,13 @@ import {
   memorySummarySchema,
   memoryWorkspaceInputSchema,
   recallTokensSchema,
+  replyFactSchema,
+  replyNoteSchema,
   setMemoryModelInputSchema,
   teamLearningSchema,
   type MemoryModel,
   type LearnedFact,
+  type ReplyFact,
 } from "../schemas/memory";
 import { makeBot, type Maker } from "../company/provision";
 
@@ -112,12 +120,6 @@ const memoryOff = { MEMORY_OFF: { status: 409 } } as const;
 
 type Person = { id: string; superadmin?: boolean | null };
 
-/** Whether the caller leads the team `lead` names: themselves, or through a Bot they manage. */
-function leads(access: Access, lead: string): boolean {
-  const { kind, ref } = parseMember(lead);
-  return kind === "bot" ? access.may(ref, "manage") : ref === access.person?.id;
-}
-
 /** The keys of the memories the caller may open, of which `teams` names the leads; null for all. */
 function readableMemories(access: Access, teams: readonly string[]): string[] | null {
   if (access.owner) return null;
@@ -133,14 +135,10 @@ async function openable(
   context: CompanySource & { person: Person | null; access: Access },
   key: string,
 ): Promise<MemoryRef> {
-  const { person, access } = context;
   const ref = parseMemoryKey(key);
   if (!ref) throw new ORPCError("NOT_FOUND");
-  if (ref.kind === "person" && ref.userId !== person?.id) throw new ORPCError("NOT_FOUND");
-  if (ref.kind === "bot" && !access.owner) throw new ORPCError("NOT_FOUND");
-  if (ref.kind === "team" && !access.owner && !leads(access, ref.lead))
-    throw new ORPCError("NOT_FOUND");
   if (ref.kind === "group") await roomFor(context, await context.hermes(), ref.roomId);
+  else if (!opensMemory(context.access, ref)) throw new ORPCError("NOT_FOUND");
   await verifyMemoryTarget(context, ref);
   return ref;
 }
@@ -163,17 +161,27 @@ async function withMemory<T>(
   }
 }
 
-/** Changes one fact of a memory the caller may open, once the fact proves to be that memory's. */
+/**
+ * Changes one fact, once it proves to be the named memory's: any of a memory the caller may open,
+ * and one about the caller in whichever memory keeps it.
+ */
 async function onFact<T>(
   context: Parameters<typeof openable>[0],
   input: { memory: string; id: string },
   off: () => Error,
   change: (memory: MemoryService, fact: { ref: MemoryRef; conclusion: Conclusion }) => Promise<T>,
 ): Promise<T> {
-  const ref = await openable(context, input.memory);
   return withMemory(context, off, async (memory) => {
-    const conclusion = await factOf(memory, ref, input.id, context.person?.id ?? "");
-    return change(memory, { ref, conclusion });
+    const found = await memory.factMemory(input.id);
+    const mine = found && aboutCaller(context.access, found.conclusion.observed_id);
+    if (!mine) await openable(context, input.memory);
+    if (
+      !found ||
+      memoryKey(found.ref) !== input.memory ||
+      !memory.opens(context.person?.id ?? "", found.conclusion.observed_id)
+    )
+      throw new ORPCError("NOT_FOUND");
+    return change(memory, found);
   });
 }
 
@@ -235,21 +243,57 @@ async function toLearned(db: Database, facts: MemoryFact[]): Promise<LearnedFact
   });
 }
 
-/** The fact, when it is this memory's and not about someone else; any other reads as missing. */
-async function factOf(
+/** A fact as the memory service holds it, as the lists have it. */
+const heldFact = ({ ref, conclusion }: { ref: MemoryRef; conclusion: Conclusion }): MemoryFact => ({
+  id: conclusion.id,
+  memory: memoryKey(ref),
+  text: conclusion.content,
+  createdAt: conclusion.created_at,
+  about: conclusion.observed_id === conclusion.observer_id ? null : conclusion.observed_id,
+  source: null,
+});
+
+/** The facts behind some notes under a reply, as they stand now; a removed one has no fact. */
+async function replyFacts(
+  context: Pick<Context, "db"> & { access: Access },
   memory: MemoryService,
-  ref: MemoryRef,
-  id: string,
-  reader: string,
-): Promise<Conclusion> {
-  const found = await memory.factMemory(id);
-  if (
-    !found ||
-    memoryKey(found.ref) !== memoryKey(ref) ||
-    !memory.opens(reader, found.conclusion.observed_id)
-  )
-    throw new ORPCError("NOT_FOUND");
-  return found.conclusion;
+  notes: readonly string[],
+): Promise<ReplyFact[]> {
+  const { db } = context;
+  const facts = await factsOfNotes(db, context.access, notes);
+  const people = new Map<string, string>();
+  const shown = await Promise.all(
+    facts.map(async ({ note, id, memory: key }): Promise<ReplyFact> => {
+      const now = await factNow(db, key, id);
+      const found = now && (await memory.factMemory(now.id));
+      if (!now || !found || memoryKey(found.ref) !== key)
+        return { note, key: id, memory: key, fact: null, by: null };
+      const [end, [fact]] = await Promise.all([
+        readEnds(db, key, [now.id]),
+        toLearned(db, [heldFact(found)]),
+      ]);
+      const day = end.get(now.id);
+      if (now.by?.kind === "person" && now.by.id) people.set(now.by.id, "");
+      return {
+        note,
+        key: id,
+        memory: key,
+        fact: fact ? { ...fact, until: day?.until ?? null, guessed: day?.guessed ?? false } : null,
+        by: now.by && { ...now.by, name: now.by.kind === "bot" ? now.by.id : null },
+      };
+    }),
+  );
+  if (people.size === 0) return shown;
+  const named = await db
+    .select({ id: user.id, name: user.name })
+    .from(user)
+    .where(inArray(user.id, [...people.keys()]));
+  for (const { id, name } of named) people.set(id, name);
+  return shown.map((each) =>
+    each.by?.kind === "person" && each.by.id
+      ? { ...each, by: { ...each.by, name: people.get(each.by.id) || null } }
+      : each,
+  );
 }
 
 /** The last day a person sets, which ends the fact without asking anybody. */
@@ -631,10 +675,8 @@ export const memoryServiceProcedures = {
         );
         const facts = held.flatMap((found) => {
           if (!found || memoryKey(found.ref) !== key) return [];
-          const { id, content, created_at, observer_id, observed_id } = found.conclusion;
-          if (!memory.opens(context.person?.id ?? null, observed_id)) return [];
-          const about = observed_id === observer_id ? null : observed_id;
-          return [{ id, memory: key, text: content, createdAt: created_at, about, source: null }];
+          if (!memory.opens(context.person?.id ?? null, found.conclusion.observed_id)) return [];
+          return [heldFact(found)];
         });
         return { facts: await dated(context.db, key, facts, { ended: true }) };
       });
@@ -750,6 +792,38 @@ export const memoryServiceProcedures = {
       return { changes: await recentMemoryWrites(context.db, memoryKey(ref), 50, reader) };
     }),
 
+  /**
+   * What stands about memory under the replies of a chat since a moment: how many facts the Bot was
+   * given and what it changed, each cut to what the caller may open.
+   */
+  replyNotes: protectedProcedure
+    .input(chatInput.extend({ since: z.number().int().nonnegative() }))
+    .output(z.object({ notes: z.array(replyNoteSchema) }))
+    .handler(async ({ context, input }) => {
+      const place = { botId: input.botId, topic: input.topic ?? null };
+      return { notes: await readReplyNotes(context.db, context.access, place, input.since) };
+    }),
+
+  /** The same under the replies of a group. */
+  groupReplyNotes: protectedProcedure
+    .input(z.object({ groupId: groupIdSchema, since: z.number().int().nonnegative() }))
+    .output(z.object({ notes: z.array(replyNoteSchema) }))
+    .handler(async ({ context, input }) => {
+      const place = { room: input.groupId };
+      return { notes: await readReplyNotes(context.db, context.access, place, input.since) };
+    }),
+
+  /** The facts behind notes under a reply, as they stand now and as far as the caller may open them. */
+  replyFacts: protectedProcedure
+    .input(z.object({ notes: z.array(z.string().min(1).max(100)).min(1).max(50) }))
+    .output(z.object({ facts: z.array(replyFactSchema) }))
+    .errors(memoryOff)
+    .handler(({ context, input, errors }) =>
+      withMemory(context, errors.MEMORY_OFF, async (memory) => ({
+        facts: await replyFacts(context, memory, input.notes),
+      })),
+    ),
+
   /** Undoes a fact's latest change, as a change of its own. */
   undoChange: protectedProcedure
     .input(z.object({ id: z.string().min(1).max(100) }))
@@ -757,9 +831,9 @@ export const memoryServiceProcedures = {
     .errors({ ...memoryOff, CHANGE_NOT_UNDOABLE: { status: 409 } })
     .handler(async ({ context, input, errors }) => {
       const reader = await readerOf(context.db, context.person?.id ?? null);
-      const key = await memoryOfEntry(context.db, input.id, reader);
-      if (!key) throw new ORPCError("NOT_FOUND");
-      await openable(context, key);
+      const entry = await memoryOfEntry(context.db, input.id, reader);
+      if (!entry) throw new ORPCError("NOT_FOUND");
+      if (!aboutCaller(context.access, entry.observed)) await openable(context, entry.memory);
       return withMemory(context, errors.MEMORY_OFF, async (memory) => {
         try {
           return await undoMemoryWrite(context.db, memory, context.actor, input.id);

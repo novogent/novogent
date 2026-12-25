@@ -13,7 +13,7 @@ import { HERMES_MIN_VERSION } from "@novogent/hermes/install";
 import { call } from "@orpc/server";
 import { eq } from "drizzle-orm";
 
-import { testPerson } from "../access/access.fixtures";
+import { testConversation, testPerson } from "../access/access.fixtures";
 import { recordAuthority } from "../access/authority";
 import { runAction } from "../bot-calls";
 import { ToolRefusal } from "../company/desk";
@@ -361,6 +361,35 @@ test("a Bot gives a fact its last day, and none that has passed", async (t) => {
   const { id, memory } = await saveUntil("2999-01-05");
   const end = (await readEnds(store.db, String(memory), [String(id)])).get(String(id));
   assert.deepEqual(end, { until: "2999-01-05", guessed: true, asks: true });
+});
+
+test("a person reads and takes back what a Bot kept about them, in a memory they may not open", async (t) => {
+  const stored = keepsFacts(t);
+  await testPerson(store.db, "olga", { owner: true });
+  const mert = await testPerson(store.db, "mert", { on: [ada] });
+  await testConversation(store.db, "mert", ada, "s1", false);
+  await save("own", turn({ person: mert.user }));
+  assert.equal(stored.length, 1);
+  const as = { context: { ...server(), session: mert } };
+  const input = { botId: ada, topic: "s1", since: 0 };
+  // The note is kept beside the turn, which does not wait for it.
+  let { notes } = await call(appRouter.memory.replyNotes, input, as);
+  for (let tries = 0; notes.length === 0 && tries < 50; tries++) {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    ({ notes } = await call(appRouter.memory.replyNotes, input, as));
+  }
+  const [note] = notes;
+  assert.ok(note?.kind === "wrote");
+  assert.deepEqual([note.act, note.state, note.text], ["saved", "latest", "Ships on Fridays."]);
+  const { facts } = await call(appRouter.memory.replyFacts, { notes: [note.id] }, as);
+  assert.equal(facts[0]?.fact?.text, "Ships on Fridays.");
+  await assert.rejects(call(appRouter.memory.facts, { memory: `bot:${ada}` }, as), {
+    code: "NOT_FOUND",
+  });
+  await call(appRouter.memory.undoChange, { id: note.change }, as);
+  const after = await call(appRouter.memory.replyNotes, input, as);
+  assert.ok(after.notes[0]?.kind === "wrote" && after.notes[0].state === "undone");
+  assert.equal(after.notes[0].text, null);
 });
 
 test("a review forgets at most a fifth of a memory, and nothing about health", async () => {

@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import type { Database } from "@novogent/db";
 import { entryMoment, recordChange, type Actor, type Tx } from "@novogent/db/audit";
 import { user } from "@novogent/db/schema/auth";
+import { memoryTrace } from "@novogent/db/schema/memory-notes";
 import {
   groupMessage,
   sharedConversation,
@@ -139,9 +140,10 @@ export async function setSharedBotsIn(
   });
 }
 
-/** Forgets a conversation that was deleted in Hermes. */
+/** Forgets a conversation that was deleted in Hermes, and which facts stood behind its replies. */
 export async function deleteShared(db: Database, id: string): Promise<void> {
   await db.delete(sharedConversation).where(eq(sharedConversation.id, id));
+  await db.delete(memoryTrace).where(eq(memoryTrace.room, id));
 }
 
 /** The recorded conversations among `ids`. */

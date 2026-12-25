@@ -66,7 +66,7 @@ test("an edit is undone to the text it replaced, and only a fact's latest change
   assert.equal(changes[1]?.undone, true);
   assert.equal(changes[2]?.actor.id, bot.id);
   assert.equal(changes[2]?.actor.name, bot.id);
-  assert.equal(await memoryOfEntry(store.db, edited, null), "company");
+  assert.equal((await memoryOfEntry(store.db, edited, null))?.memory, "company");
   // The company's own audit list keeps to its records; memory has its own history.
   assert.deepEqual((await listAudit(store.db, { limit: 10 })).entries, []);
 });
@@ -149,8 +149,8 @@ test("the same fact ID in another workspace cannot join a Bot's audit history", 
     before: null,
     after: fact("shared", "A company note"),
   });
-  assert.equal(await memoryOfEntry(store.db, local, null), key);
-  assert.equal(await memoryOfEntry(store.db, shared, null), "company");
+  assert.equal((await memoryOfEntry(store.db, local, null))?.memory, key);
+  assert.equal((await memoryOfEntry(store.db, shared, null))?.memory, "company");
   assert.deepEqual(
     (await recentMemoryWrites(store.db, key, 10, null)).map((entry) => entry.id),
     [local],
@@ -175,7 +175,10 @@ test("once several people have accounts, a change about one of them is listed to
   const owner = await readerOf(store.db, "u1");
   const ece = await readerOf(store.db, "u2");
   assert.equal(await memoryOfEntry(store.db, about, owner), null);
-  assert.equal(await memoryOfEntry(store.db, about, ece), key);
+  assert.deepEqual(await memoryOfEntry(store.db, about, ece), {
+    memory: key,
+    observed: "person-u2",
+  });
   assert.equal((await recentMemoryWrites(store.db, key, 10, owner)).length, 1);
   assert.equal((await recentMemoryWrites(store.db, key, 10, ece)).length, 2);
   assert.equal((await memoryChangesSince(store.db, null, start, owner)).today, 1);

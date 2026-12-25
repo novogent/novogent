@@ -138,6 +138,9 @@ export function rereadMemories(orpc: Api["orpc"], queryClient: QueryClient) {
     queryClient.invalidateQueries({ queryKey: orpc.memory.searchFacts.key() }),
     queryClient.invalidateQueries({ queryKey: orpc.memory.changes.key() }),
     queryClient.invalidateQueries({ queryKey: orpc.memory.summary.key() }),
+    queryClient.invalidateQueries({ queryKey: orpc.memory.replyNotes.key() }),
+    queryClient.invalidateQueries({ queryKey: orpc.memory.groupReplyNotes.key() }),
+    queryClient.invalidateQueries({ queryKey: orpc.memory.replyFacts.key() }),
   ]);
 }
 

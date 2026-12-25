@@ -141,10 +141,16 @@ test("a linked workspace is read across its peers and never changed", async () =
   const linked = found.find((fact) => fact.id === "remote-fact");
   assert.equal(linked?.source, "Staff laptop");
   assert.equal(linked?.memory, `bot:${REMOTE}`);
+  const recalled = await memory.recall(ADA, session, "invoices", null);
   assert.ok(
-    (await memory.recall(ADA, session, "invoices", null)).includes(
+    recalled.context.includes(
       `Staff laptop (bot:${REMOTE}):\n- "Remote Bot handles invoices." [remote-fact]`,
     ),
+  );
+  assert.equal(
+    recalled.used.some(({ id }) => id === "remote-fact"),
+    false,
+    "nobody corrects another computer's fact from here",
   );
 
   await assert.rejects(

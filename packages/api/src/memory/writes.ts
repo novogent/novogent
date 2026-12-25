@@ -13,7 +13,7 @@ import {
   type MemoryWrite,
 } from "@novogent/memory";
 import { ORPCError } from "@orpc/server";
-import { and, count, desc, eq, gte, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import type { Actor } from "@novogent/db/audit";
@@ -189,20 +189,117 @@ export const readerOf = async (db: Database, userId: string | null): Promise<str
 export const inMemory = (memory: string) =>
   sql`substr(${auditEntry.subjectId}, 1, ${memory.length + 1}) = ${`${memory}|`}`;
 
-/** The memory a recorded write changed, or null when `reader` may open no memory write by that id. */
+/** A recorded write as the lines under a reply tell it. */
+export interface WriteNow {
+  change: string;
+  memory: string;
+  observed: string;
+  /** The fact it left, or the one it removed, by the id it had then. */
+  factId: string;
+  act: "saved" | "changed" | "forgot";
+  /**
+   * What became of it: still the fact's latest change, undone, or followed by a later one that
+   * changed the fact or removed it.
+   */
+  state: "latest" | "undone" | "changed" | "forgotten";
+  /** The fact's words as they are now; null once it is gone. */
+  text: string | null;
+}
+
+/** Recorded writes by id, each with what became of its fact since. */
+export async function writesNow(
+  db: Pick<Database, "select">,
+  ids: readonly string[],
+): Promise<Map<string, WriteNow>> {
+  if (ids.length === 0) return new Map();
+  const entries = await db
+    .select()
+    .from(auditEntry)
+    .where(and(eq(auditEntry.subject, MEMORY_SUBJECT), inArray(auditEntry.id, [...ids])));
+  const subjects = [...new Set(entries.map((entry) => entry.subjectId))];
+  const latest = await latestOf(db, subjects);
+  return new Map(
+    entries.flatMap((entry): [string, WriteNow][] => {
+      const before = stateOf(entry.before);
+      const after = stateOf(entry.after);
+      const fact = after ?? before;
+      if (!fact) return [];
+      const last = latest.get(entry.subjectId);
+      const now = stateOf(last?.after);
+      const state =
+        entry.undoneBy !== null
+          ? "undone"
+          : last?.id === entry.id
+            ? "latest"
+            : now
+              ? "changed"
+              : "forgotten";
+      return [
+        [
+          entry.id,
+          {
+            change: entry.id,
+            memory: entry.subjectId.slice(0, entry.subjectId.indexOf("|")),
+            observed: fact.observed,
+            factId: fact.id,
+            act: before === null ? "saved" : after === null ? "forgot" : "changed",
+            state,
+            text: state === "undone" ? null : (now?.text ?? null),
+          },
+        ],
+      ];
+    }),
+  );
+}
+
+/** The newest recorded write of each fact, by the record it belongs to. */
+async function latestOf(db: Pick<Database, "select">, subjects: readonly string[]) {
+  const rows = await db
+    .select()
+    .from(auditEntry)
+    .where(
+      and(eq(auditEntry.subject, MEMORY_SUBJECT), inArray(auditEntry.subjectId, [...subjects])),
+    )
+    .orderBy(...newestFirst);
+  const latest = new Map<string, (typeof rows)[number]>();
+  for (const row of rows) if (!latest.has(row.subjectId)) latest.set(row.subjectId, row);
+  return latest;
+}
+
+/**
+ * The id a fact has now and who changed it last, from the id it once had: null once it was removed.
+ * A fact no recorded write touched keeps its id, and `by` is null.
+ */
+export async function factNow(
+  db: Pick<Database, "select">,
+  memory: string,
+  factId: string,
+): Promise<{ id: string; by: { kind: Actor["kind"]; id: string | null } | null } | null> {
+  const subject = await lineageOf(db, memory, factId);
+  const last = (await latestOf(db, [subject])).get(subject);
+  if (!last) return { id: factId, by: null };
+  const now = stateOf(last.after);
+  return now ? { id: now.id, by: { kind: last.actorKind, id: last.actorId } } : null;
+}
+
+/** The memory a recorded write changed and whom it is about, or null when `reader` may open no memory write by that id. */
 export async function memoryOfEntry(
   db: Pick<Database, "select">,
   entryId: string,
   reader: string | null,
-): Promise<string | null> {
+): Promise<{ memory: string; observed: string } | null> {
   const [entry] = await db
-    .select({ subjectId: auditEntry.subjectId })
+    .select({ subjectId: auditEntry.subjectId, observed })
     .from(auditEntry)
     .where(
       and(eq(auditEntry.id, entryId), eq(auditEntry.subject, MEMORY_SUBJECT), readableBy(reader)),
     )
     .limit(1);
-  return entry ? entry.subjectId.slice(0, entry.subjectId.indexOf("|")) : null;
+  if (!entry) return null;
+  return {
+    memory: entry.subjectId.slice(0, entry.subjectId.indexOf("|")),
+    observed: entry.observed ?? "",
+  };
 }
 
 /**

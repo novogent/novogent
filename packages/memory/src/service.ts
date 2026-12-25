@@ -113,6 +113,14 @@ export interface MemoryFact {
   source: string | null;
 }
 
+/** A fact a Bot was given before a turn, by its id: the memory it is of and whom it is about. */
+export interface RecalledFact {
+  id: string;
+  memory: string;
+  /** The peer it is about, as Honcho names it. */
+  observed: string;
+}
+
 /** Another installation's workspace this installation may read, such as the CEO's read access. */
 export interface LinkedMemorySpace {
   id: string;
@@ -675,15 +683,18 @@ export class MemoryService {
       .join("\n\n");
   }
 
-  /** The facts nearest to the turn's message, within the company's recall budget. */
+  /**
+   * The facts nearest to the turn's message, within the company's recall budget: the `context` the
+   * Bot reads and which facts of this installation's memories stand in it.
+   */
   async recall(
     profile: string,
     session: CallSession,
     query: string,
     author: TurnAuthor | null,
-  ): Promise<string> {
+  ): Promise<{ context: string; used: RecalledFact[] }> {
     const text = query.trim().slice(0, 2000);
-    if (!text) return "";
+    if (!text) return { context: "", used: [] };
     const company = this.spaces.company.within(RECALL_TIMEOUT_MS);
     const local = this.spaces.private.within(RECALL_TIMEOUT_MS);
     const own = peerOf({ kind: "bot", profile });
@@ -693,6 +704,7 @@ export class MemoryService {
       observer: string;
       observed: string;
       honcho: Honcho;
+      linked?: true;
     }[] = [];
     const room = groupOfTitle(session.title);
     // What a Bot or a team knows of a writer came from that person's own conversations, so a group
@@ -753,6 +765,7 @@ export class MemoryService {
           observer: peer,
           observed: peer,
           honcho,
+          linked: true,
         });
       }
     }
@@ -781,12 +794,15 @@ export class MemoryService {
           }),
       })),
     );
-    return [
-      formatRecall(sections, this.policy.recallTokens * CHARS_PER_TOKEN),
-      missedNote(missed, sources.length),
-    ]
-      .filter(Boolean)
-      .join("\n\n");
+    const recalled = formatRecall(sections, this.policy.recallTokens * CHARS_PER_TOKEN);
+    return {
+      context: [recalled.text, missedNote(missed, sources.length)].filter(Boolean).join("\n\n"),
+      used: recalled.kept.flatMap(({ section, id }) => {
+        const source = sources[section];
+        const ref = source && !source.linked ? refOfPeer(source.observer) : null;
+        return source && ref ? [{ id, memory: memoryKey(ref), observed: source.observed }] : [];
+      }),
+    };
   }
 
   /** The linked workspaces a turn may read: an owner linked them, so only an owner's own turns. */

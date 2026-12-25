@@ -84,9 +84,9 @@ test("a recall names the memory that did not answer, and says nothing when all d
       async () => ({ teams: [], below: [] }),
     ).recall(BOT, chat(of("ece")), "When do we ship?", null);
   const partly = await recall(slow);
-  assert.match(partly, /"Ships\."/);
-  assert.match(partly, /Part of memory \(.+\) did not answer in time/);
-  assert.doesNotMatch(await recall(fake.honcho), /did not answer/);
+  assert.match(partly.context, /"Ships\."/);
+  assert.match(partly.context, /Part of memory \(.+\) did not answer in time/);
+  assert.doesNotMatch((await recall(fake.honcho)).context, /did not answer/);
 });
 
 test("a fact whose last day has passed is neither recalled nor found, and one like it still is", async () => {
@@ -102,7 +102,7 @@ test("a fact whose last day has passed is neither recalled nor found, and one li
     async () => ({ teams: [], below: [] }),
     async () => new Set([endKey("company", "c1"), endKey("bot:other", "c2")]),
   );
-  const recalled = await memory.recall(BOT, chat(of("ece")), "Are we closed?", null);
+  const { context: recalled } = await memory.recall(BOT, chat(of("ece")), "Are we closed?", null);
   assert.doesNotMatch(recalled, /6 January/);
   assert.match(recalled, /Closed on Sundays/);
   const found = await memory.search(BOT, chat(of("ece")), "closed", "company");
@@ -226,7 +226,7 @@ test("a turn nobody stands behind reaches the Bot's own memory and its group's a
   const read = async (behind: Behind | undefined, title?: string) => {
     const session = { id: "s1", title: title ?? "Bot Chat", behind };
     const found = await memory.search(BOT, session, "work", "all");
-    const recalled = await memory.recall(BOT, session, "work", null);
+    const { context: recalled } = await memory.recall(BOT, session, "work", null);
     for (const { text } of found) assert.ok(recalled.includes(text), text);
     assert.equal(/Rent|ships/.test(recalled), found.length > 2);
     return [...new Set(found.map((fact) => (fact.source ? "linked" : fact.memory)))];

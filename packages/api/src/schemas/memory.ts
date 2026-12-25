@@ -290,6 +290,48 @@ export const memoryChangeSchema = z.object({
 });
 export type MemoryChange = z.infer<typeof memoryChangeSchema>;
 
+/**
+ * What stands under a reply about memory: how many facts the Bot was given for the message
+ * (`used`), or a change it made to a memory while it answered (`wrote`).
+ */
+export const replyNoteSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("used"),
+    id: z.string(),
+    botId: botIdSchema,
+    at: z.number(),
+    /** The facts among them the asker may open. */
+    count: z.number().int().positive(),
+  }),
+  z.object({
+    kind: z.literal("wrote"),
+    id: z.string(),
+    botId: botIdSchema,
+    at: z.number(),
+    /** The recorded change, which `memory.undoChange` takes. */
+    change: z.string(),
+    act: z.enum(["saved", "changed", "forgot"]),
+    /** Whether it is still the fact's latest change, or what came after it. */
+    state: z.enum(["latest", "undone", "changed", "forgotten"]),
+    /** The fact's words as they are now; null once it is gone. */
+    text: z.string().nullable(),
+  }),
+]);
+export type ReplyNote = z.infer<typeof replyNoteSchema>;
+
+/** A fact behind a reply as it stands now. */
+export const replyFactSchema = z.object({
+  note: z.string(),
+  /** Names the fact within its note, by the id it had at the time. */
+  key: z.string(),
+  memory: memoryKeySchema,
+  /** Null once it was forgotten. */
+  fact: learnedFactSchema.nullable(),
+  /** Who noted or changed it last; null for what memory concluded from conversations by itself. */
+  by: memoryChangeSchema.shape.actor.nullable(),
+});
+export type ReplyFact = z.infer<typeof replyFactSchema>;
+
 /** How many members of one kind the company has, and the notes their memories hold together. */
 export const memoryTallySchema = z.object({
   members: z.number().int().nonnegative(),

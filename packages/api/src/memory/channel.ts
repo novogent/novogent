@@ -34,6 +34,7 @@ import { accessOf, currentPerson } from "../access/access";
 import { readNote } from "../lookout/mark";
 import { runMemoryAction } from "../company/ability-dispatch";
 import { botSession, fromMessagingApp, memoryOf, verifyMemoryTarget } from "./runtime";
+import { keepTrace } from "./traces";
 import { recordMemoryWrite } from "./writes";
 
 // What Novogent's memory provider and the Bots' memory tools ask the server (ADR-026). The provider
@@ -287,6 +288,12 @@ export async function runMemoryTool(
   const behind = await behindOf(options, botId, turn, raw.id);
   const session = await checkedSession(options, botId, raw.id, raw.title, behind);
   const actor = { kind: "bot" as const, id: botId };
+  const at = new Date();
+  /** The change shows under the reply it was made in; a run's own page tells what a run did. */
+  const traced = (wrote: string) => {
+    if (turn.run) return;
+    void keepTrace(options, botId, { ...session, id: raw.id }, { wrote }, at).catch(() => {});
+  };
   try {
     if ("memory" in call.args) {
       const explicit = parseMemoryKey(call.args.memory);
@@ -308,20 +315,20 @@ export async function runMemoryTool(
         const end = await endByBot(options, call.args);
         const ref = await memory.writeTarget(botId, session, call.args.memory);
         const write = await memory.save(ref, call.args.fact, session);
-        await recordMemoryWrite(options.db, actor, write, { end });
+        traced(await recordMemoryWrite(options.db, actor, write, { end }));
         return { saved: true, id: write.id, memory: write.memory };
       }
       case "memory_update": {
         const end = await endByBot(options, call.args);
         const write = await memory.update(botId, session, call.args.id, call.args.fact);
-        await recordMemoryWrite(options.db, actor, write, { end });
+        traced(await recordMemoryWrite(options.db, actor, write, { end }));
         return { updated: true, id: write.id, memory: write.memory };
       }
       case "memory_forget": {
         if (behind.kind === "review")
           await refuseReviewForget(options.db, memory, botId, call.args.id);
         const write = await memory.forget(botId, session, call.args.id);
-        await recordMemoryWrite(options.db, actor, write);
+        traced(await recordMemoryWrite(options.db, actor, write));
         return { forgotten: true, memory: write.memory };
       }
       case "memory_ask":
@@ -492,15 +499,21 @@ export async function runMemoryOp(
         return {
           context: await memory.cards(botId, session),
         };
-      case "recall":
-        return {
-          context: await memory.recall(
-            botId,
-            session,
-            ownWords(call.args.query, call.args.author),
-            author,
-          ),
-        };
+      case "recall": {
+        const at = new Date();
+        const { context, used } = await memory.recall(
+          botId,
+          session,
+          ownWords(call.args.query, call.args.author),
+          author,
+        );
+        // The turn waits for its recall and for nothing else.
+        if (!turn.run && !from?.work)
+          void keepTrace(options, botId, { ...session, id: sessionId }, { used }, at).catch(
+            () => {},
+          );
+        return { context };
+      }
       case "turn":
         await once(options, botId, call.args.event_id, () =>
           memory.syncTurn({

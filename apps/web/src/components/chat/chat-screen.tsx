@@ -1,7 +1,9 @@
 import { noteQuote } from "@novogent/api/schemas/lookout";
 import type { ChatPin } from "@novogent/api/schemas/pins";
 import {
+  answerableAgain,
   bySomeoneElse,
+  chatReplies,
   withQuotes,
   findIn,
   lastSentHere,
@@ -23,12 +25,14 @@ import {
 import {
   askAnswerKey,
   type ChatNotice,
+  ReplyNotesContext,
   type SendWay,
   SnapshotsContext,
   useChatCompose,
   useChatRoom,
   useChatStatus,
   useFaceState,
+  useReplyNotes,
   useSendProblem,
   useSettledAnswers,
   useStarters,
@@ -503,6 +507,20 @@ export function ChatScreen({
     ],
   );
   const drawnCtx = useDeferredValue(ctx);
+  const replies = useMemo(() => chatReplies(entries, botId), [entries, botId]);
+  const byReply = useReplyNotes({ botId, topic }, replies);
+  const { resend } = chat;
+  const replyNotes = useMemo(() => {
+    const asked =
+      talks && !busy
+        ? answerableAgain(entries, (entry) => !bySomeoneElse(entry.author, reader))
+        : null;
+    if (!asked) return { byReply, again: null };
+    const { reply, rowId, text } = asked;
+    const run = () =>
+      void resend(rowId, text).catch(() => toast.error(t("chat.memory.againFailed")));
+    return { byReply, again: { reply, run } };
+  }, [entries, byReply, talks, busy, reader, resend, t]);
   const putDraft = useCallback((text: string) => composer.current?.setText(text), []);
   const compose = useChatCompose({
     chatKey: draftKey,
@@ -747,22 +765,24 @@ export function ChatScreen({
             ) : (
               <PinsProvider value={pins.value}>
                 <PreviewProvider value={previewChat}>
-                  <Thread
-                    entries={drawn}
-                    ctx={drawnCtx}
-                    editableRow={busy ? null : editableRow}
-                    reader={reader}
-                    editingRow={compose.editingRow}
-                    onEdit={compose.edit}
-                    onRetry={compose.retry}
-                    onTakeBack={compose.takeBack}
-                    onQueued={compose.changeQueued}
-                    from={from}
-                    hasEarlier={from > 0 || chat.cursor !== null}
-                    loadingEarlier={chat.loadingOlder}
-                    onEarlier={onEarlier}
-                    spoken={voice.spoken}
-                  />
+                  <ReplyNotesContext.Provider value={replyNotes}>
+                    <Thread
+                      entries={drawn}
+                      ctx={drawnCtx}
+                      editableRow={busy ? null : editableRow}
+                      reader={reader}
+                      editingRow={compose.editingRow}
+                      onEdit={compose.edit}
+                      onRetry={compose.retry}
+                      onTakeBack={compose.takeBack}
+                      onQueued={compose.changeQueued}
+                      from={from}
+                      hasEarlier={from > 0 || chat.cursor !== null}
+                      loadingEarlier={chat.loadingOlder}
+                      onEarlier={onEarlier}
+                      spoken={voice.spoken}
+                    />
+                  </ReplyNotesContext.Provider>
                 </PreviewProvider>
               </PinsProvider>
             )}

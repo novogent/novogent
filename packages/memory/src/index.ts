@@ -44,6 +44,7 @@ export {
   type FactState,
   type LinkedMemorySpace,
   type MemoryFact,
+  type RecalledFact,
   type MemoryPolicy,
   type MemorySpaces,
   type MemoryWrite,

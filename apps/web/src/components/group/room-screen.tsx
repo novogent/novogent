@@ -3,11 +3,12 @@ import { GROUP_MAX_FILES } from "@novogent/api/schemas/group-limits";
 import {
   checkGroupFiles,
   groupDraftKey,
+  roomReplies,
   withoutMentions,
   type FileMark,
   type GroupUpload,
 } from "@novogent/core";
-import { useRoom, type PanelFile } from "@novogent/core/queries";
+import { ReplyNotesContext, useReplyNotes, useRoom, type PanelFile } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
@@ -89,6 +90,9 @@ export function RoomScreen({ groupId }: { groupId: string }) {
     () => entries.flatMap((entry) => (entry.kind === "section" ? entry.turns : [])),
     [entries],
   );
+  const replies = useMemo(() => roomReplies(entries), [entries]);
+  const byReply = useReplyNotes({ groupId }, replies);
+  const replyNotes = useMemo(() => ({ byReply, again: null }), [byReply]);
   const showSentMark = useShowSentMark(turns, quoting.showSent);
   const noFiles = members.some((member) => member.elsewhere);
   const stageCopy = useCallback(
@@ -310,7 +314,9 @@ export function RoomScreen({ groupId }: { groupId: string }) {
   );
   return (
     <MarkingContext.Provider value={quoting.marking}>
-      <SentMarkContext.Provider value={showSentMark}>{screen}</SentMarkContext.Provider>
+      <SentMarkContext.Provider value={showSentMark}>
+        <ReplyNotesContext.Provider value={replyNotes}>{screen}</ReplyNotesContext.Provider>
+      </SentMarkContext.Provider>
     </MarkingContext.Provider>
   );
 }

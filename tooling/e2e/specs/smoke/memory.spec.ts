@@ -316,6 +316,20 @@ test("memory turned on keeps a company fact that is found, forgotten, brought ba
         .filter({ hasText: new RegExp(`I remember: .*Invoices for ${tag}`) }),
       "the turn was given the company fact",
     ).toBeVisible({ timeout: 120_000 });
+
+    // The reply says that it had it, also after a reload; correcting it there offers a new answer.
+    await page.reload();
+    await page.locator('[data-memory="used"]').last().click(ACT);
+    const held = page.locator('[data-reply-fact="held"]').filter({ hasText: FACT });
+    await expect(held).toBeVisible({ timeout: 60_000 });
+    await held.locator('[data-action="correct-fact"]').click(ACT);
+    const corrected = `Invoices for ${tag} go out on Mondays.`;
+    await page.locator("[data-memory-facts] textarea").fill(corrected, ACT);
+    await page.locator('[data-memory-facts] form button[type="submit"]').click(ACT);
+    await expect(page.locator("[data-reply-fact]").filter({ hasText: corrected })).toBeVisible({
+      timeout: 60_000,
+    });
+    await expect(page.locator('[data-action="answer-again"]')).toBeVisible({ timeout: 60_000 });
   } finally {
     await rpc(
       stack,

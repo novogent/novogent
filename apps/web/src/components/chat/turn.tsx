@@ -13,6 +13,7 @@ import { botBubble } from "./bubbles";
 import { ChangeCard } from "./change-card";
 import { EventLine } from "./event-line";
 import { Markdown } from "./markdown";
+import { MemoryLines } from "./memory-line";
 import { ReplyActions } from "./message";
 import { PlanCard } from "./plan-card";
 import { ReplyFiles } from "./reply-files";
@@ -199,6 +200,7 @@ export const TurnView = memo(function TurnView({
           onModel={ctx.onModel}
         />
       ) : null}
+      {turn.live ? null : <MemoryLines replyId={turn.id} botName={ctx.botName} />}
       {!turn.live && lastText?.kind === "text" ? (
         <ReplyActions
           text={replyText}
