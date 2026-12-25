@@ -82,7 +82,6 @@ export * from "./group-people.ts";
 export * from "./group-room.ts";
 export * from "./goals.ts";
 export * from "./goal-terms.ts";
-export * from "./named-things.ts";
 export * from "./headcount.ts";
 export * from "./helpers.ts";
 export * from "./hosted-apps.ts";
