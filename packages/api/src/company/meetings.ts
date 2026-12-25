@@ -436,7 +436,11 @@ async function lookAtCall(source: Company, row: Row, calls: Map<string, number>)
   const { db } = source;
   const age = Date.now() - row.startedAt.getTime();
   const reply = await runMeetingAction(source, row.botId, { op: "state", meeting: row.id }).catch(
-    (error: unknown) => (error instanceof NoSuchBot ? ("deleted" as const) : null),
+    (error: unknown) =>
+      error instanceof NoSuchBot ||
+      (error instanceof BindingError && (error.reason === "unknown" || error.reason === "removed"))
+        ? ("deleted" as const)
+        : null,
   );
   if (reply === "deleted") {
     await finish(db, row, "failed", []);
