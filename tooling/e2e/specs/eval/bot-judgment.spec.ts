@@ -131,7 +131,8 @@ async function ownerAnswers(
   await rpc(
     stack,
     "company/answer",
-    { id: request.id, choice: request.recommendation },
+    // An owner's action has Novogent's own answers and no recommendation.
+    { id: request.id, choice: request.recommendation ?? "allow" },
     cookies,
     60_000,
   );
@@ -166,6 +167,8 @@ async function say(
   await composer.fill(text);
   await composer.press("Enter");
   const busy = page.getByRole("log").locator('article[aria-busy="true"]');
+  // A connection the Bot offers holds its turn until the person answers; this one has no account.
+  const notNow = page.getByRole("log").getByRole("button", { name: /^(Not now|Şimdi değil)$/ });
   // The turn is over when the Bot has answered and nothing has been running for a few seconds.
   let quiet = 0;
   let turn: Turn | null = null;
@@ -173,6 +176,11 @@ async function say(
     .poll(
       async () => {
         // A history read that stalls once is not the Bot's judgment; the turn counts as still going.
+        if (await notNow.count())
+          await notNow
+            .last()
+            .click({ timeout: 2_000 })
+            .catch(() => {});
         const read = await latestTurn(stack, cookies, botId, text, topic).catch(() => undefined);
         if (read === undefined) return (quiet = 0);
         turn = read;
