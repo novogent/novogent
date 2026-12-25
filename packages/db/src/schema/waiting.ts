@@ -1,0 +1,129 @@
+import { sql } from "drizzle-orm";
+import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+
+import { user } from "./auth";
+
+const now = sql`(cast(unixepoch('subsecond') * 1000 as integer))`;
+
+/** What a person repairs: a model account the Bots work on, or one Bot's connection. */
+export const REPAIR_KINDS = ["account", "connection"] as const;
+
+/**
+ * Why it cannot be used. An account: no credit left, a refused key, an ended sign-in, a model it
+ * does not have, or nothing connected. A connection: an ended sign-in, or a service that is `down`.
+ */
+export const REPAIR_CAUSES = ["credit", "key", "signIn", "model", "none", "down"] as const;
+
+/** Why a piece of work waits. `limit`: until the plan's limit ends. */
+export const HOLD_CAUSES = ["account", "connection", "failures", "limit"] as const;
+
+/** A routine that failed because of a repair, for the press that runs it again afterwards. */
+export interface FailedRoutine {
+  botId: string;
+  routineId: string;
+  name: string;
+}
+
+/**
+ * One thing a person has to repair before work can go on, however many routines wait for it. A
+ * repaired one keeps its row with `closed_at`, so the same trouble soon after is not told again.
+ */
+export const repair = sqliteTable("repair", {
+  /** `account:<installation>:<service>[:<model>]` or `connection:<bot>:<name>`. */
+  id: text("id").primaryKey(),
+  kind: text("kind", { enum: REPAIR_KINDS }).notNull(),
+  cause: text("cause", { enum: REPAIR_CAUSES }).notNull(),
+  installationId: text("installation_id").notNull(),
+  /** The Bot whose connection it is, or one that works on the account. */
+  botId: text("bot_id").notNull(),
+  /** The service as Hermes names it, or the connection's name. */
+  subject: text("subject").notNull(),
+  model: text("model"),
+  /** What a person calls the service. */
+  name: text("name").notNull(),
+  /** The person who connected it; null leaves it to the owners. */
+  forUser: text("for_user").references(() => user.id, { onDelete: "set null" }),
+  /** Every Bot on the account has a backup model, so nothing waits. */
+  covered: integer("covered", { mode: "boolean" }).default(false).notNull(),
+  failed: text("failed", { mode: "json" })
+    .$type<FailedRoutine[]>()
+    .default(sql`'[]'`)
+    .notNull(),
+  since: integer("since", { mode: "timestamp_ms" }).default(now).notNull(),
+  /** When people were last told, and how many times. */
+  askedAt: integer("asked_at", { mode: "timestamp_ms" }),
+  asked: integer("asked").default(0).notNull(),
+  closedAt: integer("closed_at", { mode: "timestamp_ms" }),
+});
+
+/**
+ * A routine switched off, or a card parked, until what it needs is back; ending the wait releases
+ * exactly these. `trying`: a person ran a paused routine to see whether it works again. `passed`:
+ * somebody started it all the same, so it is left alone until the repair is closed.
+ */
+export const workHold = sqliteTable(
+  "work_hold",
+  {
+    botId: text("bot_id").notNull(),
+    kind: text("kind", { enum: ["routine", "card"] }).notNull(),
+    workId: text("work_id").notNull(),
+    /** The routine's name; empty for a card, whose name the board keeps. */
+    name: text("name").default("").notNull(),
+    cause: text("cause", { enum: HOLD_CAUSES }).notNull(),
+    repairId: text("repair_id").references(() => repair.id, { onDelete: "cascade" }),
+    state: text("state", { enum: ["held", "trying", "passed"] })
+      .default("held")
+      .notNull(),
+    /** Hermes's words for the failure and how often it came, for a routine paused after failures. */
+    reason: text("reason"),
+    times: integer("times"),
+    /** When the run it waits with was due, and when a limit ends. */
+    dueAt: integer("due_at", { mode: "timestamp_ms" }),
+    until: integer("until", { mode: "timestamp_ms" }),
+    /** The run that was due is left out when the wait ends. */
+    skip: integer("skip", { mode: "boolean" }).default(false).notNull(),
+    at: integer("at", { mode: "timestamp_ms" }).default(now).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.botId, table.kind, table.workId] }),
+    index("work_hold_repair_idx").on(table.repairId),
+  ],
+);
+
+/** What a routine's runs say about it: how often it failed alike, and which connections it reads. */
+export const routineWatch = sqliteTable(
+  "routine_watch",
+  {
+    botId: text("bot_id").notNull(),
+    routineId: text("routine_id").notNull(),
+    /** The newest run already looked at. */
+    runAt: integer("run_at", { mode: "timestamp_ms" }),
+    /** That run failed over an account or a connection, which its repair tells. */
+    explained: integer("explained", { mode: "boolean" }).default(false).notNull(),
+    /** The cause its failures in a row share, how many there were and when the first was. */
+    cause: text("cause"),
+    failures: integer("failures").default(0).notNull(),
+    firstAt: integer("first_at", { mode: "timestamp_ms" }),
+    /** The connections a good run used, as Hermes names them. */
+    sources: text("sources", { mode: "json" })
+      .$type<string[]>()
+      .default(sql`'[]'`)
+      .notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.botId, table.routineId] })],
+);
+
+/** A Bot's connection as Hermes last reported it, and who connected it. */
+export const connectionState = sqliteTable(
+  "connection_state",
+  {
+    botId: text("bot_id").notNull(),
+    name: text("name").notNull(),
+    state: text("state", { enum: ["ok", "signIn", "down"] })
+      .default("ok")
+      .notNull(),
+    since: integer("since", { mode: "timestamp_ms" }).default(now).notNull(),
+    connectedBy: text("connected_by").references(() => user.id, { onDelete: "set null" }),
+  },
+  (table) => [primaryKey({ columns: [table.botId, table.name] })],
+);
