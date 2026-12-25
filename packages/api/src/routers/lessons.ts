@@ -6,10 +6,11 @@ import { auditEntry } from "@novogent/db/schema/company";
 import { lesson, lessonItem } from "@novogent/db/schema/lessons";
 import { folder } from "@novogent/hermes";
 import { call, ORPCError } from "@orpc/server";
-import { and, asc, count, desc, eq, gte, inArray, isNull } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNull, notExists } from "drizzle-orm";
 import { z } from "zod";
 
 import { latestOf } from "../company/audit";
+import { sharedTopic } from "../company/shared";
 import { SKILL, skillOf, skillRecordId, skillStep } from "../company/skill-records";
 import type { Context } from "../context";
 import { stagedPath } from "../files/refs";
@@ -170,7 +171,7 @@ const REFUSED: Record<LessonRefusal, string> = {
     "There is a skill of this name. Read it with abilities.skill and change it with its version.",
   changed: "The skill changed since you read it. Read it again with abilities.skill.",
   again:
-    "This lesson changed that skill already, and one undo has to take the change back. Leave the rest for another lesson.",
+    "This lesson changed that skill already, and one undo has to take the change back. Leave the rest out. Once the person answers a question of yours, add the answer with abilities.saveSkill.",
   refused: "It was not accepted as a skill. Check its name, its lengths and its files.",
   source: "No such source. Count them from 0, as lessons.open lists them.",
   failed: "It could not be kept. Try once more, then leave it out and say so.",
@@ -178,13 +179,14 @@ const REFUSED: Record<LessonRefusal, string> = {
 
 const textOf = (item: Kept): string =>
   item.kind === "fact"
-    ? item.text
+    ? [item.text, item.place].join("\n")
     : item.kind === "rule"
-      ? [item.title, item.readWhen, item.text, item.quote].join("\n")
+      ? [item.title, item.readWhen, item.text, item.quote, item.place].join("\n")
       : [
           item.description,
           item.body,
           item.quote,
+          item.place,
           ...(item.files ?? []).map((file) => file.content),
         ].join("\n");
 
@@ -439,22 +441,25 @@ export const lessonsRouter = {
   /**
    * Keeps what a person hands a Bot to learn from, before the message that says so goes to the chat.
    * A file is one `bots.upload` took for that chat; `again` reads an earlier lesson's files and
-   * pages as they are now.
+   * pages as they are now, with what mattered in it then. In a topic others read too it is refused:
+   * a Bot opens nothing of one person's there, so it could not read the lesson.
    */
   start: signedInProcedure
     .input(startLessonInputSchema)
     .output(z.object({ id: lessonIdSchema }))
-    .handler(async ({ context, input }) => {
+    .errors({ SHARED_CHAT: { status: 409 } })
+    .handler(async ({ context, input, errors }) => {
       const { db } = context;
       const userId = context.session.user.id;
-      const { botId, topic, from } = input;
+      const { botId, topic, from, retryOf } = input;
+      if (topic !== null && (await sharedTopic(db, context.access, botId, topic)))
+        throw errors.SHARED_CHAT();
+      const before = from.kind === "again" ? await ownLesson(db, userId, from.lesson) : null;
+      if (before && before.botId !== botId) throw new ORPCError("NOT_FOUND");
       const none = { path: null, url: null, version: null, gone: false };
-      const given = async (): Promise<LessonSource[]> => {
-        if (from.kind === "again") {
-          const before = await ownLesson(db, userId, from.lesson);
-          if (before.botId !== botId) throw new ORPCError("NOT_FOUND");
-          return sourcesSchema.parse(before.sources).filter(mayReadAgain);
-        }
+      const given = (): LessonSource[] => {
+        if (from.kind === "again")
+          return sourcesSchema.parse(before?.sources ?? []).filter(mayReadAgain);
         return from.sources.map((source): LessonSource => {
           if (source.kind === "page")
             return {
@@ -474,43 +479,34 @@ export const lessonsRouter = {
         });
       };
       const sources = await Promise.all(
-        (await given()).map(async (source) => ({
+        given().map(async (source) => ({
           ...source,
           version: source.path ? await versionNow(context, source.path) : null,
         })),
       );
       if (sources.length === 0) throw new ORPCError("NOT_FOUND");
       const id = newId("lesson");
-      // One whose message never reached the Bot is not found beside the one sent after it.
-      const unused = await db
-        .select({ id: lesson.id })
-        .from(lesson)
-        .leftJoin(lessonItem, eq(lessonItem.lessonId, lesson.id))
-        .where(
-          and(
-            eq(lesson.userId, userId),
-            eq(lesson.botId, botId),
-            topic === null ? isNull(lesson.topic) : eq(lesson.topic, topic),
-            isNull(lesson.finishedAt),
-            isNull(lessonItem.id),
-          ),
-        );
       await db.transaction(async (tx) => {
-        if (unused.length > 0)
-          await tx.delete(lesson).where(
-            inArray(
-              lesson.id,
-              unused.map((each) => each.id),
-            ),
-          );
+        // Only the try it replaces: another lesson without items may be one the Bot is reading now.
+        if (retryOf)
+          await tx
+            .delete(lesson)
+            .where(
+              and(
+                eq(lesson.id, retryOf),
+                eq(lesson.userId, userId),
+                isNull(lesson.finishedAt),
+                notExists(tx.select().from(lessonItem).where(eq(lessonItem.lessonId, lesson.id))),
+              ),
+            );
         await tx.insert(lesson).values({
           id,
           userId,
           botId,
           topic,
           sources,
-          note: input.note ? maskSecrets(input.note) : null,
-          keepRecording: input.keepRecording,
+          note: input.note ? maskSecrets(input.note) : (before?.note ?? null),
+          keepRecording: before?.keepRecording ?? input.keepRecording,
           startedAt: new Date(),
         });
       });
@@ -703,9 +699,17 @@ export const lessonsRouter = {
       );
       const { scope } = input;
       let accepted = 0;
+      let left = 0;
       let why: z.infer<typeof acceptedLessonRulesSchema>["why"] = null;
       for (const item of waiting) {
         const { title, readWhen, text } = keptRuleSchema.parse(item.rule);
+        // Taken first, so two devices that tick the same rule save it once.
+        const taken = await db
+          .update(lessonItem)
+          .set({ state: "saved" })
+          .where(and(eq(lessonItem.id, item.id), eq(lessonItem.state, "waits")))
+          .returning({ id: lessonItem.id });
+        if (taken.length === 0) continue;
         try {
           const { id } = await call(
             rulesRouter.save,
@@ -715,15 +719,17 @@ export const lessonsRouter = {
           const { updatedAt } = await call(rulesRouter.get, { id }, { context });
           await db
             .update(lessonItem)
-            .set({ state: "saved", target: id, rule: { title, readWhen, text, updatedAt } })
+            .set({ target: id, rule: { title, readWhen, text, updatedAt } })
             .where(eq(lessonItem.id, item.id));
           accepted += 1;
         } catch (error) {
+          await db.update(lessonItem).set({ state: "waits" }).where(eq(lessonItem.id, item.id));
+          left += 1;
           const code = codeOf(error);
           why ??= code === "RULES_FULL" ? "full" : code === "FORBIDDEN" ? "rights" : "failed";
         }
       }
-      return { accepted, left: waiting.length - accepted, why };
+      return { accepted, left, why };
     }),
 
   /**

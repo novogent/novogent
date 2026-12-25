@@ -3,7 +3,9 @@ import { afterEach, beforeEach, test } from "node:test";
 
 import type { Session } from "@novogent/auth";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
+import { lesson } from "@novogent/db/schema/lessons";
 import { call } from "@orpc/server";
+import { eq } from "drizzle-orm";
 
 import { testPerson } from "../access/access.fixtures";
 import type { ServerContext } from "../context";
@@ -132,10 +134,65 @@ test("a key, an eleventh rule and a source nobody gave are refused, and the rest
   );
 });
 
+test("a second lesson leaves one the Bot still reads, and a retry replaces only its own try", async () => {
+  const mert = await testPerson(store.db, "mert", { on: [ada] });
+  const first = await handOver(mert);
+  const second = await handOver(mert);
+  const open = async () =>
+    (await call(appRouter.lessons.open, undefined, asBot(mert))).map(({ id }) => id).toSorted();
+  assert.deepEqual(await open(), [first.id, second.id].toSorted());
+  const from = { kind: "new" as const, sources: [{ kind: "text" as const }] };
+  const third = await call(
+    appRouter.lessons.start,
+    { botId: ada, retryOf: second.id, from },
+    as(mert),
+  );
+  assert.deepEqual(await open(), [first.id, third.id].toSorted());
+});
+
+test("two devices that tick the same rule save it once", async () => {
+  const mert = await testPerson(store.db, "mert", { on: [ada] });
+  const { id } = await handOver(mert);
+  await call(appRouter.lessons.keep, { lesson: id, items: [rule("Returns")] }, asBot(mert));
+  const [item] = (await call(appRouter.lessons.get, { lesson: id }, as(mert))).items;
+  assert.ok(item);
+  const ticked = { lesson: id, items: [item.id] };
+  const accept = () => call(appRouter.lessons.acceptRules, ticked, as(mert));
+  const answers = await Promise.all([accept(), accept()]);
+  assert.equal(
+    answers.reduce((sum, { accepted }) => sum + accepted, 0),
+    1,
+  );
+  const { rules } = await call(appRouter.rules.list, undefined, as(mert));
+  assert.equal(rules.length, 1);
+});
+
+test("a page read again keeps what mattered in it and the choice about its recording", async () => {
+  const mert = await testPerson(store.db, "mert", { on: [ada] });
+  const first = await call(
+    appRouter.lessons.start,
+    {
+      botId: ada,
+      note: "Only returns",
+      keepRecording: true,
+      from: { kind: "new", sources: [{ kind: "page", url: "https://example.com/returns" }] },
+    },
+    as(mert),
+  );
+  const { id } = await call(
+    appRouter.lessons.start,
+    { botId: ada, from: { kind: "again", lesson: first.id } },
+    as(mert),
+  );
+  const [row] = await store.db.select().from(lesson).where(eq(lesson.id, id));
+  assert.deepEqual([row?.note, row?.keepRecording], ["Only returns", true]);
+});
+
 test("a lesson is its person's alone", async () => {
   const mert = await testPerson(store.db, "mert", { on: [ada] });
-  const ece = await testPerson(store.db, "ece", { on: [ada] });
+  // Handed over while mert is alone with the Bot, whose Bot Chat is then theirs without Hermes.
   const { id } = await handOver(mert);
+  const ece = await testPerson(store.db, "ece", { on: [ada] });
   await assert.rejects(call(appRouter.lessons.get, { lesson: id }, as(ece)), { code: "NOT_FOUND" });
   await assert.rejects(
     call(appRouter.lessons.keep, { lesson: id, items: [rule("Returns")] }, asBot(ece)),

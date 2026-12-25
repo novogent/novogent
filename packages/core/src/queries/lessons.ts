@@ -82,6 +82,7 @@ export function useTeach({
   // What a failed try already made is used again, so a second press leaves no empty topic behind.
   const made = useRef<{ botId: string; topic: string; uploads: Map<File, Upload> } | null>(null);
   const uploaded = useRef(new Map<File, Upload>());
+  const unsent = useRef<string | null>(null);
 
   const add = (picked: File[]) => {
     const { accepted, refused } = checkAttachments(picked, files.length);
@@ -117,10 +118,11 @@ export function useTeach({
         staged.push({ upload, local: { kind: upload.kind, name: file.name } });
       }
       const address = url.trim();
-      await client.lessons.start({
+      const { id } = await client.lessons.start({
         ...place,
         note: note.trim(),
         keepRecording,
+        ...(unsent.current ? { retryOf: unsent.current } : {}),
         from: {
           kind: "new",
           sources: [
@@ -135,6 +137,7 @@ export function useTeach({
           ],
         },
       });
+      unsent.current = id;
       const onlyWork = work && staged.length === 0 && !address && !text.trim();
       const words = [
         t(onlyWork ? "lessons.message.work" : "lessons.message.teach"),
@@ -155,6 +158,7 @@ export function useTeach({
     },
     onSuccess: ({ botId: to, topic }) => {
       made.current = null;
+      unsent.current = null;
       void refreshTopics(to);
       open(to, topic);
     },
@@ -166,7 +170,8 @@ export function useTeach({
     if (files.length === 0 && !url.trim() && !text.trim() && !work)
       return setProblem(t("lessons.empty"));
     if (url.trim() && !isAddress(url.trim())) return setProblem(t("lessons.link.invalid"));
-    if (text.length > LESSON_TEXT_MAX) return setProblem(t("lessons.text.tooLong"));
+    // As it is sent: every line of a quote is two characters longer.
+    if (asQuote(text.trim()).length > LESSON_TEXT_MAX) return setProblem(t("lessons.text.tooLong"));
     setProblem(null);
     teach.mutate({ botId });
   };

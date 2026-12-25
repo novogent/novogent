@@ -1111,13 +1111,19 @@ export function ChatScreen({
             open={teaching}
             onOpenChange={setTeaching}
             botId={botId}
-            chat={{
-              botId,
-              topic,
-              upload: chat.upload,
-              // It waits for the reply being written rather than changing its course.
-              send: (text, files) => chat.send(text, files, { how: "queue" }),
-            }}
+            // Where others read along a Bot opens nothing of one person's, so the lesson gets a
+            // topic of its own.
+            {...(audience
+              ? {}
+              : {
+                  chat: {
+                    botId,
+                    topic,
+                    upload: chat.upload,
+                    // It waits for the reply being written rather than changing its course.
+                    send: (text, files) => chat.send(text, files, { how: "queue" }),
+                  },
+                })}
           />
         </Suspense>
       ) : null}

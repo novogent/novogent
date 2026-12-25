@@ -47,8 +47,10 @@ export const startLessonInputSchema = z.object({
   topic: z.string().max(200).nullable().default(null),
   /** What matters in it, in the person's words. */
   note: z.string().trim().max(LESSON_NOTE_MAX).default(""),
-  /** Keeps a recording after its skill is saved. */
+  /** Keeps a recording after its skill is saved. Read again, an earlier lesson's choice holds. */
   keepRecording: z.boolean().default(false),
+  /** The lesson an earlier try made whose message did not go out; this one takes its place. */
+  retryOf: lessonIdSchema.optional(),
   from: z.discriminatedUnion("kind", [
     z.object({
       kind: z.literal("new"),
