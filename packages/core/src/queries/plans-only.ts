@@ -1,14 +1,14 @@
 import type { Service } from "@novogent/api/schemas/accounts";
 import type { Bot } from "@novogent/api/schemas/bots";
-import { latinDigits } from "@novogent/api/schemas/fold-text";
 import type { PlanPrice } from "@novogent/api/schemas/plan-prices";
 import { joinList, useTranslation } from "@novogent/i18n";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
-import { prettyModel } from "../index.ts";
+import { centsFrom, prettyModel } from "../index.ts";
 import { useApi } from "./api.ts";
 import { homeOf } from "./bots-home.ts";
+import { useAccessStatus } from "./settings.ts";
 
 const quiet = { meta: { ownErrorState: true } } as const;
 
@@ -66,12 +66,20 @@ export interface PlanLine {
 const isPlan = (service: Service) =>
   service.perCall === false && service.kind !== "server" && service.kind !== "local";
 
-/** The plans Bots use and what each costs a month; only an owner sees one without a price. */
-export function usePlanPrices(canEdit: boolean): PlanLine[] {
+/**
+ * The plans Bots use and what each costs a month, for whoever may change budgets. Only an owner sets
+ * a price, and sees a plan without one.
+ */
+export function usePlanPrices(): { plans: PlanLine[]; canEdit: boolean } {
   const { i18n } = useTranslation();
   const { orpc } = useApi();
+  const { may, owner: canEdit } = useAccessStatus();
   const { homes } = useReachableHomes(canEdit);
-  const prices = useQuery({ ...orpc.budget.plans.queryOptions(), ...quiet });
+  const prices = useQuery({
+    ...orpc.budget.plans.queryOptions(),
+    ...quiet,
+    enabled: may("budget"),
+  });
   const overviews = useQueries({
     queries: homes.map((home) => ({
       ...orpc.accounts.overview.queryOptions({ input: { home } }),
@@ -97,7 +105,7 @@ export function usePlanPrices(canEdit: boolean): PlanLine[] {
             price: null,
             words: null,
           });
-  return [...lines.values()];
+  return { plans: [...lines.values()], canEdit };
 }
 
 /** Every currency the device knows, by its code and its name in the reader's language. */
@@ -121,9 +129,9 @@ export function usePlanPriceForm(plan: PlanLine, onDone: () => void) {
   const queryClient = useQueryClient();
   const [text, setText] = useState(plan.price ? String(plan.price.amount / 100) : "");
   const [currency, setCurrency] = useState(plan.price?.currency ?? "USD");
-  const typed = latinDigits(text).trim().replace(",", ".");
-  const amount = /^\d*\.?\d+$/.test(typed) ? Math.round(Number(typed) * 100) : 0;
-  const valid = typed === "" || (amount > 0 && amount <= 100_000_000);
+  const none = text.trim() === "";
+  const amount = centsFrom(text) ?? 0;
+  const valid = none || amount > 0;
   const write = async (price: Omit<PlanPrice, "service"> | null) => {
     const next = await client.budget.setPlanPrice({ service: plan.service, price });
     queryClient.setQueryData(orpc.budget.plans.queryKey(), next);
@@ -159,7 +167,7 @@ export function usePlanPriceForm(plan: PlanLine, onDone: () => void) {
     saving: save.isPending,
     save: () => {
       if (valid && !save.isPending)
-        save.mutate(typed === "" ? null : { name: plan.name, amount, currency });
+        save.mutate(none ? null : { name: plan.name, amount, currency });
     },
   };
 }

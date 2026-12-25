@@ -6,9 +6,9 @@ import { cn } from "@novogent/ui/lib/utils";
 import { useId, useState } from "react";
 
 /** What the plans cost each month, beside the estimated spend; no budget counts it. */
-export function PlanPrices({ canEdit, className }: { canEdit: boolean; className?: string }) {
+export function PlanPrices({ className }: { className?: string }) {
   const { t } = useTranslation();
-  const plans = usePlanPrices(canEdit);
+  const { plans, canEdit } = usePlanPrices();
   const [editing, setEditing] = useState<string | null>(null);
   if (plans.length === 0) return null;
   return (
