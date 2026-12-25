@@ -1,0 +1,1 @@
+ALTER TABLE `card_verdict` ADD `begun` integer;

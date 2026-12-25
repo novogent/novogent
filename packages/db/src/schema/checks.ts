@@ -44,6 +44,8 @@ export const cardVerdict = sqliteTable(
     byId: text("by_id"),
     /** Which check in a row it was, from 1; 0 for work sent back by hand. */
     round: integer("round").notNull(),
+    /** When the check began, on the clock of the card's own computer (ms); null for a return. */
+    begun: integer("begun"),
     passed: integer("passed", { mode: "boolean" }).notNull(),
     lines: text("lines", { mode: "json" }).$type<CheckedLine[]>().notNull(),
     /** What is left to do or to know, in the checker's words. */
