@@ -548,8 +548,9 @@ export function useTextEdit(path: string, onDone: () => void) {
     gcTime: 0,
     meta: ownErrorState,
   });
-  // What the person typed; null shows the file as read, so loading it again starts over.
-  const [draft, setDraft] = useState<string | null>(null);
+  // What the person typed, on the version they began with: the file may be read again meanwhile, and
+  // a save must still be checked against that one. Null shows the file as read.
+  const [draft, setDraft] = useState<{ text: string; version: string } | null>(null);
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: orpc.files.key() });
     void queryClient.invalidateQueries({ queryKey: ["files", "text", path] });
@@ -578,14 +579,19 @@ export function useTextEdit(path: string, onDone: () => void) {
       });
     },
   });
-  const text = draft ?? file.data?.text ?? "";
+  const text = draft?.text ?? file.data?.text ?? "";
+  const read = file.data?.version;
   return {
     file,
     text,
-    setText: setDraft,
+    setText: (typed: string) =>
+      setDraft((now) => {
+        const version = now?.version ?? read;
+        return version === undefined ? now : { text: typed, version };
+      }),
     unchanged: text === file.data?.text,
     save: () => {
-      if (file.data) save.mutate({ text, version: file.data.version });
+      if (draft) save.mutate(draft);
     },
     saving: save.isPending,
     failed: save.isError,
