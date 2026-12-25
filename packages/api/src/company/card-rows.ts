@@ -13,7 +13,7 @@ export const cardPage = z.strictObject({
   callId: requestCallInputSchema.shape.callId,
   cursor: z.string().min(1).max(4096).nullable(),
 });
-const cardTool = z.enum(["request_secret", "request_scan", "offer_settings"]);
+const cardTool = z.enum(["request_secret", "request_scan", "offer_settings", "memory_share"]);
 const cardRow = z.discriminatedUnion("role", [
   z.strictObject({
     role: z.literal("tool"),

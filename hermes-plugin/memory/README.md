@@ -24,7 +24,7 @@ The local channel authenticates the profile. The company server checks its bindi
 
 ## Tools
 
-Every Bot has `memory_search`, `memory_save`, `memory_update`, `memory_forget` and `memory_ask`. A memory is named `own`, `team` (the Bot's nearest team) or `team:<lead>` (any team it is in), `group` or `company`, and to read also `all` or `below` (the teams under the Bot). Which teams a Bot is in follows the organization chart and can change mid-session, so the names are not an enum: the server checks each and refuses an unknown one with the names the Bot may use. The memory Bot, named by `novogent/memory.json` (`{"memory_bot": "<company Bot ID>"}`), also has `memory_sessions`, `memory_read_session` and `memory_consolidate`, and may name any memory: `bot:<company Bot ID>`, `team:<lead>`, `group:<room id>` or `person:<user id>`.
+Every Bot has `memory_search`, `memory_save`, `memory_share`, `memory_update`, `memory_forget` and `memory_ask`. `memory_share` writes nothing others read: it puts a card in the person's own chat, and only their yes there shares the sentence. A memory is named `own`, `team` (the Bot's nearest team) or `team:<lead>` (any team it is in), `group` or `company`, and to read also `all` or `below` (the teams under the Bot). Which teams a Bot is in follows the organization chart and can change mid-session, so the names are not an enum: the server checks each and refuses an unknown one with the names the Bot may use. The memory Bot, named by `novogent/memory.json` (`{"memory_bot": "<company Bot ID>"}`), also has `memory_sessions`, `memory_read_session` and `memory_consolidate`, and may name any memory: `bot:<company Bot ID>`, `team:<lead>`, `group:<room id>` or `person:<user id>`.
 
 ## When the server does not answer
 

@@ -202,8 +202,9 @@ export interface WriteNow {
    * changed the fact or removed it.
    */
   state: "latest" | "undone" | "changed" | "forgotten";
-  /** The fact's words as they are now; null once it is gone. */
+  /** The fact's words as they are now, and the id it has now; null once it is gone. */
   text: string | null;
+  current: string | null;
 }
 
 /** Recorded writes by id, each with what became of its fact since. */
@@ -245,6 +246,7 @@ export async function writesNow(
             act: before === null ? "saved" : after === null ? "forgot" : "changed",
             state,
             text: state === "undone" ? null : (now?.text ?? null),
+            current: state === "undone" ? null : (now?.id ?? null),
           },
         ],
       ];
@@ -267,19 +269,25 @@ async function latestOf(db: Pick<Database, "select">, subjects: readonly string[
 }
 
 /**
- * The id a fact has now and who changed it last, from the id it once had: null once it was removed.
- * A fact no recorded write touched keeps its id, and `by` is null.
+ * The id a fact has now, its words and who changed it last, from the id it once had: null once it
+ * was removed. A fact no recorded write touched keeps its id, and `text` and `by` are null.
  */
 export async function factNow(
   db: Pick<Database, "select">,
   memory: string,
   factId: string,
-): Promise<{ id: string; by: { kind: Actor["kind"]; id: string | null } | null } | null> {
+): Promise<{
+  id: string;
+  text: string | null;
+  by: { kind: Actor["kind"]; id: string | null } | null;
+} | null> {
   const subject = await lineageOf(db, memory, factId);
   const last = (await latestOf(db, [subject])).get(subject);
-  if (!last) return { id: factId, by: null };
+  if (!last) return { id: factId, text: null, by: null };
   const now = stateOf(last.after);
-  return now ? { id: now.id, by: { kind: last.actorKind, id: last.actorId } } : null;
+  return now
+    ? { id: now.id, text: now.text, by: { kind: last.actorKind, id: last.actorId } }
+    : null;
 }
 
 /** The memory a recorded write changed and whom it is about, or null when `reader` may open no memory write by that id. */

@@ -35,6 +35,8 @@ import { readNote } from "../lookout/mark";
 import { runMemoryAction } from "../company/ability-dispatch";
 import { botSession, fromMessagingApp, memoryOf, verifyMemoryTarget } from "./runtime";
 import { memorySilence } from "./silence";
+import { memoryShareArgs } from "../schemas/memory-shares";
+import { askToShare } from "./sharing";
 import { keepTrace } from "./traces";
 import { recordMemoryWrite } from "./writes";
 
@@ -130,6 +132,7 @@ export const memoryToolCalls = [
       guessed: z.boolean().default(false),
     }),
   }),
+  z.object({ name: z.literal("memory_share"), args: memoryShareArgs }),
   z.object({
     name: z.literal("memory_update"),
     args: z.object({
@@ -318,6 +321,23 @@ export async function runMemoryTool(
         const write = await memory.save(ref, call.args.fact, session);
         traced(await recordMemoryWrite(options.db, actor, write, { end }));
         return { saved: true, id: write.id, memory: write.memory };
+      }
+      case "memory_share": {
+        const end = await endByBot(options, call.args);
+        const { change, answer } = await askToShare(
+          options,
+          memory,
+          {
+            caller: await turn.caller().catch(() => null),
+            session,
+            hermesSession: raw.id,
+            run: Boolean(turn.run),
+          },
+          call.args,
+          end,
+        );
+        if (change) traced(change);
+        return answer;
       }
       case "memory_update": {
         const end = await endByBot(options, call.args);

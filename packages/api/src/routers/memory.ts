@@ -7,6 +7,7 @@ import { runMemoryAction } from "../company/ability-dispatch";
 import { BindingError } from "../company/bindings";
 import { superadminProcedure } from "../index";
 import { memoryServiceProcedures } from "./memory-service";
+import { memoryShareProcedures } from "./memory-shares";
 import { botIdSchema } from "../schemas/bots";
 import {
   learningSchema,
@@ -63,6 +64,7 @@ const changeErrors = {
 
 export const memoryRouter = {
   ...memoryServiceProcedures,
+  ...memoryShareProcedures,
 
   /** Everything the Bot remembers, with each kind's room. */
   list: superadminProcedure

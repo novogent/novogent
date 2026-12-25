@@ -56,7 +56,7 @@ FREE = frozenset({
     "publish_report", "ask_to_take_over", "ask_teammate", "raise_card",
     "update_directory", "find_novogent_action", "request_secret", "request_scan", "offer_settings",
     "react_with_emoji", "check_reply", "keep_notes",
-    "memory_search", "memory_save", "memory_update", "memory_forget", "memory_ask",
+    "memory_search", "memory_save", "memory_share", "memory_update", "memory_forget", "memory_ask",
     "memory_sessions", "memory_read_session", "memory_consolidate",
 })
 

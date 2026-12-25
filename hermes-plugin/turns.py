@@ -48,6 +48,7 @@ ACTING = frozenset({
     "skill_manage",
     "memory_search",
     "memory_save",
+    "memory_share",
     "memory_update",
     "memory_forget",
     "memory_ask",

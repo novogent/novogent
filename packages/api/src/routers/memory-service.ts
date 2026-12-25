@@ -115,7 +115,7 @@ const PAGE_SIZE = 30;
 /** The most ended facts a page lists, the latest first. */
 const ENDED_SHOWN = 100;
 
-const memoryOff = { MEMORY_OFF: { status: 409 } } as const;
+export const memoryOff = { MEMORY_OFF: { status: 409 } } as const;
 
 type Person = { id: string; superadmin?: boolean | null };
 
@@ -130,7 +130,7 @@ function readableMemories(access: Access, teams: readonly string[]): string[] | 
 }
 
 /** The memory a key names, when this person may open it; anything else is `NOT_FOUND`. */
-async function openable(
+export async function openable(
   context: CompanySource & { person: Person | null; access: Access },
   key: string,
 ): Promise<MemoryRef> {
@@ -143,7 +143,7 @@ async function openable(
 }
 
 /** The connected service, or the client's `MEMORY_OFF`; its failures become errors a client acts on. */
-async function withMemory<T>(
+export async function withMemory<T>(
   context: CompanySource,
   off: () => Error,
   run: (memory: MemoryService) => Promise<T>,

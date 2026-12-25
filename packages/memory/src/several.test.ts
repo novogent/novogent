@@ -71,6 +71,16 @@ const of = (userId: string, owner = false): Behind => ({ kind: "person", userId,
 const ROOM = "Group: r1";
 const bot = peerOf({ kind: "bot", profile: BOT });
 
+test("a sentence is shared with the company or a team of the Bot's, and with nobody's own memory", async () => {
+  const service = serviceOn(fakeHoncho([]).honcho);
+  const ece = chat(of("ece"));
+  assert.deepEqual(await service.shareTarget(BOT, ece, "company"), { kind: "company" });
+  assert.deepEqual(await service.shareTarget(BOT, ece, "team"), TEAM);
+  for (const name of ["own", "team:person:mert", "person:mert"])
+    await assert.rejects(service.shareTarget(BOT, ece, name), MemoryRefusal);
+  await assert.rejects(service.shareTarget(BOT, chat({ kind: "guest" }), "company"), MemoryRefusal);
+});
+
 test("a recall names the memory that did not answer, and says nothing when all did", async () => {
   const slow = new Honcho({ url: "http://honcho", key: "k" }, "w", {
     fetch: async () => new Response("", { status: 500 }),

@@ -1038,6 +1038,8 @@ export const companyChangeSchema = z.object({
     "data",
     "repairs",
     "repeats",
+    /** What people shared with their colleagues. */
+    "shares",
     /** What Bots wait for in their chats. */
     "waits",
     /** A person's own, told to their devices alone. */

@@ -49,6 +49,7 @@ export {
   type MemoryWrite,
   type PlaceSource,
   type SessionSource,
+  type SharedRef,
   type TeamLearning,
   type TeamPlace,
 } from "./service.ts";

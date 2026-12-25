@@ -20,6 +20,8 @@ A code a person scans with their phone (linking WhatsApp or Telegram to a Bot) f
 
 Settings a Bot suggests follow the same path with `offer_settings`. The ones a card may hold are the closed list `settingChoiceSchema` in [schemas/settings-offers.ts](../../../../../packages/api/src/schemas/settings-offers.ts). `offers.request` reads the call and what stands now, and `offers.answer` ([settings-offers.ts](../../../../../packages/api/src/settings-offers.ts)) writes the person's choices through `company.setPolicy` and `botAdmin.setAnswerStyle` with the person's own session, because a Bot may not loosen what the operating policy leaves to a person. A new setting needs its schema entry, its read and write there, and its control in the card.
 
+A sentence a person lets others know follows it with `memory_share`, with one difference: the Bot is told nothing, so no turn follows the answer. The answer is a row of `memory_share` instead of a mark in the chat ([share-card.ts](../../../../../packages/api/src/memory/share-card.ts)), which survives a restart and holds no words after a no.
+
 ## Procedures
 
 [routers/index.ts](../../../../../packages/api/src/routers/index.ts) composes `appRouter` and exports `AppRouter` and `AppRouterClient`. Every chat procedure of `bots` (history, events, send and the rest, but not `respond`, whose ask id is the Bot's) takes an optional `topic`, the id of one of the Bot's topics; without it the procedure acts in the Bot Chat. A topic that is not the Bot's answers `NOT_FOUND`.

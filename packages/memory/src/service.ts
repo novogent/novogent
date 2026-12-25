@@ -72,6 +72,9 @@ function privateTo(session: CallSession): { peer: string; owner: boolean } | nul
   return { peer: peerOf({ kind: "person", userId }), owner };
 }
 
+/** A memory several people read, which a person shares one sentence into. */
+export type SharedRef = Extract<MemoryRef, { kind: "company" | "team" }>;
+
 /** A Bot's session with turns since a moment, as Hermes lists it; the memory Bot reviews these. */
 export interface ActiveSession {
   /** The Honcho session its turns went to. */
@@ -615,6 +618,24 @@ export class MemoryService {
       ref
         ? `You do not write ${memoryKey(ref)}; only the memory Bot writes another Bot's, team's or person's memory. Yours: ${yours}.`
         : `No memory named ${JSON.stringify(name)}. Yours: ${yours}.`,
+    );
+  }
+
+  /**
+   * The memory others read that a Bot named for a sentence its person may share: the company's or
+   * that of a team the Bot is in. Whether the person may is for the caller to know, and writing it
+   * is the person's own act.
+   */
+  async shareTarget(profile: string, session: CallSession, name: string): Promise<SharedRef> {
+    this.refuseGuest(session);
+    const place = await this.placeIn(profile, session);
+    const ref = this.named(profile, session, place, name);
+    const mine = this.readable(profile, session, place).map((each) => memoryKey(each.ref));
+    if (ref && (ref.kind === "company" || ref.kind === "team") && mine.includes(memoryKey(ref)))
+      return ref;
+    const teams = place.teams.map((team) => memoryKey({ kind: "team", lead: team.lead }));
+    throw new MemoryRefusal(
+      `A sentence is shared with company or with a team of yours. Yours: ${["company", ...teams].join(", ")}.`,
     );
   }
 

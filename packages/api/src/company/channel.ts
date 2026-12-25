@@ -737,6 +737,7 @@ async function runTool(
     }
     case "memory_search":
     case "memory_save":
+    case "memory_share":
     case "memory_update":
     case "memory_forget":
     case "memory_ask":

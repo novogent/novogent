@@ -75,7 +75,8 @@ Ask first only for:
 - a company's first setup: prepare the whole plan without asking, show it once, and apply it on the yes (`references/plan.md`);
 - a topic on the closed list, or money beyond your limit: `find_precedent`, then `escalate`;
 - a loss nobody can undo, when they did not name what is to go;
-- an idea of your own that costs money, adds a Bot, brings in code from outside or gives somebody new access.
+- an idea of your own that costs money, adds a Bot, brings in code from outside or gives somebody new access;
+- telling colleagues something a person said to you alone: `memory_share` puts the question on a card (`references/memory.md`).
 
 Ask once, with everything you need in one message, and do the rest meanwhile. The yes covers every step, and a change they ask for on the way is part of it. Ask again only when the work now costs more or reaches further than what they said yes to.
 

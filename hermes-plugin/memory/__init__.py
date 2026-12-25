@@ -143,6 +143,51 @@ def _tools(memory_bot: bool) -> list[dict[str, Any]]:
             },
         },
         {
+            "name": "memory_share",
+            "description": (
+                "Ask the person writing whether others may know one thing they just told you. In a "
+                "private conversation with several people in the company only their own yes puts a "
+                "sentence in a shared memory. Use it when what they said concerns more people than "
+                "them, such as a changed arrangement, an address or who does what now, and never for "
+                "what is about them alone. Search the shared memory first: leave it if the fact is "
+                "there, and name the one it contradicts. Ask once, at the end of the reply to that "
+                "message. A card shows them the exact sentence, and it stays theirs alone without a "
+                "yes, so do not save it with memory_save too."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "fact": {
+                        "type": "string",
+                        "maxLength": 300,
+                        "description": (
+                            "The sentence others would read, in the person's language. It makes sense "
+                            "on its own and holds nothing else of this conversation: not who said it, "
+                            "why it came up, or what else was said."
+                        ),
+                    },
+                    "memory": {
+                        "type": "string",
+                        "description": (
+                            "Who would know it: company (everyone, on every computer), or team or "
+                            "team:<lead> for a team of yours, which only an owner or whoever leads "
+                            "that team can share into."
+                        ),
+                    },
+                    "contradicts": {
+                        "type": "string",
+                        "description": (
+                            "The id memory_search gave of the fact in that memory this one contradicts "
+                            "or replaces. The old one holds until somebody in charge chooses."
+                        ),
+                    },
+                    **_LAST_DAY,
+                },
+                "required": ["fact", "memory"],
+                "additionalProperties": False,
+            },
+        },
+        {
             "name": "memory_update",
             "description": "Correct a fact that is out of date or wrong. Take its id from memory_search.",
             "parameters": {

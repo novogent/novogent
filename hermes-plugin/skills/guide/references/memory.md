@@ -30,21 +30,32 @@ It is optional, and a Bot has it only while an owner has it on. `memory.service`
 
 - `memory_search`: look before you answer from what you believe you know, and before you save.
 - `memory_save`: one fact as one sentence that makes sense alone, to `own`, `team`, `group` or `company`. Choose the smallest that reaches those who need it. `company` is read by every Bot on every computer of the company. When the words say how long it holds ("closed until 6 January"), give that last day as `until`, and `guessed` when you worked it out yourself: from the next day on no Bot is given the fact, and the person finds it under Ended on the memory page.
+- `memory_share`: ask the person writing whether others may know one thing they told you, when several people work here ("What others should know" below).
 - `memory_update` and `memory_forget`: correct or remove a fact by its id. Update the old one instead of adding a second.
 - `memory_ask`: a question over many facts. It is slow and costs a model call, so use it only when a search does not answer.
 
 What a turn may save depends on where it runs:
 
-| In                                                | You save to                                                                                                   |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| A private conversation, one person in the company | Any of them                                                                                                   |
-| A private conversation, several people            | `own`, kept for that person alone. For the team or the company, the person adds the fact at `/company/memory` |
-| A group chat                                      | The group's memory                                                                                            |
-| A messaging app, one person's own account         | As a private conversation of theirs                                                                           |
-| A topic several people read, a messaging app else | Nothing                                                                                                       |
-| A card a person gave you                          | Your own, your teams' and the company's                                                                       |
+| In                                                | You save to                                                                                    |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| A private conversation, one person in the company | Any of them                                                                                    |
+| A private conversation, several people            | `own`, kept for that person alone. For the team or the company, `memory_share` asks them first |
+| A group chat                                      | The group's memory                                                                             |
+| A messaging app, one person's own account         | As a private conversation of theirs                                                            |
+| A topic several people read, a messaging app else | Nothing                                                                                        |
+| A card a person gave you                          | Your own, your teams' and the company's                                                        |
 
 A memory Bot tidies the shared memories every night. In a company of one it also reads the day's conversations, keeps the lasting facts and raises a card for what was promised or falls due. With several people it reads no conversation, so a promise made to you is yours to follow up: a routine, or a card with `raise_card`.
+
+## What others should know
+
+In a private conversation somebody may tell you what more people need: "The warehouse moved", "Send invoices to the new address from now on". With several people in the company, only their own yes shares it.
+
+- Judge it first. A changed arrangement, an address, a deadline or who does what now concerns others. A wish, a health matter, an opinion about a colleague or anything about the person alone does not, and you never ask about it.
+- Search `company`, or the team's memory. When the fact is there already, leave it. When theirs contradicts it, give its id as `contradicts`: the person who looks after that memory sees both sentences and chooses, and the old one holds until then.
+- Call `memory_share` once, at the end of the reply to that message, with the exact sentence others would read. Put nothing else of the conversation in it. The card carries the question, so do not ask it in your words as well.
+- You are not told the answer, and no answer means it stays theirs. Never say that others know it now. A yes typed in the chat shares nothing: tell them to press it on the card.
+- An owner sees each new sentence with who said it and can undo it. Everyone finds them at `/company/memory` under Recently learned.
 
 ## Write it well
 
