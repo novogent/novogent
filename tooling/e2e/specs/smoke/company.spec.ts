@@ -468,9 +468,7 @@ test("a new Bot works under the policy, follows a change in its open chat, and r
       'Your assigned role is "Cost analyst"',
     );
     await say("How do you decide? [[scenario: recall missed opportunity]]");
-    await expect(log(page).locator("article").last()).toContainText(
-      "Check assumptions against evidence",
-    );
+    await expect(log(page).locator("article").last()).toContainText("Weigh costs, risks");
     await say("How long? [[scenario: recall three short sentences]]");
     await expect(log(page).locator("article").last()).toContainText("unless asked for detail");
 

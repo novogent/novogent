@@ -109,7 +109,35 @@ async function scanOnce(
           ...(await scan((b) => b.include(POPOVER_SELECTOR).withRules(["target-size"]))).violations,
         ]
       : (await scan((b) => b.withTags([...wcagTags]))).violations;
-  return violationsOf(await withoutDrivenLists(page, violations));
+  return [...violationsOf(await withoutDrivenLists(page, violations)), ...(await sideways(page))];
+}
+
+/**
+ * WCAG 1.4.10, which axe has no rule for: a page scrolls in one direction only. What is wide keeps
+ * a scroll of its own, so nothing makes the page itself slide under a finger.
+ */
+async function sideways(page: Page): Promise<AccessibilityViolation[]> {
+  const found = await page.evaluate(() => {
+    const { scrollWidth, clientWidth } = document.documentElement;
+    if (scrollWidth - clientWidth <= 1) return null;
+    const past = [...document.body.querySelectorAll("*")].find((element) => {
+      const { left, right } = element.getBoundingClientRect();
+      return right > clientWidth + 1 || left < -1;
+    });
+    return { by: scrollWidth - clientWidth, element: past?.outerHTML ?? "" };
+  });
+  if (!found) return [];
+  return [
+    {
+      rule: "reflow",
+      impact: "moderate",
+      help: "The page must not scroll sideways",
+      helpUrl: "https://www.w3.org/WAI/WCAG22/Understanding/reflow.html",
+      targets: ["html"],
+      summary: `The page is ${found.by} px wider than its window.`,
+      element: found.element.replace(/\s+/g, " ").slice(0, 300),
+    },
+  ];
 }
 
 /**

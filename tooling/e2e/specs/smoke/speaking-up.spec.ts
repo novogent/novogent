@@ -32,9 +32,14 @@ const advice = (page: Page) => form(page).locator('[data-section="advice"]');
 const level = (page: Page, value: string) =>
   advice(page).locator(`label:has(input[type="radio"][value="${value}"])`);
 
-async function openPolicy(page: Page): Promise<void> {
+/** The policy page at its first part, who decides. */
+async function openLevels(page: Page): Promise<void> {
   await page.goto("/company/policy");
   await expect(form(page).locator('[data-level="act"]')).toBeVisible({ timeout: 60_000 });
+}
+
+async function openPolicy(page: Page): Promise<void> {
+  await openLevels(page);
   // The wide page shows one part of the policy at a time; a phone shows every part at once.
   const work = form(page).locator('[data-group="work"]');
   if (await work.isVisible()) await work.click();
@@ -82,8 +87,8 @@ test("the owner sets how far Bots decide alone, and a Bot goes by it", async ({
     cookies,
   );
   try {
-    await openPolicy(page);
-    await capture("policy-autonomy", openPolicy);
+    await openLevels(page);
+    await capture("policy-autonomy", openLevels);
     await expect(autonomy.locator('input[value="standard"]')).toBeChecked();
     await autonomy.locator('label:has(input[type="radio"][value="independent"])').click();
     // It holds at once: the page's own save button has nothing to send.

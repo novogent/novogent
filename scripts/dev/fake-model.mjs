@@ -1126,6 +1126,10 @@ export function decide(body) {
   if (!body.tools?.length) {
     // A side call: the approval guardian, a title or a summary.
     if (/APPROVE, DENY, or ESCALATE/.test(system)) return { text: "ESCALATE" };
+    // The judge of a deleted Bot's handover card. Without a verdict Hermes keeps its worker going for
+    // the whole turn budget, long after the spec that deleted the Bot.
+    if (asked.startsWith("Goal:\nTake over the work of "))
+      return { text: JSON.stringify({ verdict: "done", reason: "The work has moved." }) };
     return { text: "Fake summary" };
   }
   // A message steered into the running turn reaches the model as a user row of its own, wrapped in
