@@ -44,6 +44,12 @@ history:
     from: ready
     to: ready
     reason: null
+  - at: 2026-12-25T17:09:04.414Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: ready
+    to: ready
+    reason: null
 ---
 
 # Decide what waits for the person
@@ -61,7 +67,7 @@ Build For you with its counts, questions, decisions, results, proposals and thei
 - [ ] The tab's count matches the open items and the web's count.
 - [x] An item answered on the phone leaves the list on every device.
 - [ ] An answered decision shows who decided, when and why, and can be undone where the web allows it.
-- [ ] An item the person may not decide offers no answer.
+- [x] An item the person may not decide offers no answer.
 
 ## Verification
 
@@ -73,7 +79,9 @@ Native specs on both systems with the web as the second client, a decision, an u
 
 Proven: `cards`: a decision answered on For you leaves the list, and its record offers the way back. The same decision then waits nowhere for a second device.
 
-Not run yet: The count beside the web, and an account without the right.
+2026-12-25, one run on the iPhone simulator and one on the Android emulator, both passed and their pictures read: `member`: a decision that belongs to the owner opens without its text or any answer.
+
+Not run yet: The count beside the web and the reversal, which `outcome` covers. It passed on Android and is owed on the iPhone.
 
 ## Notes
 

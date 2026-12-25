@@ -44,6 +44,12 @@ history:
     from: ready
     to: ready
     reason: null
+  - at: 2026-12-25T17:09:03.821Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: ready
+    to: ready
+    reason: null
 ---
 
 # Use topics and group conversations
@@ -61,7 +67,7 @@ Cover the topic list, opening, naming, branching, archiving and search across ch
 - [x] A topic opened on the phone appears on the web with the same history.
 - [x] Branching from a message opens the new topic at that message.
 - [x] Search finds a message in another topic and opens it there.
-- [ ] A group shows who wrote each message and only the people meant to read it can open it.
+- [x] A group shows who wrote each message and only the people meant to read it can open it.
 - [x] A person removed from a group loses the open conversation at once.
 
 ## Verification
@@ -74,7 +80,7 @@ Native specs on both systems with two people and two Bots, a branch, a cross-top
 
 Proven: `groups`: a conversation of two Bots started on the phone. `topics`: a topic opened on the phone is read by a second device with its message, a branch opens at its message, and the search opens a message in another topic. `companion`: a conversation of two people shows who wrote, and a person taken out loses it while it is open.
 
-Not run yet: A person outside a group who opens its link.
+2026-12-25, one run on the iPhone simulator and one on the Android emulator, both passed and their pictures read: `companion`: every message stands under its writer's name. `member`: a person outside a group who opens its link finds no group there.
 
 ## Notes
 

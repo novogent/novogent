@@ -33,6 +33,12 @@ history:
     from: ready
     to: ready
     reason: null
+  - at: 2026-12-25T17:09:03.316Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: ready
+    to: ready
+    reason: null
 ---
 
 # Set up a workspace and personal settings
@@ -49,9 +55,9 @@ Build the welcome flow after the installation exists, connecting a model with a 
 
 - [ ] A fresh installation goes from pairing to the main Bot's first answer on the phone.
 - [ ] Language, look, time zone and menu order follow the person to the web and back.
-- [ ] The security page lists this phone and closes any other device.
+- [x] The security page lists this phone and closes any other device.
 - [ ] Connecting a model account returns to the app with the account ready.
-- [ ] A member sees only the settings that are theirs.
+- [x] A member sees only the settings that are theirs.
 
 ## Verification
 
@@ -63,7 +69,9 @@ Native specs on both systems from an empty database to the first reply with the 
 
 Proven: `settings` and `connect`: the account, the menu, notifications, an invitation's link and the first screen. `member`: a member's own pages.
 
-Not run yet: A fresh installation up to the first answer, settings that follow to the web, and a model account.
+2026-12-25, one run on the iPhone simulator and one on the Android emulator, both passed and their pictures read: `follows`: the security page names this phone among the devices, signs the others out and keeps its own sign-in, and the look set here is read on another device. `member`: Settings leaves out remote access and backups, and their pages, the logs and the transfer say that only an owner opens them.
+
+Not run yet: A fresh installation up to the first answer, language, time zone and menu order that follow to the web, and a model account.
 
 ## Notes
 
