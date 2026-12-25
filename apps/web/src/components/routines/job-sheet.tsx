@@ -150,8 +150,7 @@ function TrySheet({
             <p className="text-footnote text-pretty text-ink-2">
               {t("readyJobs.styleHint")}{" "}
               <Link
-                to="/settings/profile"
-                hash="settings-writing"
+                to="/settings/writing"
                 className="font-medium text-accent underline-offset-2 hover:underline"
               >
                 {t("readyJobs.styleOpen")}

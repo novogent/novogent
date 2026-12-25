@@ -1,5 +1,6 @@
 import type { HostedAccount, HostedApp } from "@novogent/api/schemas/hosted-apps";
-import { useHostedApp, useHostedTools } from "@novogent/core/queries";
+import { START_APPS } from "@novogent/api/schemas/routine-starts";
+import { useHostedApp, useHostedTools, useLearningOffer } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { Link } from "@tanstack/react-router";
@@ -59,6 +60,8 @@ export function AppDetail({
         </ListGroup>
       ) : null}
 
+      <LearnOffer botId={botId} enabled={app.slug === START_APPS.mail && connected} />
+
       {!canChange ? (
         <Notice>{t("botPage.notGiven.change")}</Notice>
       ) : page.busy ? null : connected ? (
@@ -87,6 +90,29 @@ export function AppDetail({
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** Asks once, beside the reader's own mailbox, whether Bots may learn from it how they answer. */
+function LearnOffer({ botId, enabled }: { botId: string; enabled: boolean }) {
+  const { t } = useTranslation();
+  const offer = useLearningOffer(botId, enabled);
+  if (!offer) return null;
+  return (
+    <section className="card space-y-3 p-4" data-learn-offer>
+      <div className="space-y-1">
+        <h2 className="text-body font-medium">{t("readyJobs.style.offer.title")}</h2>
+        <p className="text-subhead text-pretty text-ink-2">{t("readyJobs.style.offer.text")}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Link to="/settings/writing" className={buttonVariants({ variant: "primary" })}>
+          {t("readyJobs.style.offer.open")}
+        </Link>
+        <Button variant="quiet" busy={offer.declining} onClick={offer.decline}>
+          {t("readyJobs.style.offer.notNow")}
+        </Button>
+      </div>
+    </section>
   );
 }
 

@@ -27,6 +27,7 @@ const PAGES = {
   "/settings/backups": "settings-backups",
   "/settings/logs": "settings-logs",
   "/settings/profile": "settings-profile",
+  "/settings/writing": "settings-writing",
   "/settings/models": "settings-models",
   "/settings/local-models": "settings-local-models",
   "/settings/memory": "settings-memory",

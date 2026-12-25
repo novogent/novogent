@@ -80,6 +80,7 @@ const ICONS: Record<AppPageKind, LucideIcon> = {
   "settings-backups": Archive,
   "settings-logs": ScrollText,
   "settings-profile": UserRound,
+  "settings-writing": NotebookPen,
   "settings-models": Cpu,
   "settings-local-models": HardDrive,
   "settings-memory": Brain,

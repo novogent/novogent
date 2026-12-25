@@ -16,6 +16,7 @@ export const PAGE_TITLES = {
   "settings-backups": "settings.backups.title",
   "settings-logs": "settings.logs.title",
   "settings-profile": "settings.account.title",
+  "settings-writing": "readyJobs.style.title",
   "settings-models": "models.title",
   "settings-local-models": "localModels.title",
   "settings-memory": "memory.setup.title",

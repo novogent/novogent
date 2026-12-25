@@ -13,7 +13,7 @@ import { leaveSession } from "@/lib/sign-out";
 import { applePlatform } from "@/components/palette/state";
 import { PersonMark } from "@/components/person-mark";
 import { unwrap } from "@/components/security/queries";
-import { ButtonRow, ListGroup, Row, Tile } from "@/components/settings/list";
+import { ButtonRow, LinkRow, ListGroup, Row, Tile } from "@/components/settings/list";
 import {
   ChatWidthTrack,
   LanguageChoice,
@@ -23,7 +23,6 @@ import {
 import { TimeZoneChoice } from "@/components/settings/time-zone";
 import { PictureChoice } from "@/components/settings/picture-choice";
 import { SettingsPage } from "@/components/settings/settings-page";
-import { WritingStyleRow } from "@/components/settings/writing-style";
 import { useShell } from "@/components/shell/shell-context";
 import { ListSkeleton } from "@/components/states";
 import { SpeechLanguageChoice } from "@/components/voice/speech-language";
@@ -107,7 +106,15 @@ function ProfileScreen() {
         />
         <SpeechWordsRow />
       </ListGroup>
-      <WritingStyleRow />
+      <ListGroup>
+        <LinkRow
+          id="settings-writing"
+          to="/settings/writing"
+          title={t("readyJobs.style.title")}
+          subtitle={t("readyJobs.style.row")}
+          wrap
+        />
+      </ListGroup>
       <SignOut />
     </SettingsPage>
   );

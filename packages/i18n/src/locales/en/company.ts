@@ -993,7 +993,8 @@ export const company = {
     authority:
       "Connected machines need fresh permission for each model or tool call. Permission expires after that call. Work in progress can still incur costs.",
     memorySpent: "Includes {{amount}} for memory.",
-    appsSpent: "Includes {{amount}} for questions apps asked a model.",
+    appsSpent:
+      "Includes {{amount}} for questions apps asked a model and for learning from sent mail.",
     stopPending: "Waiting for confirmation that {{bot}} has stopped.",
     stopFailed: "Couldn’t confirm the stop for {{bot}}. New work remains blocked.",
     resumePending: "Waiting for {{bot}} to confirm it can resume.",

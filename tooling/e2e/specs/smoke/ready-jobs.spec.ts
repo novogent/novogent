@@ -6,7 +6,7 @@ import { expect, test, useDevelopmentBots } from "../../src/test.ts";
 const fixtures = useDevelopmentBots();
 
 // The ready jobs of the Routines page (/routines?view=ready) and the page about how a person writes
-// (/settings/profile). The development Hermes has no mail account, so the mail jobs say what they
+// (/settings/writing). The development Hermes has no mail account, so the mail jobs say what they
 // need, and meeting notes, which need no account, go all the way into a chat.
 
 const row = (page: Page, job: string) => page.locator(`[data-job="${job}"]`);
@@ -43,21 +43,28 @@ test("a mail job names the account it lacks, and meeting notes open a chat", asy
   });
 });
 
-test("the page about how a person writes asks before anything is read", async ({
+test("a person's own words stay on their page, and without a mailbox of theirs nothing is read", async ({
   page,
   capture,
 }) => {
   const open = async (each: Page) => {
     await each.goto("/settings/profile");
     await each.locator("#settings-writing").click();
-    await expect(sheet(each).locator('[data-action="allow-style"]')).toBeVisible({
-      timeout: 60_000,
-    });
+    await expect(each).toHaveURL(/\/settings\/writing$/);
+    await expect(each.locator("[data-no-mailbox]")).toBeVisible({ timeout: 60_000 });
   };
   await open(page);
-  await expect(sheet(page).locator('[data-action="allow-style"]')).toBeDisabled({
+  const words = page.locator('[name="writing-style"]');
+  const save = page.locator('form:has([name="writing-style"]) button[type="submit"]');
+  await expect(save).toBeDisabled();
+  await words.fill("Greets with Hello and signs with the first name.");
+  await save.click();
+  await expect(save).toBeDisabled({ timeout: 60_000 });
+  await page.reload();
+  await expect(words).toHaveValue("Greets with Hello and signs with the first name.", {
     timeout: 60_000,
   });
-  await expect(sheet(page).locator('[name="writing-style"]')).toHaveCount(0);
+  await expect(page.locator('[data-action="learn-start"]')).toHaveCount(0);
+  await expect(page.locator('[data-action="forget-learned"]')).toHaveCount(0);
   await capture("writing-style", open);
 });

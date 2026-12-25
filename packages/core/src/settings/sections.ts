@@ -35,7 +35,7 @@ export interface SettingsPlace {
 /** In the order the sections are listed; a page under none of them is Settings itself. */
 export const SETTINGS_PLACES: readonly SettingsPlace[] = [
   { id: "setup", to: "/settings/setup" },
-  { id: "account", to: "/settings/profile" },
+  { id: "account", to: "/settings/profile", under: ["/settings/writing"] },
   { id: "company", to: "/settings/company", under: ["/settings/transfer"] },
   { id: "models", to: "/settings/models", under: ["/settings/local-models"] },
   { id: "notifications", to: "/settings/notifications" },

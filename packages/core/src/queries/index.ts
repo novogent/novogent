@@ -136,6 +136,7 @@ export * from "./routines-calendar.ts";
 export * from "./routines-forms.ts";
 export * from "./routine-trials.ts";
 export * from "./ready-jobs.ts";
+export * from "./writing.ts";
 export * from "./routine-offers.ts";
 export * from "./routine-calls.ts";
 export * from "./rules.ts";

@@ -996,7 +996,8 @@ export const company: Catalog["company"] = {
     authority:
       "Bağlı makineler her model veya araç çağrısı için yeniden izin alır. İzin yalnızca o çağrı için geçerlidir. Başlamış işler ek maliyet yaratabilir.",
     memorySpent: "Bellek için harcanan {{amount}} toplama dahil.",
-    appsSpent: "Uygulamaların modele sorduğu sorular için harcanan {{amount}} toplama dahil.",
+    appsSpent:
+      "Uygulamaların modele sorduğu sorular ve gönderilen e-postalardan öğrenme için harcanan {{amount}} toplama dahil.",
     stopPending: "{{bot}} için durdurma onayı bekleniyor.",
     stopFailed: "{{bot}} için durdurma doğrulanamadı. Yeni işler engelleniyor.",
     resumePending: "{{bot}} için devam onayı bekleniyor.",
