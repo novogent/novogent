@@ -21,6 +21,7 @@ A notification to an app distributed through the stores can only be sent with th
 - A device's push address is stored only on the server it paired with.
 - The server encrypts content for the device, and only the device decrypts it: the browser, the Android app or an iOS notification service extension (Swift). A notification that cannot be decrypted shows a generic text. No push service sees the content. It does see the device's address and when a note was sent.
 - An address the push service reports as gone is deleted.
+- An Android phone also takes the progress of a long reply as one lasting line. That push names its device inside `progress` and not at the top level, so an app that does not know it shows nothing. An iPhone or iPad gets none.
 - The relay takes at most 60 notes a minute for one phone and refuses a note larger than Apple carries. A fault of its own key never reaches a server as a refusal, because the server would forget the phone.
 - Decision options appear as action buttons that answer without opening the app. The default per Bot is "tell me when done or when waiting for me", with quiet hours, device choice and a "hide content" option.
 - A Bot may call a person inside their open web and desktop apps, never on a phone number and not through push. Nothing rings until the person switches calls on, and every other case leaves an ordinary notification. A Bot calls on its own judgment only where the person chose that Bot for it. The server owns each call, in memory, and the first device to answer gets it.
