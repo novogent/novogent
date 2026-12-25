@@ -28,6 +28,8 @@ export function conversationOnScreen(pathname: string, search: string): string |
 export function notePageOf(href: unknown): string | null {
   if (typeof href !== "string" || href.length > 512 || /[\s\\]/.test(href)) return null;
   if (
+    href === "/waiting" ||
+    href === "/board" ||
     href === "/company" ||
     href === "/company/budget" ||
     href === "/company/decisions" ||
@@ -40,6 +42,8 @@ export function notePageOf(href: unknown): string | null {
     /^\/company\/decisions\/[\w-]{1,64}$/.test(href)
   )
     return href;
+  const lost = /^\/bots\/([^/?#]+)\/connections\?connection=[^&=#]+$/.exec(href)?.[1];
+  if (lost) return COMPANY_BOT_ID.test(lost) ? href : null;
   const match = /^\/bots\/([^/?#]+)(?:\/routines\/([\w.-]{1,80})|\?([^#]+))?$/.exec(href);
   if (!match?.[1] || !COMPANY_BOT_ID.test(match[1])) return null;
   if (match[2] === "." || match[2] === "..") return null;

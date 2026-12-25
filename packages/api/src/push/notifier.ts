@@ -344,7 +344,7 @@ const hrefOf = (fact: NoteFact) => {
     case "ruleSettled":
       return "/company/rules";
     case "botLeft":
-      return "/company/board";
+      return "/board";
     case "repair":
       return fact.about === "connection"
         ? `/bots/${encodeURIComponent(fact.botId)}/connections?connection=${encodeURIComponent(fact.name)}`
