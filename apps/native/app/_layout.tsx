@@ -2,12 +2,13 @@ import "@/global.css";
 import { I18nextProvider } from "@novogent/i18n";
 import { FacePainter } from "@novogent/ui-native/components/face-painter";
 import { ToastProvider } from "@novogent/ui-native/components/toast";
-import { Stack } from "expo-router";
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import { useEffect } from "react";
+import * as SystemUI from "expo-system-ui";
+import { useEffect, useMemo } from "react";
 import { StatusBar } from "react-native";
 import { KeyboardProvider } from "react-native-keyboard-controller";
-import { useUniwind } from "uniwind";
+import { useCSSVariable, useUniwind } from "uniwind";
 
 import { LockCover } from "@/components/lock-cover";
 import { emptyTemporaryFiles } from "@/lib/temporary-files";
@@ -15,6 +16,13 @@ import { words } from "@/lib/words";
 
 export default function Layout() {
   const { theme } = useUniwind();
+  const ground = String(useCSSVariable("--color-bg"));
+  // What stands behind a page: it shows at the round corners of one that slides in or out.
+  const behind = useMemo(() => {
+    const base = theme === "dark" ? DarkTheme : DefaultTheme;
+    return { ...base, colors: { ...base.colors, background: ground } };
+  }, [theme, ground]);
+  useEffect(() => void SystemUI.setBackgroundColorAsync(ground), [ground]);
   useEffect(() => SplashScreen.hide(), []);
   useEffect(() => emptyTemporaryFiles(), []);
   return (
@@ -23,12 +31,14 @@ export default function Layout() {
       <KeyboardProvider>
         <ToastProvider>
           {/* On iOS each screen owns the clock's colour, which otherwise follows the phone's theme. */}
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              statusBarStyle: theme === "dark" ? "light" : "dark",
-            }}
-          />
+          <ThemeProvider value={behind}>
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                statusBarStyle: theme === "dark" ? "light" : "dark",
+              }}
+            />
+          </ThemeProvider>
         </ToastProvider>
         <FacePainter />
         <LockCover />
