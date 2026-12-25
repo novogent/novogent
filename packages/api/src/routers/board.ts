@@ -27,6 +27,7 @@ import { changeTask, RunNotStopped } from "../company/task-changes";
 import { uploadName } from "../files/upload-names";
 import { protectedProcedure, signature, signedInProcedure } from "../index";
 import {
+  archivedCardsSchema,
   assignCardInputSchema,
   boardSchema,
   CARD_MAX_FILE_BYTES,
