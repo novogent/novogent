@@ -81,7 +81,7 @@ type Opened = Waits | { type: "decision"; key: string; id: string; view?: Decisi
  * settle, newest first under the count of what is still theirs, then what they answered today.
  * In the wide frame the list stands beside the open item and filters by what each asks (approval,
  * a question, permission); on a phone each item opens as a page of its own with Back to the list.
- * `open` names the open item: `decision:<id>`, `ask:<bot>:<ask>`, `card:<id>` or
+ * `open` names the open item: `decision:<id>`, `ask:<bot or group>:<ask>`, `card:<id>` or
  * `request:<bot>:<platform>:<id>`.
  * What an owner has to put right before work goes on stands over the list, then what colleagues ask
  * of the person, the messages they asked to be reminded of and those that could not go at their
@@ -669,9 +669,9 @@ function OpenDecision({
 }
 
 /**
- * A Bot's ask under the plate: the Bot, where it sits and when it asked, the way to its chat and
- * what it asks, then the ask's own answers. Once answered here it closes to the answered card,
- * with Undo while the answer allows.
+ * A Bot's ask under the plate: the Bot, where it sits and when it asked, the way to its chat, or to
+ * the group it asks in, and what it asks, then the ask's own answers. Once answered here it closes
+ * to the answered card, with Undo while the answer allows.
  */
 function OpenAsk({
   entry,
@@ -700,6 +700,7 @@ function OpenAsk({
         pill={t("botState.waiting")}
         waiting
         chat={card.bot.id}
+        {...(card.group ? { group: card.group.id } : {})}
       >
         {titled ? <PlateTitle>{askHeading(card.ask, card.bot.name, t)}</PlateTitle> : null}
       </DetailPlate>

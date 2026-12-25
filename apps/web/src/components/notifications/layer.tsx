@@ -2,8 +2,10 @@ import {
   askStanding,
   chatOnScreen,
   conversationOnScreen,
+  groupWaits,
   needNoticeKey,
   useIsTalking,
+  type GroupsState,
   type RosterState,
 } from "@novogent/core";
 import {
@@ -37,7 +39,13 @@ const inFront = () => document.visibilityState === "visible";
  * shows a toast when another Bot starts needing the person, puts the count of what waits on the
  * app's icon, and offers notifications once, after the first reply lands.
  */
-export function NotificationsLayer({ roster }: { roster: RosterState }) {
+export function NotificationsLayer({
+  roster,
+  groups,
+}: {
+  roster: RosterState;
+  groups: GroupsState;
+}) {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const navigate = useNavigate();
@@ -125,7 +133,8 @@ export function NotificationsLayer({ roster }: { roster: RosterState }) {
   });
 
   // What the person put off counts again once it is back.
-  const waiting = usePutOffs().split(roster.waiting, askStanding).here.length;
+  const asking = [...roster.waiting, ...groupWaits(groups.groups, roster.rows)];
+  const waiting = usePutOffs().split(asking, askStanding).here.length;
   useAppBadge(ready ? roster.unreadCount + waiting : null);
 
   const offer = useNotificationOffer(roster.rows, shouldOffer, inFront);

@@ -15,6 +15,7 @@ import { COMPANY_BOT_ID } from "../schemas/bot-id";
 import type { ChatEvent, HistoryItem } from "../schemas/chat";
 import type {
   Group,
+  GroupApproval,
   GroupEvent,
   GroupFile,
   GroupInfo,
@@ -807,7 +808,7 @@ interface Cached {
   recent: GroupItem[];
   lastAt: number | null;
   working: boolean;
-  waiting: boolean;
+  approvals: GroupApproval[];
   stateAt: number;
 }
 
@@ -914,11 +915,11 @@ export class GroupsWatch {
     const seq = room.latest_seq ?? 0;
     const before = this.cache.get(room.room_id);
     const moved = !before || before.seq !== seq;
-    let { recent, lastAt, working, waiting, stateAt } = before ?? {
+    let { recent, lastAt, working, approvals, stateAt } = before ?? {
       recent: [] as GroupItem[],
       lastAt: null as number | null,
       working: false,
-      waiting: false,
+      approvals: [] as GroupApproval[],
       stateAt: 0,
     };
     if (moved) {
@@ -933,17 +934,16 @@ export class GroupsWatch {
         // The tail could not be read now; the row keeps what it had.
       }
     }
-    if (moved || working || waiting || now - stateAt > STATE_REUSE_MS) {
+    if (moved || working || approvals.length > 0 || now - stateAt > STATE_REUSE_MS) {
       try {
         const status = toGroupStatus(await groups.roomState(this.hub, room.room_id));
-        working = status.working;
-        waiting = status.approvals.length > 0;
+        ({ working, approvals } = status);
         stateAt = now;
       } catch {
         // Kept from the last read.
       }
     }
-    this.cache.set(room.room_id, { seq, recent, lastAt, working, waiting, stateAt });
+    this.cache.set(room.room_id, { seq, recent, lastAt, working, approvals, stateAt });
     const info = await groupInfo(this.db, room);
     // Said among people, these move nothing in the log.
     const among = (await newestSaid(this.db, room.room_id, RECENT)).map((item) => ({ item }));
@@ -951,7 +951,9 @@ export class GroupsWatch {
       .slice(-RECENT)
       .map(({ item }) => item);
     const at = Math.max(lastAt ?? info.createdAt, among.at(-1)?.item.at ?? 0);
-    return { ...info, at, seq, working, waiting, recent: newest };
+    const waiting = approvals.length > 0;
+    const group = { ...info, at, seq, working, waiting, recent: newest };
+    return waiting ? { ...group, approvals } : group;
   }
 
   private publish(event: GroupsEvent): void {

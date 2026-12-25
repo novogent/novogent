@@ -337,6 +337,7 @@ export function hearsOf(
         (fact.topic === undefined || own.topics.has(fact.topic))
       );
     case "groupReply":
+    case "groupAsk":
     case "named":
       return rooms.has(fact.room.id);
     case "takeover":

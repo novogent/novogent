@@ -1,3 +1,4 @@
+import { groupWaits } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
 import type { ComponentProps } from "react";
@@ -8,8 +9,9 @@ import { useShell } from "./shell-context";
 /** What waits in the chats: things only the person can do ("Waiting for you"), and unread replies. */
 function useChatsNews(): { waiting: number; unread: number } {
   const { roster, groups, access } = useShell();
+  const asking = roster.waiting.length + groupWaits(groups.groups, roster.rows).length;
   return {
-    waiting: roster.waiting.length + access.requests.filter((request) => !request.allowed).length,
+    waiting: asking + access.requests.filter((request) => !request.allowed).length,
     unread: roster.unreadCount + groups.unread.size,
   };
 }

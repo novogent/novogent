@@ -2,11 +2,13 @@ import { useTranslation } from "@novogent/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 
+import type { GroupsState } from "../groups/use-groups.ts";
 import {
   BudgetNews,
   DecisionNews,
   ColleagueNews,
   type DesktopNote,
+  GroupNews,
   type NoteChoices,
   LaterNews,
   ReminderNews,
@@ -112,6 +114,25 @@ export function useColleagueNews(choices: NoteChoices | undefined, notify: Notif
     const { requests } = received.data;
     for (const note of news.current.hear(requests, sent.data.requests, choices, say)) notify(note);
   }, [received.data, sent.data, readReceived, readSent, choices, t, notify]);
+}
+
+/** A note when a Bot in one of the person's groups starts waiting for their OK. */
+export function useGroupNews(
+  { status, groups }: Pick<GroupsState, "status" | "groups">,
+  choices: NoteChoices | undefined,
+  botName: (id: string) => string,
+  notify: Notify,
+): void {
+  const { t } = useTranslation();
+  const news = useRef<GroupNews | null>(null);
+
+  useEffect(() => {
+    if (!notify) news.current = null;
+    if (!notify || !choices || status !== "ready") return;
+    news.current ??= new GroupNews();
+    const say: NoteTranslate = (key, values) => t(key, values ?? {});
+    for (const note of news.current.hear(groups, choices, botName, say)) notify(note);
+  }, [status, groups, choices, botName, t, notify]);
 }
 
 /** A note for each decision that starts waiting while the app runs. */

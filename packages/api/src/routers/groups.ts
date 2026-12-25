@@ -434,6 +434,7 @@ export const groupsRouter = {
         ),
       );
       void groupLive(hub, input.groupId, context).refresh();
+      void groupsWatch(hub, context.db).refresh();
       return { ok: true };
     }),
 

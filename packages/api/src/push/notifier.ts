@@ -215,6 +215,7 @@ const tagOf = (fact: NoteFact) => {
         ? `novogent-working-${fact.botId}`
         : `novogent-working-${fact.botId}-${fact.topic}`;
     case "groupReply":
+    case "groupAsk":
       return `novogent-group-${fact.room.id}`;
     case "named":
       return `novogent-named-${fact.room.id}`;
@@ -273,6 +274,7 @@ const shownIn = (fact: NoteFact) => {
     case "routineFailed":
       return fact.botId;
     case "groupReply":
+    case "groupAsk":
     case "named":
       return groupView(fact.room.id);
     default:
@@ -319,6 +321,7 @@ const hrefOf = (fact: NoteFact) => {
     case "working":
       return chatHref(fact.botId, fact.topic, "rowId" in fact ? fact.rowId : null);
     case "groupReply":
+    case "groupAsk":
       return `/groups/${encodeURIComponent(fact.room.id)}`;
     case "named":
       return `/groups/${encodeURIComponent(fact.room.id)}?at=${encodeURIComponent(fact.at)}`;

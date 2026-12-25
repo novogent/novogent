@@ -35,7 +35,6 @@ import {
   type AskNeed,
   type Away,
   type Receipt,
-  type RosterState,
   type ShownRequest,
   type Standing,
   type WaitingCard,
@@ -45,7 +44,7 @@ import { useApi } from "./api.ts";
 import { useSayBot } from "./bot-name.ts";
 import { useServerZone } from "./clock.ts";
 import type { useDecisionText } from "./decisions.ts";
-import { useWaiting } from "./for-you.ts";
+import { useWaiting, type WaitingShell } from "./for-you.ts";
 
 /** The parts of a line that say something, in one line. */
 const parts = (...items: (string | null | undefined)[]) => items.filter(Boolean).join(" · ");
@@ -241,12 +240,25 @@ export function useWaitingEntries(waiting: WaitingCard[]): {
 
 /**
  * Sends the person's answer to a waiting ask, refreshes today's answers, and reports an answer
- * the Bot took to `onAnswered` with its kept record, for the card to close where it stands.
+ * the Bot took to `onAnswered` with its kept record, for the card to close where it stands. An
+ * answer in a group keeps no record, so it cannot be taken back, as in the group itself.
  */
 export function useRespond(card: WaitingCard, onAnswered?: OnAskAnswered) {
   const { client, orpc } = useApi();
   const queryClient = useQueryClient();
   return async (answer: AskAnswer, receipt: Receipt) => {
+    if (card.group) {
+      const choice = answer.kind === "approval" && answer.choice === "once" ? "once" : "deny";
+      try {
+        await client.groups.approve({ groupId: card.group.id, approvalId: card.ask.id, choice });
+      } catch (error) {
+        // Somebody else answered it first.
+        if (error instanceof ORPCError && error.code === "CONFLICT") return false;
+        throw error;
+      }
+      onAnswered?.(card, receipt, undefined);
+      return true;
+    }
     const kept = await client.bots.respond({ botId: card.bot.id, askId: card.ask.id, answer });
     void queryClient.invalidateQueries({ queryKey: orpc.bots.answers.key() });
     if (kept.answered) onAnswered?.(card, receipt, kept.answer ?? undefined);
@@ -259,8 +271,8 @@ export const DECISION = "decision:";
 
 /**
  * One thing waiting for the person, by what answers it: a company decision, a Bot's ask in its
- * chat, a card a Bot blocked on the board, or a person asking to message a Bot. `key` is what For
- * you's `open` names; `open` turns false once it is answered on the page, and the row keeps its
+ * chat or a group, a card a Bot blocked on the board, or a person asking to message a Bot. `key` is
+ * what For you's `open` names; `open` turns false once it is answered on the page, and the row keeps its
  * place until the page is left. `returned`: the person had put it off and it is back.
  */
 export type Waits = {
@@ -291,10 +303,7 @@ export function standingOf(item: Waits): Standing {
  * answered state; of the blocked cards the one most work waits for leads. `later` is what they put off, the next one back first. `kindOf` says what a Bot's
  * need asks of the person.
  */
-export function useWaitItems(
-  shell: { roster: RosterState; access: AccessRequestsState },
-  kindOf: (need: AskNeed) => AskKind,
-) {
+export function useWaitItems(shell: WaitingShell, kindOf: (need: AskNeed) => AskKind) {
   const { roster } = shell;
   const forYou = useWaiting(shell);
   const asks = useWaitingEntries(forYou.waiting);
@@ -312,7 +321,7 @@ export function useWaitItems(
     key: askStanding(entry.card).key,
     type: "ask",
     kind: kindOf(entry.card.need),
-    at: askedAt(entry.card.bot.id),
+    at: entry.card.group?.at ?? askedAt(entry.card.bot.id),
     open: entry.done === null,
     entry,
   });
@@ -396,8 +405,8 @@ export function useWaitWords(decision: DecisionText, person: (request: ShownRequ
       return {
         title: askHeading(card.ask, card.bot.name, t),
         line: item.open
-          ? parts(card.bot.name, kind, item.at ? ago(item.at) : null)
-          : parts(card.bot.name, t("shell.forYou.answered.answered")),
+          ? parts(card.bot.name, card.group?.name, kind, item.at ? ago(item.at) : null)
+          : parts(card.bot.name, card.group?.name, t("shell.forYou.answered.answered")),
       };
     }
     if (item.type === "card")

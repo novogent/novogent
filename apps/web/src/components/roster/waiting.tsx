@@ -81,7 +81,10 @@ function WaitingAsk({ entry, onAnswered }: { entry: WaitingEntry; onAnswered?: O
  */
 export function useWaitingAsk(entry: WaitingEntry, onAnswered?: OnAskAnswered) {
   const { card, done } = entry;
-  const asker = useAsker(card.bot.id, useAskedAt(card.bot.id));
+  const { group } = card;
+  const askedAt = useAskedAt(card.bot.id);
+  const bot = useAsker(card.bot.id, group?.at ?? askedAt);
+  const asker = group ? { ...bot, meta: [group.name, bot.meta].filter(Boolean).join(" · ") } : bot;
   const respond = useRespond(card, onAnswered);
   const answered = done ? (
     <AnsweredAsk

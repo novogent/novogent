@@ -314,7 +314,16 @@ test("a member's step that needs the person's OK waits in the group and goes on 
   });
   if (await card.isVisible()) {
     await expect(page.locator("#group-title")).toContainText(/./);
-    await card.locator('[data-choice="once"]').click();
+    // For you lists it with the group's name and answers it, and the group goes on.
+    await page.goto("/waiting");
+    const waits = page.locator("#for-you li[data-waits][data-open] a", { hasText: NAME });
+    await waits.first().click({ timeout: 60_000 });
+    const asked = page.locator(`article[data-waiting="${fixtures.ada}"]`);
+    await expect(asked.locator(`a[href="/groups/${groupId}"]`)).toBeVisible();
+    await asked.locator('[data-choice="once"]').click();
+    await expect(asked).toHaveCount(0);
+    await openGroup(page);
+    await expect(card).toHaveCount(0);
     await expect(reply).toContainText("Done with the clean-up.", { timeout: 90_000 });
   } else {
     unreached(info, "group-approval", "Hermes allowed the member's command without asking");

@@ -18,6 +18,7 @@ import {
   machineLabels,
   putOffsOf,
   ColleagueNews,
+  GroupNews,
   LaterNews,
   ReminderNews,
   restartLive,
@@ -105,6 +106,7 @@ export class CompanyFollower {
   private readonly client: AppRouterClient;
   private readonly rosterNews = new RosterNews();
   private readonly decisionNews = new DecisionNews();
+  private readonly groupNews = new GroupNews();
   private readonly budgetNews = new BudgetNews();
   private readonly reminderNews = new ReminderNews();
   private readonly laterNews = new LaterNews();
@@ -258,6 +260,13 @@ export class CompanyFollower {
           this.roster = signal.roster;
           this.show();
           break;
+        case "groups": {
+          const { status, groups } = signal.groups;
+          if (status !== "ready" || !this.words) break;
+          const open = groups.filter((group) => !group.closed);
+          this.say(this.groupNews.hear(open, this.choices, this.botName, this.words.t));
+          break;
+        }
         case "seen":
           this.seen = { ...this.seen, ...signal.marks };
           this.show();

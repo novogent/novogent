@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { botIdSchema } from "./bots";
-import { chatEventSchema, historyItemSchema } from "./chat";
+import { chatEventSchema, historyItemSchema, type Ask } from "./chat";
 import { GROUP_ID_PATTERN } from "./group-id.ts";
 import { audienceSchema, pickedPeopleSchema } from "./shared";
 
@@ -154,6 +154,25 @@ export type GroupSettings = z.infer<typeof groupSettingsSchema>;
 export const groupHoldSchema = z.enum(["stop", "skip", "quiet"]);
 export type GroupHold = z.infer<typeof groupHoldSchema>;
 
+/** A step of a member that waits for the OK of anyone who takes part in the group. */
+export const groupApprovalSchema = z.object({
+  id: z.string(),
+  botId: botIdSchema,
+  command: z.string().optional(),
+  description: z.string().optional(),
+});
+export type GroupApproval = z.infer<typeof groupApprovalSchema>;
+
+/** The approval as every screen and note asks it: allowed this once, or not. */
+export const groupAsk = ({ id, command, description }: GroupApproval): Ask => ({
+  kind: "approval",
+  id,
+  choices: ["once", "deny"],
+  target: "command",
+  ...(command ? { command } : {}),
+  ...(description ? { description } : {}),
+});
+
 /** What the group is doing now, as Hermes runs it. */
 export const groupStatusSchema = z.object({
   working: z.boolean(),
@@ -172,14 +191,7 @@ export const groupStatusSchema = z.object({
     .array(z.object({ botId: botIdSchema, hold: groupHoldSchema, by: z.string() }))
     .optional(),
   /** Steps a member waits for the person to allow; answered with `groups.approve`. */
-  approvals: z.array(
-    z.object({
-      id: z.string(),
-      botId: botIdSchema,
-      command: z.string().optional(),
-      description: z.string().optional(),
-    }),
-  ),
+  approvals: z.array(groupApprovalSchema),
   /** Turns that ended without an answer and can be tried again with `groups.retry`. */
   retries: z.array(z.object({ id: z.string(), botId: botIdSchema.nullable() })),
   /** Something keeps the group from going on until it is retried. */
@@ -201,6 +213,8 @@ export const groupSchema = groupInfoSchema.extend({
   working: z.boolean(),
   /** A member waits for the person (an approval). */
   waiting: z.boolean(),
+  /** What its members wait for; absent when nothing does. */
+  approvals: z.array(groupApprovalSchema).optional(),
   /** The newest things said, oldest first, for the group's last line. */
   recent: z.array(groupItemSchema),
   /** One of its Bots was removed: nobody opens it, and its host or an owner may only delete it. */

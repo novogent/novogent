@@ -483,6 +483,48 @@ test("a Bot's reply in a group reaches the people in it alone, and opens the gro
   assert.equal(s.sent[0]?.payload.href, "/groups/g-1");
 });
 
+test("a step that waits in a group reaches once whoever takes part in it, and nobody else", async () => {
+  const s = setup();
+  const mert = await s.person("Mert");
+  const ece = await s.person("Ece");
+  const phone = await s.device(mert);
+  await s.device(ece);
+  for (const userId of [mert, ece])
+    for (const botId of [ada, bora]) await testGrant(s.store.db, userId, botId, "message", "share");
+  await s.store.db.transaction((tx) =>
+    openSharedIn(
+      tx,
+      { kind: "system", id: null },
+      { id: "g-1", kind: "group", createdBy: mert, botIds: [ada, bora], people: [] },
+    ),
+  );
+  const moment: Moment = {
+    kind: "ask",
+    key: "g-1\na1",
+    fact: {
+      kind: "groupAsk",
+      botId: ada,
+      botName: "ADA",
+      group: "Launch",
+      room: { id: "g-1", botIds: [ada, bora], createdAt: 1 },
+      ask: {
+        kind: "approval",
+        id: "a1",
+        choices: ["once", "deny"],
+        target: "command",
+        command: "ls",
+      },
+    },
+  };
+  await s.hear(moment);
+  await s.hear(moment);
+  assert.deepEqual(s.to(), [phone]);
+  assert.equal(s.sent[0]?.payload.href, "/groups/g-1");
+  await s.hear({ kind: "answered", key: "g-1\na1" });
+  await s.hear(moment);
+  assert.deepEqual(s.to(), [phone], "the same approval is no news twice");
+});
+
 test("whoever a group's message names hears of it alone, at that message, and nobody outside the group", async () => {
   const s = setup();
   const mert = await s.person("Mert");

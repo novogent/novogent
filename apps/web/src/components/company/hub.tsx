@@ -1,6 +1,13 @@
 import type { Bot } from "@novogent/api/schemas/bots";
 import type { BlockedCard } from "@novogent/api/schemas/hub";
-import { askStanding, countsUp, goalsOnTrack, goalTrend, type RosterRow } from "@novogent/core";
+import {
+  askStanding,
+  countsUp,
+  goalsOnTrack,
+  goalTrend,
+  groupWaits,
+  type RosterRow,
+} from "@novogent/core";
 import {
   atWork,
   botsAtWork,
@@ -60,10 +67,10 @@ function Status({ id, children }: { id: string; children: ReactNode }) {
 }
 
 /**
- * Waiting for you: each pending escalation and held draft, each Bot asking in its chat, each card a
- * Bot blocked on a person and each person asking to message a Bot. Each is answered where it shows
- * or opens where it is answered, and leaves the list once answered. With `hideWhenQuiet` it shows
- * nothing while nothing waits, as on a phone.
+ * Waiting for you: each pending escalation and held draft, each Bot asking in its chat or in a
+ * group, each card a Bot blocked on a person and each person asking to message a Bot. Each is
+ * answered where it shows or opens where it is answered, and leaves the list once answered. With
+ * `hideWhenQuiet` it shows nothing while nothing waits, as on a phone.
  */
 export function HubWaiting({
   board,
@@ -73,9 +80,10 @@ export function HubWaiting({
   hideWhenQuiet?: boolean;
 }) {
   const { t } = useTranslation();
-  const { roster, access } = useShell();
+  const { roster, groups, access } = useShell();
   const { split } = usePutOffs();
-  const asks = useWaitingEntries(split(roster.waiting, askStanding).here);
+  const asking = [...roster.waiting, ...groupWaits(groups.groups, roster.rows)];
+  const asks = useWaitingEntries(split(asking, askStanding).here);
   const waiting = useHubWaiting({
     board,
     asks: asks.entries.length,

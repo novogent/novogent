@@ -22,8 +22,16 @@ export const decisionStanding = (view: Pick<DecisionView, "id" | "deadline">): S
   deadline: view.deadline,
 });
 
-export const askStanding = ({ bot, ask }: { bot: { id: string }; ask: Ask }): Standing => ({
-  key: `ask:${bot.id}:${ask.id}`,
+export const askStanding = ({
+  bot,
+  ask,
+  group,
+}: {
+  bot: { id: string };
+  ask: Ask;
+  group?: { id: string };
+}): Standing => ({
+  key: `ask:${group?.id ?? bot.id}:${ask.id}`,
   mark: "",
   deadline: ("expiresAt" in ask ? ask.expiresAt : undefined) ?? null,
 });

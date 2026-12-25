@@ -7,6 +7,7 @@ import type { Bot } from "@novogent/api/schemas/bots";
 import type { BotSpend, BudgetScope, BudgetState } from "@novogent/api/schemas/budget";
 import type { DecisionView } from "@novogent/api/schemas/company";
 import type { ReceivedRequest, SentRequest } from "@novogent/api/schemas/colleagues";
+import { groupAsk, type Group } from "@novogent/api/schemas/groups";
 import type { LaterMessage } from "@novogent/api/schemas/later";
 import { conversationPlace } from "@novogent/api/schemas/conversation";
 import {
@@ -338,6 +339,41 @@ export class LaterNews {
         ? [{ ...note, groupId: place.groupId }]
         : [{ ...note, botId: place.botId, topic: place.topic }];
     });
+  }
+}
+
+/** A note when a Bot in one of the person's groups starts waiting for their OK. */
+export class GroupNews {
+  private told: Set<string> | null = null;
+
+  hear(
+    groups: readonly Group[],
+    choices: NoteChoices,
+    botName: (id: string) => string,
+    t: NoteTranslate,
+  ): DesktopNote[] {
+    const known = this.told;
+    const next = new Set<string>();
+    const silent = inQuietHours(choices.quietHours, Date.now());
+    const notes: DesktopNote[] = [];
+    for (const { id: groupId, name: group, members, createdAt, approvals = [] } of groups)
+      for (const approval of approvals) {
+        const { botId } = approval;
+        const eventId = `ask:${groupId}:${approval.id}`;
+        next.add(eventId);
+        if (!known || known.has(eventId)) continue;
+        if (!levelHears(levelOf(choices.bots, botId), "groupAsk")) continue;
+        const room = { id: groupId, botIds: members.map((each) => each.botId), createdAt };
+        const about = { botId, botName: botName(botId), group, room };
+        const said = noteText({ kind: "groupAsk", ...about, ask: groupAsk(approval) }, t, {
+          hideContent: choices.hideContent,
+        });
+        if (!said) continue;
+        const body = said.body.slice(0, LINE_MAX);
+        notes.push({ groupId, eventId, title: said.title, body, silent });
+      }
+    this.told = next;
+    return notes;
   }
 }
 

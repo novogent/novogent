@@ -275,6 +275,15 @@ export type NoteFact =
       room: { id: string; botIds: string[]; createdAt: number };
       text: string;
     }
+  /** The Bot waits in a group for the OK of anyone who takes part in it. */
+  | {
+      kind: "groupAsk";
+      botId: string;
+      botName: string;
+      group: string;
+      room: { id: string; botIds: string[]; createdAt: number };
+      ask: Ask;
+    }
   /** `who` named the person in the message `at` of a group, for whoever takes part in it. */
   | {
       kind: "named";
@@ -511,6 +520,7 @@ export type NoteFact =
 /** What a person hears at the `needs` level: what only a person can give, and the risks. */
 const NEEDS: ReadonlySet<NoteFact["kind"]> = new Set([
   "ask",
+  "groupAsk",
   "replyFailed",
   "decision",
   "takeover",

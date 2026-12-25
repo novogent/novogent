@@ -25,6 +25,7 @@ import {
   type DesktopAttention,
   type DesktopNote,
   type DesktopRing,
+  type GroupsState,
   type NoteChoices,
   type NoteTranslate,
   type RosterState,
@@ -41,6 +42,7 @@ import {
   refreshDecisionLists,
   useBudgetNews,
   useColleagueNews,
+  useGroupNews,
   useLaterNews,
   useReminderNews,
   useDecisionNews,
@@ -419,7 +421,7 @@ export function useDesktopLook(): void {
 const notify = main && ((note: DesktopNote) => main.notify(note));
 
 /** Connects the signed-in app frame to the desktop app; does nothing in a browser. */
-export function useDesktopShell(roster: RosterState): void {
+export function useDesktopShell(roster: RosterState, groups: GroupsState): void {
   const words = useRosterWords();
   const { t } = useTranslation();
   const choices = useNoteRules(main !== undefined);
@@ -457,6 +459,7 @@ export function useDesktopShell(roster: RosterState): void {
   // name in the roster, which a hidden window does not refresh.
   const botName = useBotNames();
   useDecisionNews(choices, botName, notify);
+  useGroupNews(groups, choices, botName, notify);
   useBudgetNews(choices, botName, notify);
   useReminderNews(choices, notify);
   useLaterNews(choices, notify);

@@ -201,7 +201,7 @@ export function Shell({ children }: { children: ReactNode }) {
   useDocumentTitle(roster, selectedId, visible);
   useCompanyFavicon();
   useCompanyLive();
-  useDesktopShell(roster);
+  useDesktopShell(roster, groups);
   useAsideWindow();
   useFrameTitleBar(wide);
   const hidden = wide && columnsHidden;
@@ -468,7 +468,7 @@ export function Shell({ children }: { children: ReactNode }) {
         ) : null}
         {wide ? null : <MenuDrawer />}
         <PaletteLayer />
-        <NotificationsLayer roster={roster} />
+        <NotificationsLayer roster={roster} groups={groups} />
         <IncomingCallLayer />
         <PageProofsLayer />
         <TopicIconLayer />

@@ -1,11 +1,15 @@
 import type { AppRouterClient } from "@novogent/api/routers/index";
-import type { Ask } from "@novogent/api/schemas/chat";
 import {
   GROUP_MAX_FILE_BYTES,
   GROUP_MAX_FILES,
   GROUP_MAX_FILES_BYTES,
 } from "@novogent/api/schemas/group-limits";
-import type { GroupAnswers, GroupHold, GroupSettings } from "@novogent/api/schemas/groups";
+import {
+  groupAsk,
+  type GroupAnswers,
+  type GroupHold,
+  type GroupSettings,
+} from "@novogent/api/schemas/groups";
 import { useTranslation } from "@novogent/i18n";
 import type { BotFaceState } from "@novogent/tokens";
 import { useQueryClient } from "@tanstack/react-query";
@@ -256,16 +260,8 @@ export function useRoom({
 
   const approvals = (room.status?.approvals ?? []).map((approval) => {
     const member = labelled.find((each) => each.id === approval.botId);
-    const ask: Ask = {
-      kind: "approval",
-      id: approval.id,
-      choices: ["once", "deny"],
-      target: "command",
-      ...(approval.command ? { command: approval.command } : {}),
-      ...(approval.description ? { description: approval.description } : {}),
-    };
     return {
-      ask,
+      ask: groupAsk(approval),
       botId: approval.botId,
       hue: member?.hue ?? members[0]?.hue ?? 265,
       botName: member?.name ?? t("groups.notes.someone"),

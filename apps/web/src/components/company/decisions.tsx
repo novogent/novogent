@@ -467,6 +467,7 @@ export function DetailPlate({
   waiting,
   chat,
   topic,
+  group,
   children,
 }: {
   face: ReactNode;
@@ -477,9 +478,13 @@ export function DetailPlate({
   /** The Bot whose chat the plate opens; none for an item no Bot brought. */
   chat: string | null;
   topic?: string | null;
+  /** The group it was asked in, which the plate opens instead. */
+  group?: string;
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
+  const opens =
+    "pressable inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full bg-fill-3 px-3 text-footnote font-medium hover:bg-fill-2 max-sm:w-11 max-sm:px-0 compact:text-subhead pointer-coarse:h-11 [&_svg]:size-4";
   return (
     <div className={cn(PLATE, "rounded-2xl pt-4 ps-4.5 pe-4 pb-4.5")}>
       <div className="flex items-center gap-2.5">
@@ -496,12 +501,13 @@ export function DetailPlate({
         >
           {pill}
         </span>
-        {chat ? (
-          <DecisionChat
-            bot={chat}
-            topic={topic}
-            className="pressable inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full bg-fill-3 px-3 text-footnote font-medium hover:bg-fill-2 max-sm:w-11 max-sm:px-0 compact:text-subhead pointer-coarse:h-11 [&_svg]:size-4"
-          >
+        {group ? (
+          <Link to="/groups/$groupId" params={{ groupId: group }} className={opens}>
+            <MessageSquare aria-hidden />
+            <span className="max-sm:sr-only">{t("roster.now.openGroup")}</span>
+          </Link>
+        ) : chat ? (
+          <DecisionChat bot={chat} topic={topic} className={opens}>
             <MessageSquare aria-hidden />
             <span className="max-sm:sr-only">{t("company.decisions.openChat")}</span>
           </DecisionChat>

@@ -7,26 +7,29 @@ import {
   decisionStanding,
   requestStanding,
 } from "../company/put-off.ts";
+import { groupWaits } from "../groups/asks.ts";
+import type { GroupsState } from "../groups/use-groups.ts";
 import type { RosterState } from "../react/use-roster.ts";
 import { useApi } from "./api.ts";
 import { useHubBoard } from "./hub-board.ts";
 import { usePutOffs } from "./put-off.ts";
 
+/** The parts of a frame's shared state that For you reads. */
+export interface WaitingShell {
+  roster: RosterState;
+  groups: Pick<GroupsState, "groups">;
+  access: AccessRequestsState;
+}
+
 /**
  * What waits for the person, as For you lists it: the company decisions waiting for a person, each
- * Bot asking in its chat, each card a Bot blocked on a person on the board, and each person asking
- * to message a Bot. `count` is what is still theirs to do, the number the For you tab carries; a
- * request just allowed stays as its receipt. Until `loading` is over and while `boardUnread` holds,
+ * Bot asking in its chat or in a group, each card a Bot blocked on a person on the board, and each
+ * person asking to message a Bot. `count` is what is still theirs to do, the number the For you tab
+ * carries; a request just allowed stays as its receipt. Until `loading` is over and while `boardUnread` holds,
  * an empty list does not mean that nothing waits. What the person put off is in `away` instead,
  * and counts again once it is back.
  */
-export function useWaiting({
-  roster,
-  access,
-}: {
-  roster: RosterState;
-  access: AccessRequestsState;
-}) {
+export function useWaiting({ roster, groups, access }: WaitingShell) {
   const { orpc } = useApi();
   const decisions = useQuery({
     ...orpc.company.waiting.queryOptions(),
@@ -36,7 +39,10 @@ export function useWaiting({
   const { loading, putOffs, split } = usePutOffs();
   const pending = split(decisions.data?.decisions ?? [], decisionStanding);
   const blocked = split(board.data?.blocked ?? [], cardStanding);
-  const waiting = split(roster.waiting, askStanding);
+  const waiting = split(
+    [...roster.waiting, ...groupWaits(groups.groups, roster.rows)],
+    askStanding,
+  );
   const requests = split(access.requests, requestStanding);
   const open = requests.here.filter((request) => !request.allowed).length;
   return {

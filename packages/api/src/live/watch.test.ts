@@ -178,8 +178,8 @@ function setup(initial: { snapshot?: Record<string, ChatEvent[]> } = {}) {
     roster(bots: Member[]) {
       rosterListener?.(rosterOf(bots));
     },
-    /** One group of Ada and Bora with what it said last. */
-    groups(recent: GroupItem[]) {
+    /** One group of Ada and Bora with what it said last and the steps of Ada that wait there. */
+    groups(recent: GroupItem[], asks: string[] = [], status: "ready" | "unreachable" = "ready") {
       const seat = (id: string, name: string) => ({ botId: id, handle: id, name });
       const group = {
         id: "g-1",
@@ -189,10 +189,11 @@ function setup(initial: { snapshot?: Record<string, ChatEvent[]> } = {}) {
         at: 1,
         seq: recent.at(-1)?.seq ?? 0,
         working: false,
-        waiting: false,
+        waiting: asks.length > 0,
+        approvals: asks.map((id) => ({ id, botId: "ada", command: "ls" })),
         recent,
       };
-      groupsListener?.({ status: "ready", groups: [group] });
+      groupsListener?.({ status, groups: [group] });
     },
     event(botId: string, event: ChatEvent) {
       const listener = liveListeners.get(botId);
@@ -442,6 +443,31 @@ test("a Bot's reply in a group is told once, and what was there at the first loo
       },
     },
   ]);
+  w.watch.stop();
+});
+
+test("a step that waits in a group is told once, also one that waited at the start, until it is answered", () => {
+  const w = setup();
+  w.groups([], ["a1"]);
+  w.groups([], ["a1", "a2"]);
+  // Hermes out of reach answers nothing.
+  w.groups([], [], "unreachable");
+  w.groups([], ["a2"]);
+  w.groups([]);
+  assert.deepEqual(
+    w.told.map((moment) => ("key" in moment ? `${moment.kind} ${moment.key}` : moment.kind)),
+    ["ask g-1\na1", "ask g-1\na2", "answered g-1\na1", "answered g-1\na2"],
+  );
+  const [first] = w.told;
+  assert.ok(first?.kind === "ask");
+  assert.deepEqual(first.fact, {
+    kind: "groupAsk",
+    botId: "ada",
+    botName: "Ada",
+    group: "Launch",
+    room: { id: "g-1", botIds: ["ada", "bora"], createdAt: 1 },
+    ask: { ...approval, id: "a1" },
+  });
   w.watch.stop();
 });
 

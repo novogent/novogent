@@ -554,8 +554,10 @@ export function filteredLines(input: RosterBlocksInput, filter: RosterFilter): R
 export interface WaitingCard {
   bot: Bot;
   need: AskNeed;
-  /** What the Bot Chat asks, answered where the card shows. */
+  /** What it asks, answered where the card shows. */
   ask: Ask;
+  /** The group it asks in, and when that last moved (ms); absent for its Bot Chat. */
+  group?: { id: string; name: string; at: number };
 }
 
 export function waitingCards(rows: RosterRow[]): WaitingCard[] {

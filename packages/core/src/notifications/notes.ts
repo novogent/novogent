@@ -240,18 +240,17 @@ export function noteText(
       };
     }
     case "groupReply":
-      return {
-        title: clip(
-          t("notifications.note.inGroup", {
-            bot: oneLine(fact.botName),
-            group: oneLine(fact.group),
-          }),
-          NOTE_TITLE_MAX,
-        ),
-        body: hideContent
+    case "groupAsk": {
+      const [bot, group] = [oneLine(fact.botName), oneLine(fact.group)];
+      const reply = (text: string) =>
+        hideContent
           ? t("notifications.note.replied")
-          : firstLine(fact.text) || t("notifications.note.finished"),
+          : firstLine(text) || t("notifications.note.finished");
+      return {
+        title: clip(t("notifications.note.inGroup", { bot, group }), NOTE_TITLE_MAX),
+        body: fact.kind === "groupAsk" ? askLine(fact.ask, t, hideContent) : reply(fact.text),
       };
+    }
     case "named": {
       const [who, group] = [oneLine(fact.who), oneLine(fact.group)];
       return {

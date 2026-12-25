@@ -93,7 +93,7 @@ export const REFUSAL_WORDS: Record<RingRefusal, string> = {
 
 /**
  * What a noticed fact would ring for, with the words of the call; null for one that never does. An
- * ordinary reply, a group's reply and a budget that belongs to no one Bot are among those.
+ * ordinary reply, whatever happens in a group and a budget that belongs to no one Bot are among those.
  */
 export function callFor(fact: NoteFact): { reason: "waiting" | "stopped"; why: CallWhy } | null {
   switch (fact.kind) {

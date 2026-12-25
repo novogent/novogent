@@ -1,6 +1,6 @@
 import type { CompanySource } from "../company/installations";
 import type { ChatEvent } from "../schemas/chat";
-import type { GroupsEvent } from "../schemas/groups";
+import { groupAsk, type Group, type GroupsEvent } from "../schemas/groups";
 import type { NoteFact } from "../schemas/notifications";
 import type { RosterLive, RosterWork, SharedRoster } from "../schemas/roster";
 import type { Routine, RoutineList, RoutineRun } from "../schemas/routines";
@@ -21,23 +21,22 @@ export interface ReplyMoment {
   lost?: true;
 }
 
+type AskKind = "ask" | "groupAsk" | "decision" | "takeover" | "review" | "rule";
+
 /** Something to tell the person. An ask stays open under `key` until it is answered. */
 export type Moment =
   | {
       kind: "note";
       /** Stable across subscriptions for a result that has no stored chat row. */
       eventId?: string;
-      fact: Exclude<NoteFact, { kind: "ask" | "decision" | "takeover" | "review" | "rule" }>;
+      fact: Exclude<NoteFact, { kind: AskKind }>;
     }
   /**
-   * Open until answered: a Bot's question, an escalation waiting for a decision, a review, a Bot's
-   * request for a person to take its computer over, or a changed rule to keep or undo.
+   * Open until answered: a Bot's question, what a Bot in a group waits for, an escalation waiting
+   * for a decision, a review, a Bot's request for a person to take its computer over, or a changed
+   * rule to keep or undo.
    */
-  | {
-      kind: "ask";
-      key: string;
-      fact: Extract<NoteFact, { kind: "ask" | "decision" | "takeover" | "review" | "rule" }>;
-    }
+  | { kind: "ask"; key: string; fact: Extract<NoteFact, { kind: AskKind }> }
   | { kind: "answered"; key: string };
 
 /** What the watcher reads, so a test can feed it without a Hermes. */
@@ -147,6 +146,8 @@ export class BotWatch {
   private releaseGroups: (() => void) | null = null;
   /** The newest entry seen of each group; null until the groups were read once. */
   private groupSeqs: Map<string, number> | null = null;
+  /** What Bots in groups wait for now, each told once, by `askKey` of the group. */
+  private readonly groupAsks = new Set<string>();
 
   constructor(
     private readonly sources: WatchSources,
@@ -485,32 +486,59 @@ export class BotWatch {
 
   // ── Groups ────────────────────────────────────────────────────────────────
 
-  /** Each reply a Bot wrote in a group since the last look; what was there at the first is old. */
+  /**
+   * What a Bot in a group waits for, once until it is answered, and each reply a Bot wrote there
+   * since the last look; replies there at the first look are old.
+   */
   private onGroups({ status, groups }: GroupsEvent): void {
     if (status === "unreachable" || this.lifetime.signal.aborted) return;
+    this.onGroupAsks(groups);
     const before = this.groupSeqs;
     this.groupSeqs = new Map(groups.map((group) => [group.id, group.seq]));
     if (!before) return;
-    for (const { id, name, members, createdAt, recent } of groups) {
-      const seen = before.get(id) ?? 0;
-      for (const item of recent) {
+    for (const group of groups) {
+      const seen = before.get(group.id) ?? 0;
+      for (const item of group.recent) {
         if (item.kind !== "reply" || item.seq <= seen) continue;
-        const { botId, text } = item;
-        const seat = members.find((member) => member.botId === botId);
         this.tell({
           kind: "note",
-          eventId: JSON.stringify([id, item.id]),
-          fact: {
-            kind: "groupReply",
-            botId,
-            botName: this.followed.get(botId)?.name ?? seat?.name ?? botId,
-            group: name,
-            room: { id, botIds: members.map((member) => member.botId), createdAt },
-            text,
-          },
+          eventId: JSON.stringify([group.id, item.id]),
+          fact: { kind: "groupReply", ...this.inGroup(group, item.botId), text: item.text },
         });
       }
     }
+  }
+
+  private onGroupAsks(groups: readonly Group[]): void {
+    const open = new Set<string>();
+    for (const group of groups)
+      for (const approval of group.approvals ?? []) {
+        const key = askKey(group.id, approval.id);
+        open.add(key);
+        if (this.groupAsks.has(key)) continue;
+        this.groupAsks.add(key);
+        const about = this.inGroup(group, approval.botId);
+        this.tell({
+          kind: "ask",
+          key,
+          fact: { kind: "groupAsk", ...about, ask: groupAsk(approval) },
+        });
+      }
+    for (const key of this.groupAsks) {
+      if (open.has(key)) continue;
+      this.groupAsks.delete(key);
+      this.tell({ kind: "answered", key });
+    }
+  }
+
+  private inGroup({ id, name, members, createdAt }: Group, botId: string) {
+    const seat = members.find((member) => member.botId === botId);
+    return {
+      botId,
+      botName: this.followed.get(botId)?.name ?? seat?.name ?? botId,
+      group: name,
+      room: { id, botIds: members.map((member) => member.botId), createdAt },
+    };
   }
 
   private async readRoutines(): Promise<void> {
@@ -613,7 +641,8 @@ export class BotWatch {
 const inChat = ({ session, topic }: Chat) =>
   session === null ? {} : topic ? { topic: session } : { session };
 
-const askKey = (botId: string, askId: string) => `${botId}\n${askId}`;
+/** `place` is the Bot whose chat asks, or the group. */
+const askKey = (place: string, askId: string) => `${place}\n${askId}`;
 
 /** Follow every installation in this company, even when its primary is offline. */
 export function watchHermes(
