@@ -143,6 +143,22 @@ test("what a person told a Bot comes back to them and to nobody else", async () 
   assert.doesNotMatch(await read(of("ece"), "ece", ROOM), new RegExp(SECRET));
 });
 
+test("what a person keeps about themselves reaches their own turns with any Bot alone", async () => {
+  const fake = fakeHoncho([[peer("ece"), peer("ece"), SECRET]]);
+  const memory = serviceOn(fake.honcho);
+  const read = async (userId: string, title?: string) => {
+    const session = chat(of(userId), title);
+    const author = { id: `person:${userId}`, name: userId };
+    return JSON.stringify([
+      await memory.recall(BOT, session, "What do I like?", author),
+      await memory.search(BOT, session, "likes", "all"),
+    ]);
+  };
+  assert.match(await read("ece"), new RegExp(SECRET));
+  assert.doesNotMatch(await read("mert"), new RegExp(SECRET));
+  assert.doesNotMatch(await read("ece", ROOM), new RegExp(SECRET));
+});
+
 test("no turn moves a private conversation into a memory others read", async () => {
   const memory = serviceOn(fakeHoncho([]).honcho);
   const refused = (session: CallSession, name: string) =>

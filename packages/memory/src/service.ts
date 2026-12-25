@@ -708,6 +708,14 @@ export class MemoryService {
           observed: writer,
           honcho: local,
         });
+      // What the person keeps about themselves, for every Bot they write to alone.
+      if (alone && writer.startsWith(PERSON_PEER))
+        sources.push({
+          title: `What ${name} keeps about themselves`,
+          observer: writer,
+          observed: writer,
+          honcho: local,
+        });
       if (room)
         sources.push({
           title: `What this group learned about ${name}`,
@@ -876,9 +884,10 @@ export class MemoryService {
     const refs = await this.readTargets(profile, session, memory);
     const person = privateTo(session)?.peer;
     const current = await this.current();
+    const theirs = memory === "all" && person ? refOfPeer(person) : null;
     return available(async () => {
       const own = memoryKey({ kind: "bot", profile });
-      const pairs = refs.flatMap((ref) => [
+      const pairs = [...refs, ...(theirs ? [theirs] : [])].flatMap((ref) => [
         { ref, observed: peerOf(ref) },
         // What the Bot saved for the person writing is kept about them.
         ...(person && memoryKey(ref) === own ? [{ ref, observed: person }] : []),
