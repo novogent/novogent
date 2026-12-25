@@ -1,6 +1,6 @@
 """Novogent's Hermes plugin: backend routes (dashboard/plugin_api.py) and the tools Bots use."""
 
-from . import actions, api, approvals, bots, budget, changes, chat, company, computer, events, facts, guide, reactions, replies, sends, snapshots, style, teammates, voice
+from . import actions, api, approvals, bots, budget, changes, chat, company, computer, events, facts, group, guide, reactions, replies, sends, snapshots, style, teammates, voice
 from . import apart, authority, connections, messages, notes, onboarding, own_notes, plans_only, reach, readings, rules, run_notes, scan_requests, secret_requests, settings_offers, sources, standing, trial, turns, work, work_place
 
 
@@ -86,6 +86,8 @@ def register(ctx):
     ctx.register_hook("pre_llm_call", onboarding.telling(ctx.in_delegated_child))
     # How Novogent's chat reads reaches the conversations people have there.
     ctx.register_hook("pre_llm_call", chat.tell)
+    # Which group this is and how its members keep its notes.
+    ctx.register_hook("pre_llm_call", group.tell)
     # A file of a skill the Bot read and a summary took out is named to it, to be read again.
     ctx.register_hook("post_tool_call", readings.remember)
     ctx.register_hook("post_compaction", readings.moved)

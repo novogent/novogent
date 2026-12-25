@@ -480,7 +480,8 @@ export async function discoverActions(
       return access.away ? FROM_AWAY : OWNERS_ONLY;
     }
     if (asks === "person" && !access.person) return A_PERSONS;
-    if (access.unasked && !UNASKED_READS.has(name)) return NOBODY_ASKED;
+    // Whether the turn runs in that group is checked against the input, when the action runs.
+    if (access.unasked && policy.rule !== "seat" && !UNASKED_READS.has(name)) return NOBODY_ASKED;
     const need =
       policy.rule === "bot"
         ? policy.need

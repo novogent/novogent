@@ -5,20 +5,33 @@ import { historyItemSchema, type ChatEvent } from "../schemas/chat";
 import { toChatEvent, toHistoryItems } from "../live/mapping";
 import { streamFrom } from "../live/stream";
 
-export const roomCopyAction = z.strictObject({
-  op: z.literal("steps"),
-  room: groupIdSchema,
-  tasks: z.array(z.string().min(1).max(512)).max(groups.ROOM_LOG_PAGE),
-});
-export const roomCopyResult = z.strictObject({
-  op: z.literal("steps"),
-  turns: z.array(
-    z.strictObject({
-      task: z.string(),
-      steps: z.array(historyItemSchema).refine((rows) => rows.every((row) => row.kind === "step")),
-    }),
-  ),
-});
+export const roomCopyAction = z.discriminatedUnion("op", [
+  z.strictObject({
+    op: z.literal("steps"),
+    room: groupIdSchema,
+    tasks: z.array(z.string().min(1).max(512)).max(groups.ROOM_LOG_PAGE),
+  }),
+  /** Whether `session` is where the Bot's turns in the room run. */
+  z.strictObject({
+    op: z.literal("seat"),
+    room: groupIdSchema,
+    session: z.string().min(1).max(512),
+  }),
+]);
+export const roomCopyResult = z.discriminatedUnion("op", [
+  z.strictObject({
+    op: z.literal("steps"),
+    turns: z.array(
+      z.strictObject({
+        task: z.string(),
+        steps: z
+          .array(historyItemSchema)
+          .refine((rows) => rows.every((row) => row.kind === "step")),
+      }),
+    ),
+  }),
+  z.strictObject({ op: z.literal("seat"), held: z.boolean() }),
+]);
 export type RoomCopyAction = z.infer<typeof roomCopyAction>;
 export type RoomCopyResult = z.infer<typeof roomCopyResult>;
 
@@ -30,6 +43,7 @@ export async function executeRoomCopy(
 ): Promise<RoomCopyResult> {
   const bot = hub.bot(profile);
   const copy = await groups.findMemberCopy(bot, action.room);
+  if (action.op === "seat") return { op: action.op, held: copy === action.session };
   const wanted = new Set(action.tasks);
   const turns = copy ? await groups.memberTurns(bot, copy) : [];
   return {

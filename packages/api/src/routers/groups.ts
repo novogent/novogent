@@ -57,6 +57,8 @@ import {
 import { audienceRevisionSchema } from "../schemas/shared";
 import { personId } from "../schemas/person";
 
+import { groupNotes } from "./group-notes";
+
 const groupInput = z.object({ groupId: groupIdSchema });
 const okSchema = z.object({ ok: z.boolean() });
 
@@ -104,6 +106,7 @@ function refuseFilesElsewhere(room: groups.HermesRoom): void {
 const newRoomId = () => `g-${Date.now().toString(36)}${randomBytes(5).toString("hex")}`;
 
 export const groupsRouter = {
+  ...groupNotes,
   eligibility: protectedProcedure
     .output(z.object({ unavailable: z.array(botIdSchema), unsupported: z.array(botIdSchema) }))
     .handler(async ({ context, signal }) => {

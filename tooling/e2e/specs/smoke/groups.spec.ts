@@ -218,6 +218,35 @@ test("a finished round folds what Bots said to each other and names who had noth
   await expect(inside).toBeVisible();
 });
 
+test("the group's notes are written, reach the next member's request and go back", async ({
+  page,
+  capture,
+}) => {
+  const openNotes = async (each: Page) => {
+    await each.goto(`/groups/${groupId}?view=notes`);
+    await expect(each.locator('[data-action="edit-notes"]')).toBeVisible({ timeout: 60_000 });
+  };
+  await openNotes(page);
+  await capture("group-notes-empty", openNotes);
+  await page.locator('[data-action="edit-notes"]').click();
+  await page.locator("#group-notes-editor").fill("## Decided\n\n- The launch is on Friday");
+  await page.locator('[data-action="save-notes"]').click();
+  const notes = page.locator("[data-group-notes]");
+  await expect(notes).toContainText("The launch is on Friday");
+  await capture("group-notes", openNotes);
+  await page.locator('[data-action="edit-notes"]').click();
+  await page.locator("#group-notes-editor").fill("## Decided\n\n- The launch is on Monday");
+  await page.locator('[data-action="save-notes"]').click();
+  await expect(notes).toContainText("Monday");
+  await page.locator('[data-action="undo-notes"]').click();
+  await expect(notes).toContainText("Friday");
+  await openGroup(page);
+  await send(page, "@Ada when is it? [[scenario: recall launch]]");
+  await expect(log(page).getByText("The launch is on Friday").last()).toBeVisible({
+    timeout: 60_000,
+  });
+});
+
 test("each member answers from its own memory", async ({ page }) => {
   await openGroup(page);
   const said = (bot: string, text: string) =>

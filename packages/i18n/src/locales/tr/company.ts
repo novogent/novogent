@@ -1462,6 +1462,7 @@ export const company: Catalog["company"] = {
     sharedLeft: "{{person}} ortak bir sohbetten çıktı, işlemi yapan: {{name}}",
     sharedJoined: "{{name}} ortak bir sohbete kişi ekledi: {{people}}",
     sharedBots: "{{name}} bir grubun Bot’larını değiştirdi",
+    groupNotes: "{{name}} bir grubun notlarını değiştirdi",
     reach: "{{name}}, {{bot}} Bot’unun sohbetlerde kullanabildiklerini değiştirdi",
     reachUndo:
       "{{name}}, {{bot}} Bot’unun sohbetlerde kullanabildiklerindeki değişikliği geri aldı",

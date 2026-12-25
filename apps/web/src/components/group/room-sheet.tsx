@@ -12,7 +12,7 @@ import { Field, Input, Textarea } from "@novogent/ui/components/field";
 import { Select } from "@novogent/ui/components/select";
 import { cn } from "@novogent/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, Pin, PinOff, Trash2, Users } from "lucide-react";
+import { ChevronRight, NotebookText, Pin, PinOff, Trash2, Users } from "lucide-react";
 import { useState } from "react";
 
 import { BotFace } from "@/components/bot-face";
@@ -23,7 +23,7 @@ import { GroupCost } from "@/components/company/work-cost";
 import { LearnedFacts } from "@/components/memory/learned-facts";
 import { useMemoryService } from "@/components/memory/use-memory-service";
 import { MachineLabel, MachineStatus } from "@/components/roster/machines";
-import { ListGroup } from "@/components/settings/list";
+import { ButtonRow, ListGroup, Tile } from "@/components/settings/list";
 import { useShell } from "@/components/shell/shell-context";
 import { authClient } from "@/lib/auth-client";
 
@@ -41,6 +41,8 @@ interface RoomProps {
   /** Who reads it; null in a group only the reader ever read. */
   audience: Audience | null;
   settings: GroupSettings | null;
+  /** Opens the group's notes. */
+  onNotes: () => void;
   onRename: (name: string) => Promise<void>;
   onBots: (botIds: string[]) => Promise<void>;
   onSetup: (input: {
@@ -64,6 +66,7 @@ export function RoomSheet({
   members,
   audience,
   settings,
+  onNotes,
   onRename,
   onBots,
   onSetup,
@@ -78,6 +81,7 @@ export function RoomSheet({
         members={members}
         audience={audience}
         settings={settings}
+        onNotes={onNotes}
         onRename={onRename}
         onBots={onBots}
         onSetup={onSetup}
@@ -94,6 +98,7 @@ function SheetBody({
   members,
   audience,
   settings,
+  onNotes,
   onRename,
   onBots,
   onSetup,
@@ -116,6 +121,22 @@ function SheetBody({
       <div className="flex justify-center pt-1">
         <FaceRow size={48} faces={members.map((member) => ({ id: member.id, hue: member.hue }))} />
       </div>
+
+      <ListGroup>
+        <ButtonRow
+          id="group-notes"
+          icon={
+            <Tile>
+              <NotebookText aria-hidden />
+            </Tile>
+          }
+          title={t("groups.view.notes")}
+          subtitle={t("groups.page.hint")}
+          wrap
+          chevron
+          onClick={onNotes}
+        />
+      </ListGroup>
 
       <form
         onSubmit={(event) => {

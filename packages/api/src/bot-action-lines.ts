@@ -888,6 +888,11 @@ export const ACTION_LINES: {
       setBots:
         "Change which Bots are in a group chat: give every Bot it should have, 2 to 6. Only while the group is quiet; a Bot that joins reads the last 24 messages.",
       setup: "Set who answers in a group chat, its lead and its purpose.",
+      notes:
+        "Read a group chat's notes, the page every member reads at each turn, with its version.",
+      saveNotes:
+        "Write a group chat's notes: the whole text, on the version groups.notes gave. In a group you sit in it needs nobody to ask.",
+      undoNotes: "Put a group chat's notes back to what they were before their last change.",
       remove: "Delete a group chat.",
     },
   },

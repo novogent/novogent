@@ -66,7 +66,7 @@ test("a message sent during lead setup reads the confirmed lead and opens exactl
       assert.equal(params.lead_member_id, "m-ada");
       assert.equal(params.routing, "lead");
       routing = "lead";
-      return schema.parse({ context: room(routing).context });
+      return schema.parse({ context: room(routing).context, event: { seq: 1 } });
     }
     if (method === "groups.state") return schema.parse(room(routing));
     assert.equal(method, "groups.send");
@@ -110,7 +110,7 @@ test("a group's name and rules carry no file reference and no mark of the server
     sent.push(params);
     return schema.parse(
       method === "groups.context"
-        ? { context: { routing: "lead", lead_member_id: "m-ada" } }
+        ? { context: { routing: "lead", lead_member_id: "m-ada" }, event: { seq: 1 } }
         : room(null),
     );
   };

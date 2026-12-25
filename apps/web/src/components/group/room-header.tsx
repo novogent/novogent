@@ -3,6 +3,7 @@ import { useTranslation } from "@novogent/i18n";
 import type { BotFaceState } from "@novogent/tokens";
 import { IconButton } from "@novogent/ui/components/button";
 import { Ellipsis, PictureInPicture2 } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { BackButton } from "@/components/back-button";
 import { openChatWindow } from "@/lib/desktop";
@@ -22,6 +23,7 @@ export function RoomHeader({
   line,
   showBack,
   scrolled,
+  views,
   onOpenSheet,
 }: {
   groupId: string;
@@ -32,6 +34,8 @@ export function RoomHeader({
   line: { text: string; about: MemberView | null };
   showBack: boolean;
   scrolled: boolean;
+  /** The group's sides (messages, notes), where the bar has room for them. */
+  views: ReactNode;
   onOpenSheet: () => void;
 }) {
   const { t } = useTranslation();
@@ -69,6 +73,7 @@ export function RoomHeader({
         </button>
         {/* Wide, the room between the name and the menu moves the desktop app's window. */}
         <span aria-hidden className="hidden min-w-6 flex-1 min-[900px]:block" />
+        {views}
         {openChatWindow ? (
           <IconButton
             data-item="own-window"

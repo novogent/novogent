@@ -76,6 +76,7 @@ export * from "./file-marks.ts";
 export * from "./for-you.ts";
 export * from "./group-bots.ts";
 export * from "./group-members.ts";
+export * from "./group-notes.ts";
 export * from "./group-people.ts";
 export * from "./group-room.ts";
 export * from "./goals.ts";

@@ -52,6 +52,7 @@ import { ACCOUNT, AccountUnchanged, writeAccountOpenIn } from "./account";
 import { SHARED_CONVERSATION } from "@novogent/auth/shared-conversations";
 import { settingRecordSchema } from "../schemas/hermes-settings";
 import { ANSWER_SUBJECT } from "./answers";
+import { GROUP_NOTES } from "./group-notes";
 import { scopeOfRule, writeRuleIn } from "./budget";
 import { limitValues, scopeOfLimit, WORK_LIMIT, writeLimitIn } from "./work-limits";
 import { AUTONOMY, restoreAutonomyIn } from "./autonomy";
@@ -526,6 +527,9 @@ export async function listAudit(
           botId: entry.subjectId,
           after: chatReachSchema.catch({ ...FULL_REACH }).parse(entry.after),
         };
+      // Undone in the group itself, by somebody who may read it.
+      case GROUP_NOTES:
+        return { ...base, undoable: false, subject: GROUP_NOTES };
       case SHARED_CONVERSATION: {
         const { before, after } = sharedValues.parse({ before: entry.before, after: entry.after });
         const nameOf = (id: string) => people.get(`person:${id}`);
@@ -868,6 +872,7 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
           PLAN_PRICE,
           CHANNEL_OWNER,
           SHARED_CONVERSATION,
+          GROUP_NOTES,
           RESTORED_SENDERS,
           ANSWER_SUBJECT,
           WORK_PLACE,

@@ -219,5 +219,30 @@ export const newGroupSchema = z.object({
   people: pickedPeopleSchema.default([]),
 });
 
+/**
+ * A group's notes: one Markdown text its people and Bots keep, which every member reads at each
+ * turn. `version` names the text a change was written on.
+ */
+export const groupNotesSchema = z.object({
+  text: z.string(),
+  version: z.string(),
+  /** What the text takes of `max`, in bytes. */
+  size: z.number(),
+  max: z.number(),
+  /** The last change; null while nobody changed them in Novogent. */
+  change: z
+    .object({
+      kind: z.enum(["person", "bot", "system"]),
+      id: z.string().nullable(),
+      /** A person's name; null for a Bot, or once the account is gone. */
+      name: z.string().nullable(),
+      at: z.number(),
+      /** It put the text back to what it was before. */
+      undid: z.boolean(),
+    })
+    .nullable(),
+});
+export type GroupNotes = z.infer<typeof groupNotesSchema>;
+
 /** A client's id for one message, so sending it again after a dropped answer never posts it twice. */
 export const groupMessageIdSchema = z.string().regex(/^[A-Za-z0-9_-]{8,64}$/);

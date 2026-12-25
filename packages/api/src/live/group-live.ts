@@ -354,12 +354,13 @@ export async function readSteps(
       try {
         const target = await locateProfile(source, botId);
         if (target.kind === "remote") {
-          const { turns } = await runRoomCopyAction(source, botId, {
+          const read = await runRoomCopyAction(source, botId, {
             op: "steps",
             room: roomId,
             tasks: [...tasks],
           });
-          for (const turn of turns) if (tasks.has(turn.task)) found.set(turn.task, turn.steps);
+          if (read.op !== "steps") return;
+          for (const turn of read.turns) if (tasks.has(turn.task)) found.set(turn.task, turn.steps);
           return;
         }
         const bot = companyBot(hub, botId);

@@ -1,7 +1,7 @@
 import { ORPCError, type AnyProcedure } from "@orpc/server";
 
 import { conversationFor } from "../company/conversations";
-import { requireRoom } from "../company/rooms";
+import { holdsSeat, requireRoom } from "../company/rooms";
 import { sharedTopic } from "../company/shared";
 import type { Context } from "../context";
 import { COMPANY_BOT_ID } from "../schemas/bot-id";
@@ -113,11 +113,13 @@ export async function enforceAccess(
   if (policy.rule === "public") return { access: null, session, bot };
   const access = await accessOf(context);
   if (!access) throw new ORPCError("UNAUTHORIZED");
-  if (access.unasked && !readsUnasked(procedure))
+  const seated = policy.rule === "seat" && (await holdsSeat(context, field(input, "groupId")));
+  if (access.unasked && !seated && !readsUnasked(procedure))
     throw new ORPCError("FORBIDDEN", { message: NOBODY_ASKED });
   check(policy, access, input);
   if (policy.rule === "chat") await openOwn(context, access, input);
-  if (policy.rule === "group") await openGroup(context, access, input);
+  if (policy.rule === "group" || (policy.rule === "seat" && !seated))
+    await openGroup(context, access, input);
   if (policy.rule === "screen")
     for (const botId of named(input, "botId")) await requireScreen(context.db, access, botId);
   const { person } = access;

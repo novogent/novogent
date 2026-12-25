@@ -39,6 +39,7 @@ import { useDraft } from "@/lib/use-draft";
 
 import { AudienceLine } from "./audience";
 import { RoomComposer, type RoomComposerHandle } from "./room-composer";
+import { NotesPage, RoomViews, type RoomView } from "./notes-page";
 import { RoomHeader } from "./room-header";
 import { RoomSheet } from "./room-sheet";
 import { RoomCantOpen, RoomEmpty, RoomGone, RoomSkeleton } from "./room-states";
@@ -49,7 +50,7 @@ const PictureLightbox = lazy(() =>
 );
 
 /** One group chat: its members' conversation, each member's work as it happens, and the composer. */
-export function RoomScreen({ groupId }: { groupId: string }) {
+export function RoomScreen({ groupId, view: side }: { groupId: string; view: RoomView }) {
   const { t } = useTranslation();
   const wide = useWide();
   const online = useOnline();
@@ -63,6 +64,16 @@ export function RoomScreen({ groupId }: { groupId: string }) {
   const [dragging, setDragging] = useState(false);
   const follow = useFollowEnd(scroller);
   const { stick } = follow;
+  const onSide = (next: RoomView) => {
+    // The messages lose their place while they are hidden, so they come back at the newest.
+    stick();
+    void navigate({
+      to: "/groups/$groupId",
+      params: { groupId },
+      search: next === "notes" ? { view: next } : {},
+      replace: true,
+    });
+  };
   const onSent = useCallback(() => {
     setDraft("");
     setQuotes(() => []);
@@ -245,9 +256,25 @@ export function RoomScreen({ groupId }: { groupId: string }) {
         speaking={view.speaking}
         line={view.line}
         showBack={!wide}
-        scrolled={follow.scrolled}
+        scrolled={side === "messages" && follow.scrolled}
+        views={wide ? <RoomViews value={side} onChange={onSide} /> : null}
         onOpenSheet={() => setSheetOpen(true)}
       />
+      {wide ? null : <RoomViews value={side} onChange={onSide} className="mx-4 mb-1 shrink-0" />}
+      {side === "notes" ? (
+        <section
+          aria-label={t("groups.view.notes")}
+          className="flex-1 overflow-y-auto overscroll-contain"
+        >
+          <div className="mx-auto max-w-(--ng-chat-w) px-4 pt-6 pb-10 sm:px-6">
+            <NotesPage
+              groupId={groupId}
+              live={room.status?.settings.notes}
+              speakers={view.speakers}
+            />
+          </div>
+        </section>
+      ) : null}
 
       <div
         ref={scroller}
@@ -255,7 +282,10 @@ export function RoomScreen({ groupId }: { groupId: string }) {
         aria-label={t("groups.messages")}
         tabIndex={0}
         onScroll={follow.onScroll}
-        className="relative flex-1 overflow-y-auto overscroll-contain focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus-ring"
+        className={cn(
+          "relative flex-1 overflow-y-auto overscroll-contain focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus-ring",
+          side === "notes" && "hidden",
+        )}
       >
         <div className="mx-auto max-w-(--ng-chat-w) px-4 pt-6 pb-10 sm:px-6">
           {!room.loaded ? (
@@ -313,6 +343,7 @@ export function RoomScreen({ groupId }: { groupId: string }) {
       <div
         className={cn(
           "relative shrink-0",
+          side === "notes" && "hidden",
           wide ? "px-8 pt-2 pb-6" : "px-4 pb-[max(env(safe-area-inset-bottom),1.5rem)]",
         )}
       >
@@ -353,6 +384,10 @@ export function RoomScreen({ groupId }: { groupId: string }) {
         members={labelled}
         audience={audience}
         settings={view.settings}
+        onNotes={() => {
+          setSheetOpen(false);
+          onSide("notes");
+        }}
         onRename={room.rename}
         onBots={room.setBots}
         onSetup={room.setup}

@@ -11,7 +11,10 @@ import { ORPCError } from "@orpc/server";
 import { and, inArray, isNull } from "drizzle-orm";
 
 import type { Access } from "../access/access";
+import type { Context } from "../context";
 import { seatBotId } from "../live/group-live";
+import { GROUP_ID_PATTERN } from "../schemas/group-id";
+import { runRoomCopyAction } from "./ability-dispatch";
 import type { CompanySource } from "./installations";
 import { takesPart } from "./shared";
 
@@ -94,6 +97,24 @@ export async function roomFor(
   ]);
   if (!open.has(roomId)) throw noSuchGroup();
   return state;
+}
+
+/**
+ * Whether a Bot's call comes from its own turn in the group: Hermes runs a member's turns in one
+ * session of its own, which the Bot cannot choose and nobody else writes in.
+ */
+export async function holdsSeat(source: Context, groupId: unknown): Promise<boolean> {
+  const { bot } = source;
+  if (!bot?.session || typeof groupId !== "string" || !GROUP_ID_PATTERN.test(groupId)) return false;
+  const { room } = await inRoom(async () => groups.roomState(await source.hermes(), groupId));
+  if (room.disbanded_at != null) return false;
+  if (!room.members.some((member) => seatBotId(member) === bot.profile)) return false;
+  const read = await runRoomCopyAction(source, bot.profile, {
+    op: "seat",
+    room: groupId,
+    session: bot.session,
+  });
+  return read.op === "seat" && read.held;
 }
 
 /** Refuses a room the caller takes no part in, asking Hermes about it only when nobody recorded it. */

@@ -39,8 +39,8 @@
 //              Scout|Watches the news|quill]]": name, title, a word its instructions hold) with
 //              set_up_bot, sets up a routine "<name> digest", then says it is ready
 //   recall     answers with the line of its instructions (SOUL, memory, skills), of the notes
-//              Novogent's plugin keeps in the conversation or of the memory recalled for the turn
-//              that holds the word after the scenario ("[[scenario: recall colour]]"), proving what
+//              Novogent's plugin keeps in the conversation, of the memory recalled for the turn or
+//              of a group's notes that holds the word after the scenario ("[[scenario: recall colour]]"), proving what
 //              Hermes gave it
 //   earlier    answers with the line of an earlier message of a person's in the chat that holds the
 //              words after the scenario ("[[scenario: earlier harbour]]"), proving that the turn got
@@ -778,7 +778,11 @@ function scenario(
     case "recall": {
       const word = (arg ?? "").toLowerCase();
       const line = word
-        ? system.split("\n").find((each) => each.toLowerCase().includes(word))
+        ? // Hermes indents a group's notes in the request it hands a member.
+          [
+            ...system.split("\n"),
+            ...lastUser.split("\n").filter((each) => /^ {2}\S/.test(each)),
+          ].find((each) => each.toLowerCase().includes(word))
         : undefined;
       return [
         {

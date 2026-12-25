@@ -13,11 +13,12 @@ import type { BotNeed } from "./access";
  * - `bot`: whoever holds `need` on every Bot the input names at `at`.
  * - `chat`: whoever may use the conversation the input names by `botId` and `topic`.
  * - `group`: whoever takes part in the group the input names by `groupId`.
+ * - `seat`: as `group`, and a Bot of that group in its turn there, which nobody stands behind.
  * - `filtered`: any account; the handler leaves out, or refuses, what `by` says the caller may not
  *   see, because the Bots are in the stored record rather than in the input.
  */
 export type AccessPolicy =
-  | { readonly rule: "public" | "account" | "owner" | "chat" | "group" | "screen" }
+  | { readonly rule: "public" | "account" | "owner" | "chat" | "group" | "seat" | "screen" }
   | { readonly rule: "permitted"; readonly permission: Permission }
   | { readonly rule: "bot"; readonly need: BotNeed; readonly at: readonly string[] }
   | { readonly rule: "filtered"; readonly by: string };
@@ -32,6 +33,7 @@ const account: AccessPolicy = { rule: "account" };
 const owner: AccessPolicy = { rule: "owner" };
 const chat: AccessPolicy = { rule: "chat" };
 const group: AccessPolicy = { rule: "group" };
+const seat: AccessPolicy = { rule: "seat" };
 const screen: AccessPolicy = { rule: "screen" };
 const bot = (need: BotNeed, ...at: string[]): AccessPolicy => ({
   rule: "bot",
@@ -543,6 +545,9 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     rename: group,
     setBots: group,
     setup: group,
+    notes: seat,
+    saveNotes: seat,
+    undoNotes: group,
     remove: filtered("whoever started the group, or an owner once one of its Bots is gone"),
   },
   shared: {

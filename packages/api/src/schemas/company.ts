@@ -651,6 +651,8 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
     /** The change gave a group other Bots; `botIds` are the ones it has since. */
     otherBots: z.literal(true).optional(),
   }),
+  /** The notes of a group: who changed them and when. Neither the group nor a word of them is here. */
+  z.object({ ...auditEntryBase, subject: z.literal("groupNotes") }),
   /** A working rule of the company, a team or a Bot; its text stays in the log and is not listed. */
   z.object({
     ...auditEntryBase,

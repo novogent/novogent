@@ -223,6 +223,7 @@ export function useChangeText({ botName, money, number, setting: known }: Change
         name,
         bot: botName(entry.botId),
       });
+    if (entry.subject === "groupNotes") return t("company.changes.groupNotes", { name });
     if (entry.subject === "sharedConversation") {
       if (entry.left !== null)
         return t("company.changes.sharedLeft", {
@@ -423,6 +424,7 @@ export function useChangeText({ botName, money, number, setting: known }: Change
     if (
       entry.subject === "project" ||
       entry.subject === "workKind" ||
+      entry.subject === "groupNotes" ||
       entry.subject === "dataset" ||
       entry.subject === "owner" ||
       entry.subject === "account" ||

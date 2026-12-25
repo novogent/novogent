@@ -1143,9 +1143,9 @@ export async function setRoomContext(
     routing: "everyone" | "lead" | "auto";
     lead: string | null;
   },
-): Promise<void> {
+): Promise<{ seq: number }> {
   const lead = input.routing === "lead" ? (input.lead ?? "") : "";
-  await refusing(() =>
+  const { event } = await refusing(() =>
     owner(hub).call(
       "groups.context",
       {
@@ -1158,9 +1158,34 @@ export async function setRoomContext(
       },
       z.object({
         context: z.object({ routing: z.literal(input.routing), lead_member_id: z.literal(lead) }),
+        event: z.object({ seq: z.number() }),
       }),
     ),
   );
+  return { seq: event.seq };
+}
+
+/** The most Hermes keeps of a room's notes (`MAX_NOTES_BYTES` in `session_rules/hosted_rooms.py`). */
+export const ROOM_NOTES_MAX_BYTES = 4096;
+
+/** What `notes` take of `ROOM_NOTES_MAX_BYTES`, as Hermes counts them once they are sent. */
+export const roomNotesBytes = (notes: string): number =>
+  Buffer.byteLength(quotedWords(notes).trim(), "utf8");
+
+const contextNotes = z.object({ notes: z.string().nullish() });
+
+/** The room's notes as they stood before the entry `seq` of its log; empty before their first. */
+export async function roomNotesBefore(
+  hub: HermesHub,
+  roomId: string,
+  seq: number,
+): Promise<string> {
+  for (let end = seq - 1; end > 0; end -= ROOM_LOG_PAGE) {
+    const { events } = await roomLog(hub, roomId, Math.max(0, end - ROOM_LOG_PAGE));
+    const last = events.findLast((event) => event.kind === "room.context_set" && event.seq <= end);
+    if (last) return contextNotes.safeParse(last.payload).data?.notes ?? "";
+  }
+  return "";
 }
 
 /** Ends the room for good; its members' Bots and their own chats stay. */
