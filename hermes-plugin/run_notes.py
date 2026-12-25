@@ -7,7 +7,8 @@ A routine that knows its last report gets the newest one Hermes kept above its i
 keeps the text of a failed run the same way, as "previous run's output".
 
 The Novogent server knows who checks a card and what the last check left open, and says it to the
-Bot that works on the card and to the one that checks it.
+Bot that works on the card and to the one that checks it. It also knows what earlier attempts at a
+card already sent, and what a routine's failed run did, so that the next one does not send it twice.
 """
 
 from datetime import datetime, timedelta
@@ -58,11 +59,27 @@ def knows_last_report(job_id: str) -> bool:
     return any(str(ref).strip().lower() in ("self", job_id) for ref in ([refs] if isinstance(refs, str) else refs))
 
 
-def from_server(session_id="", turn_id="") -> str:
+def failed_before(execution) -> int | None:
+    """When the routine's last run began (ms), if it did not finish; None when it did or there is none."""
+    from cron.executions import list_executions
+
+    # The due scan's note about a slot nobody ran is no run.
+    earlier = (
+        row for row in list_executions(job_id=execution.job_id, limit=20)
+        if row["id"] != execution.execution_id and row["status"] != "missed"
+    )
+    last = next(earlier, None)
+    if not last or last["status"] not in ("failed", "unknown", "cancelled"):
+        return None
+    began = last.get("started_at") or last["claimed_at"]
+    return int(datetime.fromisoformat(began).timestamp() * 1000)
+
+
+def from_server(session_id="", turn_id="", **known) -> str:
     """What the server knows of the run's own work; empty when there is nothing or no answer."""
     try:
         answer = company.call_server(
-            company._root(), "run_note", company._profile(), {},
+            company._root(), "run_note", company._profile(), known,
             session=session_id or None, turn=turn_id or None, run=turns.current_run(), timeout=WAIT_S,
         )
     except Exception:
@@ -73,7 +90,7 @@ def from_server(session_id="", turn_id="") -> str:
 
 
 def tell(conversation_history=None, session_id="", turn_id="", **_kwargs):
-    """`pre_llm_call`: the run's lateness, how to read its last report and who checks its card."""
+    """`pre_llm_call`: the run's lateness, its last report, who checks its card and what was sent."""
     from cron.execution_identity import current_cron_execution
 
     execution = current_cron_execution()
@@ -81,7 +98,12 @@ def tell(conversation_history=None, session_id="", turn_id="", **_kwargs):
         run = turns.current_run()
         text = from_server(session_id, turn_id) if run and run["kind"] == "card" else ""
         return notes.due(WORK_TAG, text, conversation_history, turn_id) if text else None
-    told = [(LATE_TAG, late(execution)), (LAST_TAG, LAST if knows_last_report(execution.job_id) else "")]
+    failed_at = failed_before(execution)
+    told = [
+        (LATE_TAG, late(execution)),
+        (LAST_TAG, LAST if knows_last_report(execution.job_id) else ""),
+        (WORK_TAG, from_server(session_id, turn_id, failed_at=failed_at) if failed_at else ""),
+    ]
     due = [notes.due(tag, text, conversation_history, turn_id) for tag, text in told if text]
     contexts = [each["context"] for each in due if each]
     return {"context": "\n\n".join(contexts)} if contexts else None

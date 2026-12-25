@@ -211,6 +211,16 @@ test("a card Hermes gives up on says why, and goes back to its Bot when it is tr
     await each.goto(`/board/${id}`);
     await expect(each.locator('[data-action="reply-card"]')).toBeVisible({ timeout: 60_000 });
   });
+  // Nothing here sends for real, so the count is put into the server's own answer.
+  await expect(page.locator("[data-maybe-sent]")).toHaveCount(0);
+  await page.route(/\/rpc\/board\/card/, async (route) => {
+    const response = await route.fetch();
+    const read = (await response.json()) as { json: Record<string, unknown> };
+    await route.fulfill({ response, json: { ...read, json: { ...read.json, sends: 1 } } });
+  });
+  await page.reload();
+  await expect(page.locator("[data-maybe-sent]")).toBeVisible();
+  await page.unroute(/\/rpc\/board\/card/);
   await page.locator('[data-action="reply-card"]').click();
   const sent = page.waitForResponse(/\/rpc\/hub\/answerCard/);
   await page.locator('[data-action="answer-card"]').click();
@@ -547,6 +557,7 @@ test("the board shows its loading, error, offline and partial states, and a card
           body: "",
           doneWhen: [],
           check: null,
+          sends: 0,
           result: null,
           files: [],
           comments: [],

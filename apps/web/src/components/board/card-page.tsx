@@ -15,6 +15,7 @@ import {
   useEditCard,
   useHistoryLine,
   useMoveCard,
+  useSentLine,
   useSettledAnswers,
   useWaits,
   useWhen,
@@ -513,6 +514,7 @@ function Waiting({
   const { t } = useTranslation();
   const fieldId = useId();
   const failed = stuck === "failed";
+  const sent = useSentLine()(card.sends);
   const asked = { id: card.id, title: card.title, botId: card.botId, since };
   const asks = failed ? null : cardQuestions(reason);
   const answer = useAnswerCard(card.id, bot, since);
@@ -552,6 +554,11 @@ function Waiting({
       <p className="font-semibold">{t(`board.stuck.${stuck}`)}</p>
       {reason && failed ? <HermesSays text={reason} /> : null}
       {reason && !failed ? <p className="mt-0.5 break-words">{reason}</p> : null}
+      {sent && failed ? (
+        <p data-maybe-sent className="mt-1 text-pretty">
+          {sent}
+        </p>
+      ) : null}
       {answering ? (
         <form
           className="mt-2.5 space-y-2"

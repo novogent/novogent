@@ -18,6 +18,7 @@ import {
   withCompanyCard,
   type Reader,
 } from "./company-board";
+import { countSends } from "./earlier-sends";
 import type { CompanySource } from "./installations";
 
 // Finished work sent back (ADR-024). Hermes reopens the card and, with it, every later card that is
@@ -72,6 +73,7 @@ export async function restartsOf(source: Reader, id: string): Promise<Restarts> 
   return {
     cards: seen.map(({ id: card, title, status }) => ({ id: card, title, status })),
     hidden: cards.length - seen.length,
+    sends: await countSends(source.db, { kind: "card", id }),
   };
 }
 

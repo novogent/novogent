@@ -42,6 +42,7 @@ import {
 import type { BoardAction, BoardResult } from "./board-actions";
 import { checksWithMaker, makerOf, setCheck, withCheck } from "./checks";
 import { joinBody, splitBody } from "./done-when";
+import { countSends } from "./earlier-sends";
 import { directoryOf, historicalOwners } from "./identity";
 import { companyHomes, type CompanySource } from "./installations";
 import { locateProfile } from "./profile-dispatch";
@@ -168,6 +169,7 @@ export async function companyCard(source: CompanySource, id: string): Promise<Ca
   const row = await findRoute(source, id);
   const { card: read, handed } = await viewAt(source, row);
   const current = await withCheck(source.db, { ...read, id }, row.installationId);
+  current.sends = await countSends(source.db, { kind: "card", id });
   // Hermes keeps the words of whoever finished the card, which is the Bot that checked it.
   if (current.maker && handed) current.result = handed;
   if (row.handoff) {

@@ -40,7 +40,7 @@ test("sending back the first of three linked cards names the other two before an
       ["Invoice", "ready"],
     ],
   );
-  assert.equal(asked.hidden, 0);
+  assert.deepEqual([asked.hidden, asked.sends], [0, 0]);
   assert.deepEqual([numbers, proposal, invoice].map(statusOf), ["done", "done", "ready"]);
   const less = await restartsOf({ ...source, access: testAccess([ada]) }, numbers);
   assert.deepEqual([less.cards.map(({ title }) => title), less.hidden], [["Proposal"], 1]);

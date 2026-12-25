@@ -187,6 +187,11 @@ export const cardViewSchema = boardCardSchema.extend({
       verdicts: z.array(cardVerdictSchema),
     })
     .nullable(),
+  /**
+   * How many messages its attempts have sent so far, or started to send, as far as Novogent saw
+   * them: a script's or the browser's are not among them.
+   */
+  sends: z.number().int().nonnegative(),
   /** What its Bot reported when it finished. */
   result: z.string().nullable(),
   files: z.array(cardFileSchema),
@@ -288,6 +293,8 @@ export const restartsSchema = z.object({
   cards: z.array(z.object({ id: cardIdSchema, title: z.string(), status: cardStatusSchema })),
   /** How many more there are that the caller may not see. */
   hidden: z.number().int().nonnegative(),
+  /** How many messages the card's attempts sent, or may have, as `cardViewSchema.sends`. */
+  sends: z.number().int().nonnegative(),
 });
 export type Restarts = z.infer<typeof restartsSchema>;
 

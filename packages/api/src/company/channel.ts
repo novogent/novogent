@@ -1,6 +1,7 @@
 import { runTeammateAction } from "./ability-dispatch";
-import { workerCardId } from "./company-board";
+import { nativeCard, workerCardId } from "./company-board";
 import { checkNote, endCard, endCardArgs } from "./card-checks";
+import { cardSendsNote, routineSendsNote, type SendWork } from "./earlier-sends";
 import { requireApart } from "./apart";
 import { currentAuthority, publicationPending } from "./delivery";
 import { isAsked, submissionAt, tieTurn, turnPerson, type TurnMoment } from "./turn";
@@ -32,7 +33,14 @@ import {
 } from "./origin";
 import { viewerOf, worksWithBots } from "../access/filters";
 import { askerOf, standingOf } from "../access/authority";
-import { pluginEnvelope, type Invocation, type PluginAnswer, type PluginRoute } from "./callbacks";
+import {
+  pluginEnvelope,
+  type Invocation,
+  type PluginAnswer,
+  type PluginRoute,
+  type Run,
+} from "./callbacks";
+import type { CompanySource } from "./installations";
 import { botIdOf, companyBot, discoverBots } from "./identity";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { readFile, stat, unlink, utimes } from "node:fs/promises";
@@ -135,7 +143,11 @@ const toolCall = z.discriminatedUnion("name", [
   z.object({ name: z.literal("work_rules"), args: z.strictObject({}) }),
   z.object({ name: z.literal("onboarding_note"), args: z.strictObject({}) }),
   /** What the run of a card or a routine is told of it; and whether a card may end this way. */
-  z.object({ name: z.literal("run_note"), args: z.strictObject({}) }),
+  z.object({
+    name: z.literal("run_note"),
+    // When the routine's run before this one began, if that one did not finish (ms).
+    args: z.strictObject({ failed_at: z.number().int().positive().nullish() }),
+  }),
   z.object({ name: z.literal("end_card"), args: endCardArgs }),
   z.object({ name: z.literal("record_decision"), args: recordArgs }),
   z.object({ name: z.literal("escalate"), args: escalationArgs }),
@@ -160,6 +172,19 @@ type ToolCall = z.infer<typeof toolCall>;
 const TOOL_NAMES: ReadonlySet<string> = new Set(
   toolCall.options.map((each) => each.shape.name.value),
 );
+
+/** The card or routine a call's run works on; null in a chat, or when the card cannot be told. */
+async function workOfRun(
+  source: CompanySource,
+  botId: string,
+  run: Run | null | undefined,
+): Promise<SendWork | null> {
+  if (run?.kind === "routine") return { kind: "routine", id: run.id };
+  if (run?.kind !== "card") return null;
+  // Whether a message may go out never waits on this record.
+  const id = await workerCardId(source, botId, run.id).catch(() => null);
+  return id === null ? null : { kind: "card", id };
+}
 
 const callSchema = pluginEnvelope.extend({ profile: profileNameSchema });
 
@@ -638,8 +663,23 @@ async function runTool(
       return onboardingNote(options, profile, input.session, person);
     }
     case "run_note": {
-      if (input.run?.kind !== "card") return { text: "" };
-      return { text: await checkNote(options, await workerCardId(options, profile, input.run.id)) };
+      const { run } = input;
+      const own = input.session ?? null;
+      if (run?.kind === "routine") {
+        const { failed_at: failedAt } = call.args;
+        if (!failedAt) return { text: "" };
+        return {
+          text: await routineSendsNote(options.db, run.id, { failedAt, session: own }),
+        };
+      }
+      if (run?.kind !== "card") return { text: "" };
+      const id = await workerCardId(options, profile, run.id);
+      const { detail } = await nativeCard(options, id);
+      const told = await Promise.all([
+        checkNote(options, id),
+        cardSendsNote(options.db, { id, detail }, own),
+      ]);
+      return { text: told.filter(Boolean).join("\n\n") };
     }
     case "end_card":
       return endCard(options, profile, input.run, call.args);
@@ -706,7 +746,13 @@ async function runTool(
         asked === true &&
         !(await readPolicy(options.db)).policy.holdSends &&
         (await autonomyOf(options.db, profile)) !== "guided";
-      return desk.holdSend(profile, call.args, { ...(await heldFor()), standing, open });
+      return desk.holdSend(profile, call.args, {
+        ...(await heldFor()),
+        standing,
+        open,
+        work: await workOfRun(options, profile, input.run),
+        session: session.id ?? null,
+      });
     }
     case "publish_report":
       await requireAsked(options, await caller());

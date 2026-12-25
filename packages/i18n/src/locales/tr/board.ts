@@ -206,6 +206,10 @@ export const board: Catalog["board"] = {
       other: "Beklemede",
     },
   },
+  maybeSent_one:
+    "En az bir mesaj çoktan gönderilmiş olabilir. Bot’una yeniden başlamadan önce söylenir.",
+  maybeSent_other:
+    "En az {{count}} mesaj çoktan gönderilmiş olabilir. Bot’una yeniden başlamadan önce söylenir.",
   sendBack: {
     action: "Geri gönder",
     title: "“{{title}}” görevini geri gönder",

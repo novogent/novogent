@@ -3,7 +3,7 @@ import { useSendBack } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
-import { RotateCcw, TriangleAlert } from "lucide-react";
+import { RotateCcw, Send, TriangleAlert } from "lucide-react";
 import { useId, useState } from "react";
 
 import { Sheet } from "@/components/bot-page/sheet";
@@ -23,7 +23,9 @@ export function SendBackSheet({
   const { t } = useTranslation();
   const formId = useId();
   const [reason, setReason] = useState("");
-  const { line, unread, reading, pending, send } = useSendBack(card, () => onOpenChange(false));
+  const { line, unread, sent, reading, pending, send } = useSendBack(card, () =>
+    onOpenChange(false),
+  );
   const ready = reason.trim() !== "" && !reading;
   return (
     <Sheet
@@ -65,7 +67,12 @@ export function SendBackSheet({
             />
           )}
         </Field>
-        <div id="send-back-later" aria-live="polite" data-state={reading ? "reading" : "read"}>
+        <div
+          id="send-back-later"
+          aria-live="polite"
+          data-state={reading ? "reading" : "read"}
+          className="space-y-2"
+        >
           {line ? (
             <Notice
               tone={unread ? "warning" : "info"}
@@ -74,6 +81,7 @@ export function SendBackSheet({
               {line}
             </Notice>
           ) : null}
+          {sent ? <Notice icon={<Send strokeWidth={2} />}>{sent}</Notice> : null}
         </div>
       </form>
     </Sheet>

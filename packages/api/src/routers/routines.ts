@@ -13,6 +13,7 @@ import { activeBinding, BindingError } from "../company/bindings";
 import { companyZone } from "../company/clock";
 import { anothersRoutine } from "../company/origin";
 import { callerPlaceAway } from "../company/command-place";
+import { countSends } from "../company/earlier-sends";
 import { previewFiles } from "../files/previews";
 import { FileSeal } from "../files/refs";
 
@@ -672,6 +673,20 @@ export const routinesRouter = {
         }),
       );
       return withDecisions(context.db, await withPages(context, botId, read));
+    }),
+
+  /** How many messages the last run sent, or may have, when it failed; asked before it runs again. */
+  sentBefore: protectedProcedure
+    .input(routineRefSchema)
+    .output(z.object({ sends: z.number().int().nonnegative() }))
+    .errors(errors)
+    .handler(async ({ context, input, signal }) => {
+      const { botId, routineId } = input;
+      const { value } = await request(context, botId, { op: "runs", routineId, limit: 5 }, signal);
+      const last = value.map(toRun).find(({ outcome }) => outcome !== "missed");
+      if (last?.outcome !== "failed" || last.startedAt === null) return { sends: 0 };
+      const work = { kind: "routine", id: routineId } as const;
+      return { sends: await countSends(context.db, work, last.startedAt) };
     }),
 
   /** Apply the time window and limit once across the selected Bots. */

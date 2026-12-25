@@ -50,6 +50,12 @@ class CheckTest(unittest.TestCase):
         self.assertIsNone(sends.check(self.root, "iris", "a2a_call", CALL, server))
         self.assertEqual(server.calls, [])
 
+    def test_the_server_learns_hermess_id_of_the_call(self):
+        self.hold(False)
+        server = Server({"release": True})
+        self.assertIsNone(sends.check(self.root, "iris", "a2a_call", CALL, server, call_id="call_1"))
+        self.assertEqual(server.calls[0][2]["call"], "call_1")
+
     def test_a_policy_that_lets_sends_out_still_holds_what_the_server_holds(self):
         self.hold(False)
         for server in (Server({"release": True}), Server(error="Novogent is not running.")):

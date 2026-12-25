@@ -5,6 +5,7 @@ import {
   useResultWords,
   useReviewOffered,
   useRoutineActions,
+  useRoutineSentLine,
   useRoutineWords,
   useStopRun,
 } from "@novogent/core/queries";
@@ -78,6 +79,7 @@ export function RoutinePane({
     },
   });
   const resultWords = useResultWords(botName);
+  const sent = useRoutineSentLine(routine);
 
   const on = routine.status === "on";
   const state =
@@ -161,6 +163,15 @@ export function RoutinePane({
       ) : null}
 
       {routine.report ? <ReportNote report={routine.report} /> : null}
+
+      {sent ? (
+        <p
+          data-maybe-sent
+          className="mt-3 text-footnote text-pretty text-ink-2 compact:text-subhead"
+        >
+          {sent}
+        </p>
+      ) : null}
 
       <div className="mt-4 flex flex-wrap gap-2">
         {routine.running ? (

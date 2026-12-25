@@ -61,6 +61,7 @@ import { cardHeld } from "./budget";
 import { conversationFor } from "./conversations";
 import { cardStands } from "./standing-work";
 import { decisionMark } from "./decision-mark";
+import { workOf, type SendWork, type SentIn } from "./earlier-sends";
 import { CompanyDesk } from "./desk";
 import {
   actionNameSchema,
@@ -174,6 +175,8 @@ export const heldSendArgs = z.object({
     .array(z.string().regex(/^[a-z][a-z-]{0,31}$/))
     .max(20)
     .optional(),
+  /** Hermes's id of the call, by which the log of the Bot's calls says how it ended. */
+  call: z.string().min(1).max(256).nullish(),
 });
 export type HeldSendArgs = z.infer<typeof heldSendArgs>;
 
@@ -1453,11 +1456,21 @@ export class DecisionDesk extends CompanyDesk {
       forUser = null,
       standing = false,
       open = false,
-    }: Origin & { standing?: boolean; open?: boolean } = {},
+      work = null,
+      session = null,
+    }: Origin & {
+      standing?: boolean;
+      open?: boolean;
+      /** The card or routine the call is part of, which its next attempt reads. */
+      work?: SendWork | null;
+      session?: string | null;
+    } = {},
   ): Promise<Record<string, unknown>> {
     const ways = sendWays(held);
     const under = standing ? await standingSend(this.db, profile, ways) : null;
     const goes = open || under !== null;
+    const sentIn = (from: SendWork | null): { sentIn?: SentIn } =>
+      from ? { sentIn: { ...from, session, call: held.call ?? null, at: this.now() } } : {};
     const result = await this.db.transaction(
       async (tx) => {
         const mine = and(
@@ -1485,7 +1498,10 @@ export class DecisionDesk extends CompanyDesk {
         if (sent) {
           await tx
             .update(decision)
-            .set({ data: { ...sent.data, released: true } })
+            // A person's Send can reach the Bot in its chat; the message still belongs to the work.
+            .set({
+              data: { ...sent.data, released: true, ...sentIn(work ?? workOf(sent.data)) },
+            })
             .where(eq(decision.id, sent.id));
           return { release: true as const, id: sent.id };
         }
@@ -1495,7 +1511,13 @@ export class DecisionDesk extends CompanyDesk {
           .where(and(mine, eq(decision.status, "pending")))
           .limit(1);
         const now = new Date(this.now());
-        const data = { tool: held.tool, args: held.args, digest: held.digest, ways };
+        const data = {
+          tool: held.tool,
+          args: held.args,
+          digest: held.digest,
+          ways,
+          ...sentIn(work),
+        };
         const sentNow = {
           status: "settled" as const,
           choice: "send",

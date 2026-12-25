@@ -36,6 +36,7 @@ import {
 import { accessFor } from "../access/access";
 import { testConversation, testGrant, testPerson } from "../access/access.fixtures";
 import { readDecisionMark } from "./decision-mark";
+import { countSends } from "./earlier-sends";
 import { botIdOf } from "./identity";
 import { bindTestProfiles } from "./identity.fixtures";
 import type { OwnerAction } from "./owner-action";
@@ -680,6 +681,25 @@ test("a policy that lets sends out records each one, and tells nobody", async ()
   assert.equal(row?.detail, SEND.message);
   await company.idle();
   assert.deepEqual(turns, []);
+});
+
+test("a send keeps the card it was made for, also when a person sends its draft from a chat", async () => {
+  const now = { at: Date.UTC(2026, 11, 1, 8) };
+  const company = desk(fakeHermes().hermes, now);
+  const work = { kind: "card", id: "t-1" } as const;
+  const call = { ...held("e"), call: "c1" };
+  const { id } = await company.holdSend("ada", call, { work, session: "run" });
+  assert.equal(await countSends(store.db, work), 0, "a draft is no message");
+  await company.answer({ kind: "person", id: "u1" }, { id: String(id), choice: "send" });
+  now.at += 60_000;
+  const sent = await company.holdSend("ada", { ...call, call: "c2" }, { session: "chat" });
+  assert.equal(sent.release, true);
+  const [row] = await store.db
+    .select()
+    .from(decision)
+    .where(eq(decision.id, String(id)));
+  assert.deepEqual(row?.data?.sentIn, { ...work, session: "chat", call: "c2", at: now.at });
+  assert.equal(await countSends(store.db, work), 1);
 });
 
 test("a held send waits as one draft; Send lets exactly that call out once, Cancel tells the Bot", async () => {

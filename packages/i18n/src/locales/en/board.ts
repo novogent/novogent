@@ -203,6 +203,10 @@ export const board = {
       other: "On hold",
     },
   },
+  maybeSent_one:
+    "At least one message may already have been sent. Its Bot is told before it starts again.",
+  maybeSent_other:
+    "At least {{count}} messages may already have been sent. Its Bot is told before it starts again.",
   sendBack: {
     action: "Send back",
     title: "Send back “{{title}}”",

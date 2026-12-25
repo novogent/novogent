@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 
 import { useApi } from "./api.ts";
 import { useCardChange } from "./board.ts";
+import { useSentLine } from "./earlier-sends.ts";
 
 /**
  * Sends a finished card back with what is wrong. The later cards that start over are read first, so
@@ -13,6 +14,7 @@ export function useSendBack(card: Pick<CardView, "id" | "title">, onSent: () => 
   const { t, i18n } = useTranslation();
   const { orpc, tell } = useApi();
   const change = useCardChange(card.id);
+  const sentLine = useSentLine();
   const later = useQuery({
     ...orpc.board.restarts.queryOptions({ input: { id: card.id } }),
     // The board moves on while the sheet is closed, so an earlier answer is no answer.
@@ -57,6 +59,8 @@ export function useSendBack(card: Pick<CardView, "id" | "title">, onSent: () => 
         : null,
     /** The list could not be read, so the person sends without knowing which cards start over. */
     unread: later.isError,
+    /** That messages may have gone out already, when Novogent saw any. */
+    sent: sentLine(later.data?.sends ?? 0),
     reading: later.isPending,
     pending: send.isPending,
     send: (reason: string) => send.mutate({ id: card.id, reason }),

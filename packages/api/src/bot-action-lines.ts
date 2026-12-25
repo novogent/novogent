@@ -343,6 +343,7 @@ export const ACTION_LINES: {
       list: "List one Bot's routines (scheduled jobs).",
       all: "List every Bot's routines with their next runs.",
       runs: "List a routine's runs and what each one found.",
+      sentBefore: "Say how many messages a routine's last run may have sent before it failed.",
       recentRuns: "List the latest runs of all routines, or of one Bot's.",
       choices: "List the ready-made routines and where a routine's results can go.",
       create:

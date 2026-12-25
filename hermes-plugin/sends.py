@@ -133,6 +133,7 @@ def digest(tool_name: str, args: dict) -> str:
 def check(
     root: Path, profile: str, tool_name: str, args: dict, call,
     *, session: str | None = None, turn: str | None = None, run: dict | None = None,
+    call_id: str | None = None,
 ) -> dict | None:
     """The hook's verdict: nothing for a call that goes out, a block for one that waits. The turn
     and its run tell the server who stands behind it, which a way allowed from now on needs."""
@@ -145,6 +146,8 @@ def check(
     kinds = command_kinds(tool_name, args)
     if kinds:
         held["kinds"] = kinds
+    if call_id:
+        held["call"] = call_id
     answer = call(root, "hold_send", profile, held, session=session, turn=turn, run=run)
     result = answer.get("result") if answer.get("ok") is True else None
     if not isinstance(result, dict):
@@ -161,7 +164,8 @@ def check(
 
 
 def gate(
-    tool_name: str = "", args: dict | None = None, session_id: str = "", turn_id: str = "", **_kwargs
+    tool_name: str = "", args: dict | None = None, session_id: str = "", turn_id: str = "",
+    tool_call_id: str = "", **_kwargs
 ):
     """Hermes's `pre_tool_call`: asks the server whether a send to someone outside may go out."""
     from . import company, turns
@@ -176,5 +180,5 @@ def gate(
         run = None  # A hook that fails lets the send out; without its run the call only waits.
     return check(
         company._root(), company._profile(), tool_name, args, company.call_server,
-        session=session_id or None, turn=turn_id or None, run=run,
+        session=session_id or None, turn=turn_id or None, run=run, call_id=tool_call_id or None,
     )

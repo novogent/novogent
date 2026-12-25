@@ -279,6 +279,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     list: assign,
     all: filtered(BY_BOT),
     runs: assign,
+    sentBefore: assign,
     recentRuns: filtered(BY_BOT),
     choices: assign,
     create: assign,

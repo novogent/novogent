@@ -204,6 +204,7 @@ export function presentCard(
     body,
     doneWhen,
     check: null,
+    sends: 0,
     result: detail.task.result?.trim() || null,
     files: detail.attachments.map((file) => ({
       id: file.id,
