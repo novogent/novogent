@@ -4,6 +4,7 @@ import { setTimeout as wait } from "node:timers/promises";
 import { startPeerWake } from "@novogent/api/company/wake-actions";
 import { NOVOGENT_VERSION } from "@novogent/api/version";
 import { HermesHub, isWorking } from "@novogent/hermes";
+import { trustSystemCertificates } from "@novogent/installer/certificates";
 import {
   checkReplacement,
   companionLayout,
@@ -101,5 +102,6 @@ async function serveCompanion() {
   }
 }
 
+trustSystemCertificates();
 // A launch failure can contain the incoming grant or the stored credential.
 process.exitCode = await serveCompanion().catch(() => 1);

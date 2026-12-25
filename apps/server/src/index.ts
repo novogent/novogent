@@ -1,3 +1,5 @@
+import { trustSystemCertificates } from "@novogent/installer/certificates";
+
 import { ENV } from "./env.server";
 import { failureText } from "./request-gate";
 import { startWorkspaceServer } from "./workspace-server";
@@ -6,6 +8,7 @@ import { startWorkspaceServer } from "./workspace-server";
 // goes on for everyone else. An exception thrown outside a promise still ends it.
 process.on("unhandledRejection", (reason) => console.error(failureText(reason)));
 
+trustSystemCertificates();
 const server = await startWorkspaceServer(ENV);
 console.log(`Server is running on http://localhost:${server.port}`);
 

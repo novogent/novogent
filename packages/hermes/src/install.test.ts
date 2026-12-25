@@ -10,6 +10,7 @@ test("a Hermes child never receives the server's own secrets", () => {
       PATH: "/usr/bin",
       HOME: "/home/novogent",
       LC_ALL: "tr_TR.UTF-8",
+      NODE_USE_SYSTEM_CA: "1",
       HERMES_BIN: "/opt/hermes/bin/hermes",
       HERMES_HOME: "/ignored",
       HERMES_ACTION_ID: "action-of-another-process",
@@ -22,6 +23,7 @@ test("a Hermes child never receives the server's own secrets", () => {
     PATH: "/usr/bin",
     HOME: "/home/novogent",
     LC_ALL: "tr_TR.UTF-8",
+    NODE_USE_SYSTEM_CA: "1",
     HERMES_BIN: "/opt/hermes/bin/hermes",
     HERMES_HOME: "/srv/company/hermes",
   });

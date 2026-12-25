@@ -52,6 +52,7 @@ import {
   waitsForOwner,
   type InstallState,
 } from "@novogent/installer";
+import { trustSystemCertificates } from "@novogent/installer/certificates";
 
 import { autoUpdater, type AppUpdater } from "electron-updater";
 
@@ -206,6 +207,8 @@ const REST_AFTER_MS =
   10 * 60_000;
 /** Chromium's code for a navigation the shell itself cancelled, which is not a failure. */
 const ABORTED = -3;
+
+trustSystemCertificates();
 
 // A development run keeps its own name and data, apart from an installed app's, and so its own
 // single-instance lock, which Electron keys on the data folder; --user-data-dir wins.

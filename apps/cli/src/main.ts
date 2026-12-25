@@ -28,6 +28,7 @@ import {
   update,
   type Translate,
 } from "@novogent/installer";
+import { trustSystemCertificates } from "@novogent/installer/certificates";
 import { installRelease } from "@novogent/installer/release";
 
 import { onboard } from "./commands/onboard";
@@ -155,6 +156,7 @@ async function main(argv: string[]): Promise<number> {
     process.stdout.write(help(t));
     return 2;
   }
+  trustSystemCertificates();
   const home = values.home ?? defaultHome();
   // A workspace uses the shared executable. Only the installation can replace or remove it.
   if (

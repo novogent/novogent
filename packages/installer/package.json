@@ -9,6 +9,7 @@
     "./access": "./src/access-change.ts",
     "./workspace-schemas": "./src/workspace-schemas.ts",
     "./companion-config": "./src/companion-config.ts",
+    "./certificates": "./src/certificates.ts",
     "./backup": "./src/backup/index.ts",
     "./backup/schemas": "./src/backup/schemas.ts",
     "./documents": "./src/steps/documents.ts",
