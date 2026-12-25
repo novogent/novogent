@@ -11,6 +11,7 @@ import {
   withQuotes,
   type BotChat,
   type DraftQuote,
+  type MarkSending,
   type StagedFile,
   type TimelineEntry,
 } from "../index.ts";
@@ -148,7 +149,13 @@ export function useChatCompose({
     chat.resend(editing.rowId, words).catch(() => back(t("chat.composer.editFailed")));
   };
 
-  const submit = (written: string, files: StagedFile[], how?: SendWay) => {
+  /** `sending`: what is known of the marked files as the message goes, by the comment's id. */
+  const submit = (
+    written: string,
+    files: StagedFile[],
+    how?: SendWay,
+    sending?: ReadonlyMap<string, MarkSending>,
+  ) => {
     const words = written.trim();
     if (editing) {
       submitEdit(words);
@@ -165,7 +172,7 @@ export function useChatCompose({
     };
     const background = (request: string, staged: StagedFile[] = []) => {
       clear();
-      chat.background(withQuotes(quotes, request), staged).catch(() => {
+      chat.background(withQuotes(quotes, request, sending), staged).catch(() => {
         failed(t("chat.backgroundFailed"));
         restore();
       });
@@ -191,7 +198,7 @@ export function useChatCompose({
       else if (slash.name === "background" || slash.name === "bg") background(slash.arg);
       else if (slash.name === "btw") {
         clear();
-        chat.aside(withQuotes(quotes, slash.arg)).catch(() => {
+        chat.aside(withQuotes(quotes, slash.arg, sending)).catch(() => {
           refused();
           restore();
         });
@@ -218,8 +225,8 @@ export function useChatCompose({
     setCarriedAt(null);
     // A carried note is read from the start of the message, so the quotes come after it.
     const whole = carried
-      ? [words, withQuotes(quotes, "")].filter(Boolean).join("\n\n")
-      : withQuotes(quotes, words);
+      ? [words, withQuotes(quotes, "", sending)].filter(Boolean).join("\n\n")
+      : withQuotes(quotes, words, sending);
     void chat.send(whole, files, {
       ...(how ? { how } : {}),
       ...(carried ? { note: carried } : {}),

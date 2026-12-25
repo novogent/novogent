@@ -64,8 +64,28 @@ test("a person's draft is theirs alone, each save has a later version, and an em
   await store.db.insert(user).values({ id: other.id, name: other.name, email: other.email });
   const theirs = { context: context({ ...session, user: other }) };
   const first = await call(drafts.save, { chat: ada, text: "Half a", quotes: [] }, mine);
-  const quotes = [{ id: "q", text: "Ship it", note: "When?", from: { id: "r1", nth: 0 } }];
+  const page = {
+    id: "m",
+    text: "offer.pdf",
+    note: "",
+    from: null,
+    mark: {
+      file: { kind: "folder" as const, path: `bots/${ada}/offer.pdf` },
+      name: "offer.pdf",
+      version: { at: 1_700_000_000_000, size: 10 },
+      place: { kind: "page" as const, page: 2, pages: 3, around: null },
+    },
+  };
+  const quotes = [{ id: "q", text: "Ship it", note: "When?", from: { id: "r1", nth: 0 } }, page];
   const second = await call(drafts.save, { chat: ada, text: "Half a thought", quotes }, mine);
+  const outside = {
+    ...page,
+    mark: { ...page.mark, file: { kind: "folder" as const, path: "../secret" } },
+  };
+  await assert.rejects(
+    call(drafts.save, { chat: ada, text: "", quotes: [outside] }, mine),
+    (error) => error instanceof ORPCError && error.code === "BAD_REQUEST",
+  );
   assert.ok(first.version && second.version && second.version > first.version);
   assert.deepEqual(await call(drafts.get, { chat: ada }, mine), {
     text: "Half a thought",

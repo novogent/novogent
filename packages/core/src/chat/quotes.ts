@@ -5,6 +5,7 @@ import {
   type DraftQuote,
 } from "@novogent/api/schemas/drafts";
 
+import { asQuote, marksBlock, type MarkSending, type WordsAround } from "./file-marks.ts";
 import { parseMarkdown, plainText, type Block, type Inline } from "./markdown.ts";
 
 export { MAX_QUOTES, QUOTE_NOTE_CHARS, type DraftQuote };
@@ -15,25 +16,27 @@ export function cutQuote(words: string): string {
   return text.length > QUOTE_CHARS ? `${text.slice(0, QUOTE_CHARS).trimEnd()}…` : text;
 }
 
-const asQuote = (text: string): string =>
-  text
-    .split("\n")
-    .map((line) => (line ? `> ${line}` : ">"))
-    .join("\n");
-
 /**
- * The message a person sends about the passages they quoted: each passage as a Markdown quote with
- * its comment under it, then their own words. A rule parts those words from the last comment.
+ * The message a person sends about the places they marked in files and the passages they quoted:
+ * the marks first, then each passage as a Markdown quote with its comment under it, then their own
+ * words. A rule parts those words from the last comment, and what follows the marks from them.
+ * `sending` is what is known of each mark as the message goes, by its id.
  */
-export function withQuotes(quotes: readonly DraftQuote[], text: string): string {
+export function withQuotes(
+  quotes: readonly DraftQuote[],
+  text: string,
+  sending?: ReadonlyMap<string, MarkSending>,
+): string {
   const own = text.trim();
-  if (quotes.length === 0) return own;
-  const parts = quotes.flatMap(({ text: words, note }) =>
+  const block = marksBlock(quotes, sending);
+  const said = quotes.filter((quote) => !quote.mark);
+  const parts = said.flatMap(({ text: words, note }) =>
     note.trim() ? [asQuote(words), note.trim()] : [asQuote(words)],
   );
-  if (own && quotes.at(-1)?.note.trim()) parts.push("---");
+  if (own && said.at(-1)?.note.trim()) parts.push("---");
   if (own) parts.push(own);
-  return parts.join("\n\n");
+  if (block && parts.length) parts.unshift("---");
+  return [...(block ? [block] : []), ...parts].join("\n\n");
 }
 
 /** Text without its spaces and line breaks, with where each character stood. */
@@ -59,6 +62,31 @@ const needleOf = (words: string) => compact(words.replace(/…$/, "")).text;
 export function nthOf(text: string, words: string, before: string): number {
   const start = compact(before).text.length;
   return hitsOf(compact(text).text, needleOf(words)).filter((at) => at < start).length;
+}
+
+/**
+ * Which of the same words in `text` stand between what stood around them when they were marked, so
+ * they are found again after the text changed; null when the words are not in it.
+ */
+export function nthAround(text: string, words: string, around: WordsAround): number | null {
+  const whole = compact(text).text;
+  const needle = needleOf(words);
+  if (!needle) return null;
+  const before = compact(around.before).text;
+  const after = compact(around.after).text;
+  const kept = (hit: number) => {
+    let left = 0;
+    while (left < before.length && whole[hit - 1 - left] === before.at(-1 - left)) left++;
+    let right = 0;
+    while (right < after.length && whole[hit + needle.length + right] === after[right]) right++;
+    return left + right;
+  };
+  let best: { nth: number; kept: number } | null = null;
+  for (const [nth, hit] of hitsOf(whole, needle).entries()) {
+    const score = kept(hit);
+    if (!best || score > best.kept) best = { nth, kept: score };
+  }
+  return best?.nth ?? null;
 }
 
 export interface QuotePlace {

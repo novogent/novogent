@@ -5,6 +5,8 @@ export * from "./previews.ts";
 export * from "./changes.ts";
 export * from "./drafts.ts";
 export * from "./quotes.ts";
+export * from "./file-marks.ts";
+export * from "./named-files.ts";
 export * from "./find.ts";
 export * from "./frame.ts";
 export * from "./frame-send.ts";

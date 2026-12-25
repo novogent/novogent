@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { fileMarkSchema } from "./file-marks.ts";
+
 /** A longer unsent message stays on the device it is written on. */
 export const DRAFT_MAX_CHARS = 20_000;
 
@@ -25,6 +27,8 @@ export const draftQuoteSchema = z.object({
   note: z.string().max(QUOTE_NOTE_CHARS),
   /** The part of the thread the words were picked in, and which of its same words they are. */
   from: z.object({ id: z.string().max(400), nth: z.number().int().nonnegative() }).nullable(),
+  /** Set for a comment on a file: `text` is then the marked words, or the file's name without any. */
+  mark: fileMarkSchema.optional(),
 });
 export type DraftQuote = z.infer<typeof draftQuoteSchema>;
 

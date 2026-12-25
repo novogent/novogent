@@ -13,6 +13,7 @@ import { useCallback, useMemo, useState } from "react";
 
 import { fileSize } from "../chat/attachments.ts";
 import type { DraftContent } from "../chat/drafts.ts";
+import type { MarkSending } from "../chat/file-marks.ts";
 import { withQuotes } from "../chat/quotes.ts";
 import { checkGroupFiles } from "../groups/files.ts";
 import { nextSpeakers, pausedRound, roomLine } from "../groups/lines.ts";
@@ -115,8 +116,13 @@ export function useRoom({
   const [continuing, setContinuing] = useState(false);
   const { send, stop, continueRound, approve, retryTurn, loadOlder } = room;
   const submit = useCallback(
-    (words: string, files: GroupUpload[] = []) => {
-      const whole = withQuotes(quotes, words);
+    (
+      words: string,
+      files: GroupUpload[] = [],
+      /** What is known of the marked files as the message goes, by the comment's id. */
+      sending?: ReadonlyMap<string, MarkSending>,
+    ) => {
+      const whole = withQuotes(quotes, words, sending);
       if (!send(whole, members, files)) {
         if (whole) tell({ tone: "error", text: t("groups.whichBot") });
         return false;
