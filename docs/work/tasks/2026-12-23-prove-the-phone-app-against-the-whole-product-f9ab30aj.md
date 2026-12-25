@@ -129,6 +129,12 @@ history:
     from: ready
     to: ready
     reason: null
+  - at: 2026-12-25T16:26:19.698Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: ready
+    to: ready
+    reason: null
 ---
 
 # Prove the phone app against the whole product
@@ -171,11 +177,9 @@ Specs changed or added since then, on simulated phones, each passed on the syste
 
 Open for the next run: `outcome`, `offers`, `reading`, `moving`, `groups` and `topics` on the iPhone; `network` on Android, for the words of a chat first opened offline (93436fe6). `groups` and `topics` passed on Android before a3987e06 was committed, with the same change in the tree.
 
-Also open: `signin` on both systems, with a look at the workspace's file after a close from another device. Source review found the chat list left in it, and ba4befa6 removes it; types and lint passed, no phone has run it.
+Also open: `signin` on both systems, and the workspace's files after a close from another device.
 
-The same look covers the cache folder: the list lies there since 18310594, and no answer of the server may lie in `Cache.db` or `fsCachedData`, where a simulator held a chat's history before the server marked its answers `no-store`.
-
-On the iPhone simulator, by hand: the app deleted while signed in and installed again opens its first screen, with no sign-in left from before.
+By hand on the iPhone simulator, 2026-12-25, a build of d910de96 with no server running: an update keeps the sign-in; the next save moves the chat list from the documents to the cache folder; signing out removes the list, the pages last opened and iOS's store of answers, which had held a chat's history; the app deleted and installed again opens its first screen. That the server's `no-store` keeps new answers off the disk was seen with Apple's network cache on the Mac, not in the app.
 
 ## Notes
 

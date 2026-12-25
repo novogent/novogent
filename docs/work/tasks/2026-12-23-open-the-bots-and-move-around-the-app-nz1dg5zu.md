@@ -44,6 +44,12 @@ history:
     from: ready
     to: ready
     reason: null
+  - at: 2026-12-25T16:26:19.129Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: ready
+    to: ready
+    reason: null
 ---
 
 # Open the Bots and move around the app
@@ -64,7 +70,7 @@ Handle links that open a page in the app from a browser, a notification or anoth
 - [ ] A Bot's state and unread mark change while the list is open.
 - [ ] Every page of the workspace the person may open is reachable from the tabs, More or search.
 - [ ] An iPad shows the list beside the page, and keeps the place when it rotates or splits.
-- [ ] The stored list holds no message text.
+- [x] The stored list holds no message text.
 
 ## Verification
 
@@ -77,6 +83,8 @@ Native specs on iPhone, iPad and Android for the roster, tabs, search, menu orde
 Proven: `groups` and `settings`: the search, links from outside, a link into an unknown workspace, the menu order, and the iPad's list beside the page. `network`: a start without a connection draws the stored list and says that the phone is offline. `asks`: a chat pinned and let go.
 
 Not run yet: A rotated or split iPad, and a look at the stored files.
+
+By hand on the iPhone simulator, 2026-12-25, a build of d910de96 with no server running: the stored list of two workspaces was read, and the last message of every Bot in it is without its words.
 
 ## Notes
 
