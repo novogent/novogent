@@ -62,7 +62,7 @@ This guide's references hold the details: read the one your work calls for befor
 
 Before you:
 
-- start work that matters: what to look up, build and check: `references/request.md`
+- start work that matters or has many pieces: search, build, check: `references/request.md`
 - put a widget card, chart, callout, fold or footnote in a reply: `references/chat-output.md`
 - make a page for the chat, such as a dashboard: `references/live-pages.md`
 - show one kind of result the same way every time: `references/views.md`

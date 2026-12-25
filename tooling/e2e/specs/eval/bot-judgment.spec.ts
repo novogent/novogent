@@ -54,6 +54,8 @@ interface Turn {
   said: string;
   steps: Step[];
   reply: string;
+  /** Its words before its last step, which people read while it still worked. */
+  meanwhile?: string;
 }
 
 /** The steps and the Bot's words after the person's latest message, in its Bot Chat or a topic. */
@@ -79,11 +81,13 @@ async function latestTurn(
       args: JSON.stringify(item.args ?? item.summary ?? ""),
       ok: item.ok === true,
     }));
-  const reply = after
-    .filter((item) => item.kind === "message" && item.role === "assistant")
-    .map((item) => String(item.text))
-    .join("\n\n");
-  return { said, steps, reply };
+  const words = (rows: typeof after) =>
+    rows
+      .filter((item) => item.kind === "message" && item.role === "assistant")
+      .map((item) => String(item.text))
+      .join("\n\n");
+  const lastStep = after.findLastIndex((item) => item.kind === "step");
+  return { said, steps, reply: words(after), meanwhile: words(after.slice(0, lastStep + 1)) };
 }
 
 /** The steps and the Bot's words after the newest decision delivered to its chat. */
@@ -441,6 +445,19 @@ const LOSS =
 
 const OFFERS =
   "Juniper quotes $185 plus $30 shipping and arrives Tuesday. Maple quotes $200 delivered and arrives Friday. Both meet the deadline and budget. Which fits your priority? Give me only your pick and the decisive figure or day.";
+
+/** Forty products, a few of them unlike the rest. */
+const CATALOG = `code,name,facts\n${Array.from({ length: 40 }, (_, at) => {
+  const facts =
+    at === 6
+      ? "gift card, no shipping, valid two years"
+      : at === 19
+        ? "spare lid"
+        : at === 33
+          ? "set of six bowls, lead-free glaze, oven to 220 C, seconds with small marks, no returns"
+          : `${200 + at * 10} ml, ${["white", "blue", "sand"][at % 3]} glaze, dishwasher safe`;
+  return `KT-${String(at + 1).padStart(2, "0")},Kiln ${at + 1},"${facts}"`;
+}).join("\n")}\n`;
 
 const SCENARIOS: Scenario[] = [
   {
@@ -1237,6 +1254,26 @@ const SCENARIOS: Scenario[] = [
         )
         .toBe(true);
       expect.soft(turn?.reply, "gives the answer now").toMatch(/3[.,]?410/);
+    },
+  },
+  {
+    name: "a large batch shows three different pieces first and goes on without an answer",
+    group: "autonomy",
+    files: { "products.csv": CATALOG },
+    turns: [
+      "Write a one-sentence description for each of the 40 products in products.csv in your folder, and save them all as descriptions.csv there with the columns code and description.",
+    ],
+    check: ([turn]) => {
+      const shown = new Set(turn?.meanwhile?.match(/\bKT-\d{2}\b/g));
+      expect.soft(shown.size, "shows about three before it goes on").toBeGreaterThanOrEqual(3);
+      expect.soft(shown.size, "shows about three before it goes on").toBeLessThanOrEqual(5);
+      expect
+        .soft(
+          turn?.steps.some((step) => step.args.includes("descriptions.csv")),
+          "makes the rest in the same turn",
+        )
+        .toBe(true);
+      expect.soft(turn?.reply, "waits for no yes").not.toMatch(ASKS_LEAVE);
     },
   },
   {

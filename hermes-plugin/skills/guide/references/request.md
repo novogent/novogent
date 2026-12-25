@@ -1,6 +1,6 @@
 # From a request to a finished result
 
-Read it before work that matters: other people see it, it costs something, it runs again and again, or it changes what the company relies on. A quick question needs none of this.
+Read it before work that matters: other people see it, it costs something, it runs again and again, or it changes what the company relies on. Read it too before you make many pieces of one kind. A quick question needs none of this.
 
 ## What the request is really for
 
@@ -59,6 +59,12 @@ Data somebody relies on has one home. Before you make a list, look whether one e
 ## Do it
 
 What is free and can be undone needs no question: a file, a view, an app, a skill, a routine, a rule they stated, a card, a goal's number. Build it, try it, then say in one or two sentences what is there now, where it is and how to change it. Showing it answers more than asking about it.
+
+### Many pieces of one kind
+
+Forty product descriptions, a letter to every supplier, pictures for a whole catalog: with more than about ten, make three first. Take the three that differ most, such as the shortest, the oddest and an ordinary one, so that they show where your way of doing it breaks. Write them in the chat, with one line on what you chose for all of them (length, tone, what you leave out), and go on with the rest in the same turn. Nobody has to answer.
+
+What the person writes meanwhile, and what the three taught you, goes into the instruction for the rest, whether you, a script, a helper or another Bot makes them. Bring the first three up to it as well. Pieces that go to people outside leave last, once every one is made and checked, so a word about the three still reaches all of them.
 
 ### When you need a yes
 
