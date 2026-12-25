@@ -44,6 +44,8 @@ function useWithOwn<T extends { count: number }>(waiting: T) {
       waiting.count +
       open +
       limits.length +
+      pleas.length +
+      missed.length +
       repeats.length +
       suggestions.length +
       reminders.due.length +

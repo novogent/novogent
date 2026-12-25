@@ -143,6 +143,23 @@ test("messages to a stopped Bot go in order once it may work, without being call
   assert.deepEqual(await desk.list("deniz"), []);
 });
 
+test("a held message that cannot go yet keeps what was written after it behind it", async () => {
+  let outcome: LaterOutcome = { kind: "again" };
+  const { clock, went, make } = deskWith(() => outcome);
+  const desk = make();
+  await desk.set("deniz", { chat: ada, text: "First", files: [] });
+  clock.now += 1000;
+  await desk.set("deniz", { chat: ada, text: "Second", files: [] });
+  const texts = () => went.map(({ text }) => text);
+  await desk.start();
+  assert.deepEqual(texts(), ["First"]);
+  outcome = { kind: "sent" };
+  clock.now += HOUR;
+  await desk.start();
+  desk.stop();
+  assert.deepEqual(texts(), ["First", "First", "Second"]);
+});
+
 test("a message held for more than a day asks its writer first, and a group's needs a time", async () => {
   const { clock, bot, went, desk } = heldDesk();
   await desk.set("deniz", { chat: ada, text: "For today's meeting", files: [] });

@@ -382,7 +382,10 @@ export class LaterDesk {
     for (const line of chats.keys()) this.busy.add(line);
     const going = Array.from(chats, async ([line, rows]) => {
       try {
-        for (const row of rows) await this.go(row);
+        for (const [at, row] of rows.entries()) {
+          await this.go(row);
+          if (row.heldSince && (await this.stays(row, rows.slice(at + 1)))) break;
+        }
       } finally {
         this.busy.delete(line);
       }
@@ -468,6 +471,23 @@ export class LaterDesk {
     if (times >= AGAIN_TIMES) return this.keep(claimed, "unreachable");
     this.tries.set(row.id, { times, next: this.now() + AGAIN_MS });
     await this.put(claimed, { state: "waiting" });
+  }
+
+  /**
+   * Whether a held message still waits after its try. What was written after it then waits as long,
+   * so a Bot never reads them out of order.
+   */
+  private async stays(row: Row, after: Row[]): Promise<boolean> {
+    const [now] = await this.db
+      .select({ state: laterMessage.state })
+      .from(laterMessage)
+      .where(and(eq(laterMessage.id, row.id), isNull(laterMessage.takenAt)));
+    if (now?.state !== "waiting" && now?.state !== "held") return false;
+    const next = this.tries.get(row.id)?.next ?? 0;
+    for (const each of after)
+      if (now.state === "held" && each.heldSince) await this.put(each, { state: "held" });
+      else this.tries.set(each.id, { times: this.tries.get(each.id)?.times ?? 0, next });
+    return true;
   }
 
   private async send(row: Row): Promise<LaterOutcome> {

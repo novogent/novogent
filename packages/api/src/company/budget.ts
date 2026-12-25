@@ -858,17 +858,28 @@ export class BudgetDesk extends CompanyDesk {
 
   /** What people ask the owners, for Bots something still holds. */
   async pleas(): Promise<WorkPlea[]> {
-    const held = await this.heldNow();
-    return (await openPleas(this.db)).filter(({ botId }) => held.has(botId ?? EVERY_BOT));
+    const [held, gone] = await Promise.all([this.heldNow(), this.goneBots()]);
+    return (await openPleas(this.db)).filter(
+      ({ botId }) => held.has(botId ?? EVERY_BOT) && (botId === null || !gone.has(botId)),
+    );
+  }
+
+  /** The Bots that were deleted, so nothing about them waits for a person. */
+  private async goneBots(): Promise<Set<string>> {
+    const rows = await this.db
+      .select({ botId: botBinding.botId, retiredAt: botBinding.retiredAt })
+      .from(botBinding);
+    const here = new Set(rows.flatMap((row) => (row.retiredAt ? [] : [row.botId])));
+    return new Set(rows.flatMap(({ botId }) => (here.has(botId) ? [] : [botId])));
   }
 
   /** The routines whose time passed during a stop that is over. */
   async missed(): Promise<MissedRoutines[]> {
-    const held = await this.heldNow();
+    const [held, gone] = await Promise.all([this.heldNow(), this.goneBots()]);
     const byBot = new Map<string, MissedRoutines>();
     if (held.has(EVERY_BOT)) return [];
     for (const { botId, routineId, name, dueAt } of await missedRuns(this.db, this.now())) {
-      if (held.has(botId)) continue;
+      if (held.has(botId) || gone.has(botId)) continue;
       const bot = byBot.get(botId) ?? { botId, routines: [] };
       bot.routines.push({ id: routineId, name, dueAt: dueAt.getTime() });
       byBot.set(botId, bot);

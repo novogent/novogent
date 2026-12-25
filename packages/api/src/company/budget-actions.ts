@@ -145,9 +145,10 @@ export async function controlBudget(
       await jobs.leaveOut(profile, action.routine);
       return { op };
     case "enable": {
-      const overdue =
-        action.enabled &&
-        routines.overdueSince(await jobs.get(profile, action.routine), Date.now()) !== null;
+      const found = await jobs.get(profile, action.routine);
+      const overdue = action.enabled && routines.overdueSince(found, Date.now()) !== null;
+      // Hermes turns on no job whose one time passed, so it stays off for a person to run.
+      if (overdue && found.schedule?.kind === "once") return { op };
       const job = await jobs.setEnabled(profile, action.routine, action.enabled, overdue);
       if (job.id !== action.routine || (job.enabled !== false) !== action.enabled)
         throw new BindingError("mismatch");
