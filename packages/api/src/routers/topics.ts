@@ -1,7 +1,6 @@
 import { NoSuchTopic, titlesMatch } from "@novogent/hermes";
 import { languages } from "@novogent/i18n/catalog";
 import { ORPCError } from "@orpc/server";
-import { accessChanged } from "@novogent/auth/bot-access";
 import { holderOf, readConversationsWith, titleTopic } from "@novogent/auth/conversations";
 import { readSharedOne } from "@novogent/auth/shared-conversations";
 import type { Database } from "@novogent/db";
@@ -22,7 +21,7 @@ import { openShared, PersonNotAllowed, toAudience } from "../company/shared";
 import { iconList } from "../company/icon-list";
 import { iconMask } from "../company/page-styles";
 import { withLooks, writeTopicIcon, writeTopicOrder } from "../company/topic-looks";
-import { forgetTopic } from "../company/topic-removal";
+import { deleteTopic, TopicAtWork } from "../company/trash";
 import { protectedProcedure } from "../index";
 import { botIdSchema } from "../schemas/bots";
 import { iconListSchema, iconNameSchema } from "../schemas/icons";
@@ -199,32 +198,31 @@ export const topicsRouter = {
     }),
 
   /**
-   * Deletes a topic, archived or not, for everyone who reads it, with what Novogent keeps of it.
-   * Nothing brings it back, so a Bot never does it for a person. One the Bot works in is refused, and
-   * a main chat is no topic.
+   * Deletes a topic, archived or not, for everyone who reads it. For 30 days `trash.restore` brings
+   * it back; `trash` is null for one nothing was said in, which goes for good at once. A Bot never
+   * deletes a person's conversation for them. One the Bot works in is refused, and a main chat is no
+   * topic.
    */
   remove: protectedProcedure
-    .use(onOwnDevice("/bots/$botId", { also: "Archiving the topic can be undone." }))
+    .use(onOwnDevice("/bots/$botId", { also: "You can archive the topic instead." }))
     .input(topicInput)
-    .output(ok)
+    .output(ok.extend({ trash: z.uuid().nullable() }))
     .errors({ CHAT_BUSY: { status: 409 } })
     .handler(async ({ context, input, errors, signal }) => {
       const { botId, topic } = input;
+      const { id: userId } = context.access.requirePerson();
       await requireTopic(context, botId, topic);
-      const reply = await runChat(
-        context,
-        botId,
-        { kind: "topic", action: { op: "delete", topic } },
-        signal,
-      );
-      if (reply.kind !== "topic" || reply.result.op !== "delete")
-        throw new BindingError("mismatch");
-      if (reply.result.outcome === "CHAT_BUSY") throw errors.CHAT_BUSY();
-      const removed = changed(reply.result.outcome);
+      const rows = [
+        ...(await listTopicRows(context, botId, false, signal)),
+        ...(await listTopicRows(context, botId, true, signal)),
+      ].filter(({ id }) => id === topic);
+      const [row] = await topicsFor(context, botId, rows);
+      if (!row) throw new NoSuchTopic(topic);
+      const id = await deleteTopic(context, userId, botId, row).catch((error: unknown) => {
+        throw error instanceof TopicAtWork ? errors.CHAT_BUSY() : error;
+      });
       await carryOnDesk(context).removed({ botId, topic });
-      await forgetTopic(context.db, { botId, topic });
-      accessChanged(context.db);
-      return removed;
+      return { ok: true, trash: id };
     }),
 
   pin: protectedProcedure

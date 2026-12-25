@@ -146,6 +146,7 @@ export * from "./topic-actions.ts";
 export * from "./topics.ts";
 export * from "./transfer.ts";
 export * from "./updates.ts";
+export * from "./trash.ts";
 export * from "./views.ts";
 export * from "./voice.ts";
 export * from "./voice-dictation.ts";

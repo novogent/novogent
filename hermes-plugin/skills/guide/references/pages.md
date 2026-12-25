@@ -57,6 +57,7 @@ Send the person to a page with a Markdown link to its path, such as [Model setti
 - `/settings/server`: how the server does, Novogent's own updates and Hermes updates. `/settings/logs`: the logs.
 - `/settings/transfer`: the company's settings as a file.
 - `/settings/changes`: the change log, where people undo a change.
+- `/settings/deleted`: Bots and topics deleted in the last 30 days, to restore or delete for good.
 - `/settings/about`: versions.
 - `/bring-over`: what another assistant knows about the person, brought over with one message to copy.
 - `/people`: everyone with an account, their role, permissions and Bots, closing an account, and invitations.

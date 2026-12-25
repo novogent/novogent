@@ -164,7 +164,8 @@ export const botEditor: Catalog["botEditor"] = {
   },
   delete: "Bot’u sil",
   deleteTitle: "{{name}} silinsin mi?",
-  deleteBody: "Sohbeti, belleği ve öğrendikleri de silinir. Bu geri alınamaz.",
+  deleteBody:
+    "Çalışmayı bırakır ve bütün listelerden çıkar. Bir sahip 30 gün boyunca Ayarlar, Silinenler altından sohbetleri ve belleğiyle geri getirebilir.",
   successor: "İşlerini kim devralsın",
   successorHint: "Rutinleri, açık görevleri ve ekibi bu Bot’a geçer.",
   successorLead: "Yöneticisi karar versin",
@@ -172,7 +173,7 @@ export const botEditor: Catalog["botEditor"] = {
   deleteConfirm: "{{name}} adlı Bot’u sil",
   deleteConfirmBot: "Bu Bot’u sil",
   deleting: "Siliniyor…",
-  deleted: "{{name}} silindi",
+  deleted: "{{name}} silindi. 30 gün boyunca geri getirilebilir.",
   deleteFailed: "{{name}} silinemedi. Tekrar dene.",
   mainBotStays: "Ana Bot silinemez.",
   defaultBotStays: "Bu bilgisayarın varsayılan Bot’u silinemez.",

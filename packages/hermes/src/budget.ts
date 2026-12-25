@@ -49,7 +49,7 @@ const profilesSchema = z.object({
 });
 
 /** The profile's home as Hermes lists it, and whether it is the root every profile shares. */
-async function profileHome(
+export async function profileHome(
   hub: HermesHub,
   profile: string,
 ): Promise<{ home: string; shared: boolean }> {

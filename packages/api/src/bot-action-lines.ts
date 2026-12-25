@@ -175,12 +175,20 @@ export const ACTION_LINES: {
       rename: "Rename a topic.",
       archive: "Archive a topic, or bring an archived one back.",
       remove:
-        "Only a person does this, on their own device: delete a topic for good. Archive it instead, which can be undone.",
+        "Only a person does this, on their own device: delete a topic, which can be restored for 30 days. Archive it instead.",
       pin: "Pin a topic to the top of the list, or unpin it.",
       icons:
         "List every icon a topic can have. It is long; a Lucide name works without reading it.",
       setIcon: "Give a topic an icon by its Lucide name, or take it away.",
       order: "Put the person's pinned topics with a Bot in their order.",
+    },
+  },
+  trash: {
+    about: "Deleted Bots and topics (trash), kept 30 days: list, restore, delete for good.",
+    actions: {
+      list: "List the Bots and topics deleted in the last 30 days and when each goes for good.",
+      restore: "Bring back (undelete) a deleted Bot or topic. A Bot's routines come back paused.",
+      purge: "Only a person does this, on their own device: delete one for good now.",
     },
   },
   capabilities: {
@@ -700,7 +708,7 @@ export const ACTION_LINES: {
       setAnswerStyle: "Set how a Bot answers: its tone, length and rules (answer style).",
       setStarters: "Set a Bot's starters: the suggested first messages its chat shows as buttons.",
       delete:
-        "Delete a Bot with its chat, memory and skills. Name a successor and its routines, open cards and team go there.",
+        "Delete a Bot with its chat, memory and skills; trash.restore brings it back for 30 days. Name a successor and its routines, open cards and team go there.",
       departures: "List deleted Bots whose routines no Bot has taken over.",
       moveWork: "Move the routines, open cards and team of a deleted Bot to another Bot.",
       export: "Export a Bot as a file.",

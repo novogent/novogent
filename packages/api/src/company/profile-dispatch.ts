@@ -51,7 +51,7 @@ export async function runProfile(
   const target = await locateProfile(source, botId);
   const binding = target.bot;
   const { name } = binding.profile;
-  if (action.op === "delete" && (name === "default" || binding.main))
+  if ((action.op === "delete" || action.op === "park") && (name === "default" || binding.main))
     throw new ORPCError("FORBIDDEN", {
       message: "The installation's default profile cannot be deleted.",
     });

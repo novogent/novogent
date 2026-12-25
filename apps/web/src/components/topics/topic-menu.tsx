@@ -17,7 +17,6 @@ import {
 import { MenuItem } from "@/components/shell/menu";
 import { useMarkUnread } from "@/components/shell/use-mark-unread";
 
-import { askTopicDelete } from "./delete-target";
 import { chooseTopicIcon } from "./icon-target";
 import { useKeeps, useTopicActions } from "./use-topics";
 
@@ -34,7 +33,7 @@ export function TopicMenuItems({
   botId: string;
   topic: Topic;
   onRename: () => void;
-  /** Called as the topic is archived or left, for a surface that has to make way. */
+  /** Called as the topic is archived, deleted or left, for a surface that has to make way. */
   onLeave?: () => void;
 }) {
   const { t } = useTranslation();
@@ -125,7 +124,10 @@ export function TopicMenuItems({
       <MenuItem
         data-action="delete-topic"
         icon={<Trash2 aria-hidden />}
-        onClick={() => askTopicDelete({ botId, topic })}
+        onClick={() => {
+          onLeave?.();
+          void actions.remove(topic);
+        }}
       >
         {t("topics.delete.action")}
       </MenuItem>

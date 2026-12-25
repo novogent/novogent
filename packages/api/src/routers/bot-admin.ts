@@ -7,15 +7,7 @@ import { followMaking } from "../bot-making";
 import { changeInstructions, recordInstructions } from "../company/instructions";
 import { conversationFor } from "../company/conversations";
 import { activeBinding, BindingError } from "../company/bindings";
-import { decisionDesk } from "../company/decisions";
-import {
-  DepartureNotFound,
-  forgetDeparture,
-  moveWork,
-  openDepartures,
-  recordDeparture,
-  settleDeparture,
-} from "../company/departures";
+import { DepartureNotFound, moveWork, openDepartures } from "../company/departures";
 import { ruleDesk } from "../company/rules";
 import { runProfile, showProfile } from "../company/profile-dispatch";
 import { editDraft } from "../company/profile-actions";
@@ -28,6 +20,7 @@ import {
   reviewArrival,
 } from "../company/provision";
 import { startersOf } from "../company/starters";
+import { deleteBot } from "../company/trash";
 import { installationChoiceSchema } from "../schemas/enrollment";
 import { startersSchema } from "../schemas/starters";
 import { templateLanguageSchema } from "../schemas/template-format";
@@ -235,9 +228,10 @@ export const botAdminRouter = {
     })),
 
   /**
-   * Deletes a Bot with its chat, memory and skills. This cannot be undone. Its routines, open cards
-   * and team go to `successor`; without one, a card gives its lead or the main Bot what is left to
-   * hand on, and `moveWork` does it. The owners are told either way.
+   * Deletes a Bot with its chat, memory and skills. For 30 days `trash.restore` brings it back, with
+   * its routines paused. Its routines, open cards and team go to `successor`; without one, a card
+   * gives its lead or the main Bot what is left to hand on, and `moveWork` does it. The owners are
+   * told either way.
    */
   delete: superadminProcedure
     .input(botInput.extend({ successor: botIdSchema.optional() }))
@@ -246,6 +240,8 @@ export const botAdminRouter = {
         deleted: z.boolean(),
         /** What went to the successor; null without one. */
         moved: z.object({ routines: z.number(), cards: z.number() }).nullable(),
+        /** What `trash.restore` brings it back by. */
+        trash: z.uuid(),
       }),
     )
     .handler(async ({ context, input, signal }) => {
@@ -253,21 +249,17 @@ export const botAdminRouter = {
       if (successor === botId)
         throw new ORPCError("BAD_REQUEST", { message: "Name another Bot to take its work over." });
       if (successor) await activeBinding(context.db, successor);
-      await recordDeparture(context, botId, askerOf(context), successor ?? null);
-      try {
-        await runProfile(context, botId, { op: "delete" }, signal);
-      } catch (error) {
-        await forgetDeparture(context.db, botId);
-        throw error;
-      }
-      decisionDesk(context).ruleChanged(await ruleDesk(context.db).forgetBot(botId));
-      // The Bot is gone by now; what could not be moved at once, the server's own look tries again.
-      const moved = await settleDeparture(context, context.actor, botId, successor ?? null).catch(
-        () => null,
+      const { id, moved } = await deleteBot(
+        context,
+        { actor: context.actor, asker: askerOf(context) },
+        botId,
+        successor ?? null,
+        signal,
       );
       return {
         deleted: true,
         moved: moved && { routines: moved.routines, cards: moved.cards },
+        trash: id,
       };
     }),
 

@@ -85,6 +85,7 @@ const ICONS: Record<AppPageKind, LucideIcon> = {
   "settings-transfer": ArrowLeftRight,
   "settings-about": Info,
   "settings-changes": History,
+  "settings-deleted": Trash2,
   company: Building2,
   "company-budget": Wallet,
   "company-usage": BarChart3,

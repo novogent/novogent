@@ -14,7 +14,6 @@ import { useRosterWords } from "@/components/roster/words";
 import { useShell } from "@/components/shell/shell-context";
 import { ListSkeleton, LoadError } from "@/components/states";
 
-import { askTopicDelete } from "./delete-target";
 import { TopicFilter } from "./filter";
 import { TopicDrag, useTopicSort } from "./order";
 import { PinMark, SharedMark, StopMark, stopOf, UnreadMark } from "./rail";
@@ -293,7 +292,11 @@ function ArchivedRow({
           data-delete-topic={topic.id}
           label={t("topics.delete.named", { name: name(topic) })}
           size="sm"
-          onClick={() => askTopicDelete({ botId, topic })}
+          disabled={busy}
+          onClick={() => {
+            setBusy(true);
+            void actions.remove(topic).finally(() => setBusy(false));
+          }}
         >
           <Trash2 strokeWidth={1.85} aria-hidden />
         </IconButton>

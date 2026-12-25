@@ -4,6 +4,7 @@ import { accessChanged } from "@novogent/auth/bot-access";
 import {
   aloneUntil,
   BOT_CHAT,
+  deletedTopics,
   holderOf,
   keepConversation,
   readConversations,
@@ -40,6 +41,7 @@ const pair = (botId: string, userId: string) => JSON.stringify([botId, userId]);
 export const personChatTitle = (botId: string, userId: string): string =>
   `Private chat ${createHash("sha256").update(pair(botId, userId)).digest("hex").slice(0, 16)}`;
 
+/** Every topic the Bot holds, without the deleted ones. */
 export async function listTopicRows(
   source: Source,
   botId: string,
@@ -53,7 +55,8 @@ export async function listTopicRows(
     signal,
   );
   if (reply.kind !== "topic" || reply.result.op !== "list") throw new BindingError("mismatch");
-  return reply.result.topics;
+  const deleted = await deletedTopics(source.db);
+  return reply.result.topics.filter(({ id }) => !deleted.has(id));
 }
 
 /**
@@ -245,7 +248,10 @@ export async function ownSessions(
   userId: string,
   sessions: ReadonlySet<string>,
 ): Promise<ReadonlySet<string>> {
-  if ((await solePerson(source.db)) === userId) return sessions;
+  if ((await solePerson(source.db)) === userId) {
+    const deleted = await deletedTopics(source.db);
+    return new Set([...sessions].filter((id) => !deleted.has(id)));
+  }
   const { main, topics, shared } = await readConversationsWith(source.db, userId, botId);
   const own = new Set(
     [...sessions].filter((id) => id === main || topics.has(id) || shared.has(id)),
@@ -271,7 +277,13 @@ export async function withOwnChats(
   views: readonly DecisionView[],
 ): Promise<DecisionView[]> {
   const { person } = access;
-  if (!person || (await solePerson(db)) === person.id) return [...views];
+  if (!person) return [...views];
+  if ((await solePerson(db)) === person.id) {
+    const deleted = await deletedTopics(db);
+    return views.map((view) =>
+      view.topic !== null && deleted.has(view.topic) ? { ...view, topic: null } : view,
+    );
+  }
   const held = await readConversations(db, person.id);
   return views.map((view) => {
     const by = view.bot === null ? undefined : held.get(view.bot);

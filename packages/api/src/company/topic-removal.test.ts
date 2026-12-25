@@ -17,7 +17,7 @@ import { appRouter } from "../routers/index";
 import { botIdOf } from "./identity";
 import { bindTestProfiles } from "./identity.fixtures";
 
-test("whoever holds a topic deletes it with what Novogent keeps of it, and nobody else can", async (t) => {
+test("whoever holds an empty topic deletes it with what Novogent keeps of it, and nobody else can", async (t) => {
   const store = createTestDatabase();
   t.after(() => store.close());
   const { db } = store;
@@ -26,6 +26,25 @@ test("whoever holds a topic deletes it with what Novogent keeps of it, and nobod
   await bindTestProfiles(db, hub, ["default", "ada"]);
   const ada = botIdOf(hub, "ada");
   const deleted: string[] = [];
+  // Nothing was said in it, so it goes for good at once; the others are kept (`trash.test.ts`).
+  hub.bot("ada").listTopics = async ({ archived = false } = {}) =>
+    archived
+      ? []
+      : [
+          {
+            id: "pay",
+            title: "Pay",
+            preview: null,
+            lastReply: null,
+            failed: false,
+            at: 20,
+            startedAt: 10,
+            messages: 0,
+            running: false,
+            pinned: false,
+            archived: false,
+          },
+        ];
   let busy = true;
   hub.bot("ada").deleteTopic = async (topic) => {
     if (busy) throw new ChatBusy(topic);
@@ -69,7 +88,7 @@ test("whoever holds a topic deletes it with what Novogent keeps of it, and nobod
   assert.equal(await holderOf(db, ada, "pay"), "mert", "a refused delete forgets nothing");
 
   busy = false;
-  await call(appRouter.topics.remove, input, mert);
+  assert.equal((await call(appRouter.topics.remove, input, mert)).trash, null);
   assert.deepEqual(deleted, ["pay"]);
   assert.equal(await holderOf(db, ada, "pay"), null);
   assert.equal(await holderOf(db, ada, "mert-main"), "mert");

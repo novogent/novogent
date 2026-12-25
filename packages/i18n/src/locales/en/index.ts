@@ -44,6 +44,7 @@ import { company } from "./company";
 import { board } from "./board";
 import { files } from "./files";
 import { topics } from "./topics";
+import { trash } from "./trash";
 import { transfer } from "./transfer";
 import { people } from "./people";
 import { installer } from "./installer";
@@ -104,6 +105,7 @@ export const en = {
   board,
   files,
   topics,
+  trash,
   transfer,
   installer,
   actions,

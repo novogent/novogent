@@ -128,6 +128,7 @@ FREE_ACTIONS = frozenset(f"{area}.{name}" for area, names in {
     "shared": "people",
     "templates": "catalog role company text views addView sources shares share stop read",
     "topics": "list create branch rename archive pin icons setIcon order",
+    "trash": "list restore",
     "transfer": "exportSettings setOwner webhooksLeft",
     "updates": "state check postpone",
     "views": "list history version save remove",

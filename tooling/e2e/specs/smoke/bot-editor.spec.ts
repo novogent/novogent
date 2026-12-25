@@ -374,7 +374,7 @@ test("a Bot is made from scratch, edited, exported, brought back in and deleted"
       await expect(sheet(each).getByRole("heading")).toBeVisible();
     });
   } finally {
-    // Only what this run made, newest first; a delete is permanent.
+    // Only what this run made, newest first.
     for (const bot of made) await deleteBot(page, bot);
   }
   await page.goto(`/bots/${id}/about`);
@@ -414,7 +414,13 @@ test("an old chat link and action cannot reach a new Bot with the same profile n
       },
       cookies,
     );
-  const remove = (botId: string) => rpc(stack, "botAdmin/delete", { botId }, cookies, 300_000);
+  // Deleted for good, so the next Bot gets the same profile name.
+  const remove = async (botId: string) => {
+    const { trash: id } = (await rpc(stack, "botAdmin/delete", { botId }, cookies, 300_000)) as {
+      trash: string;
+    };
+    expect(await rpc(stack, "trash/purge", { id }, cookies, 300_000)).toEqual({ gone: true });
+  };
   const prior = await make();
   await remove(prior);
   const replacement = await make();

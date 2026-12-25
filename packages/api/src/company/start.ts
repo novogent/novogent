@@ -20,6 +20,7 @@ import { followData } from "./data";
 import { goalDesk } from "./goals";
 import { followFinished } from "./finished-cards";
 import { followOverdue } from "./overdue";
+import { followTrash } from "./trash";
 import { organizationDesk, type OrganizationFile } from "./organization";
 import { heldSendsFile, readPolicy, renderConduct, renderPolicy } from "./policy";
 import { rewordReviews } from "./review-prompts";
@@ -97,6 +98,7 @@ export interface CompanyLayer {
  * instructions naming the Bots' folders as they are, every Bot kept on the accounts connected in Novogent
  * rather than another program's login, and every Bot made outside Novogent given its plugin; the decision desk, which applies the deadlines
  * that passed while the server was away; the budget desk, which reads spend and keeps the stops;
+ * the look at what was deleted, which goes for good once it can no longer be restored;
  * the look at every routine's newest run, which gives what went wrong to the Bot that answers for it;
  * the look at the data the company relies on, whose keeper gets what is out of date or new, and at
  * goals and cards that went quiet;
@@ -158,6 +160,7 @@ export function startCompany(
       const hub = await options.hermes();
       const newBots = followNewBots(options, hub, { log: options.log });
       const lookForDepartures = followDepartures(options, options.log);
+      const lookAtTrash = followTrash(options, options.log);
       const lookAtRoutines = followRoutineReports(options, options.log);
       const waiting = repairDesk(options);
       const lookAtData = followData(options, options.log);
@@ -280,6 +283,9 @@ export function startCompany(
             options.log("company: Hermes had lost the rule on where Bots work, and has it again");
           await newBots.look();
           await lookForDepartures();
+          await lookAtTrash().catch((error: unknown) => {
+            options.log(`company: what was deleted was not looked at (${String(error)})`);
+          });
           await waiting.look().catch((error: unknown) => {
             options.log(`company: what waits was not looked at (${String(error)})`);
           });

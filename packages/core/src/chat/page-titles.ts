@@ -25,6 +25,7 @@ export const PAGE_TITLES = {
   "settings-transfer": "transfer.title",
   "settings-about": "settings.about.title",
   "settings-changes": "company.changes.title",
+  "settings-deleted": "trash.title",
   company: "company.title",
   "company-budget": "company.budget.title",
   "company-usage": "company.usage.title",

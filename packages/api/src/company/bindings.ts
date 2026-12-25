@@ -9,6 +9,7 @@ import {
   hermesInstallation,
   hermesPeer,
 } from "@novogent/db/schema/installations";
+import { trash } from "@novogent/db/schema/trash";
 import type { DiscoveredHome, HermesHub, HermesProfile } from "@novogent/hermes";
 import { and, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
 
@@ -207,6 +208,8 @@ export async function activeBinding(reader: Pick<Database, "select">, botId: str
   return active;
 }
 
+type TrashedBot = typeof trash.$inferSelect;
+
 /** One per company. Slow gateways never hold SQLite's write lock or delay another home's reads. */
 export class BotDirectory {
   private readonly reads = new Map<string, Promise<unknown>>();
@@ -230,6 +233,99 @@ export class BotDirectory {
     if (!existing) throw new BindingError("removed");
     if (reconnect && existing.primary) throw new BindingError("mismatch");
     return this.discover({ kind: "known", id }, hub, existing.primary ? "primary" : id, reconnect);
+  }
+
+  /** Runs `work` after every write asked for before it, and before every later one. */
+  private inOrder<T>(work: () => Promise<T>): Promise<T> {
+    const pending = this.writing.then(work, work);
+    this.writing = pending.then(
+      () => undefined,
+      () => undefined,
+    );
+    return pending;
+  }
+
+  /**
+   * Takes a Bot out of the company and keeps it to be restored. Hermes goes on listing its profile,
+   * which every later read leaves out by the proof recorded here.
+   */
+  putAway(botId: string, given: { name: string; deletedBy: string | null }): Promise<TrashedBot> {
+    return this.inOrder(() =>
+      this.db.transaction(
+        async (tx) => {
+          const [bound] = await tx
+            .select()
+            .from(botBinding)
+            .where(and(eq(botBinding.botId, botId), isNull(botBinding.retiredAt)));
+          if (!bound) throw new BindingError("removed");
+          if (bound.main || bound.profile === "default") throw new BindingError("mismatch");
+          const now = new Date();
+          const { installationId, profile, proof } = bound;
+          const [row] = await tx
+            .insert(trash)
+            .values({
+              id: randomUUID(),
+              kind: "bot",
+              botId,
+              installationId,
+              profile,
+              proof,
+              deletedAt: now,
+              ...given,
+            })
+            .returning();
+          if (!row) throw new Error("The deleted Bot was not recorded");
+          await tx.update(botBinding).set({ retiredAt: now }).where(eq(botBinding.id, bound.id));
+          return row;
+        },
+        { behavior: "immediate" },
+      ),
+    );
+  }
+
+  /** Gives a deleted Bot its place in the company again, under the Bot ID it had. */
+  bringBack({ id, botId, installationId, profile, proof }: TrashedBot): Promise<void> {
+    return this.inOrder(() =>
+      this.db.transaction(
+        async (tx) => {
+          if (!installationId || !profile || !proof) throw new BindingError("mismatch");
+          const [home] = await tx
+            .select({ id: hermesInstallation.id })
+            .from(hermesInstallation)
+            .where(
+              and(eq(hermesInstallation.id, installationId), isNull(hermesInstallation.revokedAt)),
+            );
+          if (!home) throw new BindingError("removed");
+          const [row] = await tx.delete(trash).where(eq(trash.id, id)).returning();
+          if (!row) throw new BindingError("changed");
+          await tx.insert(botBinding).values({
+            id: randomUUID(),
+            botId,
+            installationId,
+            profile,
+            proof,
+            main: false,
+            boundAt: new Date(),
+          });
+        },
+        { behavior: "immediate" },
+      ),
+    );
+  }
+
+  /** The roster without the deleted Bots Hermes still keeps. */
+  private async withoutDeleted(roster: DiscoveredHome): Promise<DiscoveredHome> {
+    const rows = await this.db
+      .select({ proof: trash.proof })
+      .from(trash)
+      .innerJoin(hermesInstallation, eq(hermesInstallation.id, trash.installationId))
+      .where(and(eq(trash.kind, "bot"), eq(hermesInstallation.identity, roster.identity)));
+    if (!rows.length) return roster;
+    const deleted = new Set(rows.map((row) => row.proof));
+    return {
+      ...roster,
+      profiles: roster.profiles.filter(({ proof }) => !deleted.has(proof)),
+    };
   }
 
   /** A background roster read must never contend with a company edit for SQLite's write lock. */
@@ -294,11 +390,13 @@ export class BotDirectory {
                   isNull(botBinding.retiredAt),
                 ),
               );
-      const roster = await hub.discover(prior.map((row) => row.name)).catch(() => {
+      const listed = await hub.discover(prior.map((row) => row.name)).catch(() => {
         throw new BindingError("unreachable");
       });
       const write = async () => {
         signal?.throwIfAborted();
+        // Read here, after every write before this one: a Bot may be deleted during the listing.
+        const roster = await this.withoutDeleted(listed);
         if (target.kind === "known") {
           const snapshot = await this.unchanged(target.id, roster);
           if (snapshot) return snapshot;
@@ -317,12 +415,7 @@ export class BotDirectory {
         await grantSoleOwner(this.db);
         return bound;
       };
-      const pending = this.writing.then(write, write);
-      this.writing = pending.then(
-        () => undefined,
-        () => undefined,
-      );
-      return await pending;
+      return await this.inOrder(write);
     };
     const pending = previous ? previous.then(run, run) : run();
     this.reads.set(key, pending);

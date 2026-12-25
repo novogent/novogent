@@ -1,5 +1,10 @@
 import { accessChanged, claimAsOwnerIn, readRights } from "@novogent/auth/bot-access";
-import { BOT_CHAT, isInConversation, readConversationsWith } from "@novogent/auth/conversations";
+import {
+  BOT_CHAT,
+  deletedTopics,
+  isInConversation,
+  readConversationsWith,
+} from "@novogent/auth/conversations";
 import {
   audienceOf,
   botsEverIn,
@@ -41,7 +46,7 @@ export const takesPart = (
   botIds.length > 0 &&
   botIds.every((botId) => access.may(botId, "share"));
 
-/** The Bot's topic the caller shares with others; null for any other session. */
+/** The Bot's topic the caller shares with others; null for any other session and a deleted one. */
 export async function sharedTopic(
   db: Database,
   access: Access,
@@ -49,7 +54,10 @@ export async function sharedTopic(
   topic: string,
 ): Promise<SharedConversation | null> {
   const found = await readSharedOne(db, topic);
-  return found?.kind === "topic" && found.botIds.includes(botId) && takesPart(access, found)
+  return found?.kind === "topic" &&
+    found.botIds.includes(botId) &&
+    takesPart(access, found) &&
+    !(await deletedTopics(db)).has(topic)
     ? found
     : null;
 }

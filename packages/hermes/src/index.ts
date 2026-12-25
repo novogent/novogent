@@ -148,6 +148,7 @@ export * as routineChanges from "./routine-changes";
 export * as routineCheck from "./routine-check";
 export * as routineEvents from "./routine-events";
 export * as pages from "./pages";
+export * as parking from "./parking";
 export { ImageRefused, MAX_IMAGE_BYTES, readImage } from "./files";
 export * as deliverables from "./deliverables";
 export * as folder from "./folder";

@@ -32,6 +32,7 @@ export const settings: Catalog["settings"] = {
     backups: "Yedekler",
     memory: "Bellek",
     server: "Sunucu",
+    deleted: "Silinenler",
     about: "Hakkında",
   },
   frame: {

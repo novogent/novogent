@@ -9,6 +9,7 @@ import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { findIn } from "../chat/find.ts";
 import { useApi } from "./api.ts";
 import { useRefreshTopics, useTopics } from "./topics.ts";
+import { useRestoreTrash } from "./trash.ts";
 
 const failedWith = (error: unknown, code: string) =>
   error instanceof ORPCError && error.code === code;
@@ -97,13 +98,14 @@ export function useTopicBranch(
 
 /**
  * What can be done to one of a Bot's topics, wherever it is shown: give it an icon, pin it, archive
- * it with an undo and bring it back, each failure said as a notice; and rename or delete it, which
- * resolve to what went wrong in the person's words, or null. `leave` closes a topic that is going.
+ * it with an undo and bring it back, each failure said as a notice; and rename or delete it, a delete
+ * with its undo, which resolve to what went wrong in the person's words, or null. `leave` closes a topic that is going.
  */
 export function useTopicChanges(botId: string, leave: (topic: string) => void) {
   const { t } = useTranslation();
   const { client, tell } = useApi();
   const refresh = useRefreshTopics();
+  const restore = useRestoreTrash();
   const name = useTopicName();
   return useMemo(() => {
     const done = () => void refresh(botId);
@@ -142,18 +144,30 @@ export function useTopicChanges(botId: string, leave: (topic: string) => void) {
         },
       );
     const remove = async (topic: Topic): Promise<string | null> => {
+      let trash: string | null;
       try {
-        await client.topics.remove({ botId, topic: topic.id });
+        ({ trash } = await client.topics.remove({ botId, topic: topic.id }));
       } catch (error) {
         return t(failedWith(error, "CHAT_BUSY") ? "topics.delete.busy" : "topics.delete.failed");
       }
       leave(topic.id);
       done();
-      tell({ text: t("topics.delete.done", { name: name(topic) }) });
+      const named = name(topic);
+      tell(
+        trash
+          ? {
+              text: t("topics.delete.doneKept", { name: named }),
+              action: {
+                label: t("trash.undo"),
+                onPress: () => void restore(trash, "topic", named),
+              },
+            }
+          : { text: t("topics.delete.done", { name: named }) },
+      );
       return null;
     };
     return { rename, setIcon, pin, archive, remove };
-  }, [botId, client, refresh, leave, name, t, tell]);
+  }, [botId, client, refresh, restore, leave, name, t, tell]);
 }
 
 /**

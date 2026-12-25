@@ -11,6 +11,7 @@ export interface SettingsPlace {
     | "backups"
     | "memory"
     | "server"
+    | "deleted"
     | "about";
   to:
     | "/settings/setup"
@@ -23,6 +24,7 @@ export interface SettingsPlace {
     | "/settings/backups"
     | "/settings/memory"
     | "/settings/server"
+    | "/settings/deleted"
     | "/settings/about";
   /** Other pages that sit under the section: they light its row, and their Back goes to it. */
   under?: readonly string[];
@@ -42,6 +44,7 @@ export const SETTINGS_PLACES: readonly SettingsPlace[] = [
   { id: "backups", to: "/settings/backups", owner: true },
   { id: "memory", to: "/settings/memory" },
   { id: "server", to: "/settings/server", under: ["/settings/logs"] },
+  { id: "deleted", to: "/settings/deleted" },
   { id: "about", to: "/settings/about", under: ["/settings/changes"] },
 ];
 

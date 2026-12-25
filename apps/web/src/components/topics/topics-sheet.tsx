@@ -16,7 +16,6 @@ import { Menu, MenuContent, MenuTrigger } from "@/components/shell/menu";
 import { useShell } from "@/components/shell/shell-context";
 import { ListSkeleton, LoadError } from "@/components/states";
 
-import { askTopicDelete } from "./delete-target";
 import { TopicFilter } from "./filter";
 import { PinMark, RailStop, SharedMark, stopOf, UnreadMark } from "./rail";
 import { TopicRenameField } from "./rename-field";
@@ -176,7 +175,7 @@ export function TopicsSheet({
                 <IconButton
                   data-delete-topic={topic.id}
                   label={t("topics.delete.named", { name: name(topic) })}
-                  onClick={() => askTopicDelete({ botId, topic })}
+                  onClick={() => void actions.remove(topic)}
                 >
                   <Trash2 aria-hidden strokeWidth={1.85} />
                 </IconButton>

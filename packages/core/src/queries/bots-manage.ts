@@ -7,6 +7,7 @@ import { useState } from "react";
 import { type Arrival, profileNameFor } from "../index.ts";
 import { useApi } from "./api.ts";
 import { type HomeChoiceState, homeOf, usePlacement } from "./bots-home.ts";
+import { useRestoreTrash } from "./trash.ts";
 
 /** Whether a Bot can be deleted; the main Bot and each computer's default one stay. */
 export const mayDeleteBot = (bot: Pick<Bot, "isDefault" | "profileName">): boolean =>
@@ -107,19 +108,30 @@ export function useBotCopy({
 }
 
 /**
- * Deletes a Bot with everything of its own, which cannot be undone; `gone` leaves its pages. Its
+ * Deletes a Bot with everything of its own, which the notice's Undo and the Deleted page bring back
+ * for 30 days; `gone` leaves its pages. Its
  * routines and open tasks go to the Bot `remove` names, or its lead is asked to see to them.
  */
 export function useDeleteBot(bot: Pick<Bot, "id" | "name">, gone: () => void) {
   const { t } = useTranslation();
   const { client, tell } = useApi();
   const queryClient = useQueryClient();
+  const restore = useRestoreTrash();
   const [deleting, setDeleting] = useState(false);
   const remove = async (successor?: string) => {
     setDeleting(true);
     try {
-      await client.botAdmin.delete({ botId: bot.id, ...(successor ? { successor } : {}) });
-      tell({ text: t("botEditor.deleted", { name: bot.name }) });
+      const { trash } = await client.botAdmin.delete({
+        botId: bot.id,
+        ...(successor ? { successor } : {}),
+      });
+      tell({
+        text: t("botEditor.deleted", { name: bot.name }),
+        action: {
+          label: t("trash.undo"),
+          onPress: () => void restore(trash, "bot", bot.name),
+        },
+      });
       void queryClient.invalidateQueries();
       gone();
     } catch {

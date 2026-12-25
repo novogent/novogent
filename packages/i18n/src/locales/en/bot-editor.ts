@@ -160,7 +160,8 @@ export const botEditor = {
   },
   delete: "Delete Bot",
   deleteTitle: "Delete {{name}}?",
-  deleteBody: "Its chat, its memory and what it learned go with it. This can’t be undone.",
+  deleteBody:
+    "It stops working and leaves every list. For 30 days an owner can restore it with its chats and memory, under Settings, Deleted.",
   successor: "Who takes over its work",
   successorHint: "Its routines, open tasks and team go to this Bot.",
   successorLead: "Its lead decides",
@@ -168,7 +169,7 @@ export const botEditor = {
   deleteConfirm: "Delete {{name}}",
   deleteConfirmBot: "Delete this Bot",
   deleting: "Deleting…",
-  deleted: "Deleted {{name}}",
+  deleted: "{{name}} is deleted. It can be restored for 30 days.",
   deleteFailed: "Couldn’t delete {{name}}. Try again.",
   mainBotStays: "The main Bot can’t be deleted.",
   defaultBotStays: "This computer’s default Bot can’t be deleted.",

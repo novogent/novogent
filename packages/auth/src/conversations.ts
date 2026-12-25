@@ -4,6 +4,7 @@ import { user } from "@novogent/db/schema/auth";
 import { auditEntry } from "@novogent/db/schema/company";
 import { botConversation } from "@novogent/db/schema/conversations";
 import { invitation } from "@novogent/db/schema/invitations";
+import { trash } from "@novogent/db/schema/trash";
 import { and, eq, isNotNull, min, ne } from "drizzle-orm";
 
 import { accessRecord, BOT_ACCESS } from "./bot-access";
@@ -28,6 +29,15 @@ export interface Conversations {
   shared: ReadonlySet<string>;
 }
 
+/**
+ * The deleted topics that can still come back, by their session. Hermes keeps such a session and
+ * lists it, so nothing may show or open one that is named here.
+ */
+export async function deletedTopics(db: Reader): Promise<ReadonlySet<string>> {
+  const rows = await db.select({ topic: trash.topic }).from(trash).where(isNotNull(trash.topic));
+  return new Set(rows.flatMap(({ topic }) => topic ?? []));
+}
+
 const NONE: Conversations = { main: null, topics: new Map(), shared: new Set() };
 
 /** What `userId` holds, by Bot. */
@@ -35,9 +45,10 @@ export async function readConversations(
   db: Reader,
   userId: string,
 ): Promise<ReadonlyMap<string, Conversations>> {
-  const [rows, parts] = await Promise.all([
+  const [rows, parts, deleted] = await Promise.all([
     db.select().from(botConversation).where(eq(botConversation.userId, userId)),
     readTopicParts(db, userId),
+    deletedTopics(db),
   ]);
   const held = new Map<
     string,
@@ -50,8 +61,8 @@ export async function readConversations(
   };
   for (const row of rows)
     if (row.main) of(row.botId).main = row.session;
-    else of(row.botId).topics.set(row.session, row.title);
-  for (const { botId, topic } of parts) of(botId).shared.add(topic);
+    else if (!deleted.has(row.session)) of(row.botId).topics.set(row.session, row.title);
+  for (const { botId, topic } of parts) if (!deleted.has(topic)) of(botId).shared.add(topic);
   return held;
 }
 
@@ -72,13 +83,17 @@ export async function holderOf(db: Reader, botId: string, session: string): Prom
   return row?.userId ?? null;
 }
 
-/** Whether the person is in the conversation, alone or with others; `topic` null is the `Bot Chat`. */
+/**
+ * Whether the person is in the conversation, alone or with others; `topic` null is the `Bot Chat`.
+ * Nobody is in a deleted topic until it is restored.
+ */
 export async function isInConversation(
   db: Reader,
   botId: string,
   userId: string,
   topic: string | null,
 ): Promise<boolean> {
+  if (topic !== null && (await deletedTopics(db)).has(topic)) return false;
   if ((await holderOf(db, botId, topic ?? BOT_CHAT)) === userId) return true;
   return topic !== null && hasPart(db, topic, userId);
 }

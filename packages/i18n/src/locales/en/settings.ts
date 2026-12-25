@@ -30,6 +30,7 @@ export const settings = {
     backups: "Backups",
     memory: "Memory",
     server: "Server",
+    deleted: "Deleted",
     about: "About",
   },
   frame: {

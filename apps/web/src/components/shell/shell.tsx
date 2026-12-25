@@ -50,7 +50,6 @@ import { NotificationsLayer } from "@/components/notifications/layer";
 import { PageProofsLayer } from "@/components/page-proofs/layer";
 import { PaletteLayer } from "@/components/palette/layer";
 import { applePlatform } from "@/components/palette/state";
-import { useDeleteTarget } from "@/components/topics/delete-target";
 import { useIconTarget } from "@/components/topics/icon-target";
 import { useAccountAppearance } from "@/components/settings/account-appearance";
 import { useLanguage } from "@/components/settings/preferences";
@@ -464,7 +463,6 @@ export function Shell({ children }: { children: ReactNode }) {
         <IncomingCallLayer />
         <PageProofsLayer />
         <TopicIconLayer />
-        <TopicDeleteLayer />
       </BotLooks.Provider>
     </ShellContext.Provider>
   );
@@ -498,19 +496,6 @@ function TopicIconLayer() {
   return useIconTarget() ? (
     <Suspense fallback={null}>
       <TopicIconSheet />
-    </Suspense>
-  ) : null;
-}
-
-const TopicDeleteSheet = lazy(async () => ({
-  default: (await import("@/components/topics/delete-sheet")).TopicDeleteSheet,
-}));
-
-/** The question before a topic is deleted, loaded when a topic's menu first asks it. */
-function TopicDeleteLayer() {
-  return useDeleteTarget() ? (
-    <Suspense fallback={null}>
-      <TopicDeleteSheet />
     </Suspense>
   ) : null;
 }

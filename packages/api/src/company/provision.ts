@@ -1,7 +1,10 @@
 import { grantMaker } from "@novogent/auth/bot-access";
 import { defaultAvatar } from "@novogent/avatar";
 import { profiles, type provision } from "@novogent/hermes";
+import type { Database } from "@novogent/db";
+import { trash } from "@novogent/db/schema/trash";
 import { ORPCError } from "@orpc/server";
+import { and, eq } from "drizzle-orm";
 import type { z } from "zod";
 
 import type { Access } from "../access/access";
@@ -14,6 +17,7 @@ import { rosterWatch } from "../live/roster";
 import {
   BOT_FILE_MAX_BYTES,
   botDraftSchema,
+  newProfileNameSchema,
   type BotDraftInput,
   type BotMakeStep,
   type BotSaved,
@@ -139,9 +143,23 @@ export async function provisionBot(
   }
 }
 
+/**
+ * The profile name, or a numbered one while a deleted Bot that can still be restored has it: nobody
+ * sees that Bot, so the caller cannot know the name is taken. A retry gets the same one.
+ */
+async function apartFromDeleted(db: Database, installationId: string, name: string) {
+  const [kept] = await db
+    .select({ id: trash.id })
+    .from(trash)
+    .where(
+      and(eq(trash.kind, "bot"), eq(trash.installationId, installationId), eq(trash.profile, name)),
+    );
+  return kept ? newProfileNameSchema.parse(`${name}-${parseInt(kept.id.slice(0, 6), 16)}`) : name;
+}
+
 async function create(
   source: Maker,
-  { home, profileName: name }: Destination,
+  { home, profileName }: Destination,
   creation: Creation,
   at: MakeStepper,
   progress?: Progress,
@@ -150,6 +168,7 @@ async function create(
   const target = await selectedHome(source, home);
   const installation =
     target.kind === "remote" ? target.bot.installationId : installationOf(target.hub);
+  const name = await apartFromDeleted(source.db, installation, profileName);
   // A Bot made by a contained Bot, or copied from one, runs its commands no nearer than that one,
   // and one made by a person who is no owner never runs them on the server itself.
   const place =

@@ -64,6 +64,7 @@ const GIVEN = filtered(
 /** The handler asks `Access.ownersWork`. */
 const OWNERS_WORK = filtered("an owner, or work an owner set");
 const REPEATS = filtered("the caller's own chats, and the work of Bots they may give work");
+const DELETED = filtered("deleted Bots for an owner, a deleted topic for whoever could read it");
 const MEMORY = "the member or team whose memory it is";
 const RULES = "everyone's rules, the person's teams', their own and those of the Bots they manage";
 
@@ -196,6 +197,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     setIcon: chat,
     order: talk,
   },
+  trash: { list: DELETED, restore: DELETED, purge: DELETED },
   capabilities: { read: account },
   checkpoints: { list: chat, restores: chat, diff: chat, restore: chat },
   // A connection hands the Bot an outside account, so an owner makes, changes and ends one.

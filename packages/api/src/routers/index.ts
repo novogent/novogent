@@ -32,6 +32,7 @@ import { lookoutRouter } from "./lookout";
 import { settingsRouter } from "./settings";
 import { templatesRouter } from "./templates";
 import { transferRouter } from "./transfer";
+import { trashRouter } from "./trash";
 import { filesRouter } from "./files";
 import { botAdminRouter } from "./bot-admin";
 import { modelsRouter } from "./models";
@@ -79,6 +80,7 @@ const company = {
   apps: appsRouter,
   bots: botsRouter,
   topics: topicsRouter,
+  trash: trashRouter,
   capabilities: capabilitiesRouter,
   checkpoints: checkpointsRouter,
   connections: connectionsRouter,

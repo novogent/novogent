@@ -23,6 +23,7 @@ import {
   Server,
   ShieldCheck,
   Sparkles,
+  Trash2,
 } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -67,6 +68,11 @@ function SettingsScreen() {
         {owner ? <RemoteAccessRow /> : null}
         {owner ? <BackupsRow /> : null}
         <ServerRow />
+        <SectionRow
+          to="/settings/deleted"
+          icon={<Trash2 />}
+          title={t("settings.sections.deleted")}
+        />
         <AboutRow />
       </ListGroup>
     </Page>
@@ -136,6 +142,7 @@ function SectionRow({
     | "/settings/remote-access"
     | "/settings/backups"
     | "/settings/server"
+    | "/settings/deleted"
     | "/settings/about";
   icon: ReactNode;
   title: string;

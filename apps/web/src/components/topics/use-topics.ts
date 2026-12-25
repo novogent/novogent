@@ -2,6 +2,7 @@ import type { Topic } from "@novogent/api/schemas/topics";
 import { keepsTopic, useNewTopic, useTopicBranch, useTopicChanges } from "@novogent/core/queries";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useCallback, useMemo } from "react";
+import { toast } from "sonner";
 
 import {
   columnKey,
@@ -53,9 +54,22 @@ export function useLeaveTopic(botId: string): (topic: string) => void {
   );
 }
 
-/** What can be done to one of a Bot's topics; one that goes leaves the columns that have it open. */
+/**
+ * What can be done to one of a Bot's topics; one that goes leaves the columns that have it open.
+ * `remove` asks nothing, because its notice undoes it, and says a failure as a notice too.
+ */
 export function useTopicActions(botId: string) {
-  return useTopicChanges(botId, useLeaveTopic(botId));
+  const changes = useTopicChanges(botId, useLeaveTopic(botId));
+  return useMemo(
+    () => ({
+      ...changes,
+      remove: async (topic: Topic) => {
+        const problem = await changes.remove(topic);
+        if (problem) toast.error(problem);
+      },
+    }),
+    [changes],
+  );
 }
 
 /** Whether the person may rename, pin or archive the topic. */

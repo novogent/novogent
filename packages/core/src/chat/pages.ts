@@ -36,6 +36,7 @@ const PAGES = {
   "/settings/transfer": "settings-transfer",
   "/settings/about": "settings-about",
   "/settings/changes": "settings-changes",
+  "/settings/deleted": "settings-deleted",
   "/company": "company",
   "/company/budget": "company-budget",
   "/company/usage": "company-usage",

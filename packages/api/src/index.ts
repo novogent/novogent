@@ -110,8 +110,7 @@ const requirePerson = o.middleware(async ({ context, next }) => {
 });
 
 /**
- * For what belongs to a person, is done in their name or removes what nobody can bring back (a Bot
- * with its chat and memory): the signed-in person, or the person a Bot acts for. A Bot's turn that
+ * For what belongs to a person, is done in their name or removes what nobody can bring back: the signed-in person, or the person a Bot acts for. A Bot's turn that
  * no person started is refused.
  */
 export const personProcedure = protectedProcedure.use(requirePerson);

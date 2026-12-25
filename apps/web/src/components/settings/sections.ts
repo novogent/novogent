@@ -10,6 +10,7 @@ import {
   Server,
   ShieldCheck,
   Sparkles,
+  Trash2,
   UserRound,
   type LucideIcon,
 } from "lucide-react";
@@ -30,6 +31,7 @@ const ICONS: Record<SettingsPlace["id"], LucideIcon> = {
   backups: Archive,
   memory: Lightbulb,
   server: Server,
+  deleted: Trash2,
   about: Info,
 };
 

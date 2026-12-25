@@ -9,9 +9,11 @@ import {
   company,
   display,
   novogentPlugin,
+  parking,
   plansOnly,
   profiles,
   provision,
+  routines,
   skillWriting,
   terminalBackends,
   type HermesHub,
@@ -37,6 +39,7 @@ import { approvalModeSchema } from "../schemas/company";
 import { commandPlaceNameSchema } from "../schemas/computer";
 import type { Starter } from "../schemas/starters";
 import { topicIdSchema } from "../schemas/topics";
+import { controlBudget } from "./budget-actions";
 import { toldDifference, toldSchema, type Told } from "./told";
 
 export const editDraft = botDraftSchema.partial({ soul: true });
@@ -140,6 +143,8 @@ export const profileAction = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("look"), draft: editDraft.strict(), chat: z.boolean() }),
   z.strictObject({ op: z.literal("model") }),
   z.strictObject({ op: z.literal("finish") }),
+  z.strictObject({ op: z.literal("park") }),
+  z.strictObject({ op: z.literal("unpark") }),
   z.strictObject({ op: z.literal("delete") }),
 ]);
 export type ProfileAction = z.infer<typeof profileAction>;
@@ -162,6 +167,8 @@ export const profileResult = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("look"), look: botLookSchema }),
   z.strictObject({ op: z.literal("model") }),
   z.strictObject({ op: z.literal("finish") }),
+  z.strictObject({ op: z.literal("park") }),
+  z.strictObject({ op: z.literal("unpark") }),
   z.strictObject({ op: z.literal("delete") }),
 ]);
 export type ProfileResult = z.output<typeof profileResult>;
@@ -276,6 +283,34 @@ async function week(hub: HermesHub, profile: string, chat: { topic: string | nul
   };
 }
 
+const PUT_AWAY = "This Bot was deleted in Novogent and can still be restored.";
+
+/**
+ * Stops everything a Bot does and keeps all it has: new turns are refused, running ones end, its
+ * routines are paused and Hermes serves none of its chats or messaging apps. A part that fails takes
+ * the others back, so a Bot is never left half stopped.
+ */
+async function putAway(hub: HermesHub, profile: string): Promise<void> {
+  const jobs = new routines.HermesRoutines(hub.api);
+  const paused: string[] = [];
+  try {
+    await controlBudget(hub, profile, { op: "stop", reason: PUT_AWAY });
+    // A Bot whose chats do not answer can be deleted too: parking it below ends what still runs.
+    await controlBudget(hub, profile, { op: "interrupt", reason: PUT_AWAY }).catch(() => undefined);
+    for (const job of await jobs.list(profile)) {
+      if (job.enabled === false) continue;
+      await jobs.setEnabled(profile, job.id, false);
+      paused.push(job.id);
+    }
+    await parking.parkProfile(hub, profile);
+  } catch (error) {
+    await parking.unparkProfile(hub, profile).catch(() => undefined);
+    for (const id of paused) await jobs.setEnabled(profile, id, true).catch(() => undefined);
+    await controlBudget(hub, profile, { op: "resume" }).catch(() => undefined);
+    throw error;
+  }
+}
+
 export async function atProfile(
   hub: HermesHub,
   profile: string,
@@ -383,6 +418,15 @@ export async function atProfile(
       return { op };
     case "finish":
       await computerOnByDefault(hub, profile);
+      return { op };
+    case "park":
+      if (profile === "default") throw new ORPCError("FORBIDDEN");
+      await putAway(hub, profile);
+      return { op };
+    case "unpark":
+      // Its routines stay paused: what they missed meanwhile is a person's to decide on.
+      await parking.unparkProfile(hub, profile);
+      await controlBudget(hub, profile, { op: "resume" });
       return { op };
     case "delete":
       if (profile === "default") throw new ORPCError("FORBIDDEN");

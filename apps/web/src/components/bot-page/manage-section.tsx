@@ -28,7 +28,7 @@ import { client } from "@/utils/orpc";
 /**
  * What a person does with the Bot as a whole, at the foot of its page: a file of the Bot to keep
  * (its keys and sign-ins stay here), the Bot as a template to share, a copy under a new name and,
- * for Bots outside the default profile of each computer, Delete, which cannot be undone.
+ * for Bots outside the default profile of each computer, Delete, which can be undone for 30 days.
  */
 export function ManageSection({ bot, takenNames }: { bot: Bot; takenNames: readonly string[] }) {
   const { t } = useTranslation();
@@ -165,7 +165,7 @@ export function ManageSection({ bot, takenNames }: { bot: Bot; takenNames: reado
   );
 }
 
-/** Asks once before a Bot is deleted, naming what goes with it; it cannot be undone. */
+/** Asks who takes over a Bot's work as it is deleted, and says how long it can be restored. */
 function DeleteDialog({
   open,
   onOpenChange,
