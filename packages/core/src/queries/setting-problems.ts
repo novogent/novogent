@@ -31,7 +31,8 @@ export function useProblemWords() {
       if (kind === "misplaced" && !none(problem.now) && !none(problem.next))
         return fixable ? "twice" : "differs";
       // Without a value to show, only the setting is named.
-      if ((kind === "value" || kind === "timezone") && none(problem.now)) return "hidden";
+      if ((kind === "value" || kind === "timezone" || kind === "list") && none(problem.now))
+        return "hidden";
       return kind;
     };
     const repair = () => {
