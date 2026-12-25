@@ -183,6 +183,48 @@ test("a messaging account stays a person's own only where the replaced company s
   assert.deepEqual(held(), [], "a new computer cannot tell");
 });
 
+test("a restore opens nobody's own conversation, mailbox or lesson that closed since the backup", (t) => {
+  const linked = (id: string, account: string) =>
+    `INSERT INTO audit_entry (id, at, actor_kind, subject, subject_id, before, after) VALUES
+      ('${id}', 1, 'person', 'channelOwner', 'b~1:telegram:${account}',
+        '{"named":false,"account":null}', '{"named":false,"account":"mert"}');`;
+  const given = `${people} ${linked("then", "1")}
+    INSERT INTO hosted_account (installation_id, id, app, signed_in_by) VALUES
+      ('home', 'kept', 'gmail', 'mert'), ('home', 'taken', 'gmail', 'mert');
+    INSERT INTO sent_mail_learning (user_id, state, allowed_at) VALUES
+      ('ece', 'read', 1), ('mert', 'read', 1);
+    INSERT INTO learned_writing (id, user_id, kind, text) VALUES
+      ('l-1', 'ece', 'tone', 'Short.'), ('l-2', 'mert', 'tone', 'Warm.');`;
+  const saved = company(t, given);
+  const live = company(
+    t,
+    `${given} ${linked("since", "2")}
+    UPDATE hosted_account SET signed_in_by = 'ece' WHERE id = 'taken';
+    DELETE FROM sent_mail_learning WHERE user_id = 'mert';
+    DELETE FROM learned_writing WHERE user_id = 'mert';`,
+  );
+  const all = (sql: string) =>
+    saved.db
+      .prepare(sql)
+      .all()
+      .map(({ line }) => line);
+  closeEndedAccess(saved.file, live.file);
+  closeEndedAccess(saved.file, live.file);
+  assert.deepEqual(
+    all(`SELECT subject_id || ' ' || json_extract(before, '$.account') AS line FROM audit_entry
+      WHERE actor_kind = 'system'`),
+    ["b~1:telegram:2 mert"],
+  );
+  const signedIn =
+    "SELECT id || ' ' || coalesce(signed_in_by, '') AS line FROM hosted_account ORDER BY id";
+  assert.deepEqual(all(signedIn), ["kept mert", "taken "]);
+  assert.deepEqual(all("SELECT user_id AS line FROM learned_writing"), ["ece"]);
+  assert.deepEqual(all("SELECT user_id AS line FROM sent_mail_learning"), ["ece"]);
+
+  closeEndedAccess(saved.file, company(t).file);
+  assert.deepEqual(all(signedIn), ["kept ", "taken "], "a new computer cannot tell");
+});
+
 test("on a new computer only the owners keep their Bots, and one entry holds what was closed", (t) => {
   const saved = company(t, before);
   // The account that opened the new computer to restore there is nobody of the company.

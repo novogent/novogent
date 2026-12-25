@@ -50,6 +50,8 @@ export function closeEndedAccess(restoredFile: string, liveFile: string): boolea
           : ""
       }`,
     );
+    if (known) keepAccountsPrivate(db);
+    closeOwnAccounts(db, known);
     closeMail(db, known);
     db.exec(`DELETE FROM main.primary_bot WHERE NOT EXISTS (
       SELECT 1 FROM main.bot_access AS a WHERE a.user_id = primary_bot.user_id
@@ -60,6 +62,52 @@ export function closeEndedAccess(restoredFile: string, liveFile: string): boolea
     // Closing a connection with an uncommitted transaction rolls every change back.
     db.close();
   }
+}
+
+/**
+ * A messaging conversation stays private because the change log names whose account it ever was
+ * (channel-chats.ts in packages/api). An account that became somebody's after the backup gets an
+ * entry here, or an owner could read in the restored company what was closed to them.
+ */
+function keepAccountsPrivate(db: DatabaseSync): void {
+  const linked = (schema: "main" | "live") =>
+    db
+      .prepare(`SELECT DISTINCT subject_id AS id, account FROM (
+          SELECT subject_id, json_extract(before, '$.account') AS account
+            FROM ${schema}.audit_entry WHERE subject = 'channelOwner'
+          UNION SELECT subject_id, json_extract(after, '$.account')
+            FROM ${schema}.audit_entry WHERE subject = 'channelOwner')
+        WHERE account IS NOT NULL ORDER BY id, account`)
+      .all()
+      .map((row) => ({ id: String(row.id), account: String(row.account) }));
+  const held = new Set(linked("main").map(({ id, account }) => `${account} ${id}`));
+  const record = recorder(db);
+  for (const { id, account } of linked("live"))
+    if (!held.has(`${account} ${id}`))
+      record("channelOwner", id, { named: false, account }, { named: false, account: null });
+}
+
+/**
+ * Whose a signed-in account of a Bot is opens that person's mail and calendar to them, so it counts
+ * only while the replaced company says the same. Without their yes there, what was learned from a
+ * person's mail goes too: they took it back.
+ */
+function closeOwnAccounts(db: DatabaseSync, known: boolean): void {
+  db.exec(
+    `UPDATE main.hosted_account SET signed_in_by = NULL${
+      known
+        ? ` WHERE NOT EXISTS (SELECT 1 FROM live.hosted_account AS l
+        WHERE l.installation_id = hosted_account.installation_id AND l.id = hosted_account.id
+          AND l.signed_in_by = hosted_account.signed_in_by)`
+        : ""
+    }`,
+  );
+  if (!known) return;
+  const takenBack = `NOT EXISTS (SELECT 1 FROM live.sent_mail_learning AS l
+    WHERE l.user_id = mine.user_id AND l.allowed_at IS NOT NULL)`;
+  db.exec(`DELETE FROM main.learned_writing AS mine WHERE ${takenBack}`);
+  db.exec(`DELETE FROM main.sent_mail_learning AS mine
+    WHERE mine.allowed_at IS NOT NULL AND ${takenBack}`);
 }
 
 /**
