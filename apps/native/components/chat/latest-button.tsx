@@ -12,17 +12,20 @@ import { View } from "react-native";
 export function LatestButton({ onClick }: { onClick: () => void }) {
   const { t } = useTranslation();
   return (
-    <View pointerEvents="box-none" className="absolute inset-x-0 bottom-full items-center pb-3">
-      <Pressable
-        testID="latest"
-        onPress={onClick}
-        className="min-h-11 flex-row items-center gap-1.5 rounded-full bg-elevated px-4 shadow-float"
-      >
-        <Icon icon={ArrowDown} size={16} />
-        <Text size="footnote" strong>
-          {t("chat.latest")}
-        </Text>
-      </Pressable>
+    // Stands on the box's top edge: `bottom-full` leaves the box's own padding out of its height.
+    <View pointerEvents="box-none" className="absolute inset-x-0 top-0 h-0">
+      <View pointerEvents="box-none" className="absolute inset-x-0 bottom-0 items-center pb-3">
+        <Pressable
+          testID="latest"
+          onPress={onClick}
+          className="min-h-11 flex-row items-center gap-1.5 rounded-full bg-elevated px-4 shadow-float"
+        >
+          <Icon icon={ArrowDown} size={16} />
+          <Text size="footnote" strong>
+            {t("chat.latest")}
+          </Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
