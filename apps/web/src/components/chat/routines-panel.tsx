@@ -187,7 +187,7 @@ function RunRow({ run, onOpen }: { run: ListedRun; onOpen: (run: PanelRun) => vo
   const says = useRunWords();
   const waiting = waitingOn(run);
   const line = [
-    run.outcome === "undelivered" ? says.status(run) : null,
+    run.outcome === "undelivered" || run.outcome === "cut" ? says.status(run) : null,
     run.output ? readableLine(run.output) : (says.instead(run) ?? says.status(run)),
     says.late(run),
   ]

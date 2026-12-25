@@ -1,10 +1,11 @@
-"""What the installed Hermes reads in a text and lets a sender run, for `readers.ts`.
+"""What the installed Hermes reads in a text, lets a sender run and asks at the step limit, for `readers.ts`.
 
 Runs on Hermes's own interpreter: JSON comes in on stdin and goes out on stdout.
 """
 import json
 import sys
 
+from agent.context_compressor import MAX_ITERATIONS_SUMMARY_REQUEST
 from agent.context_references import parse_context_references
 from gateway.config import Platform, PlatformConfig
 from gateway.platforms.event import MessageEvent
@@ -30,6 +31,7 @@ def build(extra: dict):
 
 asked = json.load(sys.stdin)
 answer = {
+    "stepLimit": MAX_ITERATIONS_SUMMARY_REQUEST,
     "picksUpLimits": build(asked["extra"]).differs(build({})),
     "texts": [read(text) for text in asked["texts"]],
     "runs": [

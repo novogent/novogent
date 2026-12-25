@@ -133,7 +133,12 @@ export function useMatterHistory(botId: string, matter: Matter, open: boolean) {
         return cardLine(entry.event);
       case "run":
         return entry.run.output
-          ? readableLine(entry.run.output)
+          ? [
+              entry.run.outcome === "cut" ? runs.status(entry.run) : null,
+              readableLine(entry.run.output),
+            ]
+              .filter(Boolean)
+              .join(" · ")
           : (runs.instead(entry.run) ?? runs.status(entry.run) ?? t("routines.runs.unknown"));
       case "wait":
         return t(`following.wait.${entry.end ?? "began"}`, { label: entry.label });

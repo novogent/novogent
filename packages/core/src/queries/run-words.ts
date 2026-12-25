@@ -50,6 +50,8 @@ export function useRunWords() {
         }
         case "stopped":
           return t("routines.runs.stopped");
+        case "cut":
+          return t("routines.runs.cut");
         case "failed":
           return run.reason ? t("chat.run.reason", { reason: run.reason }) : null;
         case "unknown":

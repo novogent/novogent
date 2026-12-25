@@ -28,6 +28,8 @@ export const notifications = {
     secret: "Needs a secret from you",
     password: "Needs your password",
     routineNews: "Has a new result",
+    routineCut: "Ran out of steps before it was done",
+    routineCutWith: "Not finished: {{text}}",
     couldNotRun: "Couldn’t run",
     couldNotRunWhy: "Couldn’t run: {{reason}}",
     couldNotCheck: "Couldn’t check {{source}}, so there may be something new",

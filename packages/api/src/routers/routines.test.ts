@@ -234,6 +234,7 @@ const run = (fields: Partial<hermesRoutines.CronRun>): hermesRoutines.CronRun =>
   running: false,
   endReason: "cron_complete",
   output: "Rain after 3 pm.",
+  cut: false,
   turnError: null,
   failure: null,
   usedTools: true,
@@ -260,6 +261,14 @@ test("a missed, a stopped and an undelivered run have words of their own, and a 
 
   assert.equal(toRun(run({ dueAt: 1795898701 })).dueAt, 1795898701000);
   assert.equal(toRun(run({ dueAt: 1795902241 })).dueAt, undefined);
+});
+
+test("a run cut at its step limit keeps how far it came and never reads as done or quiet", () => {
+  const cut = toRun(run({ cut: true, outcome: "completed", output: "Three of ten offers read." }));
+  assert.deepEqual([cut.outcome, cut.output], ["cut", "Three of ten offers read."]);
+  const silent = toRun(run({ cut: true, output: "[SILENT]" }));
+  assert.deepEqual([silent.outcome, silent.output], ["cut", null]);
+  assert.equal(toRun(run({ cut: true, turnError: "Signed out" })).outcome, "failed");
 });
 
 test("a run whose check let the Bot sleep is skipped, and a script's own words are its result", () => {

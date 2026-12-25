@@ -29,6 +29,8 @@ export const notifications: Catalog["notifications"] = {
     secret: "Senden gizli bir bilgi bekliyor",
     password: "Parolanı bekliyor",
     routineNews: "Yeni bir sonuç var",
+    routineCut: "İşi bitmeden adım hakkı doldu",
+    routineCutWith: "Yarım kaldı: {{text}}",
     couldNotRun: "Çalışamadı",
     couldNotRunWhy: "Çalışamadı: {{reason}}",
     couldNotCheck: "Bakılamadı: {{source}}. Yeni bir şey olabilir",

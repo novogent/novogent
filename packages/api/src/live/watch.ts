@@ -628,11 +628,17 @@ export class BotWatch {
     memory.failing = false;
     if (elsewhere) return true;
     // A quiet run (the Bot answered that it had nothing to report) says nothing.
-    if (run.outcome !== "ok" || !run.output) return true;
+    const cut = run.outcome === "cut";
+    if (!cut && (run.outcome !== "ok" || !run.output)) return true;
     this.tell({
       kind: "note",
       eventId: JSON.stringify(["run", routine.botId, routine.id, run.id]),
-      fact: { kind: "routine", ...about, text: run.output },
+      fact: {
+        kind: "routine",
+        ...about,
+        text: run.output ?? "",
+        ...(cut ? { cut: true as const } : {}),
+      },
     });
     return true;
   }

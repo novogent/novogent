@@ -349,7 +349,11 @@ export function toRun(run: CronRun): RoutineRun {
     if (slept(output)) return { ...base, outcome: "skipped", output: null, reason: null };
     return { ...base, outcome: output ? "ok" : "unknown", output: output || null, reason: null };
   }
-  if (output && isSilent(output)) return { ...base, outcome: "quiet", output: null, reason: null };
+  const silent = output !== "" && isSilent(output);
+  // Hermes calls it completed all the same, so its summary would read as the whole result.
+  if (run.cut)
+    return { ...base, outcome: "cut", output: silent ? null : output || null, reason: null };
+  if (silent) return { ...base, outcome: "quiet", output: null, reason: null };
   if (output)
     return {
       ...base,

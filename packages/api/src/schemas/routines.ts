@@ -317,8 +317,9 @@ export const routineRunSchema = z.object({
   /**
    * `quiet`: the Bot found nothing worth saying, so nothing was sent. `skipped`: its check found
    * nothing new, so the Bot was not woken. `missed`: no run started when it was due. `stopped`:
-   * somebody or Hermes ended it on its way. `undelivered`: it has a result, which did not arrive
-   * everywhere it goes. `unchecked`: the Bot found nothing to say, but could not read `source`.
+   * somebody or Hermes ended it on its way. `cut`: it used up its steps, and its output is how far
+   * it came. `undelivered`: it has a result, which did not arrive everywhere it goes. `unchecked`:
+   * the Bot found nothing to say, but could not read `source`.
    */
   outcome: z.enum([
     "running",
@@ -328,6 +329,7 @@ export const routineRunSchema = z.object({
     "failed",
     "missed",
     "stopped",
+    "cut",
     "undelivered",
     "unchecked",
     "unknown",

@@ -331,6 +331,7 @@ const TELLS: ReadonlySet<RoutineRun["outcome"]> = new Set([
   "ok",
   "failed",
   "stopped",
+  "cut",
   "undelivered",
   "unchecked",
 ]);

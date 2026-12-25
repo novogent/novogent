@@ -115,7 +115,7 @@ export async function postResults(
       eq(routineSetting.groupId, groupId),
     );
     // A quiet run has nothing to say, and a failure is for whoever set the routine.
-    if (!run.output || (run.outcome !== "ok" && run.outcome !== "undelivered")) {
+    if (!run.output || !["ok", "cut", "undelivered"].includes(run.outcome)) {
       await db.update(routineSetting).set(seen).where(mine);
       continue;
     }

@@ -196,6 +196,14 @@ export function runFailure(surface: unknown): RunFailure | null {
 /** Messages read of each run: enough for its reply, its failure and whether it used a tool. */
 const RUN_MESSAGES = 12;
 
+/**
+ * What Hermes asks a Bot whose run used up its steps (`MAX_ITERATIONS_SUMMARY_REQUEST` in
+ * `session_rules/turns.py`). The run then counts as completed, so this stored message is the one
+ * trace that its reply is how far it came. `pnpm hermes:contract` compares it with Hermes's own.
+ */
+export const STEP_LIMIT_REQUEST =
+  "You've reached the maximum number of tool-calling iterations allowed. Please provide a final response summarizing what you've found and accomplished so far, without calling any more tools.";
+
 /** One run of a job: when it ran, how it ended and the reply that was its result. */
 export const cronRunSchema = z.strictObject({
   id: runRowSchema.shape.id,
@@ -205,6 +213,8 @@ export const cronRunSchema = z.strictObject({
   endReason: z.string().nullable(),
   /** The last thing the Bot wrote in the run; null when it wrote nothing (or the run is not a chat). */
   output: z.string().nullable(),
+  /** Whether Hermes ended it at its step limit, so that `output` is how far it came. */
+  cut: z.boolean(),
   /** Hermes's reason when the run's own turn failed. */
   turnError: z.string().nullable(),
   /** The cause Hermes stored with that failure. */
@@ -687,6 +697,7 @@ export class HermesRoutines {
       return {
         ...base,
         output: row.preview ?? null,
+        cut: false,
         turnError: null,
         failure: null,
         usedTools: null,
@@ -706,9 +717,11 @@ export class HermesRoutines {
       (message) => message.role === "assistant" && message.display_kind === "failed_turn",
     );
     const error = failed?.display_metadata?.error;
+    const asked = messages.findLast((message) => message.role === "user");
     return {
       ...base,
       output: reply?.content?.trim() ?? null,
+      cut: asked?.content?.trim() === STEP_LIMIT_REQUEST,
       turnError: failed ? (typeof error === "string" && error.trim()) || "" : null,
       failure: runFailure(failed?.display_metadata?.error_surface),
       // A run longer than what is read holds steps between its prompt and its reply.

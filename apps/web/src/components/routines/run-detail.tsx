@@ -92,10 +92,10 @@ export function RunDetail({
         </p>
       ) : null}
 
-      {run?.outcome === "undelivered" ? (
+      {run?.outcome === "undelivered" || (run?.outcome === "cut" && output) ? (
         <p className="flex gap-2 rounded-lg bg-warning-soft px-3.5 py-3 text-subhead">
           <TriangleAlert className="mt-0.5 size-4 flex-none" strokeWidth={2.25} aria-hidden />
-          {t("routines.runs.undelivered")}
+          {t(`routines.runs.${run.outcome}`)}
         </p>
       ) : null}
 

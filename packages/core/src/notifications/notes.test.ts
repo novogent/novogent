@@ -40,6 +40,8 @@ const ENGLISH: Record<NoteKey, string> = {
   "notifications.note.secret": "Needs a secret from you",
   "notifications.note.password": "Needs your password",
   "notifications.note.routineNews": "Has a new result",
+  "notifications.note.routineCut": "Ran out of steps before it was done",
+  "notifications.note.routineCutWith": "Not finished: {{text}}",
   "notifications.note.couldNotRun": "Couldn’t run",
   "notifications.note.couldNotRunWhy": "Couldn’t run: {{reason}}",
   "notifications.note.decisionTitle": "{{bot}} needs your decision",
@@ -435,6 +437,9 @@ test("a routine's note carries the routine's name; a result with no words says n
   });
   assert.equal(noteText({ ...found, text: "   " }, t, shown), null);
   assert.equal(noteText(found, t, hidden)?.body, "Has a new result");
+  const cut: NoteFact = { ...found, cut: true };
+  assert.equal(noteText(cut, t, shown)?.body, "Not finished: Three meetings today.");
+  assert.equal(noteText(cut, t, hidden)?.body, "Ran out of steps before it was done");
   const named = noteText({ ...found, routine: "Check ".repeat(30) }, t, shown);
   assert.ok((named?.title.length ?? 0) <= NOTE_TITLE_MAX);
 });

@@ -87,6 +87,7 @@ async function setup(t: TestContext) {
         running: false,
         endReason: null,
         output: "Three new orders",
+        cut: false,
         turnError: null,
         failure: job.failure,
         usedTools: world.usedTools,

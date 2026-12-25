@@ -48,6 +48,8 @@ export type NoteKey =
   | "notifications.note.secret"
   | "notifications.note.password"
   | "notifications.note.routineNews"
+  | "notifications.note.routineCut"
+  | "notifications.note.routineCutWith"
   | "notifications.note.couldNotRun"
   | "notifications.note.couldNotRunWhy"
   | "notifications.note.decisionTitle"
@@ -272,7 +274,12 @@ export function noteText(
         body: askLine(fact.ask, t, hideContent),
       };
     case "routine": {
-      const body = hideContent ? t("notifications.note.routineNews") : firstLine(fact.text);
+      const said = hideContent ? "" : firstLine(fact.text);
+      const news = hideContent ? t("notifications.note.routineNews") : said;
+      const unfinished = said
+        ? clip(t("notifications.note.routineCutWith", { text: said }))
+        : t("notifications.note.routineCut");
+      const body = fact.cut ? unfinished : news;
       return body ? { title: clip(oneLine(fact.routine), NOTE_TITLE_MAX), body } : null;
     }
     case "decision": {

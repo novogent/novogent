@@ -80,8 +80,7 @@ export function useWorthItem(item: WorthItem, botName: NameOfBot) {
 /** Records that a run's result was opened, once; it never says by whom. */
 export function useOpenedResult(run: ListedRun | undefined): void {
   const { client } = useApi();
-  const read =
-    run && (run.outcome === "ok" || run.outcome === "undelivered") && run.output ? run : null;
+  const read = run?.output && ["ok", "cut", "undelivered"].includes(run.outcome) ? run : null;
   const { botId, routineId, id: runId } = read ?? {};
   useEffect(() => {
     if (botId && routineId && runId)

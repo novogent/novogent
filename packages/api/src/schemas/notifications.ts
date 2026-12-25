@@ -306,6 +306,8 @@ export type NoteFact =
       routineId: string;
       routine: string;
       text: string;
+      /** The run used up its steps, so `text` is how far it came. */
+      cut?: true;
     }
   /**
    * A Bot's escalation waits for a person's decision. `actions` are the answer buttons a note

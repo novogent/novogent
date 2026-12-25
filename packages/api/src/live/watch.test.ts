@@ -717,6 +717,20 @@ test("routines: runs before the first look are old news; a new one with words is
       },
     },
   ]);
+  w.setRoutines([routine({ id: "r1", ...landed(3_000, "ok") })]);
+  w.setRun("ada", "r1", {
+    id: "run-3",
+    startedAt: 2_900,
+    endedAt: 3_000,
+    outcome: "cut",
+    output: "Half of the calendar.",
+    reason: null,
+    decisions: [],
+  });
+  await w.watch.lookAtRoutines();
+  const last = w.told.at(-1);
+  assert.ok(last?.kind === "note" && last.fact.kind === "routine");
+  assert.deepEqual([last.fact.cut, last.fact.text], [true, "Half of the calendar."]);
   w.watch.stop();
 });
 

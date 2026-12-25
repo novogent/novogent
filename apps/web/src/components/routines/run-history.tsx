@@ -48,6 +48,7 @@ const LOOK: Record<Outcome, { label: string; dot: string; bar: string }> = {
     bar: "h-2/5 bg-warning",
   },
   stopped: { label: "routines.runs.stoppedStatus", dot: "bg-ink-3", bar: "h-full bg-fill-3" },
+  cut: { label: "routines.runs.cutStatus", dot: "bg-warning", bar: "h-2/5 bg-success" },
   undelivered: {
     label: "routines.runs.undeliveredStatus",
     dot: "bg-warning",
