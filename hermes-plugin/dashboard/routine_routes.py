@@ -1,8 +1,9 @@
-"""Names the routine whose result started a turn in its Bot's own chat.
+"""What Hermes's run ledger knows of a Bot's routines and no route of Hermes reads out.
 
-Hermes admits a routine's result into the Bot Chat under a delivery id made from the routine and its
-run (`cron/scheduler_delivery.py`), and no route of its own reads one back. The Novogent server asks
-here, so that the turn acts for the person the routine runs for.
+`result-of` names the routine whose result started a turn in its Bot's own chat. Hermes admits a
+result into the Bot Chat under a delivery id made from the routine and its run
+(`cron/scheduler_delivery.py`). The Novogent server asks here, so that the turn acts for the person
+the routine runs for. `due` says when each run was due, so that a late one and a missed one can say so.
 """
 
 import asyncio
@@ -16,6 +17,8 @@ router = APIRouter()
 
 # The ledger's newest runs of the profile; a result starts its turn right after its run.
 RUNS = 200
+# As many of one routine's runs as Hermes's own history looks through.
+RUNS_OF_ONE = 100
 
 
 class Result(BaseModel):
@@ -46,3 +49,27 @@ def _routine(asked: Result) -> str | None:
 @router.post("/routines/result-of")
 async def result_of(asked: Result) -> dict:
     return {"routine": await asyncio.to_thread(_routine, asked)}
+
+
+class Routine(BaseModel):
+    profile: str = Field(max_length=200)
+    routine: str = Field(max_length=200)
+
+
+def _due(asked: Routine) -> list[dict]:
+    from cron.executions import list_executions
+    from hermes_cli.web_routers._common import _config_profile_scope
+
+    with _config_profile_scope(asked.profile, named=True):
+        return [
+            {"id": run["id"], "status": run["status"], "due": run["scheduled_instant"],
+             "finished": run["finished_at"]}
+            for run in list_executions(job_id=asked.routine, limit=RUNS_OF_ONE)
+            if run["scheduled_instant"]
+        ]
+
+
+@router.post("/routines/due")
+async def due(asked: Routine) -> dict:
+    """The runs that had a time, newest first; one started by hand or by a webhook has none."""
+    return {"runs": await asyncio.to_thread(_due, asked)}

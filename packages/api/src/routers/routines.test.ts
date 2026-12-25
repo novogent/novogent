@@ -236,7 +236,35 @@ const run = (fields: Partial<hermesRoutines.CronRun>): hermesRoutines.CronRun =>
   output: "Rain after 3 pm.",
   turnError: null,
   summary: null,
+  outcome: null,
+  delivery: null,
+  dueAt: null,
   ...fields,
+});
+
+test("a missed, a stopped and an undelivered run have words of their own, and a late one its due time", () => {
+  const due = 1795802302;
+  const missed = toRun(
+    run({ summary: "MISSED · missed ×3 (skipped, catch-up off)", output: null, dueAt: due }),
+  );
+  assert.deepEqual(
+    [missed.outcome, missed.times, missed.dueAt, missed.reason],
+    ["missed", 3, due * 1000, null],
+  );
+  assert.equal(toRun(run({ outcome: "cancelled", output: "Half" })).outcome, "stopped");
+  assert.equal(toRun(run({ summary: "CANCELLED · by user", output: null })).outcome, "stopped");
+  const undelivered = toRun(run({ outcome: "completed", delivery: "failed" }));
+  assert.deepEqual([undelivered.outcome, undelivered.output], ["undelivered", "Rain after 3 pm."]);
+
+  assert.equal(toRun(run({ dueAt: 1795898701 })).dueAt, 1795898701000);
+  assert.equal(toRun(run({ dueAt: 1795902241 })).dueAt, undefined);
+});
+
+test("a run whose check let the Bot sleep is skipped, and a script's own words are its result", () => {
+  const document = "# Cron Job: Check **Job ID:** a1 **Run Time:** 2026-11-27 09:00:00";
+  const asleep = `${document} Script gate returned \`wakeAgent=false\``;
+  assert.equal(toRun(run({ summary: asleep, output: asleep })).outcome, "skipped");
+  assert.equal(toRun(run({ summary: "Disk 80 %", output: "Disk 80 %" })).outcome, "ok");
 });
 
 test("a run says how it went: a result, nothing to report, a failure or still running", () => {

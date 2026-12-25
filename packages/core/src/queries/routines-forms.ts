@@ -5,6 +5,7 @@ import type {
   Routine,
   RoutineHook,
   RoutineResult,
+  UpdateRoutineInput,
 } from "@novogent/api/schemas/routines";
 import { sampleOf } from "@novogent/api/schemas/routines";
 import { useTranslation } from "@novogent/i18n";
@@ -79,7 +80,7 @@ export function useRoutineActions(
   const queryClient = useQueryClient();
   const failureText = useFailureText();
   const { botId, id: routineId } = routine;
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: orpc.routines.key() });
+  const refresh = () => queryClient.invalidateQueries({ queryKey: orpc.routines.key() });
   const [ranAt, setRanAt] = useState<number | null>(null);
   const [fast, setFast] = useState(false);
   useEffect(() => {
@@ -94,10 +95,13 @@ export function useRoutineActions(
   const save = useMutation(orpc.routines.update.mutationOptions());
   const [picked, setPicked] = useState<RoutineResult | null>(null);
   const saveChecker = useMutation(orpc.routines.setReportsTo.mutationOptions());
+  // Under way until the lists were read again, so what was picked never flickers back.
+  const saveSetting = useMutation(orpc.routines.update.mutationOptions({ onSuccess: refresh }));
+  const setting: Partial<UpdateRoutineInput> = saveSetting.isPending ? saveSetting.variables : {};
   const saved = {
     onSuccess: () => {
       tell({ tone: "success", text: t("routines.saved") });
-      refresh();
+      void refresh();
     },
     onError: (error: unknown) =>
       tell({ tone: "error", text: failureText(error, t("routines.saveFailed")) }),
@@ -106,7 +110,7 @@ export function useRoutineActions(
   /** A run was started, by a press or by a trial call of the webhook. */
   const started = () => {
     setRanAt(Date.now());
-    refresh();
+    void refresh();
     const list = routine.result === "list";
     tell({
       tone: "success",
@@ -139,7 +143,7 @@ export function useRoutineActions(
           onSuccess: () => {
             tell({ tone: "success", text: t("routines.remove.done") });
             leave.onDeleted();
-            refresh();
+            void refresh();
           },
           onError: (error) =>
             tell({ tone: "error", text: failureText(error, t("routines.remove.failed")) }),
@@ -152,6 +156,17 @@ export function useRoutineActions(
     setReportsTo: (to: string | null) => {
       if (to !== routine.reportsTo) saveChecker.mutate({ botId, routineId, to }, saved);
     },
+    /** What becomes of a time that passed while nothing ran, the picked choice while it is saved. */
+    ifMissed: setting.ifMissed ?? routine.ifMissed,
+    /** Saves one of the routine's own settings. */
+    change: (fields: Omit<UpdateRoutineInput, "botId" | "routineId">) =>
+      saveSetting.mutate(
+        { botId, routineId, ...fields },
+        {
+          ...saved,
+          onSuccess: () => tell({ tone: "success", text: t("routines.saved") }),
+        },
+      ),
     saving: save.isPending || saveChecker.isPending,
     setResult: (next: RoutineResult) => {
       if (next === routine.result) return;

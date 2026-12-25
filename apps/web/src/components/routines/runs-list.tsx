@@ -4,6 +4,7 @@ import { messageClock, previewPaths, readableLine, routineKey, timeHeader } from
 import {
   waitingOn,
   useRecentRuns,
+  useRunWords,
   rowsByDay,
   runAt,
   type RunListRow,
@@ -172,25 +173,23 @@ function RunRow({
   onOpen: () => void;
 }) {
   const { t, i18n } = useTranslation();
+  const says = useRunWords();
   const at = runAt(run);
   const time = messageClock(at, i18n.language);
-  const quiet = row.kind === "quiet";
+  const quiet = row.kind !== "run";
   const waiting = waitingOn(run);
-  const status =
-    run.outcome === "failed"
-      ? t("routines.runs.failedStatus")
-      : run.outcome === "running"
-        ? t("routines.runs.runningStatus")
-        : run.outcome === "unknown"
-          ? t("routines.runs.unknownStatus")
-          : null;
-  const line = quiet
-    ? t("routines.runs.quiet", { count: row.runs.length })
-    : run.output
+  const status = says.status(run);
+  const line = [
+    // Its status word already says all there is of a run under way or without a result.
+    run.output
       ? readableLine(run.output)
-      : run.reason
-        ? t("chat.run.reason", { reason: run.reason })
-        : "";
+      : run.outcome === "running" || run.outcome === "unknown"
+        ? null
+        : says.instead(run, row.kind === "run" ? 1 : row.runs.length),
+    says.late(run),
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <button
       type="button"

@@ -421,6 +421,8 @@ async function applyRoutine(
         schedule: toHermesSchedule(input.when),
         deliver,
         ...(input.timezone ? { timezone: input.timezone } : {}),
+        // Hermes drops a one-off it finds more than two minutes late unless it is told otherwise.
+        catch_up: input.ifMissed !== "skip",
       };
       if (from.kind === "own") {
         const job = await routines.create(
@@ -444,8 +446,9 @@ async function applyRoutine(
     case "update": {
       if (input.channels) await checkChannels(routines, profile, input.channels);
       const delivering = input.channels !== undefined || input.result !== undefined;
+      const once = input.when?.kind === "once" && input.ifMissed === undefined;
       const before =
-        input.check === undefined && !delivering
+        input.check === undefined && !delivering && !once
           ? null
           : await routines.get(profile, input.routineId);
       let deliver: string | undefined;
@@ -466,6 +469,8 @@ async function applyRoutine(
         ...(input.timezone ? { timezone: input.timezone } : {}),
         ...(deliver !== undefined ? { deliver } : {}),
         ...(quietFailures ? { failure_deliver: "local" } : {}),
+        ...(input.ifMissed ? { catch_up: input.ifMissed === "run" } : {}),
+        ...(once && before?.catch_up == null ? { catch_up: true } : {}),
         ...pinFields(input),
         ...watchField(input.watch),
         ...(await checkFields(hub, profile, input.check)),

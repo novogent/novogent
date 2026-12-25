@@ -141,20 +141,23 @@ export const IDEAS = [
   "routines.ideas.water",
 ] as const;
 
-/** A routine's runs as they read: a run stands alone; quiet runs and failures in a row fold into one. */
+/**
+ * A routine's runs as they read: a run stands alone; quiet runs, skipped ones and failures in a row
+ * fold into one.
+ */
 export type RunGroup =
   | { kind: "run"; run: RoutineRun }
-  | { kind: "quiet"; runs: RoutineRun[] }
+  | { kind: "quiet" | "skipped"; runs: RoutineRun[] }
   | { kind: "failed"; runs: RoutineRun[]; reason: string | null };
 
-/** Folds back-to-back quiet runs and back-to-back failures, newest first as given. */
+/** Folds back-to-back quiet runs, skipped ones and failures, newest first as given. */
 export function foldRuns(runs: readonly RoutineRun[]): RunGroup[] {
   const out: RunGroup[] = [];
   for (const run of runs) {
     const last = out.at(-1);
-    if (run.outcome === "quiet") {
-      if (last?.kind === "quiet") last.runs.push(run);
-      else out.push({ kind: "quiet", runs: [run] });
+    if (run.outcome === "quiet" || run.outcome === "skipped") {
+      if (last?.kind === run.outcome) last.runs.push(run);
+      else out.push({ kind: run.outcome, runs: [run] });
     } else if (run.outcome === "failed") {
       // A streak is told once, with the newest failure's reason.
       if (last?.kind === "failed") last.runs.push(run);

@@ -665,8 +665,8 @@ const runAt = (run: ListedRun) => run.endedAt ?? run.startedAt;
 
 /**
  * The runs a Bot's chat shows as cards of their own: finished runs of routines that show their
- * results as cards, which Hermes keeps out of the chat. A quiet run and one in flight stay in the
- * list of runs; a run the chat already holds a result of is not drawn twice.
+ * results as cards, which Hermes keeps out of the chat. A quiet, skipped or missed run and one in
+ * flight stay in the list of runs; a run the chat already holds a result of is not drawn twice.
  */
 export function chatRuns(
   runs: readonly ListedRun[],
@@ -676,7 +676,10 @@ export function chatRuns(
     (entry): entry is Extract<TimelineEntry, { kind: "routine" }> => entry.kind === "routine",
   );
   return runs
-    .filter((run) => run.result === "card" && run.outcome !== "quiet" && run.outcome !== "running")
+    .filter(
+      (run) =>
+        run.result === "card" && !["quiet", "skipped", "missed", "running"].includes(run.outcome),
+    )
     .filter((run) => {
       const at = runAt(run);
       return (

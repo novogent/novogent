@@ -142,7 +142,11 @@ export function useRoutineRuns(
 const TALLY = [
   ["ok", "routines.detail.tallyOk"],
   ["failed", "routines.detail.tallyFailed"],
+  ["missed", "routines.detail.tallyMissed"],
+  ["stopped", "routines.detail.tallyStopped"],
+  ["undelivered", "routines.detail.tallyUndelivered"],
   ["quiet", "routines.detail.tallyQuiet"],
+  ["skipped", "routines.detail.tallySkipped"],
   ["running", "routines.detail.tallyRunning"],
   ["unknown", "routines.detail.tallyUnknown"],
 ] as const;
@@ -190,10 +194,12 @@ export const waitingOn = (run: Pick<ListedRun, "decisions"> | undefined): number
 export const runAt = (run: Pick<ListedRun, "startedAt" | "endedAt">): number =>
   run.endedAt ?? run.startedAt ?? 0;
 
-/** A row of the list of runs: one run, or a routine's quiet runs in a row, told once. */
-export type RunListRow = { kind: "run"; run: ListedRun } | { kind: "quiet"; runs: ListedRun[] };
+/** A row of the list of runs: one run, or a routine's quiet or skipped runs in a row, told once. */
+export type RunListRow =
+  | { kind: "run"; run: ListedRun }
+  | { kind: "quiet" | "skipped"; runs: ListedRun[] };
 
-/** Each day's rows, newest first; a routine's quiet runs that follow one another make one row. */
+/** Each day's rows, newest first; a routine's quiet or skipped runs in a row make one. */
 export function rowsByDay(
   runs: readonly ListedRun[],
 ): { day: string; at: number; rows: RunListRow[] }[] {
@@ -207,17 +213,16 @@ export function rowsByDay(
       days.push(group);
     }
     const last = group.rows.at(-1);
-    if (
-      run.outcome === "quiet" &&
-      last?.kind === "quiet" &&
+    if (run.outcome !== "quiet" && run.outcome !== "skipped") {
+      group.rows.push({ kind: "run", run });
+    } else if (
+      last?.kind === run.outcome &&
       last.runs[0]?.routineId === run.routineId &&
       last.runs[0].botId === run.botId
     ) {
       last.runs.push(run);
-    } else if (run.outcome === "quiet") {
-      group.rows.push({ kind: "quiet", runs: [run] });
     } else {
-      group.rows.push({ kind: "run", run });
+      group.rows.push({ kind: run.outcome, runs: [run] });
     }
   }
   return days;

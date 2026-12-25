@@ -5,7 +5,7 @@ import {
   runOfResult,
   type TimelineEntry,
 } from "@novogent/core";
-import { waitingOn, useRunAgain } from "@novogent/core/queries";
+import { waitingOn, useRunAgain, useRunWords } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
@@ -50,8 +50,13 @@ export function RoutineResult({
   const runs = useChatRuns();
   const openRun = usePanelRun();
   const again = useRunAgain();
+  const says = useRunWords();
   const run = runOfResult(entry, runs);
   const failed = run?.outcome === "failed";
+  // A stopped run has no result either, and offers the same way on.
+  const rerun = failed || run?.outcome === "stopped";
+  const status = run && run.outcome !== "unknown" ? says.status(run) : null;
+  const late = run ? says.late(run) : null;
   const waiting = waitingOn(run);
   const at = run ? (run.endedAt ?? run.startedAt ?? entry.at) : entry.at;
   const time = at === null ? null : messageClock(at, i18n.language);
@@ -64,13 +69,7 @@ export function RoutineResult({
       ? `${clockRange(from, at, i18n.language)} · ${duration((at - from) / 1000)}`
       : time;
   const color = failed ? undefined : `var(--ng-data-${routineHue(entry.name)})`;
-  const line = failed
-    ? run.reason
-      ? t("chat.run.reason", { reason: run.reason })
-      : null
-    : run
-      ? t("chat.run.noResult")
-      : null;
+  const line = run ? says.instead(run) : null;
   const ask =
     !entry.reviewed && entry.text && ctx.onQuote
       ? () =>
@@ -110,11 +109,14 @@ export function RoutineResult({
             {entry.name}
           </h3>
           <p className="text-footnote text-pretty text-ink-2 tabular-nums">
-            {failed ? (
-              <span className="font-medium text-danger">{t("chat.run.failed")}</span>
+            {status ? (
+              <span className={cn("font-medium", failed ? "text-danger" : "text-ink")}>
+                {status}
+              </span>
             ) : null}
-            {failed && ran ? " · " : null}
-            {ran ?? (failed ? null : t("chat.run.kind"))}
+            {status && ran ? " · " : null}
+            {ran ?? (status ? null : t("chat.run.kind"))}
+            {late ? ` · ${late}` : null}
           </p>
         </div>
         {at !== null ? (
@@ -152,9 +154,9 @@ export function RoutineResult({
         </section>
       ) : null}
 
-      {(failed && run) || ask || open ? (
+      {(rerun && run) || ask || open ? (
         <div className="flex flex-wrap gap-2 *:flex-1 @md:*:flex-none">
-          {failed && run ? (
+          {rerun && run ? (
             <Button
               data-action="run-again"
               icon={<Play strokeWidth={2.5} aria-hidden />}

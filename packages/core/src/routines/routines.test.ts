@@ -272,6 +272,7 @@ const routine = (fields: Partial<Routine> = {}): Routine => ({
   report: null,
   check: null,
   watch: null,
+  ifMissed: "run",
   createdAt: 1,
   review: null,
   model: null,
@@ -396,6 +397,14 @@ test("quiet runs and failures in a row fold into one line each; the newest failu
   );
   const failed = groups[2];
   assert.equal(failed?.kind === "failed" ? failed.reason : null, "new reason");
+
+  // Skipped runs fold like quiet ones, never into them; each missed row already counts its times.
+  assert.deepEqual(
+    foldRuns([run("skipped", "a"), run("skipped", "b"), run("quiet", "c"), run("missed", "d")]).map(
+      (g) => (g.kind === "run" ? g.run.id : `${g.kind}:${g.runs.length}`),
+    ),
+    ["skipped:2", "quiet:1", "d"],
+  );
 });
 
 test("the Bot page's note: none yet, not running, failing, how many are on, or paused", () => {

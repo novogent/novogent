@@ -26,6 +26,22 @@ const LOOK: Record<Outcome, { label: string; dot: string; bar: string }> = {
     dot: "border-[1.5px] border-ink-3",
     bar: "h-2/5 bg-line",
   },
+  skipped: {
+    label: "routines.runs.skippedStatus",
+    dot: "border-[1.5px] border-ink-3",
+    bar: "h-2/5 bg-line",
+  },
+  missed: {
+    label: "routines.runs.missedStatus",
+    dot: "border-[1.5px] border-warning",
+    bar: "h-2/5 bg-warning",
+  },
+  stopped: { label: "routines.runs.stoppedStatus", dot: "bg-ink-3", bar: "h-full bg-fill-3" },
+  undelivered: {
+    label: "routines.runs.undeliveredStatus",
+    dot: "bg-warning",
+    bar: "h-full bg-success",
+  },
   unknown: {
     label: "routines.runs.unknownStatus",
     dot: "border-[1.5px] border-ink-3",
@@ -168,9 +184,9 @@ function GroupRow({ group }: { group: RunGroup }) {
           </Text>
         )}
       </View>
-      {group.kind === "quiet" ? (
+      {group.kind === "quiet" || group.kind === "skipped" ? (
         <Text size="subhead" tone="ink-2">
-          {t("routines.runs.quiet", { count: group.runs.length })}
+          {t(`routines.runs.${group.kind}`, { count: group.runs.length })}
         </Text>
       ) : group.kind === "failed" ? (
         <>

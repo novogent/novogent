@@ -24,6 +24,7 @@ import { useNotificationChoices } from "@/components/notifications/use-choices";
 import { useRoutineToggle } from "./actions";
 import { EditRoutineSheet } from "./edit-routine-sheet";
 import { CheckerChoice, FailingNote, ReportNote } from "./parts";
+import { IfMissedChoice } from "./routine-choices";
 import { RoutineHookSection } from "./routine-hook";
 import { RunHistory, RunStrip, Tile } from "./run-history";
 import { NotifyChoice, ResultChoice } from "./when-fields";
@@ -288,6 +289,9 @@ export function RoutinePane({
             <code className="font-mono">{routine.id}</code>
           </Detail>
         </dl>
+        <div className="space-y-4 pb-4">
+          <IfMissedChoice value={act.ifMissed} onChange={(ifMissed) => act.change({ ifMissed })} />
+        </div>
       </details>
 
       <Sheet open={choosing} onOpenChange={setChoosing} title={t("routines.detail.result")}>

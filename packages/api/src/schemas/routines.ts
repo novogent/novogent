@@ -115,6 +115,13 @@ export type RoutineResult = z.infer<typeof routineResultSchema>;
 export const routineNotifySchema = z.enum(["needs", "every"]);
 export type RoutineNotify = z.infer<typeof routineNotifySchema>;
 
+/**
+ * What becomes of a time that passed while the routine could not run, because the server was off or
+ * the routine was paused: one run when it can run again, which says how late it is, or none.
+ */
+export const routineIfMissedSchema = z.enum(["run", "skip"]);
+export type RoutineIfMissed = z.infer<typeof routineIfMissedSchema>;
+
 /** What a Bot decides on a run it checked: take it, or say how it is put right. */
 export const reportVerdictSchema = z.enum(["accept", "correct", "rerun", "hand_over", "escalate"]);
 export type ReportVerdict = z.infer<typeof reportVerdictSchema>;
@@ -220,6 +227,7 @@ export const routineSchema = z.object({
     .nullable(),
   /** The page read before each run, whose Bot is woken only when it changed. */
   watch: z.string().nullable(),
+  ifMissed: routineIfMissedSchema.default("run"),
   createdAt: z.number().nullable(),
   /**
    * The company review this routine runs while it keeps the name Novogent gave it, so a screen
@@ -257,8 +265,27 @@ export const routineRunSchema = z.object({
   id: z.string(),
   startedAt: z.number().nullable(),
   endedAt: z.number().nullable(),
-  /** `quiet`: the Bot found nothing worth saying, so nothing was sent. */
-  outcome: z.enum(["running", "ok", "quiet", "failed", "unknown"]),
+  /**
+   * `quiet`: the Bot found nothing worth saying, so nothing was sent. `skipped`: its check found
+   * nothing new, so the Bot was not woken. `missed`: no run started when it was due. `stopped`:
+   * somebody or Hermes ended it on its way. `undelivered`: it has a result, which did not arrive
+   * everywhere it goes.
+   */
+  outcome: z.enum([
+    "running",
+    "ok",
+    "quiet",
+    "skipped",
+    "failed",
+    "missed",
+    "stopped",
+    "undelivered",
+    "unknown",
+  ]),
+  /** When a run that started 15 minutes or more late was due; for a missed one, its first time. */
+  dueAt: z.number().optional(),
+  /** How many times in a row passed without a run; only for a missed one. */
+  times: z.number().int().min(1).optional(),
   output: z.string().nullable(),
   /** Where the files its `::preview` lines name are read, by the name in the line. */
   previews: z.array(previewRefSchema).optional(),
@@ -339,6 +366,8 @@ export const createRoutineInputSchema = z.object({
   result: routineResultSchema.default("card"),
   /** Read this page first, and wake the Bot only when it changed since the last run. */
   watch: routineWatchSchema.optional(),
+  /** `run` without one, so that a reminder comes late rather than never. */
+  ifMissed: routineIfMissedSchema.optional(),
   /** For the person setting it up; everyone else keeps their own choice. */
   notify: routineNotifySchema.default("needs"),
   from: z.discriminatedUnion("kind", [
@@ -364,6 +393,7 @@ export const updateRoutineInputSchema = routineRefSchema.extend({
   thinking: thinkingSchema.optional(),
   /** The page whose change wakes the Bot; null watches none, so every run wakes it. */
   watch: routineWatchSchema.nullable().optional(),
+  ifMissed: routineIfMissedSchema.optional(),
   /** null removes the check, so every run wakes the Bot; `routines.setCheck` sets one. */
   check: z.null().optional(),
 });

@@ -101,6 +101,30 @@ test("a result kept as a card keeps word of a failed run out of the chat too", a
   assert.doesNotMatch(JSON.stringify(sent.at(-1)), /failure_deliver/);
 });
 
+test("a new reminder comes late rather than never, and a person's choice to skip stays", async (t) => {
+  const { second } = await enrollmentFixture(t);
+  const sent: unknown[] = [];
+  let held: Record<string, unknown> = job;
+  second.api.request = async (method, path, input) => {
+    if (method !== "GET") sent.push(input.body);
+    if (path === "/api/profiles") return input.schema.parse({ profiles: [] });
+    return input.schema.parse(method === "GET" ? [held] : held);
+  };
+  const last = () => JSON.stringify(sent.at(-1));
+  const when = { kind: "once", at: Date.UTC(2026, 11, 1, 9) } as const;
+  await executeRoutine(second, job.profile, { ...create, when });
+  assert.match(last(), /"catch_up":true/);
+  await executeRoutine(second, job.profile, { ...create, when, ifMissed: "skip" });
+  assert.match(last(), /"catch_up":false/);
+
+  const update = { op: "update", routineId: job.id, when } as const;
+  await executeRoutine(second, job.profile, update);
+  assert.match(last(), /"catch_up":true/);
+  held = { ...job, catch_up: false };
+  await executeRoutine(second, job.profile, update);
+  assert.doesNotMatch(last(), /catch_up/);
+});
+
 test("stopping a run cancels it in Hermes and says whether one was in flight", async (t) => {
   const { second } = await enrollmentFixture(t);
   let live = true;

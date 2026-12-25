@@ -225,6 +225,10 @@ export function toRoutine(
     ...reportOf(stored, botId, job.id),
     check,
     watch: job.monitor_url || null,
+    ifMissed:
+      (job.catch_up ?? (job.schedule?.kind !== "once" && job.grace_minutes == null))
+        ? "run"
+        : "skip",
     createdAt: ms(job.created_at),
     review: namedReview(job, name),
     model: job.model && job.provider ? { service: job.provider, model: job.model } : null,
@@ -242,15 +246,42 @@ const isSilent = (text: string) => {
   return SILENT.test(text.trim()) || SILENT.test(lines[0] ?? "") || SILENT.test(lines.at(-1) ?? "");
 };
 
+/** From here on a run that started after its time is told as late. */
+export const LATE_START_MS = 15 * 60_000;
+
+/** The document Hermes keeps of a run whose check let the Bot sleep: it has no prompt and no answer. */
+const slept = (document: string) =>
+  document.startsWith("# Cron Job:") && !/\*\*Schedule:\*\*|\*\*Mode:\*\* no_agent/.test(document);
+
 /** One Hermes run as the run a person reads: how it went and what the Bot wrote. */
 export function toRun(run: CronRun): RoutineRun {
+  const startedAt = run.startedAt === null ? null : Math.round(run.startedAt * 1000);
+  const dueAt = run.dueAt === null ? null : Math.round(run.dueAt * 1000);
+  const late = dueAt !== null && startedAt !== null && startedAt - dueAt >= LATE_START_MS;
   const base = {
     id: run.id,
-    startedAt: run.startedAt === null ? null : Math.round(run.startedAt * 1000),
+    startedAt,
     endedAt: run.endedAt === null ? null : Math.round(run.endedAt * 1000),
+    ...(late ? { dueAt } : {}),
     decisions: [],
   };
   if (run.running) return { ...base, outcome: "running", output: null, reason: null };
+  // A run without a chat carries Hermes's verdict in its title: "FAILED · <reason>".
+  const [, titled, detail] =
+    /^(FAILED|MISSED|CANCELLED)\s*·\s*(.*)$/s.exec(run.summary ?? "") ?? [];
+  if (titled === "MISSED") {
+    const times = Number(/^missed ×(\d+)/.exec(detail ?? "")?.[1] ?? 1);
+    return {
+      ...base,
+      outcome: "missed",
+      ...(dueAt === null ? {} : { dueAt }),
+      times: Math.max(1, times),
+      output: null,
+      reason: null,
+    };
+  }
+  if (titled === "CANCELLED" || run.outcome === "cancelled")
+    return { ...base, outcome: "stopped", output: null, reason: null };
   if (run.turnError !== null) {
     return { ...base, outcome: "failed", output: null, reason: plainReason(run.turnError) };
   }
@@ -263,18 +294,26 @@ export function toRun(run: CronRun): RoutineRun {
       reason: plainReason(output.slice(FAILED_MARK.length)),
     };
   }
+  if (titled === "FAILED")
+    return { ...base, outcome: "failed", output: null, reason: plainReason(detail) };
   if (run.summary !== null) {
-    // A script-only run: Hermes titles a failed one "FAILED · <reason>".
-    const failed = /^(?:FAILED|MISSED|CANCELLED)\s*·\s*(.*)$/s.exec(run.summary);
-    return failed
-      ? { ...base, outcome: "failed", output: null, reason: plainReason(failed[1]) }
-      : { ...base, outcome: output ? "ok" : "unknown", output: output || null, reason: null };
+    if (slept(output)) return { ...base, outcome: "skipped", output: null, reason: null };
+    return { ...base, outcome: output ? "ok" : "unknown", output: output || null, reason: null };
   }
   if (output && isSilent(output)) return { ...base, outcome: "quiet", output: null, reason: null };
-  if (output) return { ...base, outcome: "ok", output, reason: null };
+  if (output)
+    return {
+      ...base,
+      outcome: run.delivery === "failed" ? "undelivered" : "ok",
+      output,
+      reason: null,
+    };
   return {
     ...base,
-    outcome: run.endReason === "cron_incomplete_no_output" ? "failed" : "unknown",
+    outcome:
+      run.endReason === "cron_incomplete_no_output" || run.outcome === "failed"
+        ? "failed"
+        : "unknown",
     output: null,
     reason: null,
   };

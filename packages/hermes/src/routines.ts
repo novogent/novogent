@@ -49,6 +49,12 @@ export const cronJobSchema = z.object({
   workdir: text,
   /** A web page Hermes reads first; a run whose page is as it was before does not wake the Bot. */
   monitor_url: text,
+  /**
+   * Whether a time that passed while nothing ran is made up for with one run. Unset, Hermes makes up
+   * for a repeating job without `grace_minutes`, and drops a one-off it finds two minutes late.
+   */
+  catch_up: z.boolean().nullish(),
+  grace_minutes: z.number().nullish(),
   repeat: z.object({ times: z.number().nullish(), completed: z.number().nullish() }).nullish(),
   /** Only the list answer carries it: the run in flight under a live owner. */
   live_execution: z.object({ id: z.string() }).nullish(),
@@ -79,8 +85,42 @@ const runRowSchema = z.object({
   ended_at: z.number().nullish(),
   end_reason: text,
   is_active: z.boolean().nullish(),
+  /** The row of Hermes's run ledger this session belongs to, and how that row ended. */
+  cron_execution_id: text,
+  execution_outcome: z.object({ status: z.string(), delivery_outcome: text }).nullish(),
 });
 type RunRow = z.infer<typeof runRowSchema>;
+
+/** When the runs in Hermes's ledger were due, which its run history leaves out. */
+const dueSchema = z.object({
+  runs: z.array(
+    z.object({
+      id: z.string(),
+      status: z.string(),
+      due: z.string(),
+      finished: z.string().nullable(),
+    }),
+  ),
+});
+type DueRun = z.infer<typeof dueSchema>["runs"][number];
+
+/** The title Hermes gives a row for times that passed without a run. */
+const MISSED_TITLE = /^MISSED\b/;
+
+const seconds = (iso: string | null) => (iso === null ? Number.NaN : Date.parse(iso) / 1000);
+
+/** When a listed run was due, in seconds since the epoch; null for one started off its schedule. */
+function dueOf(row: RunRow, due: readonly DueRun[]): number | null {
+  const found = row.cron_execution_id
+    ? due.find(({ id }) => id === row.cron_execution_id)
+    : // A row without a session has no ledger id; it is dated with the moment it was booked.
+      due.find(
+        ({ status, finished }) =>
+          status === "missed" && Math.abs(seconds(finished) - (row.started_at ?? Number.NaN)) < 1,
+      );
+  const at = found ? seconds(found.due) : Number.NaN;
+  return Number.isNaN(at) ? null : at;
+}
 
 const runMessagesSchema = z.object({
   messages: z.array(
@@ -106,6 +146,11 @@ export const cronRunSchema = z.strictObject({
   turnError: z.string().nullable(),
   /** Hermes's one-line title or preview, for runs that are not chats (script-only jobs). */
   summary: z.string().nullable(),
+  /** Hermes's verdict once the run ended (`completed`, `failed`, `cancelled`), and its delivery's. */
+  outcome: z.string().nullable(),
+  delivery: z.string().nullable(),
+  /** When the run was due, or the first time that passed without one; null off the schedule. */
+  dueAt: z.number().nullable(),
 });
 export type CronRun = z.infer<typeof cronRunSchema>;
 
@@ -158,6 +203,8 @@ export interface CronJobFields {
   script?: string;
   /** The folder a run starts in. */
   workdir?: string;
+  /** Whether a time that passed while nothing ran is made up for with one run. */
+  catch_up?: boolean;
 }
 
 /** What Hermes takes on a change alone: its create route has no field for a page to watch. */
@@ -188,6 +235,15 @@ function keptRuns(api: HermesApi): Map<string, CronRun> {
   }
   return kept;
 }
+
+/** Hermes numbers the rows that have no session by their place in the list, so its id moves on. */
+const runKey = (profile: string, row: RunRow) =>
+  `${profile}\n${row.id}\n${row.source === "cron" ? "" : (row.started_at ?? "")}`;
+
+const verdictOf = (row: RunRow): Pick<CronRun, "outcome" | "delivery"> => ({
+  outcome: row.execution_outcome?.status ?? null,
+  delivery: row.execution_outcome?.delivery_outcome ?? null,
+});
 
 const jobPath = (id: string, action?: string) =>
   `/api/cron/jobs/${encodeURIComponent(id)}${action ? `/${action}` : ""}`;
@@ -411,12 +467,27 @@ export class HermesRoutines {
       query: { limit },
       schema: z.object({ runs: z.array(runRowSchema) }),
     });
+    const kept = keptRuns(this.api);
+    const asks = (row: RunRow) =>
+      !kept.has(runKey(profile, row)) &&
+      Boolean(row.cron_execution_id || MISSED_TITLE.test(row.title ?? ""));
+    // Without the answer the runs are listed all the same, and it is asked for again the next time.
+    const due = runs.some(asks) ? await this.dueTimes(profile, id).catch(() => null) : [];
     const out: CronRun[] = [];
     for (let at = 0; at < runs.length; at += RUN_READS_AT_ONCE) {
       const batch = runs.slice(at, at + RUN_READS_AT_ONCE);
-      out.push(...(await Promise.all(batch.map((row) => this.readRun(profile, row)))));
+      out.push(...(await Promise.all(batch.map((row) => this.readRun(profile, row, due)))));
     }
     return out;
+  }
+
+  /** Hermes keeps when a run was due in its ledger alone, so Novogent's plugin serves it. */
+  private async dueTimes(profile: string, id: string): Promise<DueRun[]> {
+    const { runs } = await this.api.request("POST", "/api/plugins/novogent/routines/due", {
+      body: { profile, routine: id },
+      schema: dueSchema,
+    });
+    return runs;
   }
 
   /** The blueprint catalog a profile offers: Hermes's built-ins and its plugins' own. */
@@ -437,26 +508,33 @@ export class HermesRoutines {
     return targets;
   }
 
-  private async readRun(profile: string, row: RunRow): Promise<CronRun> {
+  private async readRun(
+    profile: string,
+    row: RunRow,
+    due: readonly DueRun[] | null,
+  ): Promise<CronRun> {
     const kept = keptRuns(this.api);
-    const key = `${profile}\n${row.id}`;
+    const key = runKey(profile, row);
     const known = kept.get(key);
-    if (known) return known;
-    const run = await this.readRunNow(profile, row);
-    if (!run.running && run.endedAt !== null) {
+    // A delivery settles after its run ended, so the verdict is the one just read.
+    if (known) return { ...known, ...verdictOf(row) };
+    const run = await this.readRunNow(profile, row, due ? dueOf(row, due) : null);
+    if (due && !run.running && run.endedAt !== null) {
       kept.set(key, run);
       if (kept.size > FINISHED_RUNS_KEPT) kept.delete(kept.keys().next().value as string);
     }
     return run;
   }
 
-  private async readRunNow(profile: string, row: RunRow): Promise<CronRun> {
+  private async readRunNow(profile: string, row: RunRow, dueAt: number | null): Promise<CronRun> {
     const base = {
       id: row.id,
       startedAt: row.started_at ?? null,
       endedAt: row.ended_at ?? null,
       running: row.ended_at == null && row.is_active === true,
       endReason: row.end_reason ?? null,
+      ...verdictOf(row),
+      dueAt,
     };
     // Script-only runs are not chats: Hermes lists them with a title and a preview only.
     if (row.source !== "cron") {

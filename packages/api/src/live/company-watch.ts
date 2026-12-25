@@ -86,11 +86,12 @@ export function companyWatch(source: CompanySource): WatchSources {
       const reply = await runRoutineAction(
         source,
         botId,
-        { op: "runs", routineId, limit: 1 },
+        // Times that passed without a run are rows of their own.
+        { op: "runs", routineId, limit: 5 },
         signal,
       );
-      const run = reply.op === "runs" ? reply.value[0] : null;
-      return run ? toRun(run) : null;
+      const runs = reply.op === "runs" ? reply.value.map(toRun) : [];
+      return runs.find((run) => run.outcome !== "missed") ?? null;
     },
     async turnSource(botId, session, userRowId, signal) {
       let cursor: string | undefined;

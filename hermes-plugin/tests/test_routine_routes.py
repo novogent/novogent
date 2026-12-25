@@ -1,4 +1,4 @@
-"""Tracing a result in a Bot's chat back to its routine, with the id Hermes's own delivery gives it."""
+"""What the plugin reads out of Hermes's run ledger: a result's routine, and when each run was due."""
 
 import importlib.util
 import os
@@ -14,7 +14,7 @@ ROUTES = Path(__file__).resolve().parent.parent / "dashboard" / "routine_routes.
 
 
 class RoutineRoutesTest(unittest.TestCase):
-    def test_a_result_names_the_routine_hermes_delivered_it_for(self):
+    def client(self):
         home = self.enterContext(tempfile.TemporaryDirectory())
         self.enterContext(mock.patch.dict(os.environ, {"HERMES_HOME": home}))
         spec = importlib.util.spec_from_file_location("novogent_plugin_routines", ROUTES)
@@ -22,7 +22,24 @@ class RoutineRoutesTest(unittest.TestCase):
         spec.loader.exec_module(module)
         app = FastAPI()
         app.include_router(module.router)
-        client = TestClient(app)
+        return TestClient(app)
+
+    def test_missed_times_say_when_the_first_was_due_and_a_run_by_hand_has_no_time(self):
+        client = self.client()
+        from cron import executions
+
+        executions.create_execution("job1", source="direct")
+        executions.record_missed_occurrences(
+            "job1", count=3, first_instant="2026-11-27T09:00:00+00:00", detail="while down",
+        )
+        answer = client.post("/routines/due", json={"profile": "default", "routine": "job1"}).json()
+        self.assertEqual([run["status"] for run in answer["runs"]], ["missed"])
+        self.assertTrue(answer["runs"][0]["due"].startswith("2026-11-27T09:00:00"))
+        other = client.post("/routines/due", json={"profile": "default", "routine": "job2"}).json()
+        self.assertEqual(other, {"runs": []})
+
+    def test_a_result_names_the_routine_hermes_delivered_it_for(self):
+        client = self.client()
 
         from bots import live_delivery
         from cron import executions, scheduler_delivery

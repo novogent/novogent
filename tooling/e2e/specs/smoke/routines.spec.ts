@@ -320,6 +320,18 @@ test("a run in progress stops from the routine's page, and its schedule stays on
     const after = await read();
     expect(after?.lastRun?.outcome, "Hermes books it as stopped, not failed").toBe("stopped");
     expect(after?.status).toBe("on");
+    await expect
+      .poll(
+        async () => {
+          const input = { botId: fixtures.bora, routineId: made.id };
+          const listed = (await rpc(stack, "routines/runs", input, cookies)) as {
+            outcome: string;
+          }[];
+          return listed[0]?.outcome;
+        },
+        { message: "the list of runs says stopped too", timeout: 60_000 },
+      )
+      .toBe("stopped");
   } finally {
     await cleanUp(stack, cookies);
   }
@@ -401,6 +413,13 @@ test("a routine's page runs it now and shows what it found, then edits it and de
     });
     await page.locator("main details > summary").last().click();
     await expect(page.locator("[data-routine-check]")).toHaveText(`${gate} quiet`);
+    // A new routine makes up for a time the server was off; the details let the person skip it.
+    const ifMissed = selectNamed(page, "routine-if-missed");
+    await expect(ifMissed).toHaveAttribute("data-value", "run");
+    const skipping = page.waitForResponse(/\/rpc\/routines\/update/);
+    await choose(page, ifMissed, "skip");
+    expect((await skipping).ok()).toBe(true);
+    await expect(ifMissed).toHaveAttribute("data-value", "skip");
     const scripts = join(devHermesHome, "profiles", "bora", "scripts");
     const written = readdirSync(scripts).filter((name) => name.startsWith("novogent-check-"));
     expect(written, "bora's home holds the routine's script").toHaveLength(1);

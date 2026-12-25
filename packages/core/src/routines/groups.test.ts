@@ -28,6 +28,7 @@ const routine = (fields: Partial<Routine>): Routine => ({
   report: null,
   check: null,
   watch: null,
+  ifMissed: "run",
   createdAt: 1,
   review: null,
   model: null,

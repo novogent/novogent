@@ -5,6 +5,7 @@ import {
   useBotRoutines,
   waitingOn,
   useRecentRuns,
+  useRunWords,
   runAt,
 } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
@@ -176,19 +177,15 @@ function RunRow({ run, onOpen }: { run: ListedRun; onOpen: (run: PanelRun) => vo
   const { t } = useTranslation();
   const words = useRoutineWords();
   const at = runAt(run);
+  const says = useRunWords();
   const waiting = waitingOn(run);
-  const line =
-    run.outcome === "running"
-      ? t("routines.runs.running")
-      : run.outcome === "failed"
-        ? run.reason
-          ? t("chat.run.reason", { reason: run.reason })
-          : t("routines.runs.failedStatus")
-        : run.outcome === "quiet"
-          ? t("routines.runs.quietLine")
-          : run.output
-            ? readableLine(run.output)
-            : t("chat.run.noResult");
+  const line = [
+    run.outcome === "undelivered" ? says.status(run) : null,
+    run.output ? readableLine(run.output) : (says.instead(run) ?? says.status(run)),
+    says.late(run),
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <button
       type="button"
@@ -220,7 +217,12 @@ function RunRow({ run, onOpen }: { run: ListedRun; onOpen: (run: PanelRun) => vo
           />
         </span>
       )}
-      <span className={cn("min-w-0 flex-1", run.outcome === "quiet" && "text-ink-2")}>
+      <span
+        className={cn(
+          "min-w-0 flex-1",
+          (run.outcome === "quiet" || run.outcome === "skipped") && "text-ink-2",
+        )}
+      >
         <span className="flex items-baseline gap-2">
           <span className="min-w-0 truncate text-subhead font-medium">{run.routine}</span>
           <span className="ms-auto flex-none text-caption text-ink-3 tabular-nums">

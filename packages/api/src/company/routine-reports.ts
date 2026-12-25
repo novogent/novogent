@@ -79,9 +79,11 @@ async function findingOf(
   const read = await runRoutineAction(source, routine.botId, {
     op: "runs",
     routineId: routine.id,
-    limit: 1,
+    // Times that passed without a run are rows of their own, which bring no result.
+    limit: 5,
   });
-  const newest = read.op === "runs" ? read.value[0] : undefined;
+  const newest =
+    read.op === "runs" ? read.value.find((each) => toRun(each).outcome !== "missed") : undefined;
   if (!newest) return "wait";
   const run = toRun(newest);
   if (run.outcome === "running") return "wait";

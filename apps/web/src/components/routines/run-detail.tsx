@@ -1,5 +1,5 @@
 import type { ListedRun } from "@novogent/api/schemas/routines";
-import { useRoutineWords, useRunAgain, useStopRun } from "@novogent/core/queries";
+import { useRoutineWords, useRunAgain, useRunWords, useStopRun } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
@@ -35,6 +35,7 @@ export function RunDetail({
 }) {
   const { t } = useTranslation();
   const words = useRoutineWords();
+  const says = useRunWords();
   const { duration } = useChatWords();
   const again = useRunAgain();
   const stopping = useStopRun();
@@ -43,6 +44,7 @@ export function RunDetail({
     run?.startedAt != null && run.endedAt != null && run.endedAt > run.startedAt
       ? t("chat.run.took", { duration: duration((run.endedAt - run.startedAt) / 1000) })
       : null;
+  const late = run ? says.late(run) : null;
   const output = run?.output ?? text;
   return (
     <article
@@ -58,6 +60,7 @@ export function RunDetail({
         <p className="text-footnote text-ink-2 tabular-nums">
           {when !== null ? t("chat.run.meta", { bot: botName, when: words.moment(when) }) : botName}
           {took ? ` · ${took}` : null}
+          {late ? ` · ${late}` : null}
         </p>
       </header>
 
@@ -76,6 +79,13 @@ export function RunDetail({
               </span>
             ) : null}
           </span>
+        </p>
+      ) : null}
+
+      {run?.outcome === "undelivered" ? (
+        <p className="flex gap-2 rounded-lg bg-warning-soft px-3.5 py-3 text-subhead">
+          <TriangleAlert className="mt-0.5 size-4 flex-none" strokeWidth={2.25} aria-hidden />
+          {t("routines.runs.undelivered")}
         </p>
       ) : null}
 
@@ -128,7 +138,9 @@ export function RunDetail({
         ) : run?.outcome === "quiet" ? (
           <p className="text-subhead text-ink-2">{t("routines.runs.quietLine")}</p>
         ) : run ? (
-          <p className="text-subhead text-ink-2">{t("chat.run.noResult")}</p>
+          <p className="text-subhead text-ink-2">
+            {run.outcome === "failed" ? t("chat.run.noResult") : says.instead(run)}
+          </p>
         ) : (
           <p className="text-subhead text-ink-2">{t("chat.run.gone")}</p>
         )}
@@ -154,7 +166,7 @@ export function RunDetail({
               busy={again.pending(run)}
               onClick={() => again.start(run)}
             >
-              {t("chat.run.runAgain")}
+              {t(run.outcome === "missed" ? "routines.runs.runMissed" : "chat.run.runAgain")}
             </Button>
           )}
           <Link

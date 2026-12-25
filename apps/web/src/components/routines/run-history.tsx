@@ -1,9 +1,16 @@
 import type { Routine, RoutineRun } from "@novogent/api/schemas/routines";
 import { foldRuns, type RunGroup } from "@novogent/core";
-import { useRoutineWords, useRoutineRuns, useRunTally } from "@novogent/core/queries";
+import {
+  useRoutineWords,
+  useRoutineRuns,
+  useRunAgain,
+  useRunTally,
+  useRunWords,
+} from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
+import { Play } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
@@ -28,6 +35,22 @@ const LOOK: Record<Outcome, { label: string; dot: string; bar: string }> = {
     label: "routines.runs.quietStatus",
     dot: "border-[1.5px] border-ink-3",
     bar: "h-2/5 bg-line",
+  },
+  skipped: {
+    label: "routines.runs.skippedStatus",
+    dot: "border-[1.5px] border-ink-3",
+    bar: "h-2/5 bg-line",
+  },
+  missed: {
+    label: "routines.runs.missedStatus",
+    dot: "border-[1.5px] border-warning",
+    bar: "h-2/5 bg-warning",
+  },
+  stopped: { label: "routines.runs.stoppedStatus", dot: "bg-ink-3", bar: "h-full bg-fill-3" },
+  undelivered: {
+    label: "routines.runs.undeliveredStatus",
+    dot: "bg-warning",
+    bar: "h-full bg-success",
   },
   unknown: {
     label: "routines.runs.unknownStatus",
@@ -159,7 +182,7 @@ export function RunHistory({
     <ol>
       {foldRuns(runs.data).map((group) => (
         <li key={groupKey(group)} className="flex items-start gap-3 py-2.75 hairline-t">
-          <GroupRow group={group} />
+          <GroupRow group={group} botId={botId} routineId={routine.id} />
         </li>
       ))}
     </ol>
@@ -173,7 +196,7 @@ function StatusPill({ outcome }: { outcome: Outcome }) {
   const { t } = useTranslation();
   const look = LOOK[outcome];
   return (
-    <span className="inline-flex h-6 w-24 shrink-0 items-center gap-1.5 rounded-full bg-fill-1 px-2.25 text-caption font-medium compact:text-footnote">
+    <span className="inline-flex h-6 w-28 shrink-0 items-center gap-1.5 rounded-full bg-fill-1 px-2.25 text-caption font-medium compact:text-footnote">
       <span aria-hidden className={cn("size-1.75 shrink-0 rounded-full", look.dot)} />
       <span className="truncate">{t(look.label)}</span>
     </span>
@@ -194,13 +217,24 @@ function RunTime({ run }: { run: RoutineRun | undefined }) {
   );
 }
 
-function GroupRow({ group }: { group: RunGroup }) {
+function GroupRow({
+  group,
+  botId,
+  routineId,
+}: {
+  group: RunGroup;
+  botId: string;
+  routineId: string;
+}) {
   const { t } = useTranslation();
+  const says = useRunWords();
+  const again = useRunAgain();
   const outcome: Outcome = group.kind === "run" ? group.run.outcome : group.kind;
   const newest = group.kind === "run" ? group.run : group.runs[0];
+  const late = newest ? says.late(newest) : null;
   let text: ReactNode = null;
-  if (group.kind === "quiet") {
-    text = <p className="text-ink-2">{t("routines.runs.quiet", { count: group.runs.length })}</p>;
+  if (group.kind === "quiet" || group.kind === "skipped") {
+    text = <p className="text-ink-2">{newest ? says.instead(newest, group.runs.length) : null}</p>;
   } else if (group.kind === "failed") {
     text = (
       <>
@@ -212,15 +246,34 @@ function GroupRow({ group }: { group: RunGroup }) {
     );
   } else if (group.run.outcome === "running") {
     text = <p className="text-shimmer">{t("routines.runs.running")}</p>;
-  } else if (group.run.outcome === "unknown") {
-    text = <p className="text-ink-2">{t("routines.runs.unknown")}</p>;
   } else if (group.run.output) {
     text = <Output text={group.run.output} />;
+  } else {
+    text = <p className="text-ink-2">{says.instead(group.run)}</p>;
   }
   return (
     <>
       <StatusPill outcome={outcome} />
-      <div className="min-w-0 flex-1 pt-0.5 text-subhead break-words">{text}</div>
+      <div className="min-w-0 flex-1 pt-0.5 text-subhead break-words">
+        {text}
+        {late ? (
+          <p data-run-late className="text-footnote text-ink-2">
+            {late}
+          </p>
+        ) : null}
+        {outcome === "missed" ? (
+          <Button
+            data-action="run-missed"
+            size="sm"
+            icon={<Play strokeWidth={2.5} aria-hidden />}
+            busy={again.pending({ botId, routineId })}
+            onClick={() => again.start({ botId, routineId })}
+            className="mt-2"
+          >
+            {t("routines.runs.runMissed")}
+          </Button>
+        ) : null}
+      </div>
       <RunTime run={newest} />
     </>
   );

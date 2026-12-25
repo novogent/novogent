@@ -1,7 +1,7 @@
 """Novogent's Hermes plugin: backend routes (dashboard/plugin_api.py) and the tools Bots use."""
 
 from . import actions, api, approvals, bots, budget, chat, company, computer, facts, guide, reactions, replies, sends, snapshots, style, teammates, voice
-from . import apart, authority, connections, messages, notes, onboarding, own_notes, reach, readings, rules, scan_requests, secret_requests, settings_offers, standing, turns, work, work_place
+from . import apart, authority, connections, messages, notes, onboarding, own_notes, reach, readings, rules, run_notes, scan_requests, secret_requests, settings_offers, standing, turns, work, work_place
 
 
 def register(ctx):
@@ -95,6 +95,8 @@ def register(ctx):
     ctx.register_middleware("llm_request", readings.watch)
     # A note that a summary takes out while the turn still runs goes back into the turn's requests.
     ctx.register_middleware("llm_request", notes.keep)
+    # A routine's run that could not start on time hears when it was due.
+    ctx.register_hook("pre_llm_call", run_notes.tell)
     # The person's reactions since the Bot's last turn reach it with the next message.
     ctx.register_hook("pre_llm_call", reactions.announce)
     # What the Bot's last reply could not show in the chat reaches it before its next turn.
