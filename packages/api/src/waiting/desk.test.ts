@@ -234,6 +234,26 @@ test("a sign-in that ends in three days is told once, holds nothing, and a new s
   assert.equal(w.told.length, 1);
 });
 
+test("a sign-in that is out before its date is one card, not a warning beside it", async (t) => {
+  const w = await setup(t);
+  w.add("brief", "Morning brief");
+  w.world.endsAt = w.now() + 3 * DAY;
+  await w.later(MINUTE);
+  w.ran("brief", "Signed out", {
+    layer: "provider",
+    code: "auth_permanent",
+    signsIn: true,
+    provider: "openai",
+  });
+  await w.later(10 * MINUTE);
+  await w.later(10 * MINUTE);
+  const open = await w.desk.list("owner");
+  assert.deepEqual(
+    open.map((each) => each.cause),
+    ["signIn"],
+  );
+});
+
 test("nobody is told of an unknown end, nor over an account no Bot uses", async (t) => {
   const unknown = await setup(t);
   unknown.add("brief", "Morning brief");

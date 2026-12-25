@@ -643,7 +643,16 @@ export class RepairDesk extends CompanyDesk {
       if (!botId) return;
       const asked = [...new Set([...services, ...used])].filter(Boolean);
       const ends = await this.sources.signInEnds(botId, asked);
-      const near = ends.filter(({ endsAt }) => endsAt > now && endsAt - now <= SIGN_IN_WARNING_MS);
+      // One that is out already, before its date, has the card that asks for the new sign-in.
+      const out = new Set(
+        (await this.open())
+          .filter((row) => row.installationId === installationId && row.cause === "signIn")
+          .flatMap((row) => (accountOut(row) ? [row.subject] : [])),
+      );
+      const near = ends.filter(
+        ({ service, endsAt }) =>
+          endsAt > now && endsAt - now <= SIGN_IN_WARNING_MS && !out.has(service),
+      );
       const idOf = (service: string) => `ending:${installationId}:${service}`;
       for (const row of warned)
         if (row.installationId === installationId) {
