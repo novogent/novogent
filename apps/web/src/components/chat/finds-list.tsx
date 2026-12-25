@@ -17,7 +17,7 @@ const FIRST = 6;
 
 /**
  * What the chat holds besides words, in four groups, newest first: files the Bot made, files people
- * sent, links and the web pages the Bot read. Every row leads back to its message; an address said
+ * sent, links and the web pages the Bot opened. Every row leads back to its message; an address said
  * several times is one row with its count.
  */
 export function FindsList({

@@ -733,7 +733,7 @@ export const chat = {
     made: "Files {{name}} made",
     sent: "Files sent",
     links: "Links",
-    pages: "Pages {{name}} read",
+    pages: "Pages {{name}} opened",
     gone: "This file is no longer there",
     times_one: "{{count}} time",
     times_other: "{{count}} times",
@@ -741,7 +741,7 @@ export const chat = {
     earlier: "Look further back",
     show: "Show “{{title}}” in the chat",
     empty: "No files or links yet",
-    emptyHint: "Files, links and the web pages {{name}} read in this chat are listed here.",
+    emptyHint: "Files, links and the web pages {{name}} opened in this chat are listed here.",
     failed: "The files and links didn’t load.",
   },
   remind: {

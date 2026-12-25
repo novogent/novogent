@@ -7,7 +7,7 @@ import {
 import { posix, win32 } from "node:path";
 import { z } from "zod";
 
-import { rowText, toHistoryItems } from "../live/mapping";
+import { toHistoryItems, unbridged } from "../live/mapping";
 import type { HistoryItem } from "../schemas/chat";
 import { ASKED_TEXT_MAX, askedMessageSchema, chatFindsSchema } from "../schemas/chat-finds";
 
@@ -64,27 +64,18 @@ export function linksOf(text: string): { url: string; title?: string }[] {
   return [...found].map(([url, title]) => ({ url, ...(title ? { title } : {}) }));
 }
 
-const extracted = z.object({
-  results: z.array(
-    z.object({ url: z.string(), title: z.string().nullish(), error: z.string().nullish() }),
-  ),
-});
+const extracting = z.object({ urls: z.array(z.string()) });
 
 /**
- * The web pages a finished step read, as its own result says page by page. The Bot's browser is
- * driven by code whose result names no page, so what it opened is not among them.
+ * The web pages a stored step opened, as its call names them: Hermes leaves the result out of a
+ * transcript, so a page that did not load is among them and none has a title. The Bot's browser is
+ * driven by code that names no page, so what it opened is not here.
  */
-export function pagesOf(tool: string, result: string): { url: string; title?: string }[] {
-  if (tool !== "web_extract") return [];
-  let read: z.infer<typeof extracted> | undefined;
-  try {
-    read = extracted.safeParse(JSON.parse(result)).data;
-  } catch {
-    return [];
-  }
-  return (read?.results ?? []).flatMap(({ url, title, error }) =>
-    !error && /^https?:\/\//.test(url) ? [{ url, ...(title ? { title } : {}) }] : [],
-  );
+export function pagesOf(row: TranscriptRow): string[] {
+  const { name, args } = unbridged(row);
+  if (name !== "web_extract") return [];
+  const { data } = extracting.safeParse(args);
+  return [...new Set(data?.urls.filter((url) => /^https?:\/\//.test(url)))];
 }
 
 /** A person as their messages name them. */
@@ -205,7 +196,7 @@ export async function findsIn(
   const steps: { id: string; tool: string; at: number | null; ok: boolean; words: string }[] = [];
   /** The reply a step belongs to, which the chat can show; the steps read before it wait for one. */
   let reply: number | null = null;
-  let waiting: { url: string; title?: string; at: number | null }[] = [];
+  let waiting: { url: string; at: number | null }[] = [];
   for (let page = 0; page < MAX_PAGES; page++) {
     const { rows, nextCursor } = await bot.history({
       limit: PAGE_ROWS,
@@ -218,7 +209,7 @@ export async function findsIn(
         if (item.args || item.changes)
           steps.push({ id, tool, at, ok, words: JSON.stringify([item.args, item.changes]) });
         if (!ok) continue;
-        const opens = pagesOf(tool, rowText(row)).map((each) => ({ ...each, at }));
+        const opens = pagesOf(row).map((url) => ({ url, at }));
         if (reply === null) waiting.push(...opens);
         else for (const each of opens) found.pages.push({ ...each, rowId: reply });
         continue;

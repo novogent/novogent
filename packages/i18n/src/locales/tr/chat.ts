@@ -731,7 +731,7 @@ export const chat: Catalog["chat"] = {
     made: "{{name}} adlı Bot’un hazırladığı dosyalar",
     sent: "Gönderilen dosyalar",
     links: "Bağlantılar",
-    pages: "{{name}} adlı Bot’un okuduğu sayfalar",
+    pages: "{{name}} adlı Bot’un açtığı sayfalar",
     gone: "Bu dosya artık yerinde değil",
     times_one: "{{count}} kez",
     times_other: "{{count}} kez",
@@ -740,7 +740,7 @@ export const chat: Catalog["chat"] = {
     show: "“{{title}}” satırını sohbette göster",
     empty: "Henüz dosya veya bağlantı yok",
     emptyHint:
-      "Bu sohbetteki dosyalar, bağlantılar ve {{name}} adlı Bot’un okuduğu web sayfaları burada listelenir.",
+      "Bu sohbetteki dosyalar, bağlantılar ve {{name}} adlı Bot’un açtığı web sayfaları burada listelenir.",
     failed: "Dosyalar ve bağlantılar yüklenemedi.",
   },
   remind: {

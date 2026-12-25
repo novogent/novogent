@@ -67,14 +67,14 @@ test("a message's links are read once each, and code holds neither links nor hea
   assert.deepEqual(headingsOf("Plain #1 words"), []);
 });
 
-test("a page that failed to open is not among the pages read", () => {
-  const result = JSON.stringify({
-    results: [
-      { url: "https://a.test", title: "A", content: "Words", error: null },
-      { url: "https://b.test", title: "", content: "", error: "Timed out" },
-    ],
-  });
-  assert.deepEqual(pagesOf("web_extract", result), [{ url: "https://a.test", title: "A" }]);
-  assert.deepEqual(pagesOf("web_search", result), []);
-  assert.deepEqual(pagesOf("web_extract", "cut {"), []);
+test("the pages a step opened are read from its call, whose result no transcript holds", () => {
+  const args = { urls: ["https://a.test", "https://a.test", "file:///etc/hosts"] };
+  const step = { role: "tool", name: "web_extract", args } as const;
+  assert.deepEqual(pagesOf(row(1, step)), ["https://a.test"]);
+  const bridged = { calls: [{ name: "web_extract", arguments: args }] };
+  assert.deepEqual(pagesOf(row(1, { ...step, name: "tool_call", args: bridged })), [
+    "https://a.test",
+  ]);
+  assert.deepEqual(pagesOf(row(1, { ...step, name: "web_search" })), []);
+  assert.deepEqual(pagesOf(row(1, { role: "tool", name: "web_extract" })), []);
 });

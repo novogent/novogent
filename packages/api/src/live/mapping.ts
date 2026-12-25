@@ -524,7 +524,7 @@ const bridgedCall = z.object({
  * Hermes runs some tools (the plan among them) through its `tool_call` bridge and stores the
  * bridge's row; the step is the one call inside it, as the live events already name it.
  */
-function unbridged(row: TranscriptRow): TranscriptRow {
+export function unbridged(row: TranscriptRow): TranscriptRow {
   if (row.name !== "tool_call") return row;
   const bridged = bridgedCall.safeParse(row.args);
   const call = bridged.success ? bridged.data.calls[0] : undefined;

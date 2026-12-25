@@ -41,8 +41,8 @@ export const chatFindsSchema = z.object({
       by: z.enum(["person", "bot"]),
     }),
   ),
-  /** Pages the Bot opened; one that failed to open is left out. */
-  pages: z.array(z.object({ ...place, url: z.string(), title: z.string().optional() })),
+  /** Pages the Bot asked for to read; whether each one loaded is not known. */
+  pages: z.array(z.object({ ...place, url: z.string() })),
   cursor,
 });
 export type ChatFinds = z.infer<typeof chatFindsSchema>;

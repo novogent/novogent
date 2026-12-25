@@ -13,6 +13,7 @@ import { companionCard } from "./connection-actions";
 import { transfer, transferCommand } from "../files/attachments";
 import { abilityRequest, abilityReply, executeAbility } from "./ability-actions";
 import { chatAction, chatResult, executeChat, turnOf } from "./chat-actions";
+import { findsResult } from "./chat-finds";
 import { connectionLive } from "../live/bot-live";
 import { streamFrom } from "../live/stream";
 import { chatEventSchema, type ChatEvent } from "../schemas/chat";
@@ -608,7 +609,9 @@ export class PeerHost {
           reply.result.outcome !== "NO_SUCH_TOPIC"
         ) {
           const { outcome } = reply.result;
-          outcome.files = await this.files.history(source, connection, outcome.files);
+          outcome.files = findsResult.shape.files.parse(
+            await this.files.history(source, connection, outcome.files),
+          );
         }
         await verify();
         const sessions = chat
