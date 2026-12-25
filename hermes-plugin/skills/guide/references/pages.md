@@ -48,7 +48,7 @@ Send the person to a page with a Markdown link to its path, such as [Model setti
 
 - `/settings`: every section.
 - `/settings/setup`: what the installation still needs.
-- `/settings/profile`: the person's own name and picture.
+- `/settings/profile`: the person's own name and picture. `/settings/writing`: how they write, and learning it from mail they sent.
 - `/settings/company`: the company's name, colour and logo.
 - `/settings/models`: model services, keys and the default model. `/settings/local-models`: models that run on this computer.
 - `/settings/notifications`: notifications and quiet hours. `/settings/notifications/bots`: how much each Bot notifies. `/settings/notifications/devices/<device>`: one device.

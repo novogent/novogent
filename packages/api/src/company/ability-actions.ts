@@ -5,6 +5,7 @@ import { wakeAction, wakeResult, executeWake } from "./wake-actions";
 import { healthAction, healthResult, executeHealth } from "./health-actions";
 import { appAskAction, appAskResult, executeAppAsk } from "./app-ask-actions";
 import { appSourceAction, appSourceResult, executeAppSource } from "./app-source-actions";
+import { sentMailAction, sentMailResult, executeSentMail } from "./sent-mail-actions";
 
 import { boardAction, boardResult, executeBoard } from "./board-actions";
 import { roomCopyAction, roomCopyResult, executeRoomCopy } from "./room-copy-actions";
@@ -51,6 +52,7 @@ export const abilityRequest = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("board"), action: boardAction }),
   z.strictObject({ kind: z.literal("appSource"), action: appSourceAction }),
   z.strictObject({ kind: z.literal("appAsk"), action: appAskAction }),
+  z.strictObject({ kind: z.literal("sentMail"), action: sentMailAction }),
   z.strictObject({ kind: z.literal("health"), action: healthAction }),
   z.strictObject({ kind: z.literal("wake"), action: wakeAction }),
   z.strictObject({ kind: z.literal("memory"), action: memoryAction }),
@@ -78,6 +80,7 @@ export const abilityReply = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("board"), result: boardResult }),
   z.strictObject({ kind: z.literal("appSource"), result: appSourceResult }),
   z.strictObject({ kind: z.literal("appAsk"), result: appAskResult }),
+  z.strictObject({ kind: z.literal("sentMail"), result: sentMailResult }),
   z.strictObject({ kind: z.literal("health"), result: healthResult }),
   z.strictObject({ kind: z.literal("wake"), result: wakeResult }),
   z.strictObject({ kind: z.literal("memory"), result: memoryResult }),
@@ -132,6 +135,8 @@ export async function executeAbility(
       return { kind, result: await executeAppSource(hub, profile, input.action) };
     case "appAsk":
       return { kind, result: await executeAppAsk(hub, profile, input.action) };
+    case "sentMail":
+      return { kind, result: await executeSentMail(hub, profile, input.action) };
     case "health":
       return { kind, result: await executeHealth(hub, profile, input.action) };
     case "wake":

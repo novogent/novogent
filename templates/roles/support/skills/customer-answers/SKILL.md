@@ -8,7 +8,7 @@ description: "Answering customers: what to ask, what may be promised, when to pa
 ## Each question
 
 1. Record it when it cannot be solved in one reply: `node company/bin/records.mjs add tickets '{"id":"<short-name>","customer":"<order or account number>","channel":"email","topic":"delivery","status":"open","answerBy":"YYYY-MM-DD"}'`. `answerBy` is the next working day at the latest.
-2. Look in `company/answers.md` first. An answer used three times belongs in that file.
+2. Look in `company/answers.md` first. An answer used three times belongs in that file. The action `style.get`, with the question as `about`, has answers the person you work for gave before: use them, and leave them out of that file, because the person can take them back.
 3. Reply in this order: what happens now, what they need to do, what you need from them. One message, no more than one question block.
 4. Change the status with `node company/bin/records.mjs set tickets <id> '{"status":"waiting"}'`: `waiting` when the customer has to reply, `solved` with `solvedOn` when it is done.
 

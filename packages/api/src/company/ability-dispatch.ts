@@ -5,6 +5,7 @@ import type { WakeAction, WakeResult } from "./wake-actions";
 import type { HealthAction, HealthResult } from "./health-actions";
 import type { AppAskAction, AppAskResult } from "./app-ask-actions";
 import type { AppSourceAction, AppSourceResult } from "./app-source-actions";
+import type { SentMailAction, SentMailResult } from "./sent-mail-actions";
 
 import type { BoardAction, BoardResult } from "./board-actions";
 import type { RoomCopyAction, RoomCopyResult } from "./room-copy-actions";
@@ -253,6 +254,19 @@ export async function runAppAskAction(
 ): Promise<AppAskResult> {
   const reply = await atBot(source, id, { kind: "appAsk", action }, signal);
   if (reply.kind !== "appAsk") throw new BindingError("mismatch");
+  return reply.result;
+}
+
+export async function runSentMailAction<T extends SentMailAction>(
+  source: CompanySource,
+  id: string,
+  action: T,
+  signal?: AbortSignal,
+): Promise<Extract<SentMailResult, { op: T["op"] }>> {
+  const isAnswer = (result: SentMailResult): result is Extract<SentMailResult, { op: T["op"] }> =>
+    result.op === action.op;
+  const reply = await atBot(source, id, { kind: "sentMail", action }, signal);
+  if (reply.kind !== "sentMail" || !isAnswer(reply.result)) throw new BindingError("mismatch");
   return reply.result;
 }
 

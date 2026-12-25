@@ -40,15 +40,14 @@ export const routineOffer = sqliteTable(
 );
 
 /**
- * How a person writes, in a few lines the Bots that draft their mail follow. The row is the person's
- * yes to it: without one no Bot reads their sent mail for this, and deleting it takes the yes back.
+ * How a person writes, in their own words, which the Bots that draft their mail follow. What was
+ * learned from their mail is in `learned_writing`, so that it can be forgotten without these.
  */
 export const writingStyle = sqliteTable("writing_style", {
   userId: text("user_id")
     .primaryKey()
     .references(() => user.id, { onDelete: "cascade" }),
   lines: text("lines").notNull().default(""),
-  allowedAt: integer("allowed_at", { mode: "timestamp_ms" }).default(now).notNull(),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }),
 });
 

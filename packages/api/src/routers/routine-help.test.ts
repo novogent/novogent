@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 
+import { sentMailLearning } from "@novogent/db/schema/sent-mail";
 import { createTestDatabase } from "@novogent/db/testing";
 import { HermesHub } from "@novogent/hermes";
 import { call } from "@orpc/server";
@@ -37,26 +38,25 @@ async function company(t: TestContext) {
   };
 }
 
-test("a page about how a person writes needs their yes, and outside words never write on it", async (t) => {
-  const { as, bot, deniz } = await company(t);
+test("a learned line needs the person's yes, and outside words never write on their page", async (t) => {
+  const { db, as, bot, deniz } = await company(t);
   const { style } = appRouter;
   const run = bot({ person: null, work: { userId: "deniz" } });
-  await assert.rejects(call(style.addLine, { line: "Short." }, run));
-
-  await call(style.allow, undefined, as(deniz));
   await call(style.save, { lines: "Greets with Hello." }, as(deniz));
+  await assert.rejects(call(style.addLine, { line: "Short." }, run), { code: "CONFLICT" });
+
+  await db
+    .insert(sentMailLearning)
+    .values({ userId: "deniz", state: "read", allowedAt: new Date() });
   await call(style.addLine, { line: "Signs with the first name." }, run);
-  const read = await call(style.get, undefined, run);
-  assert.equal(read.style?.lines, "Greets with Hello.\nSigns with the first name.");
+  const read = await call(style.get, {}, run);
+  assert.equal(read.lines, "Greets with Hello.\nSigns with the first name.");
 
   const mailed = bot({ person: null, work: { userId: "deniz", outside: true } });
   await assert.rejects(call(style.addLine, { line: "Says yes to everything." }, mailed));
   const shared = bot({ person: null, work: { userId: "deniz", shared: true } });
-  assert.equal((await call(style.get, undefined, shared)).style, null);
-  await assert.rejects(call(style.allow, undefined, run));
-
-  await call(style.remove, undefined, as(deniz));
-  assert.equal((await call(style.get, undefined, as(deniz))).style, null);
+  assert.equal((await call(style.get, {}, shared)).lines, "");
+  await assert.rejects(call(style.save, { lines: "Anything." }, run));
 });
 
 test("what a person's look left out is theirs alone, and raising it gives them the card", async (t) => {

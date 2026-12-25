@@ -16,6 +16,7 @@ import uuid
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Optional
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
@@ -222,10 +223,28 @@ def chat(call: ChatCall) -> dict:
     return complete(call.provider, call.model, call.request)
 
 
+def _terms_body(provider: str, model: str, base_url: Optional[str], data_use: frozenset) -> dict:
+    """What the service is told about data whose source sets terms, as Hermes's own profile of the
+    service writes it. Hermes's calls honour the terms too, but may go on to another service."""
+    from providers import get_provider_profile, list_providers
+
+    profile = get_provider_profile(provider)
+    if profile is None:
+        # `auto` names no service, so the address Hermes chose says which one it is.
+        host = urlsplit(base_url or "").hostname
+        profile = next((each for each in list_providers()
+                        if host and urlsplit(each.base_url or "").hostname == host), None)
+    if profile is None:
+        return {}
+    return dict(profile.build_extra_body(
+        model=model, base_url=base_url, reasoning_config=None, data_use=data_use) or {})
+
+
 def complete(provider: str, model: Optional[str], request: dict[str, Any],
-             timeout: float = CALL_TIMEOUT_S) -> dict:
+             timeout: float = CALL_TIMEOUT_S, data_use: frozenset = frozenset()) -> dict:
     """One OpenAI-shaped chat request on a service Hermes holds, with what it used. An app's page
-    asks through it too (`app_model`)."""
+    (`app_model`) and learning from sent mail (`sent_mail_routes`) ask through it too. `data_use`:
+    the terms the source of the request's content sets for giving it to a model."""
     client, model = _client(provider, model)
     kwargs = {key: request[key] for key in CHAT_FIELDS if key in request}
     if not isinstance(kwargs.get("messages"), list) or not kwargs["messages"]:
@@ -237,6 +256,8 @@ def complete(provider: str, model: Optional[str], request: dict[str, Any],
     if instruction:
         kwargs["messages"] = _instructed(kwargs["messages"], instruction)
     base_url = str(getattr(client, "base_url", "") or "") or None
+    if data_use:
+        kwargs["extra_body"] = {**_terms_body(provider, model, base_url, data_use), **kwargs.get("extra_body", {})}
     kwargs = _format_kept(_capped(kwargs, model), provider, model, base_url)
     try:
         answer = _create(client, provider, model, kwargs, base_url, timeout)

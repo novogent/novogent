@@ -92,7 +92,7 @@ const NOTHING = "If there is nothing to report, report nothing.";
 const TRIED =
   "When no new mail is named above, take the newest ones of the last two days that fit.";
 const STYLE =
-  "Read the action style.get first. When it has lines, write as they say; otherwise write short and plain.";
+  "Before each draft read the action style.get with what the mail is about as about. Write as its lines say; without lines write short and plain. When one of its answers fits the question, use its words and bring them up to date for this mail. Its rules are the person's own decisions, so follow them.";
 
 const INSTRUCTIONS: Record<SetUpJob, (answer: number) => string> = {
   "mail-important": () =>
@@ -108,7 +108,7 @@ const INSTRUCTIONS: Record<SetUpJob, (answer: number) => string> = {
       "Prepare answers to the new mail, as drafts the person sends themselves.",
       STYLE,
       `For each new mail named above that waits for an answer, read its whole thread and create a draft inside that thread. ${TRIED}`,
-      "When the answer needs a decision only the person can make (a price, a promise, a yes or no), create no draft. Write one line instead with the sender and what has to be decided.",
+      "When the answer needs a decision only the person can make (a price, a promise, a yes or no) and no answer or rule of style.get settles it, create no draft. Write one line instead with the sender and what has to be decided.",
       "Never send a mail and never create a second draft in a thread that has one.",
       `Report one line: how many drafts are ready, for whom, and what waits for a decision. ${INFORMATION} ${NOTHING} ${LANGUAGE}`,
     ].join("\n"),

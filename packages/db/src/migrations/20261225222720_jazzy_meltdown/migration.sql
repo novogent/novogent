@@ -1,0 +1,1 @@
+ALTER TABLE `writing_style` DROP COLUMN `allowed_at`;

@@ -86,8 +86,25 @@ export async function askedToday(db: Reader, app: string, userId: string | null,
   return {
     all: sum((row) => row.app === app),
     person: sum((row) => row.app === app && row.userId === userId),
-    everywhere: sum((row) => row.userId === userId),
+    everywhere: sum((row) => row.userId === userId && row.app !== SENT_MAIL),
   };
+}
+
+/**
+ * Where a reading of a person's sent mail stands among the calls of apps: a name no app can have,
+ * because of its space. It counts for the company's budget and takes nothing from a day's limits,
+ * since a person starts each reading and one opens a fixed number of conversations.
+ */
+export const SENT_MAIL = "sent mail";
+
+export function countSentMail(
+  db: Database,
+  used: Omit<typeof appAskUsage.$inferInsert, "day" | "app" | "calls">,
+  now = Date.now(),
+): Promise<void> {
+  return db.transaction((tx) =>
+    add(tx, { ...used, app: SENT_MAIL, day: localDay(now, 0), calls: 1 }),
+  );
 }
 
 export interface Asking {

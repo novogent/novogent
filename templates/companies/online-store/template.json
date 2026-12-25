@@ -3,7 +3,7 @@
   "kind": "company",
   "publisher": "novogent",
   "id": "online-store",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "needs": "0.0.8",
   "title": "t:title",
   "promise": "t:promise",
@@ -41,7 +41,7 @@
   "bots": [
     {
       "id": "support",
-      "role": "support@1.2.0",
+      "role": "support@1.3.0",
       "start": "now",
       "mark": "adapt",
       "why": "Customers of a shop write every day, and a late answer becomes a bad review.",

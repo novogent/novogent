@@ -662,13 +662,22 @@ export const ACTION_LINES: {
   },
   style: {
     about:
-      "The page about how a person writes their mail: a few lines you follow when you draft for them.",
+      "How a person writes and answers mail, which you follow when you draft or answer for them. They look after it on the page /settings/writing.",
     actions: {
-      get: "Read how the person writes their mail; null while they have not allowed such a page.",
-      allow: "Allow such a page; only the person's own device does.",
-      save: "Write the whole page: how they greet, how long they write and how they sign.",
+      get: "Read how the person writes, answers they gave before and their rules. Give the question as about, and the closest earlier answers come first.",
+      page: "Read the person's own page; only their own device does.",
+      save: "Write the person's own words on the page; only their own device does.",
+      mailboxes: "List the mailboxes the person could learn from; only their own device does.",
+      labels: "List the labels of the person's mailbox; only their own device does.",
+      learn:
+        "Read 30 answered conversations of the person's mailbox to learn from; only their own device does.",
+      learnMore: "Read the next 30; only the person's own device does.",
+      keep: "Keep or change one thing that was learned; only the person's own device does.",
+      keepAll: "Keep the lines and answers that wait; only the person's own device does.",
+      drop: "Delete one thing that was learned; only the person's own device does.",
+      decline: "Keep that the person said not now to learning from their mail.",
+      forget: "Delete everything learned from their mail; only the person's own device does.",
       addLine: "Add one line you learned from how the person rewrote your draft.",
-      remove: "Delete the page; only the person's own device does.",
     },
   },
   routineOffers: {
