@@ -47,6 +47,15 @@ export function hostedAccountName(text: string): string | null {
   return name || null;
 }
 
+/**
+ * Whether an app's account already goes by this name; an unnamed one goes by its label. Hermes takes
+ * a sign-in under such a name for that account and adds none. One never finished may start again.
+ */
+export const accountNameTaken = (accounts: readonly HostedAccount[], name: string): boolean =>
+  accounts.some(
+    (account) => (account.name ?? account.label) === name && account.state !== "waiting",
+  );
+
 /** An app's tools by what they do; what Hermes could not tell counts as a possible change. */
 export function toolGroups(
   tools: readonly HostedTool[],

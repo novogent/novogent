@@ -31,7 +31,7 @@ export function AppDetail({
   direct: boolean;
 }) {
   const { t } = useTranslation();
-  const page = useHostedApp({ botId, app, openWindow: openSignInWindow });
+  const page = useHostedApp({ botId, app, accounts, openWindow: openSignInWindow });
   const connected = accounts.some((account) => account.state !== "waiting");
 
   return (

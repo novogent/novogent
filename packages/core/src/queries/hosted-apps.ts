@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import {
+  accountNameTaken,
   arrangeApps,
   hostedAccountName,
   signInName,
@@ -60,10 +61,13 @@ const REFUSED = {
 export function useHostedApp({
   botId,
   app,
+  accounts,
   openWindow,
 }: {
   botId: string;
   app: HostedApp;
+  /** The accounts of this app. */
+  accounts: readonly HostedAccount[];
   openWindow: (title: string) => SignInWindow;
 }) {
   const { t } = useTranslation();
@@ -123,6 +127,7 @@ export function useHostedApp({
     signInAs: (text: string): string | null => {
       const name = hostedAccountName(text);
       if (!name) return badName;
+      if (accountNameTaken(accounts, name)) return t(REFUSED.name_taken);
       void flow.start(open(), { name });
       return null;
     },
