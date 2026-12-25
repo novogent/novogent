@@ -426,6 +426,8 @@ test("a routine's page runs it now and shows what it found, then edits it and de
     // A routine that repeats knows its last report until the person turns that off.
     const remembers = page.locator("[data-routine-remembers]").getByRole("switch");
     await expect(remembers).toHaveAttribute("aria-checked", "true");
+    // The switch takes no press while the choice before it is still being saved.
+    await expect(remembers).not.toHaveAttribute("aria-busy", "true", { timeout: 60_000 });
     const forgetting = page.waitForResponse(/\/rpc\/routines\/update/);
     await remembers.click();
     expect((await forgetting).ok()).toBe(true);
