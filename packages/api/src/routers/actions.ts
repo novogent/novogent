@@ -5,6 +5,7 @@ import type { Access } from "../access/access";
 import { standingOf } from "../access/authority";
 import { runRoutineAction, runTeammateAction } from "../company/ability-dispatch";
 import { listActions, listObstacles } from "../company/actions";
+import { betweenBots } from "../company/between-bots";
 import { BindingError } from "../company/bindings";
 import { companyCard, moveCard } from "../company/company-board";
 import { conversationFor, ownSessions } from "../company/conversations";
@@ -13,6 +14,7 @@ import { repeatDesk } from "../company/repeats";
 import { namesOfWork } from "../company/work-cost";
 import type { ServerContext } from "../context";
 import { protectedProcedure, signature } from "../index";
+import { betweenBotsInputSchema, betweenBotsSchema } from "../schemas/between-bots";
 import {
   actionsInputSchema,
   actionsPageSchema,
@@ -99,6 +101,15 @@ export const actionsRouter = {
       const bots = botId ? [botId] : [...access.bots("manage")];
       return listObstacles(context.db, { bots, days }, readableBy(context));
     }),
+
+  /**
+   * What Bots asked each other and what came back: on one card, or in the last days in every card,
+   * routine and chat the caller may open. A Bot they may not know of leaves its questions out.
+   */
+  betweenBots: protectedProcedure
+    .input(betweenBotsInputSchema)
+    .output(betweenBotsSchema)
+    .handler(({ context, input }) => betweenBots(context, input)),
 
   /**
    * The Bots that went on making the same call within the last day: in the caller's own chats, and in

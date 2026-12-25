@@ -134,7 +134,8 @@
 //
 // A Kanban worker's turn ("work kanban task <id>", as Hermes's dispatcher opens it) reads the card,
 // works for about 4 s and completes it with a summary naming its title. "[[hold]]" in the title keeps
-// it working for a minute, one short step after another.
+// it working for a minute, one short step after another; "[[asks bora|Is it free?]]" makes it ask that
+// Bot first with ask_teammate.
 // A turn that carries Novogent's weekly or nightly review instruction plays that review: the
 // nightly one writes the skill check-covers-first with skill_manage, and each publishes its report
 // with the company plugin's publish_report. The morning brief's instruction raises the brief and a
@@ -1338,8 +1339,8 @@ export function decide(body) {
 }
 
 /**
- * A Kanban worker's turn: it reads its card, works for about 4 s, so the board shows it running,
- * then completes the card with a summary that names the card's title.
+ * A Kanban worker's turn: it reads its card, asks the Bot its title names, works for about 4 s, so
+ * the board shows it running, then completes the card with a summary that names the card's title.
  */
 function workerMoves(card, results, header) {
   const quoted = /"title":\s*("(?:[^"\\]|\\.)*")/.exec(results[0] ?? "")?.[1];
@@ -1350,8 +1351,10 @@ function workerMoves(card, results, header) {
     // An unreadable title leaves the card's id.
   }
   const steps = title.includes("[[hold]]") ? 20 : 1;
+  const [, teammate, message] = /\[\[asks ([^\s|]+)\|([^\]]+)\]\]/.exec(title) ?? [];
   return [
     { tool: "kanban_show", args: { task_id: card } },
+    ...(teammate ? [{ tool: "ask_teammate", args: { teammate, message } }] : []),
     ...Array.from({ length: steps }, (_, step) => ({
       tool: "terminal",
       args: { command: steps > 1 ? `sleep 3 && echo step ${step + 1}` : "sleep 4 && echo worked" },

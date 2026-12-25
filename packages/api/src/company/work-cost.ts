@@ -455,6 +455,23 @@ async function cardRows(db: Database, places: readonly CardLocation[]): Promise<
   );
 }
 
+/** The sessions of each Bot that worked on a card, on every board it lay on, newest first. */
+export async function cardSessions(
+  source: CompanySource,
+  id: string,
+): Promise<ReadonlyMap<string, readonly string[]>> {
+  const rows = await cardRows(source.db, await cardPlaces(source, id));
+  const newest = rows
+    .filter((row) => !row.helper)
+    .sort((a, b) => b.activeAt.getTime() - a.activeAt.getTime());
+  return new Map(
+    [...grouped(newest, (row) => row.botId)].map(([botId, of]) => [
+      botId,
+      of.map(({ sessionId }) => sessionId),
+    ]),
+  );
+}
+
 /** The person's main chat with the Bot as the record names it; reading a cost opens none. */
 async function mainChat(db: Database, botId: string, userId: string): Promise<string | null> {
   const { main } = await readConversationsWith(db, userId, botId);

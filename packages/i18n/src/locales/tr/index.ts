@@ -49,6 +49,7 @@ import { transfer } from "./transfer";
 import { people } from "./people";
 import { installer } from "./installer";
 import { actions } from "./actions";
+import { activity } from "./activity";
 import { readiness } from "./readiness";
 import { views } from "./views";
 import { data } from "./data";
@@ -110,6 +111,7 @@ export const tr: Catalog = {
   installer,
   actions,
   readiness,
+  activity,
   views,
   bringOver,
   lessons,

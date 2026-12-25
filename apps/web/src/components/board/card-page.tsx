@@ -60,6 +60,7 @@ import {
 } from "lucide-react";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 
+import { CardTalks, useCardTalks } from "@/components/activity/between-bots";
 import { BotFace } from "@/components/bot-face";
 import { useBotOptions } from "@/components/bot-options";
 import { Sheet } from "@/components/bot-page/sheet";
@@ -829,6 +830,7 @@ function CardBody({ card, bots, place }: { card: CardView; bots: Bot[]; place: P
   const { verdicts, left, unchecked } = checkStory(card);
   const { body, source } = splitSource(card.body);
   const accepted = card.status === "done" && !unchecked;
+  const talks = useCardTalks(card.id, card.status === "running");
   return (
     <div>
       <Actions card={card} bots={bots} place={place} />
@@ -909,6 +911,11 @@ function CardBody({ card, bots, place }: { card: CardView; bots: Bot[]; place: P
         >
           {t("board.card.historyIncomplete")}
         </Notice>
+      ) : null}
+      {talks ? (
+        <Block title={t("activity.between.title")} id="card-between" place={place}>
+          <CardTalks talks={talks} />
+        </Block>
       ) : null}
       <Block title={t("board.card.comments")} id="card-comments" place={place}>
         <Comments card={card} bot={bot} bots={bots} />

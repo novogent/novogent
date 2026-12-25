@@ -82,7 +82,7 @@ FREE_ACTIONS = frozenset(f"{area}.{name}" for area, names in {
     "accounts": "overview ways service helpers setHelper setDefault setBackups setKeyOrder setPlanOverage "
                 "setPictures addKey removeCredential disconnect signInStart signInPoll signInSubmit "
                 "signInCancel probeServer saveServer",
-    "actions": "list",
+    "actions": "list betweenBots",
     "abilities": "tools toolSetup hubSearch hubScan hubInstallState plugins pluginSearch "
                  "pluginInstallState skills skill skillFile setSkill createSkill saveSkill removeSkill "
                  "skillReaders shareSkill setSkillForNewBots skillChanges undoSkillChange",

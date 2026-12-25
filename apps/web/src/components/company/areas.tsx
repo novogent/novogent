@@ -1,11 +1,12 @@
 import {
   useCompanyAreas as useAreas,
-  type CompanyArea as Area,
+  type CompanyArea as SharedArea,
   type CompanyAreaPath,
 } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Link } from "@tanstack/react-router";
 import {
+  Activity,
   Blocks,
   Brain,
   Database,
@@ -31,7 +32,12 @@ import { CountPill } from "@/components/shell/chats-badge";
 import { useShell } from "@/components/shell/shell-context";
 import { useBotNames } from "@/lib/use-bot-names";
 
-const ICONS: Record<CompanyAreaPath, ReactNode> = {
+/** The pages every client has, and the one only this app has so far. */
+type AreaPath = CompanyAreaPath | "/company/activity";
+type Area = Omit<SharedArea, "to"> & { to: AreaPath };
+
+const ICONS: Record<AreaPath, ReactNode> = {
+  "/company/activity": <Activity />,
   "/company/decisions": <Scale />,
   "/company/goals": <Target />,
   "/company/organization": <Network />,
@@ -48,13 +54,23 @@ const ICONS: Record<CompanyAreaPath, ReactNode> = {
 };
 
 function useCompanyAreas(): Area[] {
+  const { t } = useTranslation();
   const words = useDecisionWords();
-  return useAreas({
+  const shared = useAreas({
     rows: useShell().roster.rows,
     botName: useBotNames(),
     decisionLine: (view) => [words.title(view), words.amount(view)].filter(Boolean).join(" · "),
     plan: usePlanRow(),
   });
+  return [
+    ...shared,
+    {
+      id: "company-activity",
+      to: "/company/activity",
+      title: t("activity.title"),
+      line: t("activity.intro"),
+    },
+  ];
 }
 
 /** An area's line; while a Bot writes a review there, it shimmers as running work does. */

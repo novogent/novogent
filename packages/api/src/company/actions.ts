@@ -214,12 +214,46 @@ export async function listObstacles(
   return { obstacles: all.slice(0, OBSTACLES_MAX), more: Math.max(0, all.length - OBSTACLES_MAX) };
 }
 
+/** The tools a Bot reaches a teammate with: Novogent's own, and Hermes's in a Bot Chat. */
+export const TEAMMATE_TOOLS = ["ask_teammate", "message_agent"];
+
+/** The calls in which `bots` reached a teammate within the retention, newest first, a page at a time. */
+export async function teammateCalls(
+  db: Database,
+  { bots, cursor, limit }: { bots: readonly string[]; cursor?: string | undefined; limit: number },
+  now = Date.now(),
+): Promise<{ rows: (typeof botAction.$inferSelect)[]; next: string | null }> {
+  const rows = await db
+    .select()
+    .from(botAction)
+    .where(
+      and(
+        inArray(botAction.tool, TEAMMATE_TOOLS),
+        inArray(botAction.botId, [...bots]),
+        gte(botAction.at, keptSince(now)),
+        before(cursor),
+      ),
+    )
+    .orderBy(desc(botAction.at), desc(botAction.id))
+    .limit(limit + 1);
+  const page = rows.slice(0, limit);
+  const last = page.at(-1);
+  return { rows: page, next: rows.length > limit && last ? cursorOf(last) : null };
+}
+
 /** A page's cursor: the last action's time and id, since several can share a millisecond. */
 const cursorOf = (action: { at: Date; id: string }) => `${action.at.getTime()}:${action.id}`;
 
 function parseCursor(cursor: string | undefined): { at: Date; id: string } | null {
   const match = cursor ? /^(\d+):(.+)$/.exec(cursor) : null;
   return match ? { at: new Date(Number(match[1])), id: match[2] as string } : null;
+}
+
+function before(cursor: string | undefined) {
+  const after = parseCursor(cursor);
+  return after
+    ? or(lt(botAction.at, after.at), and(eq(botAction.at, after.at), lt(botAction.id, after.id)))
+    : undefined;
 }
 
 /**
@@ -233,7 +267,6 @@ export async function listActions(
   readable: (sessions: ReadonlySet<string>) => Promise<ReadonlySet<string>>,
   now = Date.now(),
 ): Promise<{ actions: BotAction[]; next: string | null }> {
-  const after = parseCursor(input.cursor);
   const rows = await db
     .select()
     .from(botAction)
@@ -241,12 +274,7 @@ export async function listActions(
       and(
         eq(botAction.botId, input.botId),
         gte(botAction.at, keptSince(now)),
-        after
-          ? or(
-              lt(botAction.at, after.at),
-              and(eq(botAction.at, after.at), lt(botAction.id, after.id)),
-            )
-          : undefined,
+        before(input.cursor),
       ),
     )
     .orderBy(desc(botAction.at), desc(botAction.id))

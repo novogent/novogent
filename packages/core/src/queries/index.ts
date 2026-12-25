@@ -10,6 +10,7 @@ export * from "./api.ts";
 export * from "./apps.ts";
 export * from "./backups.ts";
 export * from "./backups-restore.ts";
+export * from "./between-bots.ts";
 export * from "./board.ts";
 export * from "./board-give.ts";
 export * from "./board-check.ts";

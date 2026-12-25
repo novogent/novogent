@@ -16,11 +16,16 @@ export const teammateAction = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("canonical"), session: z.string().min(1).max(512) }),
   /** `topic` is a person's own conversation; null is the Bot Chat. */
   z.strictObject({ op: z.literal("relay"), delivery, topic: topicIdSchema.nullable() }),
+  z.strictObject({
+    op: z.literal("asked"),
+    sessions: z.array(teammates.askedSessionSchema).max(teammates.ASKED_SESSIONS),
+  }),
 ]);
 export const teammateResult = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("origin"), topic: topicIdSchema.nullable() }),
   z.strictObject({ op: z.literal("canonical"), main: z.boolean() }),
   z.strictObject({ op: z.literal("relay"), receipt: teammates.relayReceiptSchema.strict() }),
+  z.strictObject({ op: z.literal("asked"), asked: z.array(teammates.askedSchema.strict()) }),
 ]);
 export type TeammateAction = z.infer<typeof teammateAction>;
 export type TeammateResult = z.infer<typeof teammateResult>;
@@ -41,6 +46,9 @@ export async function executeTeammate(
       op,
       main: action.session === chat.sessionId || action.session === chat.storedSessionId,
     };
+  }
+  if (op === "asked") {
+    return { op, asked: await teammates.askedIn(hub, profile, action.sessions) };
   }
   const receipt = action.topic
     ? await bot.relayTo(action.topic, action.delivery)
