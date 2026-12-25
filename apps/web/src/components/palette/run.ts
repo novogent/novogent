@@ -59,6 +59,8 @@ export function useRunTarget(): (target: Exclude<PaletteTarget, { kind: "retry" 
           switch (target.screen) {
             case "about":
               return void navigate({ to: "/bots/$botId/about", params });
+            case "following":
+              return void navigate({ to: "/bots/$botId/following", params });
             case "routines":
               return void navigate({ to: "/bots/$botId/routines", params });
             case "newRoutine":

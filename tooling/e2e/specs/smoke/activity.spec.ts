@@ -44,6 +44,9 @@ test("a question between two Bots shows on its task and in the company's list", 
     });
 
     await page.goto("/company");
+    await page.locator('[data-rail] [data-menu="rail-more"]').click();
+    await expect(page.locator('[data-rail-more="/company/activity"]')).toBeVisible();
+    await page.keyboard.press("Escape");
     await page.locator("a#company-activity").click();
     await expect(page).toHaveURL(/\/company\/activity/);
     // The task's run is on its Bot's line, which opens to the task with its time.

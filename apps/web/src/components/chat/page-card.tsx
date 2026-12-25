@@ -5,6 +5,7 @@ import { cn } from "@novogent/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import {
+  Activity,
   AlarmClock,
   Archive,
   ArrowLeftRight,
@@ -18,6 +19,7 @@ import {
   ChevronRight,
   ClipboardList,
   Cpu,
+  Eye,
   FileText,
   Folder,
   Globe,
@@ -91,6 +93,7 @@ const ICONS: Record<AppPageKind, LucideIcon> = {
   company: Building2,
   "company-budget": Wallet,
   "company-usage": BarChart3,
+  "company-activity": Activity,
   "company-policy": ScrollText,
   "company-rules": NotebookPen,
   "company-goals": Target,
@@ -114,6 +117,7 @@ const ICONS: Record<AppPageKind, LucideIcon> = {
   file: FileText,
   "files-handed-over": Inbox,
   routines: AlarmClock,
+  "routines-ready": AlarmClock,
   people: Users,
   "groups-new": Plus,
   group: MessagesSquare,
@@ -123,6 +127,7 @@ const ICONS: Record<AppPageKind, LucideIcon> = {
   "bot-actions": History,
   "bot-computer": Monitor,
   "bot-connections": LayoutGrid,
+  "bot-following": Eye,
   "bot-memory": Brain,
   "bot-messaging": Send,
   "bot-passwords": KeyRound,

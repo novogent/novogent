@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import {
+  type BotScreen,
   PALETTE_SECTIONS,
   type PaletteCommand,
   type PaletteEntry,
@@ -111,8 +112,8 @@ export function usePaletteEntries({
   keyboard: boolean;
   /** Whether the wide frame's columns are hidden; missing where there are none. */
   columnsHidden?: boolean;
-  /** Pages this client does not have. */
-  lacks?: readonly PalettePage[];
+  /** Pages and screens of a Bot this client does not have. */
+  lacks?: readonly (PalettePage | BotScreen)[];
 }) {
   const { t, i18n } = useTranslation();
   const { orpc } = useApi();

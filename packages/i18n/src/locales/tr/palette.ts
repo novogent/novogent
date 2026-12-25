@@ -44,6 +44,7 @@ export const palette: Catalog["palette"] = {
       plan: "kurulum yapı taslak",
       templates: "hazır örnekler başlangıç",
       usage: "token maliyet iş türüne göre dikkat",
+      activity: "kim ne zaman çalıştı son zamanlar birbirine sordu",
     },
     section: {
       setup: "başlangıç adımlar ilk eksik",
@@ -69,7 +70,6 @@ export const palette: Catalog["palette"] = {
     localModels: "indir çevrimdışı yerel donanım",
     logs: "hatalar günlük satırlar sunucu",
     changes: "denetim geçmiş geri al kim değiştirdi",
-    activity: "kim ne zaman çalıştı son zamanlar birbirine sordu",
   },
   settingNames: {
     workspaceName: "Çalışma alanının adı",
@@ -130,6 +130,7 @@ export const palette: Catalog["palette"] = {
   },
   botScreens: {
     about: "{{name}} Bot’unun sayfası",
+    following: "{{name}} neleri takip ediyor",
     routines: "{{name}} Bot’unun rutinleri",
     newRoutine: "{{name}} için yeni rutin",
     memory: "{{name}} neleri hatırlıyor",
@@ -139,6 +140,7 @@ export const palette: Catalog["palette"] = {
   },
   botScreenWords: {
     about: "profil düzenle model ayrıntılar",
+    following: "izliyor bekliyor görevler takip",
     routines: "zamanlama",
     newRoutine: "zamanlama ekle oluştur",
     memory: "bellek hatırla unut",

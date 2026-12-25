@@ -62,10 +62,18 @@ test("a Bot's screens follow what the person may do with it", () => {
       .filter((id) => /^(bot|stop):/.test(id))
       .map((id) => id.replace("bot:ada:", ""));
   };
-  assert.deepEqual(screens({ message: true }), ["stop:ada", "about"]);
-  assert.deepEqual(screens({ assign: true }), ["about", "routines", "newRoutine"]);
-  assert.deepEqual(screens({ manage: true }), ["about", "abilities", "connections", "passwords"]);
+  assert.deepEqual(screens({ message: true }), ["stop:ada", "about", "following"]);
+  assert.deepEqual(screens({ assign: true }), ["about", "routines", "following", "newRoutine"]);
+  assert.deepEqual(screens({ manage: true }), [
+    "about",
+    "following",
+    "abilities",
+    "connections",
+    "passwords",
+  ]);
   assert.ok(screens({ manage: true }, true).includes("memory"));
+  const without = ids(paletteCatalog(input({ lacks: ["following"] })));
+  assert.ok(!without.includes("bot:ada:following"), "a client without the page does not offer it");
 });
 
 test("keyboard help is offered only on a device with a keyboard", () => {

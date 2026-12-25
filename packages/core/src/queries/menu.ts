@@ -1,4 +1,9 @@
-import { startingMenu, type MenuLayout, type MenuState } from "@novogent/api/schemas/menu";
+import {
+  startingMenu,
+  type MenuLayout,
+  type MenuPage,
+  type MenuState,
+} from "@novogent/api/schemas/menu";
 import { useTranslation } from "@novogent/i18n";
 import { ORPCError } from "@orpc/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -8,9 +13,13 @@ import { railEntries } from "../menu-pages.ts";
 import { useApi } from "./api.ts";
 
 const DEFAULT = startingMenu();
+const NONE: readonly MenuPage[] = [];
 
-/** Both the rail and the settings sheet read this person's menu and available destinations. */
-export function useRailMenu() {
+/**
+ * Both the rail and the settings sheet read this person's menu and available destinations. `lacks`
+ * names the pages this client does not have; pass a constant, since the entries are kept by it.
+ */
+export function useRailMenu(lacks = NONE) {
   const { orpc } = useApi();
   const meta = { ownErrorState: true };
   const menu = useQuery({ ...orpc.settings.menu.queryOptions(), meta });
@@ -22,8 +31,8 @@ export function useRailMenu() {
       railEntries(
         (apps.data ?? []).filter((app) => app.access.opens),
         views.data ?? [],
-      ),
-    [apps.data, views.data],
+      ).filter((entry) => entry.kind !== "page" || !lacks.includes(entry.id)),
+    [apps.data, views.data, lacks],
   );
 
   return {

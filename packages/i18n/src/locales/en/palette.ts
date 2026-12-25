@@ -42,6 +42,7 @@ export const palette = {
       plan: "setup build structure draft",
       templates: "ready-made examples start",
       usage: "tokens cost by kind of work worth a look",
+      activity: "who worked when lately timeline asked each other",
     },
     section: {
       setup: "start steps first unfinished",
@@ -67,7 +68,6 @@ export const palette = {
     localModels: "download offline local hardware",
     logs: "errors log lines server",
     changes: "audit history undo who changed",
-    activity: "who worked when lately timeline asked each other",
   },
   settingNames: {
     workspaceName: "Workspace name",
@@ -128,6 +128,7 @@ export const palette = {
   },
   botScreens: {
     about: "{{name}}’s page",
+    following: "What {{name}} follows",
     routines: "{{name}}’s routines",
     newRoutine: "New routine for {{name}}",
     memory: "What {{name}} remembers",
@@ -137,6 +138,7 @@ export const palette = {
   },
   botScreenWords: {
     about: "profile edit model details",
+    following: "looks after watches waits tasks",
     routines: "schedule",
     newRoutine: "schedule add create",
     memory: "memory remember forget",

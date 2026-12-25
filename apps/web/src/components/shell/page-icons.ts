@@ -1,5 +1,6 @@
 import type { MenuPage } from "@novogent/api/schemas/menu";
 import {
+  Activity,
   BookOpen,
   CalendarClock,
   ChartPie,
@@ -45,4 +46,5 @@ export const PAGE_ICONS: Record<MenuPage, LucideIcon> = {
   plan: ClipboardList,
   templates: GalleryVerticalEnd,
   usage: Gauge,
+  activity: Activity,
 };

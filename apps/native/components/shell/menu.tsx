@@ -38,7 +38,7 @@ import { useSession } from "@/lib/session";
 
 import { AccountSheet } from "./account-sheet";
 import { CountPill } from "./count";
-import { PAGE_ICONS } from "./page-icons";
+import { MENU_LACKS, PAGE_ICONS } from "./page-icons";
 import { useShell } from "./shell-context";
 
 /** One row of the menu: its icon, its name while the menu is open, and what waits there. */
@@ -119,7 +119,7 @@ export function MenuList({ folded = false, onLeave }: { folded?: boolean; onLeav
   const path = usePathname();
   const { view } = useGlobalSearchParams<{ view?: string }>();
   const shell = useShell();
-  const menu = useRailMenu();
+  const menu = useRailMenu(MENU_LACKS);
   const { count: waiting } = useWaiting(shell);
   const [more, setMore] = useState(false);
   const [account, setAccount] = useState(false);

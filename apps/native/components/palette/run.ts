@@ -15,6 +15,7 @@ import {
   AlarmClock,
   AlarmClockPlus,
   BookMarked,
+  Eye,
   HardDrive,
   History,
   House,
@@ -45,12 +46,13 @@ import { backTo, go, type Path } from "@/lib/go";
 import { speak } from "@/lib/preferences";
 import { useSession } from "@/lib/session";
 
-/** Pages the phone app does not have yet. */
-export const LACKS: readonly PalettePage[] = [
+/** Pages and screens of a Bot the phone app does not have yet. */
+export const LACKS: readonly (PalettePage | BotScreen)[] = [
   "section.deleted",
   "bringOver",
-  "activity",
+  "menu.activity",
   "colleagues",
+  "following",
 ];
 
 const PAGE_ICONS = new Map<string, LucideIcon>([
@@ -66,6 +68,7 @@ const PAGE_ICONS = new Map<string, LucideIcon>([
 
 const SCREENS: Record<BotScreen, { to: string; icon: LucideIcon }> = {
   about: { to: "about", icon: UserRound },
+  following: { to: "following", icon: Eye },
   routines: { to: "routines", icon: AlarmClock },
   newRoutine: { to: "routines?new=true", icon: AlarmClockPlus },
   memory: { to: "memory", icon: BookMarked },

@@ -26,6 +26,7 @@ export type PaletteSection = (typeof PALETTE_SECTIONS)[number];
 /** A Bot's own screens besides its chat. */
 export const BOT_SCREENS = [
   "about",
+  "following",
   "routines",
   "newRoutine",
   "memory",
@@ -36,7 +37,8 @@ export const BOT_SCREENS = [
 export type BotScreen = (typeof BOT_SCREENS)[number];
 
 /** The right a Bot's screen asks for; its page opens for whoever sees the Bot. */
-const SCREEN_NEEDS: Record<Exclude<BotScreen, "about">, "assign" | "manage" | "owner"> = {
+const SCREEN_NEEDS: Record<Exclude<BotScreen, "about">, "see" | "assign" | "manage" | "owner"> = {
+  following: "see",
   routines: "assign",
   newRoutine: "assign",
   memory: "owner",
@@ -108,8 +110,8 @@ export interface PaletteCatalogInput {
   keyboard: boolean;
   /** Whether the wide frame's columns are hidden; missing where there are none. */
   columnsHidden?: boolean;
-  /** Pages this client does not have. */
-  lacks?: readonly PalettePage[];
+  /** Pages and screens of a Bot this client does not have. */
+  lacks?: readonly (PalettePage | BotScreen)[];
   theme: Theme;
   /** Missing where the text's size is the device's own setting. */
   textSize?: TextSize;
@@ -190,6 +192,7 @@ export function paletteCatalog(input: PaletteCatalogInput): PaletteCommand[] {
   for (const bot of input.bots) {
     for (const screen of BOT_SCREENS) {
       if (screen === "about" || screen === "routines" || !opens(bot, screen)) continue;
+      if (input.lacks?.includes(screen)) continue;
       items.push(botItem(bot, screen, undefined, bot.id === current?.id));
     }
   }
@@ -222,6 +225,7 @@ export function paletteCatalog(input: PaletteCatalogInput): PaletteCommand[] {
 
   function opens(bot: PaletteBot, screen: Exclude<BotScreen, "about">): boolean {
     const need = SCREEN_NEEDS[screen];
+    if (need === "see") return true;
     return need === "owner" ? input.superadmin : bot.can[need];
   }
 

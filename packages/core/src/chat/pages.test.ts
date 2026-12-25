@@ -37,6 +37,7 @@ test("a page of one thing keeps its id, and an address with more to it opens not
   assert.equal(appPage(`/company/memory/team/bot:${BOT}`)?.kind, "company-memory-team");
   assert.equal(appPage("/bots/ada/routines/r1"), null);
   assert.equal(appPage("/bots/new")?.kind, "bots-new");
+  assert.equal(appPage("/routines?view=ready")?.kind, "routines-ready");
   assert.equal(appPage("/bots/from-link")?.kind, "bots-from-link");
   assert.equal(appPage("/company/reports/scorecard/2026-01-05")?.kind, "company-scorecard");
   assert.equal(appPage("/files/view?path=proposals%2Fa.md")?.kind, "file");

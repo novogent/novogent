@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { knownMenu, menuStep, placeMenuGroup, placeMenuPage } from "./menu.ts";
+import { keepLacked, knownMenu, menuStep, placeMenuGroup, placeMenuPage } from "./menu.ts";
 
 const layout = [
   { title: null, items: ["a", "b", "c"] },
@@ -55,6 +55,19 @@ test("a step crosses into the next group and stops at the ends", () => {
   assert.deepEqual(walk("d", "up"), [["a", "b", "c", "d"], [], []]);
   assert.equal(walk("a", "up"), null);
   assert.equal(menuStep([{ items: ["a"] }], "a", "down"), null);
+});
+
+test("a page this client lacks stays in its group, or in the main one when that is gone", () => {
+  const known = new Set(["a", "b", "c"]);
+  const edited = knownMenu(
+    layout.map((group, key) => ({ ...group, key })),
+    known,
+  );
+  assert.deepEqual(items(keepLacked(edited, layout, ["d"])), [["a", "b", "c"], ["d"], []]);
+  assert.deepEqual(items(keepLacked(edited.toSpliced(1, 1), layout, ["d"])), [
+    ["a", "b", "c", "d"],
+    [],
+  ]);
 });
 
 test("items the person cannot open leave the layout", () => {

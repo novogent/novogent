@@ -24,6 +24,7 @@ export const MENU_PAGES = [
   "plan",
   "templates",
   "usage",
+  "activity",
 ] as const;
 export type MenuPage = (typeof MENU_PAGES)[number];
 export const MENU_GROUP_TITLE_MAX = 48;

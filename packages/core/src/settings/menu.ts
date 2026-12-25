@@ -14,6 +14,29 @@ export function knownMenu<G extends Group>(layout: readonly G[], ids: ReadonlySe
   return layout.map((group) => ({ ...group, items: group.items.filter((id) => ids.has(id)) }));
 }
 
+/**
+ * The edited groups with the pages `lacks` names put back, each at the end of the group it was saved
+ * in, or of the main one when that group is gone: a client without a page must not unpin it.
+ */
+export function keepLacked<G extends Group & { key: number }>(
+  edited: readonly G[],
+  saved: readonly Group[],
+  lacks: readonly string[],
+): G[] {
+  const keys = new Set(edited.map(({ key }) => key));
+  return edited.map((group, index) => ({
+    ...group,
+    items: [
+      ...group.items,
+      ...saved.flatMap(({ items }, key) =>
+        key === group.key || (index === 0 && !keys.has(key))
+          ? items.filter((id) => lacks.includes(id))
+          : [],
+      ),
+    ],
+  }));
+}
+
 /** Puts a page at a spot, or takes it off the menu with `null`; the same layout when nothing moves. */
 export function placeMenuPage<G extends Group>(
   layout: readonly G[],

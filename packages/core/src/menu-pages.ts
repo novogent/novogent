@@ -28,7 +28,8 @@ export type RailPage = {
     | "/company/apps"
     | "/company/plan"
     | "/company/templates"
-    | "/company/usage";
+    | "/company/usage"
+    | "/company/activity";
   label: string;
   section: PageSection;
   /** Only the page itself is on it, not the pages under it. */
@@ -88,6 +89,7 @@ const byId: Record<MenuPage, RailPage> = {
     label: "plan.templates.title",
   },
   usage: { to: "/company/usage", section: "manage", label: "company.usage.title" },
+  activity: { to: "/company/activity", section: "manage", label: "activity.title" },
 };
 export const RAIL_PAGES = MENU_PAGES.map((id) => ({ ...byId[id], id }));
 

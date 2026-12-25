@@ -13,6 +13,7 @@ Send the person to a page with a Markdown link to its path, such as [Model setti
 - `/bots/<id>/actions`: what it did lately.
 - `/bots/<id>/connections`: its connections to services.
 - `/bots/<id>/computer`: its computer.
+- `/bots/<id>/following`: the tasks, watches and waits it looks after between chats.
 - `/bots/<id>/memory`: what it remembers.
 - `/bots/<id>/messaging`: Telegram, WhatsApp and its other messaging apps.
 - `/bots/<id>/passwords`: the logins and keys it uses.
@@ -21,7 +22,7 @@ Send the person to a page with a Markdown link to its path, such as [Model setti
 - `/bots/<id>/settings`: how it works: its limits, summaries, helpers, speed and Hermes's other settings, for an owner.
 - `/groups/<id>`: a group chat. `/groups/new`: make one.
 - `/board`: the Kanban board. `/board/<card>`: one card.
-- `/routines`: every Bot's routines.
+- `/routines`: every Bot's routines. `/routines?view=ready`: ready jobs to set up with one question.
 - `/files`: the working folder. `/files/view?path=<path>`: one file. `/files/handed-over`: files Bots handed over.
 - `/apps/<name>`: one of the company's own apps, open as people use it.
 - `/apps/<name>/<page>` opens a page inside that app. Use its listed path, including any nested segments.
@@ -33,6 +34,7 @@ Send the person to a page with a Markdown link to its path, such as [Model setti
 - `/company/goals`: goals and projects.
 - `/company/organization`: who reports to whom and what each Bot keeps.
 - `/company/budget`: this month's spending and the limits. `/company/usage`: cost and tokens over the last weeks.
+- `/company/activity`: which Bot worked when, and what Bots asked each other.
 - `/company/reports`: the reports Bots published. `/company/reports/<id>`: one report. `/company/reports/scorecard/<week>`: a week's scorecard.
 - `/company/policy`: the operating policy.
 - `/company/rules`: the working rules: the person's own, their teams' and everyone's.

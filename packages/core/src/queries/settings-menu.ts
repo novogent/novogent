@@ -7,7 +7,14 @@ import {
 import { useTranslation } from "@novogent/i18n";
 import { useRef, useState } from "react";
 
-import { knownMenu, menuStep, placeMenuGroup, placeMenuPage, type MenuSpot } from "../index.ts";
+import {
+  keepLacked,
+  knownMenu,
+  menuStep,
+  placeMenuGroup,
+  placeMenuPage,
+  type MenuSpot,
+} from "../index.ts";
 import { useMenuChanges } from "./menu.ts";
 
 /** A page the menu can show, by its address and the name a person reads. */
@@ -21,15 +28,17 @@ export type MenuDraftGroup = MenuLayout[number] & { key: number };
 
 /**
  * The person's menu while they arrange it. It keeps the revision it was opened on, so a change a
- * Bot or another device made meanwhile is refused instead of overwritten.
+ * Bot or another device made meanwhile is refused instead of overwritten. `lacks` names the pages this
+ * client does not have, which keep their place in the menu.
  */
 export function useMenuDraft(
   initial: MenuState,
   choices: readonly MenuChoice[],
   onClose: () => void,
+  lacks: readonly string[] = [],
 ) {
   const { t } = useTranslation();
-  const [{ revision, canUndo }] = useState(initial);
+  const [{ revision, canUndo, layout }] = useState(initial);
   const changes = useMenuChanges(onClose);
   const { busy } = changes;
   const [groups, setGroups] = useState<readonly MenuDraftGroup[]>(() =>
@@ -120,7 +129,7 @@ export function useMenuDraft(
     /** Saves the menu; the group whose name stops it, or null once it is on its way. */
     save: (): number | null => {
       const result = menuLayoutSchema.safeParse(
-        groups.map(({ title, items }) => ({ title, items })),
+        keepLacked(groups, layout, lacks).map(({ title, items }) => ({ title, items })),
       );
       if (result.success) {
         changes.save(revision, result.data);

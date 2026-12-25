@@ -9,11 +9,11 @@ import {
 } from "@novogent/core";
 import { usePaletteEntries as useSharedEntries } from "@novogent/core/queries";
 import {
-  Activity,
   AlarmClock,
   AlarmClockPlus,
   ArrowLeftRight,
   BookMarked,
+  Eye,
   FileCheck,
   HardDrive,
   HandHelping,
@@ -54,7 +54,6 @@ const OTHER_ICONS: Record<OtherPage, LucideIcon> = {
   settings: Settings,
   people: Users,
   handedOver: FileCheck,
-  activity: Activity,
   bringOver: MessagesSquare,
   colleagues: HandHelping,
   transfer: ArrowLeftRight,
@@ -72,6 +71,7 @@ const PAGE_ICONS = new Map<string, LucideIcon>([
 
 const SCREEN_ICONS: Record<BotScreen, LucideIcon> = {
   about: UserRound,
+  following: Eye,
   routines: AlarmClock,
   newRoutine: AlarmClockPlus,
   memory: BookMarked,
