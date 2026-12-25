@@ -62,7 +62,7 @@ import { PersonMark } from "@/components/person-mark";
 import { Menu, MenuContent, MenuTrigger } from "@/components/shell/menu";
 import { EmptyState, HermesSays, ListSkeleton, LoadError, Notice } from "@/components/states";
 
-import { AddCardWait, CardFiles, Plan } from "./card-plan";
+import { AddCardWait, CardFiles, Handling, Plan } from "./card-plan";
 import { CheckFields, CheckStory, DoneWhen } from "./check";
 import { useBoardBots } from "./live";
 import { BlockSheet, MoveItems, sendsBack } from "./moves";
@@ -758,6 +758,11 @@ function CardBody({ card, bots, place }: { card: CardView; bots: Bot[]; place: P
       <Block title={t("board.files.title")} id="card-files" place={place}>
         <CardFiles card={card} bots={bots} />
       </Block>
+      {plannable(card) ? (
+        <Block title={t("board.handling.label")} id="card-handling" place={place}>
+          <Handling card={card} />
+        </Block>
+      ) : null}
       {plannable(card) ? (
         <Block title={t("board.priority.label")} id="card-plan" place={place}>
           <Plan card={card} />

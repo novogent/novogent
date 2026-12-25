@@ -57,6 +57,8 @@ test("a task says when it is done and who checks it, and its page changes both",
   await points.fill("1\n2\n3\n4\n5\n6");
   await expect(points).toHaveAttribute("aria-invalid", "true");
   await points.fill(`- Every total is there ${tag}\n- The file opens`);
+  const way = (value: string) => `label:has(> input[type="radio"][value="${value}"])`;
+  await sheet.locator(way("plan")).click();
   await checker.click();
   const bot = page.locator('[role="option"][data-value^="b~"]').first();
   const id = (await bot.getAttribute("data-value")) ?? "";
@@ -65,6 +67,13 @@ test("a task says when it is done and who checks it, and its page changes both",
   await opened(page);
   await expect(page.locator("#card-done-when li")).toHaveCount(2);
   await expect(page.locator(`[data-checked-by="${id}"]`)).toBeVisible();
+  // How the Bot is to handle it is changed in place and outlives a reload.
+  await expect(page.locator('#card-handling [data-handling="plan"]')).toBeVisible();
+  const saved = page.waitForResponse(/\/rpc\/board\/edit/);
+  await page.locator(`#card-handling ${way("prepare")}`).click();
+  await saved;
+  await page.reload();
+  await expect(page.locator('#card-handling [data-handling="prepare"]')).toBeVisible();
 
   // Without a point nobody checks it.
   await page.locator('[data-action="edit-card"]').click();

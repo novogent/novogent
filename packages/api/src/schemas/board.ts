@@ -26,6 +26,14 @@ export const CARD_PRIORITIES = ["high", "normal", "low"] as const;
 export const cardPrioritySchema = z.enum(CARD_PRIORITIES);
 export type CardPriority = z.infer<typeof cardPrioritySchema>;
 
+/**
+ * What a Bot is told to do with a card: write a plan and ask first, prepare everything and leave the
+ * last step to the person, or finish it and report. It is an instruction, not a limit.
+ */
+export const CARD_HANDLINGS = ["plan", "prepare", "handle"] as const;
+export const cardHandlingSchema = z.enum(CARD_HANDLINGS);
+export type CardHandling = z.infer<typeof cardHandlingSchema>;
+
 /** What Hermes keeps as one file of a card. */
 export const CARD_MAX_FILE_BYTES = 25 * 1024 * 1024;
 /** The cards one card may be made to wait for at once. */
@@ -176,6 +184,7 @@ export const cardViewSchema = boardCardSchema.extend({
     })
     .nullable(),
   body: z.string(),
+  handling: cardHandlingSchema,
   /** What done means, one line each; empty when nobody said. */
   doneWhen: z.array(z.string()),
   /** The Bot that checks the work before the card is done, and what it found, oldest check first. */
@@ -221,6 +230,8 @@ const untilSchema = z.number().int().positive().max(8_640_000_000_000_000);
 export const createCardInputSchema = z.object({
   title: z.string().trim().min(1).max(200),
   body: z.string().trim().max(10_000).default(""),
+  /** What its Bot does before it asks: `plan`, `prepare` or, left out, `handle` it to the end. */
+  handling: cardHandlingSchema.optional(),
   /** What done means, in up to five plain lines. */
   doneWhen: doneWhenSchema.optional(),
   /**
@@ -283,14 +294,15 @@ export const editCardInputSchema = z
     title: z.string().trim().min(1).max(200).optional(),
     body: z.string().trim().max(10_000).optional(),
     priority: cardPrioritySchema.optional(),
+    handling: cardHandlingSchema.optional(),
     /** Replaces what done means; an empty list takes it off. */
     doneWhen: doneWhenSchema.optional(),
     /** The Bot that checks the work before the card is done; null for nobody. */
     checkedBy: botIdSchema.nullable().optional(),
   })
   .refine(
-    ({ title, body, priority, doneWhen, checkedBy }) =>
-      (title ?? body ?? priority ?? doneWhen) !== undefined || checkedBy !== undefined,
+    ({ title, body, priority, handling, doneWhen, checkedBy }) =>
+      (title ?? body ?? priority ?? handling ?? doneWhen) !== undefined || checkedBy !== undefined,
   );
 
 /** The later cards that start over when a finished one is sent back. */

@@ -55,6 +55,19 @@ export const board = {
     highOnCard: "High priority",
     lowOnCard: "Low priority",
   },
+  handling: {
+    label: "How should it be handled?",
+    plan: "Plan it with me",
+    prepare: "Prepare it, I decide",
+    handle: "Handle it and tell me",
+    short: { plan: "Plan with me", prepare: "Prepare it", handle: "Handle it" },
+    note: {
+      plan: "The Bot is asked to write a plan and to wait for your answer in For you before it starts. It is a request, not a lock.",
+      prepare:
+        "The Bot is asked to get everything ready, then to ask you in For you before anything is sent, published, paid or deleted. It is a request, not a lock.",
+      handle: "The Bot finishes it and reports when it is done.",
+    },
+  },
   putOff: {
     label: "When it can start",
     none: "As soon as its Bot can",

@@ -11,6 +11,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Paperclip, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 
+import { HandlingChoice } from "@/components/board/plan-fields";
 import { BotFace } from "@/components/bot-face";
 import { Sheet } from "@/components/bot-page/sheet";
 import { composerField } from "@/components/chat/composer-parts";
@@ -30,7 +31,8 @@ const NOTE = "mt-2 ps-1 text-caption text-pretty text-ink-2 compact:text-footnot
 
 /**
  * Give a task (the round button beside the phone's tabs): what should be done, in the person's own
- * words, who does it and when. Files picked or dropped on the sheet upload into the working
+ * words, who does it, when, and for a task now whether its Bot plans it with them, prepares it or
+ * finishes it. Files picked or dropped on the sheet upload into the working
  * folder's attachments on send, and the task names each one's path for the Bot. The main Bot
  * comes first and is picked, to hand the task to the team or Bot that fits; a Bot that leads a
  * team of Bots hands it on within it. Now puts a task on the board for that Bot; a chosen time
@@ -395,6 +397,15 @@ function GiveTask({ close, botId: asked }: { close: () => void; botId: string | 
           <p role={late ? "alert" : undefined} className={cn(NOTE, late && "text-danger")}>
             {give.whenNote}
           </p>
+        </div>
+      ) : null}
+
+      {when === "now" ? (
+        <div>
+          <p aria-hidden className={LABEL}>
+            {t("board.handling.label")}
+          </p>
+          <HandlingChoice value={give.handling} onChange={give.setHandling} />
         </div>
       ) : null}
 

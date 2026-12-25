@@ -1,4 +1,9 @@
-import { CARD_PRIORITIES, type CardPriority } from "@novogent/api/schemas/board";
+import {
+  CARD_HANDLINGS,
+  CARD_PRIORITIES,
+  type CardHandling,
+  type CardPriority,
+} from "@novogent/api/schemas/board";
 import { dayKey } from "@novogent/core";
 import type { Moment, Waitable } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
@@ -40,6 +45,40 @@ export function PriorityChoice({
         name: t(`board.priority.${each}`),
       }))}
     />
+  );
+}
+
+/** What the Bot does before it asks, with what the picked way tells it in a line under it. */
+export function HandlingChoice({
+  value,
+  onChange,
+  surface,
+}: {
+  value: CardHandling;
+  onChange: (value: CardHandling) => void;
+  surface?: "card" | "ground";
+}) {
+  const { t } = useTranslation();
+  return (
+    <div data-handling={value}>
+      <Segmented
+        legend={t("board.handling.label")}
+        value={value}
+        onChange={onChange}
+        surface={surface}
+        options={CARD_HANDLINGS.map((each) => ({
+          value: each,
+          label: t(`board.handling.short.${each}`),
+          name: t(`board.handling.${each}`),
+        }))}
+      />
+      <p
+        aria-live="polite"
+        className="mt-2 ps-1 text-caption text-pretty text-ink-2 compact:text-footnote"
+      >
+        {t(`board.handling.note.${value}`)}
+      </p>
+    </div>
   );
 }
 

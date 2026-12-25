@@ -1,5 +1,5 @@
 import type { Bot } from "@novogent/api/schemas/bots";
-import type { CardPriority } from "@novogent/api/schemas/board";
+import type { CardHandling, CardPriority } from "@novogent/api/schemas/board";
 import { checkDraft, doneProblem } from "@novogent/core";
 import {
   instantOf,
@@ -28,7 +28,7 @@ import { useWide } from "@/components/shell/browser";
 import { orpc } from "@/utils/orpc";
 
 import { CheckFields } from "./check";
-import { AddWait, MomentFields, PriorityChoice } from "./plan-fields";
+import { AddWait, HandlingChoice, MomentFields, PriorityChoice } from "./plan-fields";
 
 /**
  * A new task: what it is, what to do, its files, which Bot does it, how soon, after which tasks and
@@ -56,6 +56,7 @@ export function NewCardSheet({
   const [goalMode, setGoalMode] = useState(false);
   const [check, setCheck] = useState(checkDraft);
   const [priority, setPriority] = useState<CardPriority>("normal");
+  const [handling, setHandling] = useState<CardHandling>("handle");
   const [moment, setMoment] = useState<Moment | null>(null);
   const [waits, setWaits] = useState<Waitable[]>([]);
   const [missing, setMissing] = useState(false);
@@ -88,6 +89,7 @@ export function NewCardSheet({
         // The Bot picked last may be the one that was to check it.
         check: check.checker === botId ? { ...check, checker: "" } : check,
         priority,
+        handling,
         waits,
         files: picked.files.map(({ file }) => file),
         until,
@@ -197,6 +199,12 @@ export function NewCardSheet({
             />
           )}
         </Field>
+        <div className="space-y-1.5">
+          <p aria-hidden className="text-subhead font-medium">
+            {t("board.handling.label")}
+          </p>
+          <HandlingChoice value={handling} onChange={setHandling} />
+        </div>
         <CheckFields value={check} onChange={setCheck} maker={botId} bots={bots} />
         <div className="space-y-1.5">
           <p aria-hidden className="text-subhead font-medium">

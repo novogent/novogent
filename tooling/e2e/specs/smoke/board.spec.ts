@@ -555,6 +555,7 @@ test("the board shows its loading, error, offline and partial states, and a card
         json: {
           ...remote,
           body: "",
+          handling: "handle",
           doneWhen: [],
           check: null,
           sends: 0,

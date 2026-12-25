@@ -198,11 +198,12 @@ export function presentCard(
   const parents = new Set(detail.links.parents);
   const parts = kanban.partsOf(detail);
   const wait = kanban.waitsOnPerson(detail.task, detail.events);
-  const { body, doneWhen } = splitBody(detail.task.body ?? "");
+  const { body, doneWhen, handling } = splitBody(detail.task.body ?? "");
   return {
     ...toCard(owner, detail.task, assignedAt),
     waiting: wait && { stuck: wait.stuck, reason: wait.reason, since: ms(wait.since) },
     body,
+    handling,
     doneWhen,
     check: null,
     sends: 0,

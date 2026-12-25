@@ -3,6 +3,7 @@ import {
   UPLOAD_CHUNK_BYTES,
   UPLOAD_MAX_BYTES,
 } from "@novogent/api/schemas/files";
+import type { CardHandling } from "@novogent/api/schemas/board";
 import type { When as Schedule } from "@novogent/api/schemas/routines";
 import { useTranslation } from "@novogent/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -104,6 +105,7 @@ export function useGiveTask({
   const [text, setText] = useState("");
   const [picked, setPicked] = useState<string | null>(asked);
   const [when, setWhen] = useState<GiveWhen>("now");
+  const [handling, setHandling] = useState<CardHandling>("handle");
   const [often, setOften] = useState<GiveOften>("daily");
   // The day and time a routine starts from, set when a time or a repeat is first picked.
   const [draft, setDraft] = useState<RoutineDraft | null>(null);
@@ -263,7 +265,7 @@ export function useGiveTask({
         return;
       }
       const { title, body } = cardInput(words);
-      const input = { title, body: withFiles(body, paths), botId, goalMode: false };
+      const input = { title, body: withFiles(body, paths), botId, goalMode: false, handling };
       card.mutate(input, {
         onSuccess: (made) => setGiven({ kind: "card", botId, cardId: made.id, title }),
         onError: () => setFailed(t("board.newCard.failed")),
@@ -316,6 +318,9 @@ export function useGiveTask({
       setLate(false);
       setWhen(next);
     },
+    /** What the Bot does before it asks; it goes on a task's card, so only "now" has it. */
+    handling,
+    setHandling,
     often,
     setOften: (next: GiveOften) => {
       setLate(false);
@@ -355,6 +360,7 @@ export function useGiveTask({
       setText("");
       setPicked(null);
       setWhen("now");
+      setHandling("handle");
       setOften("daily");
       setDraft(null);
       setMissing(false);

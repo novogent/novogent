@@ -57,6 +57,19 @@ export const board: Catalog["board"] = {
     highOnCard: "Yüksek öncelik",
     lowOnCard: "Düşük öncelik",
   },
+  handling: {
+    label: "Nasıl ele alınsın?",
+    plan: "Benimle planla",
+    prepare: "Hazırla, ben karar vereyim",
+    handle: "Hallet ve haber ver",
+    short: { plan: "Planla", prepare: "Hazırla", handle: "Hallet" },
+    note: {
+      plan: "Bot’tan bir plan yazması ve başlamadan önce Senin için sayfasında yanıtını beklemesi istenir. Bu bir istektir, kilit değildir.",
+      prepare:
+        "Bot’tan her şeyi hazırlaması, bir şey göndermeden, yayımlamadan, ödemeden ya da silmeden önce Senin için sayfasında sana sorması istenir. Bu bir istektir, kilit değildir.",
+      handle: "Bot işi bitirir, tamamlanınca haber verir.",
+    },
+  },
   putOff: {
     label: "Ne zaman başlayabilir",
     none: "Bot’u hazır olur olmaz",

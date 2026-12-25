@@ -188,8 +188,16 @@ test("a Bot checks neither its own work nor a card that says nothing of done, an
 
 test("what done means stays with the card's words, whoever changes either", () => {
   const kept = joinBody("Add them up", LINES);
-  assert.deepEqual(splitBody(kept), { body: "Add them up", doneWhen: LINES });
-  assert.deepEqual(splitBody(joinBody("", LINES)), { body: "", doneWhen: LINES });
+  assert.deepEqual(splitBody(kept), {
+    body: "Add them up",
+    doneWhen: LINES,
+    handling: "handle",
+  });
+  assert.deepEqual(splitBody(joinBody("", LINES)), {
+    body: "",
+    doneWhen: LINES,
+    handling: "handle",
+  });
   const words = "It is done when:\n- I say so\nand not before";
-  assert.deepEqual(splitBody(words), { body: words, doneWhen: [] });
+  assert.deepEqual(splitBody(words), { body: words, doneWhen: [], handling: "handle" });
 });

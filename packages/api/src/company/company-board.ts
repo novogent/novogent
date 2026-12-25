@@ -14,6 +14,7 @@ import {
   cardStatusSchema,
   type Board,
   type BoardCard,
+  type CardHandling,
   type CardPriority,
   type CardView,
 } from "../schemas/board";
@@ -318,6 +319,8 @@ export async function createCompanyCard(
     botId: string | null;
     title: string;
     body: string;
+    /** What its Bot is told to do before it asks; a line in the words counts when this is left out. */
+    handling?: CardHandling;
     /** What done means, one line each, and the Bot that checks the work against it. */
     doneWhen?: readonly string[];
     checkedBy?: string | null;
@@ -334,7 +337,8 @@ export async function createCompanyCard(
   /** The account whose rights the card's worker acts with; null for nobody. */
   askedBy: Asker,
 ) {
-  const { botId, priority, until, waitsOn, filesFollow, doneWhen, checkedBy, ...rest } = input;
+  const { botId, priority, until, waitsOn, filesFollow, doneWhen, checkedBy, handling, ...rest } =
+    input;
   refusePast(until);
   const home = await homeOf(
     source,
@@ -343,7 +347,7 @@ export async function createCompanyCard(
   const typed = splitBody(rest.body);
   const lines = doneWhen ?? typed.doneWhen;
   if (checkedBy) await requireChecker(source, home.id, { checker: checkedBy, maker: botId, lines });
-  const fields = { ...rest, body: joinBody(typed.body, lines) };
+  const fields = { ...rest, body: joinBody(typed.body, lines, handling ?? typed.handling) };
   const parents = await Promise.all((waitsOn ?? []).map((id) => cardOn(source, home, id)));
   // A Bot takes a card the moment it holds it, so one that waits is given to it only once parked.
   const parks = until !== undefined || filesFollow === true;
@@ -528,17 +532,19 @@ export function editCard(
     title?: string;
     body?: string;
     priority?: CardPriority;
+    handling?: CardHandling;
     doneWhen?: readonly string[];
     checkedBy?: string | null;
   },
   askedBy: Asker,
 ) {
-  const { title, body, priority, doneWhen, checkedBy } = input;
+  const { title, body, priority, handling, doneWhen, checkedBy } = input;
   return withCompanyCard(source, input.id, async (home, id) => {
-    const words = body !== undefined || doneWhen !== undefined;
+    const words = (body ?? handling ?? doneWhen) !== undefined;
     const card = words || checkedBy !== undefined ? await companyCard(source, input.id) : null;
     const typed = splitBody(body ?? card?.body ?? "");
     const lines = doneWhen ?? (typed.doneWhen.length > 0 ? typed.doneWhen : (card?.doneWhen ?? []));
+    const manner = handling ?? (typed.handling === "handle" ? card?.handling : typed.handling);
     const checker = checkedBy === undefined ? (card?.check?.botId ?? null) : checkedBy;
     if (card && checker && checkedBy !== undefined)
       await requireChecker(source, home.id, { checker, maker: card.maker ?? card.botId, lines });
@@ -549,7 +555,7 @@ export function editCard(
     if (card && checkedBy !== undefined) await changeChecker(source, home, id, card, checker);
     const patch = {
       title,
-      ...(words ? { body: joinBody(typed.body, lines) } : {}),
+      ...(words ? { body: joinBody(typed.body, lines, manner) } : {}),
       ...(priority ? { priority: PRIORITY[priority] } : {}),
     };
     if (Object.values(patch).some((value) => value !== undefined))

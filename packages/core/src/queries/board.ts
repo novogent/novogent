@@ -4,6 +4,7 @@ import type {
   BoardColumn,
   CardEvent,
   CardFile,
+  CardHandling,
   CardHold,
   CardPriority,
   CardStatus,
@@ -545,6 +546,19 @@ export function useCardPriority(card: CardView) {
   };
 }
 
+/** Changes what its Bot is told to do before it asks; the picked one shows while it is saved. */
+export function useCardHandling(card: CardView) {
+  const { orpc } = useApi();
+  const change = useCardChange(card.id);
+  const edit = useMutation(
+    orpc.board.edit.mutationOptions({ onSuccess: change.settle, onError: change.failed }),
+  );
+  return {
+    handling: edit.isPending ? (edit.variables.handling ?? card.handling) : card.handling,
+    set: (handling: CardHandling) => edit.mutate({ id: card.id, handling }),
+  };
+}
+
 /** Whether the task can still be planned: a finished or archived one starts no more. */
 export const plannable = (card: CardView): boolean =>
   !card.transferTo && card.status !== "done" && card.status !== "archived";
@@ -735,6 +749,8 @@ export interface NewCard {
   /** What done means and who checks it, where the form asks. */
   check?: CheckDraft;
   priority: CardPriority;
+  /** What its Bot does before it asks, where the form asks. */
+  handling?: CardHandling;
   waits: readonly Waitable[];
   files: readonly File[];
   until?: number;
@@ -758,6 +774,7 @@ export function useCreateCard(onCreated: (id: string) => void, sender?: BoardCli
         goalMode: draft.goalMode,
         ...(draft.check ? checkInput(draft.check) : {}),
         ...(priority === "normal" ? {} : { priority }),
+        ...(draft.handling ? { handling: draft.handling } : {}),
         ...(until ? { until } : {}),
         ...(waits.length ? { waitsOn: waits.map(({ id }) => id) } : {}),
         ...(files.length ? { filesFollow: true } : {}),

@@ -6,6 +6,7 @@ import {
   startable,
   tomorrowMorning,
   useCardFiles,
+  useCardHandling,
   useCardPriority,
   useMoveCard,
   useNewWait,
@@ -21,7 +22,7 @@ import { useId, useRef, useState } from "react";
 import { Sheet } from "@/components/bot-page/sheet";
 import { SentFileView } from "@/components/files/sent-file";
 
-import { AddWait, MomentFields, PriorityChoice } from "./plan-fields";
+import { AddWait, HandlingChoice, MomentFields, PriorityChoice } from "./plan-fields";
 
 /** How soon a task is started and when, each changed in place. */
 export function Plan({ card }: { card: CardView }) {
@@ -80,6 +81,22 @@ export function Plan({ card }: { card: CardView }) {
       ) : null}
     </div>
   );
+}
+
+/** What its Bot was told to do before it asks, changed in place until a run has read it. */
+export function Handling({ card }: { card: CardView }) {
+  const { t } = useTranslation();
+  const { handling, set } = useCardHandling(card);
+  if (card.status === "running")
+    return (
+      <p
+        data-handling={card.handling}
+        className="rounded-xl bg-elevated px-3.5 py-3 text-subhead text-pretty compact:text-body"
+      >
+        {t(`board.handling.note.${card.handling}`)}
+      </p>
+    );
+  return <HandlingChoice surface="ground" value={handling} onChange={set} />;
 }
 
 function PutOffSheet({

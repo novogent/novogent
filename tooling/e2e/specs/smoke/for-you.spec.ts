@@ -267,6 +267,7 @@ test("Give a task needs words, then hands the task to the Bot picked, now or eve
   });
   await expect(sheet.locator(`[data-give-file="${attachment}"]`)).toBeVisible();
   await sheet.locator(`[data-give-who="${fixtures.bora}"]`).click();
+  await sheet.locator('label:has(> input[type="radio"][value="prepare"])').click();
   await sheet.locator('button[type="submit"]').click();
   await expect(sheet.locator('[data-give-sent="card"]')).toBeVisible({ timeout: 60_000 });
   await sheet.locator('a[href^="/board/"]').click();
@@ -281,6 +282,8 @@ test("Give a task needs words, then hands the task to the Bot picked, now or eve
     `Write two lines for the post.\n\nAttached file in the working folder: attachments/${attachment}`,
   );
   expect(card.botId).toBe(fixtures.bora);
+  expect(card.handling).toBe("prepare");
+  await expect(page.locator('#card-handling [data-handling="prepare"]')).toBeVisible();
 
   // Every day: a routine of ada's, which the sheet links to.
   const again = await openGive(page);
