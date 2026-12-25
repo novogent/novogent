@@ -157,9 +157,11 @@ function RecentlyLearned({ memory }: { memory: string }) {
                 ...(share.changed ? [t("memory.shares.recentChanged")] : []),
               ].join(" · ")}
             </p>
-            {share.replaces ? (
+            {share.fact === null ? (
               <p className="mt-0.5 text-footnote text-pretty text-ink-2 [overflow-wrap:anywhere]">
-                {t("memory.shares.recentWaiting", { text: share.replaces })}
+                {share.replaces
+                  ? t("memory.shares.recentWaiting", { text: share.replaces })
+                  : t("memory.shares.recentWaits")}
               </p>
             ) : null}
           </li>

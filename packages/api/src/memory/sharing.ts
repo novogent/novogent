@@ -12,6 +12,7 @@ import {
   peerOf,
   type CallSession,
   type MemoryService,
+  type MemoryWrite,
   type SharedRef,
 } from "@novogent/memory";
 import { ORPCError } from "@orpc/server";
@@ -175,16 +176,44 @@ interface Sentence {
   replaces: Fact | null;
 }
 
+/**
+ * The same sentence in that memory from an answer of `userId`'s that was cut off before it was kept
+ * here, as the write that saved it; null when there is none. Another person's own copy is not it,
+ * because an undo would take theirs away.
+ */
+async function savedBefore(
+  db: Database,
+  memory: MemoryService,
+  userId: string,
+  { ref, text, until }: Sentence,
+): Promise<MemoryWrite | null> {
+  const key = memoryKey(ref);
+  const same = (await memory.searchIn(ref, text)).filter((each) => each.text === text);
+  const ends = await readEnds(
+    db,
+    key,
+    same.map(({ id }) => id),
+  );
+  const peer = peerOf(ref);
+  for (const { id } of same) {
+    const by = (await factNow(db, key, id))?.by;
+    if (by && (by.id !== userId || (ends.get(id)?.until ?? null) !== until)) continue;
+    return { memory: key, before: null, after: { id, text, observer: peer, observed: peer } };
+  }
+  return null;
+}
+
 /** Writes a shared sentence as `userId`'s own act, in place of `replaces` when there is one. */
 export async function shareSentence(
   db: Database,
   memory: MemoryService,
   userId: string,
-  { ref, text, until, replaces }: Sentence,
+  sentence: Sentence,
 ): Promise<string> {
+  const { ref, text, until, replaces } = sentence;
   const write = replaces
     ? await memory.update(null, { id: null }, replaces.id, text)
-    : await memory.save(ref, text);
+    : ((await savedBefore(db, memory, userId, sentence)) ?? (await memory.save(ref, text)));
   // A fact it replaces may have had a last day of its own, which was not this sentence's.
   const end = until ? { until, guessed: false, asks: isHealthFact(text) } : null;
   return recordMemoryWrite(db, { kind: "person", id: userId }, write, { end });
@@ -209,19 +238,31 @@ export async function dropOwnNote(
 
 /** How many sentences a memory's page and For you show at most, the newest first. */
 const SHOWN = 20;
+/** How many answers are read for them, since a sentence taken back shows no more. */
+const READ = 200;
 
+/** What still stands of `rows`, which come newest first; a sentence a later one replaced is that one. */
 async function shownShares(db: Database, rows: { row: Row; author: string }[]) {
   const writes = await writesNow(
     db,
     rows.flatMap(({ row }) => (row.change ? [row.change] : [])),
   );
+  const told = new Set<string>();
+  const standing = rows.filter(({ row }) => {
+    if (row.state === "waiting") return true;
+    const now = row.change ? writes.get(row.change)?.current : null;
+    if (!now || told.has(`${row.memory}|${now}`)) return false;
+    told.add(`${row.memory}|${now}`);
+    return true;
+  });
   return Promise.all(
-    rows.map(async ({ row, author }): Promise<SharedFact[]> => {
+    standing.slice(0, SHOWN).map(async ({ row, author }): Promise<SharedFact[]> => {
       const base = { id: row.id, memory: row.memory, author, at: row.createdAt.getTime() };
       if (row.state === "waiting") {
         if (row.text === null) return [];
         const now = row.replacesId ? await factNow(db, row.memory, row.replacesId) : null;
-        const replaces = now?.text ?? row.replacesText;
+        // Null once that fact was removed, so nothing reads as still holding.
+        const replaces = now && (now.text ?? row.replacesText);
         const { text, until } = row;
         return [{ ...base, text, until, fact: null, change: null, changed: false, replaces }];
       }
@@ -265,11 +306,11 @@ export async function recentShares(
   const rows = await withAuthor(db)
     .where(and(eq(memoryShare.memory, memory), or(eq(memoryShare.state, "kept"), waiting)))
     .orderBy(desc(memoryShare.createdAt))
-    .limit(SHOWN);
+    .limit(READ);
   return shownShares(db, rows);
 }
 
-/** What waits for an owner's choice and what no owner has seen yet, for For you. */
+/** What waits for an owner's choice and what no owner has seen yet, for For you, the choices first. */
 export async function newShares(db: Database): Promise<SharedFact[]> {
   const rows = await withAuthor(db)
     .where(
@@ -278,8 +319,8 @@ export async function newShares(db: Database): Promise<SharedFact[]> {
         and(eq(memoryShare.state, "kept"), isNull(memoryShare.seenAt)),
       ),
     )
-    .orderBy(desc(memoryShare.createdAt))
-    .limit(SHOWN);
+    .orderBy(desc(eq(memoryShare.state, "waiting")), desc(memoryShare.createdAt))
+    .limit(READ);
   return shownShares(db, rows);
 }
 
@@ -296,7 +337,7 @@ const choosing = new Set<string>();
 
 /**
  * An owner's choice between a shared fact and the sentence that contradicts it: the new one in its
- * place, the old one alone, or both. A choice made already stands.
+ * place, the old one alone, or both. A choice made already stands, and a second one is refused.
  */
 export async function chooseShare(
   db: Database,
@@ -312,7 +353,8 @@ export async function chooseShare(
     const ref = row ? parseMemoryKey(row.memory) : null;
     if (!row || !ref || (ref.kind !== "company" && ref.kind !== "team"))
       throw new ORPCError("NOT_FOUND");
-    if (row.state !== "waiting" || row.text === null) return;
+    if (row.state !== "waiting" || row.text === null)
+      throw new ORPCError("CONFLICT", { message: "Somebody chose already." });
     const settled = { seenAt: new Date(), replacesId: null, replacesText: null };
     if (choice === "old") {
       await db

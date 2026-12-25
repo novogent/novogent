@@ -158,6 +158,7 @@ export const memory: Catalog["memory"] = {
   shares: {
     recent: "Son öğrenilenler",
     recentWaiting: "Bir sahibi bekliyor. O zamana kadar şu geçerli: “{{text}}”",
+    recentWaits: "Bir sahibi bekliyor.",
     recentChanged: "o zamandan beri değişti",
     title: "Ortak bellekte yeni",
     note: "Kişiler bunları kendi sohbetlerinden çalışma arkadaşlarıyla paylaştı. Bot’lar şimdiden kullanıyor.",
@@ -166,6 +167,7 @@ export const memory: Catalog["memory"] = {
     contradiction: "Bunlardan hangisi doğru?",
     holds: "Biri, ortak bir bilgiyle çelişen bir cümle paylaştı. Sen seçene kadar eskisi geçerli.",
     old: "Şu an geçerli",
+    oldGone: "Hiçbiri. Önceki bilgi kaldırıldı.",
     choose: { new: "Yenisini kullan", old: "Eskisi kalsın", both: "İkisi de kalsın" },
     chosen: {
       new: "Artık yenisi geçerli.",

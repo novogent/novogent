@@ -18,9 +18,9 @@ import { needKind } from "@/components/roster/row";
 import { useShell } from "@/components/shell/shell-context";
 
 /**
- * Adds what an owner has to repair, the person's due reminders, their messages that could not go
- * what colleagues ask of them and what people shared to what waits; a repair that works again only offers to run
- * things.
+ * Adds what an owner has to repair, the person's due reminders, their messages that could not go,
+ * what colleagues ask of them and what people shared to what waits; a repair that works again only
+ * offers to run things.
  */
 function useWithOwn<T extends { count: number }>(waiting: T) {
   const { repairs, unread: repairsUnread, reread: rereadRepairs } = useRepairs();

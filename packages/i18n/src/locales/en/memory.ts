@@ -160,6 +160,7 @@ export const memory = {
   shares: {
     recent: "Recently learned",
     recentWaiting: "Waits for an owner. Until then this holds: “{{text}}”",
+    recentWaits: "Waits for an owner.",
     recentChanged: "changed since",
     title: "New in the shared memory",
     note: "People let their colleagues know this from their own chats. Bots already use it.",
@@ -169,6 +170,7 @@ export const memory = {
     holds:
       "Someone shared a sentence that contradicts a shared fact. The old one holds until you choose.",
     old: "Holds now",
+    oldGone: "Nothing. The earlier fact was removed.",
     choose: { new: "Use the new one", old: "Keep the old one", both: "Keep both" },
     chosen: {
       new: "The new one holds from now on.",

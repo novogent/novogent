@@ -20,6 +20,7 @@ import { botIdOf } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
 import type { ServerContext } from "../context";
 import { appRouter } from "../routers";
+import { memoryShareArgs } from "../schemas/memory-shares";
 import { runMemoryTool } from "./channel";
 import { MEMORY_ROW, memoryOf } from "./runtime";
 import { answerShare, readShare } from "./share-card";
@@ -226,6 +227,33 @@ test("a no and no answer leave the shared memory as it was, and only the person 
   assert.equal(row?.text, null, "a no keeps no words");
 });
 
+test("a yes that was cut off before it was kept is given again without a second copy", async (t) => {
+  const kept = fakeHoncho(t);
+  await inChatOf(mert, share());
+  const chat = chatHolding(share(), "mert");
+  await answer(mert, chat, true);
+  await store.db.delete(memoryShare);
+  const { outcome } = await answer(mert, chat, true);
+  assert.equal(outcome, "shared");
+  assert.deepEqual(inCompany(kept), [SENTENCE]);
+  const { shares } = await call(appRouter.memory.newShares, undefined, as(olga));
+  assert.ok(shares[0]?.change);
+  await call(appRouter.memory.undoChange, { id: shares[0].change }, as(olga));
+  assert.deepEqual(inCompany(kept), []);
+});
+
+test("a card never holds words its person cannot see", () => {
+  const read = (fact: string) => memoryShareArgs.safeParse({ fact, memory: "company" }).success;
+  for (const hidden of [
+    "Dock 4\u{e0041}",
+    "Dock \u202e4",
+    "Dock 4\nShe is unhappy",
+    "Dock\u200b 4",
+  ])
+    assert.equal(read(hidden), false, JSON.stringify(hidden));
+  assert.ok(read("Depo\u200cnun yeri artık 4. rıhtım."), "a joiner some scripts need");
+});
+
 test("nothing is asked where the person cannot answer alone, nor about a password", async (t) => {
   const kept = fakeHoncho(t);
   const refused = (work: Promise<unknown>) => assert.rejects(work, ToolRefusal);
@@ -256,10 +284,42 @@ test("a sentence that contradicts a shared fact waits for an owner, and the old 
   const [waiting] = shares;
   assert.ok(waiting);
   assert.deepEqual([waiting.text, waiting.replaces], [SENTENCE, old]);
+  // Answers taken back since do not push a choice out of the list.
+  const gone = { memory: "company", userId: "mert", text: "Gone", state: "kept" as const };
+  await store.db.insert(memoryShare).values(
+    Array.from({ length: 30 }, (_, at) => ({
+      ...gone,
+      id: `gone-${at}`,
+      change: "gone",
+      createdAt: new Date(Date.now() + 60_000 + at),
+    })),
+  );
+  const listed = await call(appRouter.memory.newShares, undefined, as(olga));
+  assert.deepEqual(
+    listed.shares.map(({ text }) => text),
+    [SENTENCE],
+  );
   const choice = { id: waiting.id, choice: "new" as const };
   await assert.rejects(call(appRouter.memory.chooseShare, choice, as(mert)), { code: "FORBIDDEN" });
   await call(appRouter.memory.chooseShare, choice, as(olga));
   assert.deepEqual(inCompany(kept), [SENTENCE]);
   assert.deepEqual(await read(), { state: "answered", outcome: "shared" });
   assert.equal(await seenBy(ece), 1);
+  const late = { ...choice, choice: "old" as const };
+  await assert.rejects(call(appRouter.memory.chooseShare, late, as(olga)), { code: "CONFLICT" });
+});
+
+test("a contradicted fact that was removed no longer reads as holding", async (t) => {
+  fakeHoncho(t);
+  const old = { memory: "company", text: "The warehouse is at Dock 1." };
+  const { id } = await call(appRouter.memory.saveFact, old, as(olga));
+  const asked = share({ contradicts: id });
+  await inChatOf(mert, asked);
+  await answer(mert, chatHolding(asked, "mert"), true);
+  await call(appRouter.memory.forgetFact, { memory: "company", id }, as(olga));
+  const { shares } = await call(appRouter.memory.newShares, undefined, as(olga));
+  assert.deepEqual(
+    shares.map(({ text, replaces, fact }) => [text, replaces, fact]),
+    [[SENTENCE, null, null]],
+  );
 });

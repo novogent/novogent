@@ -38,15 +38,22 @@ export function SharedLessons({
   );
 }
 
-/** Who said it, which memory it went to, and when. */
+/** Who said it, which memory it went to, when, whether its words changed since, and its last day. */
 function useShareLine() {
   const { t } = useTranslation();
   const words = useRosterWords();
   const teamOf = useTeamOfShare(useBotNames());
-  return ({ author, memory, at }: SharedFact) => {
+  const dayName = useDayName();
+  return ({ author, memory, at, changed, until }: SharedFact) => {
     const team = teamOf(memory);
     const place = team ? t("memory.company.team", { name: team }) : t("memory.company.title");
-    return [author, place, words.time(at, Date.now())].join(" · ");
+    return [
+      author,
+      place,
+      words.time(at, Date.now()),
+      ...(changed ? [t("memory.shares.recentChanged")] : []),
+      ...(until ? [t("memory.learned.until", { day: dayName(until) })] : []),
+    ].join(" · ");
   };
 }
 
@@ -84,7 +91,6 @@ function FreshShare({ share }: { share: SharedFact }) {
   const { t } = useTranslation();
   const finePointer = useFinePointer();
   const line = useShareLine();
-  const dayName = useDayName();
   const { busy, undo } = useUndoShare(share);
   const [editing, setEditing] = useState(false);
   const changeRef = useRef<HTMLButtonElement>(null);
@@ -114,10 +120,7 @@ function FreshShare({ share }: { share: SharedFact }) {
   return (
     <li data-share-id={share.id}>
       <p className="text-pretty break-words">{text}</p>
-      <p className="mt-0.5 text-footnote text-ink-2">
-        {line(share)}
-        {until ? ` · ${t("memory.learned.until", { day: dayName(until) })}` : null}
-      </p>
+      <p className="mt-0.5 text-footnote text-ink-2">{line(share)}</p>
       <div className="mt-1.5 flex flex-wrap gap-2">
         {undo ? (
           <Button size="sm" data-action="undo-share" busy={busy} onClick={() => void undo()}>
@@ -154,7 +157,9 @@ function ContradictionCard({ share }: { share: SharedFact }) {
       <dl className="mt-2 flex flex-col gap-2">
         <div>
           <dt className="text-footnote text-ink-2">{t("memory.shares.old")}</dt>
-          <dd className="text-pretty break-words">{share.replaces}</dd>
+          <dd className="text-pretty break-words">
+            {share.replaces ?? t("memory.shares.oldGone")}
+          </dd>
         </div>
         <div>
           <dt className="text-footnote text-ink-2">{line(share)}</dt>
