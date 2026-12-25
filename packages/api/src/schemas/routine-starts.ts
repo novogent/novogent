@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { botIdSchema } from "./bots";
+
 // What can start a routine besides a time and a webhook: something new at an app its Bot is
 // connected to. Novogent reads the app every few minutes without a model.
 
@@ -93,6 +95,20 @@ export const readyStartsSchema = z.object({
   ),
 });
 export type ReadyStarts = z.infer<typeof readyStartsSchema>;
+
+/** `signIn`: the account is there and needs a new sign-in. `unknown`: it could not be read. */
+export const jobAccountSchema = z.enum(["ready", "signIn", "missing", "unknown"]);
+export type JobAccount = z.infer<typeof jobAccountSchema>;
+
+/** Which Bots the reader may give a ready job, and whether each has the accounts it needs. */
+export const readyAccountsSchema = z.object({
+  bots: z.array(
+    z.object({ botId: botIdSchema, mail: jobAccountSchema, calendar: jobAccountSchema }),
+  ),
+  /** The reader is an owner, who connects an account; anyone else has to ask one. */
+  connects: z.boolean(),
+});
+export type ReadyAccounts = z.infer<typeof readyAccountsSchema>;
 
 /**
  * What the last seven days would have started, before the plain-words condition. `count` is null for

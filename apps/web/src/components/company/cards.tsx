@@ -18,6 +18,7 @@ import { BotFace } from "@/components/bot-face";
 import { Markdown } from "@/components/chat/markdown";
 import { CompanyCardLink } from "@/components/company/card-link";
 import { CardReplies, CardWhy } from "@/components/company/card-reply";
+import { LeftOut } from "@/components/company/left-out";
 import { LaterMenu } from "@/components/for-you/later-menu";
 import { PutOffList } from "@/components/for-you/put-off";
 import { Section } from "@/components/page";
@@ -29,7 +30,8 @@ import { useBotNames } from "@/lib/use-bot-names";
  * For you: the cards Bots raised (the morning brief, follow-ups and deadlines), each rated helpful
  * or not (and why not), postponed for the person alone or marked done, with Undo for the last two;
  * those they postponed fold under the list, and one that is back leads it. With
- * `hideWhenQuiet` it shows nothing while no card is there, as on a phone.
+ * `hideWhenQuiet` it shows no list while no card is there, as on a phone. What the brief and the
+ * person's own look left out folds under it.
  */
 export function HubCards({ hideWhenQuiet = false }: { hideWhenQuiet?: boolean }) {
   const { t } = useTranslation();
@@ -38,7 +40,8 @@ export function HubCards({ hideWhenQuiet = false }: { hideWhenQuiet?: boolean })
   const list = cards.data?.cards ?? [];
   const away = cards.data?.putOff ?? [];
   const held = (cards.data?.later ?? 0) - away.length;
-  if (hideWhenQuiet && cards.data && list.length === 0 && cards.data.later === 0) return null;
+  if (hideWhenQuiet && cards.data && list.length === 0 && cards.data.later === 0)
+    return <LeftOut />;
 
   return (
     <div id="hub-cards" aria-busy={cards.isPending}>
@@ -70,6 +73,7 @@ export function HubCards({ hideWhenQuiet = false }: { hideWhenQuiet?: boolean })
             {t("company.cards.later", { count: held })}
           </p>
         ) : null}
+        <LeftOut />
       </Section>
     </div>
   );

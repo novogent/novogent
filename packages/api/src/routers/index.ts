@@ -67,6 +67,8 @@ import { seenRouter } from "./seen";
 import { secretsRouter } from "./secrets";
 import { bringOverRouter } from "./bring-over";
 import { lessonsRouter } from "./lessons";
+import { looksRouter } from "./looks";
+import { styleRouter } from "./style";
 import { rulesRouter } from "./rules";
 import { neverRulesRouter } from "./never-rules";
 import { viewsRouter } from "./views";
@@ -106,6 +108,8 @@ const company = {
   carryOn: carryOnRouter,
   waits: waitsRouter,
   workPlans: workPlansRouter,
+  looks: looksRouter,
+  style: styleRouter,
   workKinds: workKindsRouter,
   cardChoices: cardChoicesRouter,
   repairs: repairsRouter,

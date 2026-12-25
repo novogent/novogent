@@ -397,6 +397,8 @@ export const ACTION_LINES: {
       starts:
         "Read which ready starts a Bot has (new mail, calendar, table row) and its connections.",
       previewStart:
+      readyAccounts:
+        "Read which Bots have a mail account and a calendar for the ready mail and meeting jobs.",
         "Count what the last seven days would have started for a routine that waits for mail or an app.",
       saveHook:
         "Give a routine a webhook another service calls to start it, or change its events, conditions and most runs an hour.",
@@ -604,6 +606,29 @@ export const ACTION_LINES: {
     },
   },
   repairs: {
+  looks: {
+    about:
+      "A person's own look: you go through your connected accounts for them a few times a day and raise what needs them.",
+    actions: {
+      list: "Read the person's look, what it and the morning brief left out, and how they took its cards.",
+      start: "Start a look; only the person's own device does.",
+      stop: "End a look; only the person's own device does.",
+      leaveOut:
+        "Keep what you saw in a look or the morning brief and did not raise, each with its reason.",
+      raise: "Raise a left out line after all; only a person's own device does.",
+    },
+  },
+  style: {
+    about:
+      "The page about how a person writes their mail: a few lines you follow when you draft for them.",
+    actions: {
+      get: "Read how the person writes their mail; null while they have not allowed such a page.",
+      allow: "Allow such a page; only the person's own device does.",
+      save: "Write the whole page: how they greet, how long they write and how they sign.",
+      addLine: "Add one line you learned from how the person rewrote your draft.",
+      remove: "Delete the page; only the person's own device does.",
+    },
+  },
     about:
       "What a person has to put right before Bots work on: an AI account without credit, a refused key, an ended sign-in.",
     actions: {
@@ -897,8 +922,7 @@ export const ACTION_LINES: {
         "Read a group chat's notes, the page every member reads at each turn, with its version.",
       saveNotes:
         "Write a group chat's notes: the whole text, on the version groups.notes gave. In a group you sit in it needs nobody to ask.",
-      hold:
-        "Hold one Bot of a group chat back while the others go on: stop ends its turn, skip leaves out its next one, quiet keeps it silent until somebody names it.",
+      hold: "Hold one Bot of a group chat back while the others go on: stop ends its turn, skip leaves out its next one, quiet keeps it silent until somebody names it.",
       release: "Let a Bot of a group chat take its turns again, or give a skipped one back.",
       tell: "Say something into the turn one Bot of a group chat runs now.",
       undoNotes: "Put a group chat's notes back to what they were before their last change.",

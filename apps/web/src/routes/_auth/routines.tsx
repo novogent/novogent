@@ -9,8 +9,11 @@ const isSpan = (value: unknown): value is CalendarSpan =>
   value === "day" || value === "week" || value === "month";
 
 export interface RoutinesSearch {
-  /** `calendar` shows the routines on a calendar, `runs` every routine's runs, instead of the list. */
-  view?: "calendar" | "runs";
+  /**
+   * `calendar` shows the routines on a calendar, `runs` every routine's runs and `ready` the ready
+   * jobs, instead of the list.
+   */
+  view?: "calendar" | "runs" | "ready";
   span?: CalendarSpan;
   /** The day the calendar is around, `YYYY-MM-DD`. */
   day?: string;
@@ -19,12 +22,14 @@ export interface RoutinesSearch {
   routine?: string;
 }
 
+const isView = (value: unknown): value is NonNullable<RoutinesSearch["view"]> =>
+  value === "calendar" || value === "runs" || value === "ready";
 const ID = /^[\w.-]{1,80}$/;
 const idOf = (value: unknown) => (typeof value === "string" && ID.test(value) ? value : undefined);
 
 export const Route = createFileRoute("/_auth/routines")({
   validateSearch: (search: Record<string, unknown>): RoutinesSearch => ({
-    view: search.view === "calendar" || search.view === "runs" ? search.view : undefined,
+    view: isView(search.view) ? search.view : undefined,
     span: isSpan(search.span) ? search.span : undefined,
     day:
       typeof search.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(search.day)

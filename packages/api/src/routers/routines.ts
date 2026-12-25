@@ -28,9 +28,10 @@ import {
   type RoutineAction,
   type RoutineResult as ActionResult,
 } from "../company/routine-actions";
+import { lookDesk, lookerOf, othersLooks } from "../company/looks";
 import { namedReview } from "../company/reports";
-import { changeBack, editOf, recordEdit, replacedRoutine } from "../company/routine-edits";
 import { jobOf, plainInstruction } from "../company/routine-jobs";
+import { changeBack, editOf, recordEdit, replacedRoutine } from "../company/routine-edits";
 import { forgetWorth, noteOpening, setWorth, worthOf } from "../company/worth";
 import { CorrectedEnough, NoOpenReport, settleReport } from "../company/routine-reports";
 
@@ -90,10 +91,12 @@ import {
   type Weekday,
 } from "../schemas/routines";
 import {
+  readyAccountsSchema,
   readyStartsSchema,
   START_APPS,
   startPreviewSchema,
   startsWhenSchema,
+  type JobAccount,
   type StartsWhen,
   type StartTrouble,
 } from "../schemas/routine-starts";
@@ -239,10 +242,10 @@ export function toRoutine(
   const name = hermesRoutines.routineName(job);
   const delivery = toDelivery(job.profile, job.deliver);
   const group = groupOf(stored, botId, job.id);
+  const ready = jobOf(job.prompt);
   return {
     id: job.id,
     botId,
-  const ready = jobOf(job.prompt);
     name,
     instruction: ready ? plainInstruction(job.prompt) : (job.prompt ?? "").trim(),
     ...(ready ? { job: ready } : {}),
@@ -364,6 +367,9 @@ export function toRun(run: CronRun): RoutineRun {
     reason: null,
   };
 }
+
+/** A run without its words: another person's look says how it went, not what it read. */
+const unread = <R extends RoutineRun>(run: R): R => ({ ...run, output: null, reason: null });
 
 /** The runs with the pages their results draw, signed for whoever may give the Bot work. */
 async function withPages<R extends RoutineRun>(
@@ -614,7 +620,14 @@ export async function undoRoutineEdit(
   return true;
 }
 
-async function change(
+/** Refuses a change to another person's look, which would read their accounts for somebody else. */
+async function requireOwnLook(context: Context, botId: string, routineId: string): Promise<void> {
+  const looker = await lookerOf(context.db, botId, routineId);
+  if (looker !== null && looker !== askerId(standingOf(context))) throw new ORPCError("FORBIDDEN");
+}
+
+/** Makes or changes a routine, which from then on runs with the rights of whoever asked for it. */
+export async function change(
   context: Context,
   botId: string,
   action: Extract<RoutineAction, { op: "create" | "update" | "setOn" }>,
@@ -631,6 +644,8 @@ async function change(
     (await anothersRoutine(context, context.bot, botId, action.routineId))
   )
     throw refusedToBot(ANOTHERS);
+  if (action.op !== "create" && !(action.op === "setOn" && !action.on))
+    await requireOwnLook(context, botId, action.routineId);
   if (context.bot && action.op !== "setOn") await requireInterval(context, botId, action, signal);
   if (groupId) await requirePostGroup(context, botId, groupId);
   // What a Bot changes is in the change log with its undo.
@@ -673,7 +688,26 @@ async function change(
 async function standBehind(context: Context, botId: string, routineId: string): Promise<void> {
   if (context.bot && (await anothersRoutine(context, context.bot, botId, routineId)))
     throw refusedToBot(ANOTHERS);
+  await requireOwnLook(context, botId, routineId);
   await recordAuthority(context.db, { kind: "routine", botId, routineId }, standingOf(context));
+}
+
+/** Deletes a routine with everything Novogent keeps of it. */
+export async function removeRoutine(
+  context: Context,
+  { botId, routineId }: { botId: string; routineId: string },
+  signal?: AbortSignal,
+): Promise<{ removed: boolean }> {
+  await endTrial(context, botId, routineId, signal).catch(() => undefined);
+  const { value } = await request(context, botId, { op: "remove", routineId }, signal);
+  await forgetResult(context.db, botId, routineId).catch(() => undefined);
+  await forgetAuthority(context.db, { kind: "routine", botId, routineId });
+  await forgetHookSecret(context.db, { botId, routineId });
+  await forgetCalls(context.db, { botId, routineId });
+  await forgetWaits(context.db, botId, routineId);
+  await forgetWorth(context.db, botId, routineId);
+  await lookDesk(context.db).forget(botId, routineId);
+  return value;
 }
 
 /** Stops and deletes the routine's trial, if it has one. */
@@ -771,7 +805,12 @@ export const routinesRouter = {
           instruction: asked ? askedToRead(asked.value.job) : null,
         }),
       );
-      return withDecisions(context.db, await withPages(context, botId, read));
+      const others = await othersLooks(context.db, askerId(standingOf(context)));
+      const hidden = others(botId, fields.routineId);
+      return withDecisions(
+        context.db,
+        await withPages(context, botId, hidden ? read.map(unread) : read),
+      );
     }),
 
   /** How many messages the last run sent, or may have, when it failed; asked before it runs again. */
@@ -845,7 +884,12 @@ export const routinesRouter = {
         recent,
         (run) => looked.get(`${run.botId}\n${run.id}`) ?? { usedTools: null, instruction: null },
       );
-      const pages = await Promise.all(read.map((run) => withPages(context, run.botId, [run])));
+      const others = await othersLooks(context.db, askerId(standingOf(context)));
+      const pages = await Promise.all(
+        read.map((run) =>
+          withPages(context, run.botId, [others(run.botId, run.routineId) ? unread(run) : run]),
+        ),
+      );
       return withDecisions(context.db, pages.flat());
     }),
 
@@ -1051,6 +1095,7 @@ export const routinesRouter = {
     .handler(async ({ context, input: { botId, routineId }, signal }) => {
       if (context.bot && (await anothersRoutine(context, context.bot, botId, routineId)))
         throw refusedToBot(ANOTHERS);
+      await requireOwnLook(context, botId, routineId);
       await endTrial(context, botId, routineId, signal);
       const { value } = await request(context, botId, { op: "prepareTrial", routineId }, signal);
       const behind = { kind: "routine", botId, routineId: value.id } as const;
@@ -1073,6 +1118,7 @@ export const routinesRouter = {
     .output(routineTrialSchema.nullable())
     .errors(errors)
     .handler(async ({ context, input: { botId, routineId }, signal }) => {
+      await requireOwnLook(context, botId, routineId);
       const { value } = await request(context, botId, { op: "trial", routineId }, signal);
       return value && toTrial(value);
     }),
@@ -1105,18 +1151,7 @@ export const routinesRouter = {
     .input(routineRefSchema)
     .output(z.object({ removed: z.boolean() }))
     .errors(errors)
-    .handler(async ({ context, input, signal }) => {
-      const { botId, routineId } = input;
-      await endTrial(context, botId, routineId, signal).catch(() => undefined);
-      const { value } = await request(context, botId, { op: "remove", routineId }, signal);
-      await forgetResult(context.db, botId, routineId).catch(() => undefined);
-      await forgetAuthority(context.db, { kind: "routine", botId, routineId });
-      await forgetHookSecret(context.db, { botId, routineId });
-      await forgetCalls(context.db, { botId, routineId });
-      await forgetWaits(context.db, botId, routineId);
-      await forgetWorth(context.db, botId, routineId);
-      return value;
-    }),
+    .handler(({ context, input, signal }) => removeRoutine(context, input, signal)),
 
   /** The routine's webhook, if it has one, and whether Hermes listens for it. */
   hook: protectedProcedure
@@ -1188,6 +1223,32 @@ export const routinesRouter = {
           ),
         })),
       };
+    }),
+
+  /**
+   * The mail account and the calendar of each Bot the caller may give work, for the ready jobs. One
+   * whose computer does not answer reads as unknown, and the others still show.
+   */
+  readyAccounts: protectedProcedure
+    .output(readyAccountsSchema)
+    .handler(async ({ context, signal }) => {
+      const { access } = context;
+      const bots = await Promise.all(
+        [...access.bots("assign")].map(async (botId) => {
+          const read = await runHostedAppAction(context, botId, { op: "list" }, signal).catch(
+            () => null,
+          );
+          const accounts = read?.value.available ? read.value.accounts : [];
+          const at = (wanted: string): JobAccount => {
+            if (!read) return "unknown";
+            const states = accounts.filter(({ app }) => app === wanted).map(({ state }) => state);
+            if (states.includes("active")) return "ready";
+            return states.length > 0 ? "signIn" : "missing";
+          };
+          return { botId, mail: at(START_APPS.mail), calendar: at(START_APPS.calendar) };
+        }),
+      );
+      return { bots, connects: access.owner };
     }),
 
   /**

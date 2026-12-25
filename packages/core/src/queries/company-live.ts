@@ -69,6 +69,7 @@ export function useCompanyLive(): void {
   useOrganizationTicks({ client, onChange: organization });
   const cards = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: orpc.cards.list.key() });
+    void queryClient.invalidateQueries({ queryKey: orpc.looks.list.key() });
     // The server says it only to the person whose own put-off changed.
     void queryClient.invalidateQueries({ queryKey: orpc.putOff.key() });
   }, [orpc, queryClient]);

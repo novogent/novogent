@@ -8,7 +8,7 @@ import { Segmented } from "@novogent/ui/components/segmented";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { CalendarDays, ChevronRight, Plus } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { useWorkTitle } from "@/components/board/work-switch";
 import { BotFace } from "@/components/bot-face";
@@ -24,17 +24,18 @@ import { orpc } from "@/utils/orpc";
 import { useRoutineToggle } from "./actions";
 import { ChatWaits } from "./chat-waits";
 import { RoutinesHeld } from "./parts";
+import { ReadyJobs } from "./ready-jobs";
 import { RoutineCalendar } from "./routine-calendar";
 import { RoutineList } from "./routine-list";
 import { RoutinePane } from "./routine-pane";
 import { RunsList } from "./runs-list";
 
-type View = "list" | "calendar" | "runs";
+type View = "list" | "calendar" | "runs" | "ready";
 
 /**
  * Every Bot's routines on one page: grouped by when they next run, with the open one beside the
- * list where the window has room; all of them on a calendar (`?view=calendar`); or every run they
- * made (`?view=runs`). On a phone the page is the Work tab's, and the bar opens the calendar.
+ * list where the window has room; all of them on a calendar (`?view=calendar`); every run they made
+ * (`?view=runs`); or the ready jobs to choose one from (`?view=ready`). On a phone the page is the Work tab's, and the bar opens the calendar.
  */
 export function AllRoutines({
   search,
@@ -95,11 +96,16 @@ export function AllRoutines({
       look="view"
       legend={t("routines.calendar.views")}
       value={view}
-      options={(["list", "calendar", "runs"] as const).map((value) => ({
-        value,
-        label: t(`routines.calendar.${value}`),
-        name: t(`routines.calendar.${value}`),
-      }))}
+      options={[
+        ...(["list", "calendar", "runs"] as const).map((value) => ({
+          value,
+          label: t(`routines.calendar.${value}`),
+          name: t(`routines.calendar.${value}`),
+        })),
+        ...(available.length
+          ? [{ value: "ready" as const, label: t("readyJobs.open"), name: t("readyJobs.title") }]
+          : []),
+      ]}
       onChange={(next) => onSearch({ view: next === "list" ? undefined : next })}
       className={wide ? "shrink-0" : undefined}
     />
@@ -173,7 +179,14 @@ export function AllRoutines({
         <div className="space-y-4">
           <RoutinesHeld list={all.data} />
           {view === "list" ? <ChatWaits /> : null}
-          {!any && offline.size ? null : !any ? (
+          {view === "ready" && available.length ? (
+            <div className="max-w-160 space-y-4">
+              {wide || !any ? null : views}
+              <p className="px-1 text-subhead text-pretty text-ink-2">{t("readyJobs.intro")}</p>
+              <ReadyJobs />
+              <OwnRoutine bots={available} />
+            </div>
+          ) : !any && offline.size ? null : !any ? (
             <section className="pt-6 text-center">
               <h2 className="font-heading text-title">{t("routines.allEmptyTitle")}</h2>
               <p className="mx-auto mt-1 max-w-90 text-subhead text-ink-2">
@@ -184,8 +197,9 @@ export function AllRoutines({
                 )}
               </p>
               {available.length ? (
-                <div className="mx-auto mt-6 max-w-120 text-start">
-                  <BotChoices bots={available} />
+                <div className="mx-auto mt-6 max-w-160 space-y-4 text-start">
+                  <ReadyJobs />
+                  <OwnRoutine bots={available} />
                 </div>
               ) : null}
             </section>
@@ -239,9 +253,39 @@ export function AllRoutines({
         </div>
       )}
       <Sheet open={choosing} onOpenChange={setChoosing} title={t("routines.newFor")}>
+        <Link
+          to="/routines"
+          search={{ view: "ready" }}
+          data-action="ready-jobs"
+          onClick={() => setChoosing(false)}
+          className="card mb-4 flex min-h-14 items-center gap-3 px-4 py-2.5 hover:bg-fill-2"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block text-body font-medium">{t("readyJobs.title")}</span>
+            <span className="block text-footnote text-pretty text-ink-2">
+              {t("readyJobs.intro")}
+            </span>
+          </span>
+          <ChevronRight className="size-4 shrink-0 text-ink-3" aria-hidden />
+        </Link>
         <BotChoices bots={available} />
       </Sheet>
     </Page>
+  );
+}
+
+/** Below the ready jobs: the way to a routine in the person's own words. */
+function OwnRoutine({ bots }: { bots: Bot[] }) {
+  const { t } = useTranslation();
+  const id = useId();
+  return (
+    <section aria-labelledby={id}>
+      <h2 id={id} className="px-1 font-heading text-body font-medium compact:text-title">
+        {t("readyJobs.own")}
+      </h2>
+      <p className="px-1 pb-2 text-footnote text-pretty text-ink-2">{t("readyJobs.ownIntro")}</p>
+      <BotChoices bots={bots} />
+    </section>
   );
 }
 

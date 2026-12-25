@@ -121,7 +121,9 @@ FREE_ACTIONS = frozenset(f"{area}.{name}" for area, names in {
     "reports": "state report scorecard",
     "roster": "refresh setPrimary search sections.create sections.rename sections.remove "
               "sections.restore sections.file",
-    "routines": "list all runs recentRuns choices hook calls starts remove",
+    "looks": "list leaveOut",
+    "style": "get save addLine",
+    "routines": "list all runs recentRuns choices hook calls starts readyAccounts remove",
     "rules": "list get save propose remove",
     "settings": "server hermesReach hermesUpdate cancelHermesUpdate keepAwake setKeepAwake configIssues "
                 "securityAudit runSecurityAudit about whatsNew markWhatsNew menu setMenu undoMenu "

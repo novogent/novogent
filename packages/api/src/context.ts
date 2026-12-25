@@ -2,6 +2,7 @@ import type { Session } from "@novogent/auth";
 import type { Database } from "@novogent/db";
 import type { HermesHub } from "@novogent/hermes";
 
+import type { Run } from "./company/callbacks";
 import type { CompanyHermes } from "./company/installations";
 import type { Workspace, WorkspaceStep } from "./schemas/workspaces";
 
@@ -23,6 +24,8 @@ export interface BotCaller {
   person: Person | null;
   /** The Hermes session the call comes from, for what belongs to that conversation. */
   session?: string | null;
+  /** The routine or card whose run makes the call, as Hermes named it. */
+  run?: Run | null;
   /** The secret fields of this call's input the Bot filled from files with values it made itself. */
   handed?: readonly string[];
   /**

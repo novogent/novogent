@@ -1,0 +1,150 @@
+import type { Catalog } from "../en";
+
+export const readyJobs: Catalog["readyJobs"] = {
+  title: "Hazır işler",
+  intro:
+    "Ne yapılmasını istediğini seç. Her iş kendi başına çalışmadan önce sana bir sonuç gösterir.",
+  own: "Başka bir şey",
+  ownIntro: "Bir Bot seçip kendi rutinini yaz ya da örneklerinden başla.",
+  loadError: "Bot’larının hesaplarına şu an bakılamıyor. Yeniden dene.",
+  open: "Hazır",
+  state: {
+    ready: "Hazır",
+    needsMail: "Gmail hesabı gerekiyor",
+    needsCalendar: "Google takvimi gerekiyor",
+    signInMail: "Gmail hesabında yeniden oturum açmak gerekiyor",
+    signInCalendar: "Google takviminde yeniden oturum açmak gerekiyor",
+    askOwner: "Bağlaması için bu Novogent’in sahiplerinden birine söyle.",
+    unread: "Hesaplara bakılamadı",
+    done: "Zaten kurulu: {{bots}}",
+  },
+  connect: "Bağla",
+  choose: "Kur",
+  show: "Göster",
+  jobs: {
+    look: {
+      name: "Sen sormadan seni bekleyenleri öğren",
+      example: "“Tedarikçi perşembe teslimatını pazartesiye aldı. Cevap verelim mi?”",
+    },
+    "mail-important": {
+      name: "Önemli postalardan haberin olsun",
+      example: "“Lena Wolf cumaya kadar sözleşme için onayını bekliyor.”",
+      ask: "Ne sıklıkta baksın?",
+    },
+    "mail-answers": {
+      name: "Postalarının cevaplarını taslak olarak bul",
+      example: "“3 taslak hazır. Bir postada indirim isteniyor: önce ona sen karar ver.”",
+      ask: "Ne sıklıkta baksın?",
+    },
+    "mail-follow-up": {
+      name: "Cevap gelmeyen postaları takip et",
+      example: "“2 hatırlatma taslak olarak hazır: Marco ve matbaa için.”",
+      ask: "Kaç gün cevap gelmezse?",
+    },
+    "mail-sort": {
+      name: "Postaların etiketlerle ayrılsın",
+      example: "“12 posta ayrıldı: 3’ü cevap bekliyor, 9’u okunacak.”",
+      ask: "Ne sıklıkta ayırsın?",
+    },
+    "meeting-page": {
+      name: "Dışarıdan konuk olan her toplantıdan önce bir sayfa al",
+      example:
+        "“10:00, Ana Ruiz, satın almacı. Ona son olarak salı günü yazdın. Açık konu: fiyat listesi.”",
+      ask: "Toplantıdan ne kadar önce?",
+    },
+    "after-meeting": {
+      name: "Toplantı notlarını görevlere ve posta taslaklarına çevir",
+      example: "“4 görev açıldı, Ana için de konuştuklarınızı özetleyen bir taslak hazır.”",
+    },
+  },
+  promise: {
+    "mail-important": "Postalarını yalnızca okur. Hiçbir şey göndermez, hiçbir şeyi değiştirmez.",
+    "mail-answers":
+      "Taslakları yazışmanın içine koyar, hiçbirini göndermez. Karar vermen gereken postaya taslak yazmaz ve nedenini söyler.",
+    "mail-follow-up": "Taslakları yazışmanın içine koyar, hiçbirini göndermez.",
+    "mail-sort": "Yalnızca etiket ekler. Hiçbir postayı silmez, arşivlemez ya da taşımaz.",
+    "meeting-page": "Takvimini ve postalarını yalnızca okur. Toplantıya katılmaz, kayıt almaz.",
+  },
+  every_one: "Her dakika",
+  every_other: "{{count}} dakikada bir",
+  days_one: "{{count}} gün",
+  days_other: "{{count}} gün",
+  before_one: "{{count}} dakika önce",
+  before_other: "{{count}} dakika önce",
+  who: "Hangi Bot yapsın?",
+  styleHint: "Bot, “Nasıl yazıyorsun” sayfanda yazdığı gibi yazar.",
+  styleOpen: "Sayfayı aç",
+  setup: {
+    try: "Bana bir sonuç göster",
+    trying: "İlk sonuç hazırlanıyor",
+    tryingNote:
+      "Sonra nasıl okuyacaksa şimdi de öyle okur. Hiçbir şey gönderilmez ya da değişmez. Birkaç dakika sürebilir.",
+    result: "Bulduğu bu",
+    nothing: "Şu an söyleyecek bir şey bulmadı. Bu da iyi bir sonuç.",
+    wouldDo: "Bunları da yapacaktı",
+    keep: "Aç",
+    leave: "Vazgeç",
+    on: "{{name}} açıldı.",
+    failed: "Kurulamadı. Hiçbir şey kaydedilmedi. Yeniden dene.",
+    triedReason: "İlk sonuç alınamadı, bu yüzden hiçbir şey kaydedilmedi. {{reason}}",
+    triedFailed: "İlk sonuç alınamadı, bu yüzden hiçbir şey kaydedilmedi. Yeniden dene.",
+    dropFailed: "Denediğin rutin silinemedi. Kapalı olarak listede duruyor.",
+  },
+  look: {
+    question:
+      "Bu Bot ara sıra bağlı hesaplarına bakıp seni bekleyen bir şey olduğunda haber versin mi?",
+    does: "Bağlı postayı ve takvimi okur. Her bakışta en çok bir kart açar, onu da yalnızca sen görürsün.",
+    never:
+      "Novogent bakarken bunun dışındaki her şeyi engeller: hiçbir şey gönderemez, değiştiremez, site açamaz. Posta kutuna taslak bırakabilir.",
+    cost: "Her bakış AI hesabından biraz kullanır, her gün.",
+    often: "Günde kaç kez?",
+    times_one: "Bir kez",
+    times_other: "{{count}} kez",
+    yes: "Evet, benim için bak",
+    started: "İlk bakış başladı. Seni bekleyenler Şirket sayfasında görünür.",
+    startFailed: "Başlatılamadı. Yeniden dene.",
+    on: "{{bot}} senin için bağlı hesaplarına bakıyor.",
+    stop: "Bakmayı bırak",
+    stopped: "Artık hesaplarına bakmıyor.",
+    stopFailed: "Durdurulamadı. Yeniden dene.",
+  },
+  leftOut: {
+    title_one: "Dışarıda bırakılanlar ({{count}})",
+    title_other: "Dışarıda bırakılanlar ({{count}})",
+    raise: "Bunu getir",
+    raiseThis: "Bunu getir: {{title}}",
+    raisedMark: "Getirildi",
+    raised: "Artık bir kart. Bot bundan sonra buna benzerlerine de bakar.",
+    raiseFailed: "Getirilemedi. Yeniden dene.",
+    own: "Bunu yalnızca sen görürsün",
+  },
+  after: {
+    notes: "Notların ya da konuşmanın dökümü",
+    notesHint: "Buraya yapıştır. Bir sohbet açılır ve Bot hemen başlar.",
+    send: "Başlat",
+    message:
+      "Bir toplantıdan notlarım aşağıda. Birinin yapması gereken her şey için bir görev aç; notlarda yazıyorsa kimin, ne zamana kadar yapacağını da ekle. Bağlı bir posta hesabı varsa toplantı sonrası postaları taslak olarak hazırla, hiçbirini gönderme. Notlar belirsiz olduğu için dışarıda bıraktıklarını bana söyle.",
+  },
+  chatFailed: "Sohbet başlatılamadı. Yeniden dene.",
+  style: {
+    title: "Nasıl yazıyorsun",
+    row: "Bot’larının taslakları için: nasıl selam verirsin, ne kadar uzun yazarsın, nasıl bitirirsin",
+    intro:
+      "Postalarına taslak hazırlayan Bot’lar bu satırlara uyar. Bu sayfayı yalnızca sen görür ve değiştirirsin, istediğin zaman silebilirsin.",
+    none: "Bir Bot gönderdiğin postaların bir kısmını okuyup nasıl yazdığını birkaç satırla not edebilir. Postaları ve içlerindeki isimleri saklamaz.",
+    who: "Hangi Bot okusun?",
+    noMail: "Henüz hiçbir Bot’unun posta hesabı yok.",
+    allow: "Evet, nasıl yazdığımı öğren",
+    learn:
+      "Postalarımı nasıl yazdığımı öğren. Gönderdiğim en yeni 30 kadar postayı oku, iletilenleri ve otomatik olanları atla. Nasıl selam verdiğimi, ne kadar uzun ve ne kadar resmî yazdığımı, nasıl bitirdiğimi en çok sekiz kısa satırla not et. İsim, adres ya da postalarda yazanları saklama. Satırları style.save eylemiyle kaydet ve bana göster.",
+    waiting:
+      "Burada henüz bir şey yazmıyor. Bot öğreniyor olabilir, istersen kendin de yazabilirsin.",
+    label: "Sayfan",
+    save: "Kaydet",
+    saved: "Kaydedildi.",
+    remove: "Bu sayfayı sil",
+    removed: "Silindi. Artık hiçbir Bot nasıl yazdığını öğrenmez.",
+    failed: "Kaydedilemedi. Yeniden dene.",
+    loadError: "Bu sayfa şu an yüklenemiyor. Yeniden dene.",
+  },
+};

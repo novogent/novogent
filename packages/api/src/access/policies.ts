@@ -320,6 +320,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     calls: assign,
     starts: assign,
     previewStart: assign,
+    readyAccounts: filtered(BY_BOT),
     saveHook: owner,
     setHookOn: owner,
     tryHook: owner,
@@ -353,6 +354,20 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     cancel: chat,
   },
   repairs: { list: owner, checkAgain: owner, dismiss: owner },
+  looks: {
+    list: filtered("the caller's own look, and what the morning brief left out by Bot"),
+    start: assign,
+    stop: account,
+    leaveOut: filtered("the run of a look, for its person, or of the morning brief"),
+    raise: filtered("the caller's own look, and what the morning brief left out by Bot"),
+  },
+  style: {
+    get: filtered(OWN_RECORD),
+    allow: account,
+    save: filtered(OWN_RECORD),
+    addLine: filtered(OWN_RECORD),
+    remove: account,
+  },
   lookout: {
     current: chat,
     open: filtered(OWN_RECORD),

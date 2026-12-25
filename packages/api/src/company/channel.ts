@@ -41,6 +41,7 @@ import {
   type Run,
 } from "./callbacks";
 import type { CompanySource } from "./installations";
+import { lookRaising } from "./looks";
 import { botIdOf, companyBot, discoverBots } from "./identity";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { readFile, stat, unlink, utimes } from "node:fs/promises";
@@ -821,19 +822,28 @@ async function runTool(
         ...call.args,
         ...(await origin(call.args.card_id, "steer")),
       });
-    case "raise_card":
+    case "raise_card": {
+      // What a person's own look raises is theirs alone, whatever card it names.
+      const looker = await lookRaising(options, profile, input.run);
+      const { forUser } = await origin(call.args.card_id);
       return cardDesk(options).raiseByBot(
         profile,
-        call.args,
-        (await origin(call.args.card_id)).forUser,
+        { ...call.args, card_id: looker === null ? call.args.card_id : undefined },
+        looker ?? forUser,
       );
+    }
     case "update_directory":
       await requireKeeper(options, await caller());
       return organizationDesk(options).keep(profile, call.args);
     case "find_novogent_action":
       return discoverActions(options, await caller(), call.args);
     case "run_novogent_action":
-      return runAction(options, { ...(await caller()), session: session.id }, call.args, signal);
+      return runAction(
+        options,
+        { ...(await caller()), session: session.id, run: input.run ?? null },
+        call.args,
+        signal,
+      );
     case "request_secret":
       return requestSecret(await caller(), call.args);
     case "request_scan":
