@@ -712,6 +712,34 @@ test("a note that waited behind a slow push is not sent once its device is turne
   assert.equal(s.sent.length, 1);
 });
 
+test("a reminder kept for the person's other devices goes nowhere once the decision is answered", async () => {
+  const s = setup();
+  const me = await s.person("Me");
+  await s.device(me);
+  const laptop = await s.device(me);
+  await s.tab(me, { tab: "tab-laptop", device: laptop, active: false, here: true });
+  await s.hear({
+    kind: "note",
+    eventId: "decision-reminder:d1",
+    fact: {
+      kind: "decision",
+      botId: ada,
+      botName: "ADA",
+      decisionId: "d1",
+      title: "Renew?",
+      recommendation: null,
+      actions: [],
+      reminder: { silence: null },
+    },
+  });
+  assert.deepEqual(s.to(), [laptop]);
+  await s.hear({ kind: "answered", key: "decision:d1" });
+  await s.tab(me, { tab: "tab-laptop", gone: true });
+  await s.notifier.settle();
+  await s.notifier.idle();
+  assert.deepEqual(s.to(), [laptop]);
+});
+
 test("a note hidden by a chat on screen is told once that tab goes quiet without a goodbye", async () => {
   const s = setup();
   const me = await s.person("Me");

@@ -26,6 +26,7 @@ import { MEMORY_ROW } from "../memory/runtime";
 import { appRouter } from "../routers";
 import type { Run, Sender } from "./callbacks";
 import { executePlugin } from "./channel";
+import { decisionDesk, readDecision } from "./decisions";
 import { botIdOf } from "./identity";
 import { bindTestProfiles } from "./identity.fixtures";
 import { writeAccountIn } from "./messaging-accounts";
@@ -491,6 +492,33 @@ test("a person's words in somebody else's conversation give its turn none of the
   for (const at of [mine, chat]) await tool("check_authority", { revision: null, acts: true }, at);
   assert.equal(await write(mine), "");
   assert.equal(await write(chat), "", "her own Bot Chat");
+});
+
+test("silence settles a question only where somebody stands behind the turn that asked it", async () => {
+  await testConversation(store.db, "olga", ada);
+  hermesChats("s-chat");
+  running.set("s-chat", "person:olga/1");
+  const hers = { session: "s-chat", turn: "t1" };
+  await tool("check_authority", { revision: null, acts: true }, hers);
+  const ask = {
+    title: "Which cover?",
+    options: ["Blue", "Red"],
+    recommendation: "Blue",
+    cost_of_waiting: "A day",
+    about: "none",
+    silence_default: "Blue",
+    deadline_minutes: 60,
+  };
+  const askedIn = async (at: At) => {
+    const answer = await tool("escalate", ask, at);
+    assert.ok(answer.ok, errorOf(answer));
+    const { id } = z.object({ result: z.object({ id: z.string() }) }).parse(answer.body).result;
+    return (await readDecision(store.db, id))?.silenceDefault;
+  };
+  assert.equal(await askedIn(hers), "1");
+  assert.equal(await askedIn({}), null, "anybody may have written");
+  await decisionDesk(server()).idle();
+  decisionDesk(server()).stop();
 });
 
 test("a conversation starts no more turns once its person may not talk with the Bot", async () => {

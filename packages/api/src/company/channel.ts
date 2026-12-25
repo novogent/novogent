@@ -620,6 +620,11 @@ async function runTool(
     await verify?.();
     return found;
   };
+  /** Somebody outside may have written what the turn follows; one nobody stands behind says not who. */
+  const wordsMayBeOutside = async () => {
+    const { person, work } = await caller();
+    return !person && (!work || work.outside === true);
+  };
   const desk = decisionDesk(options);
   /** The card a tool names: the run's own, or one the turn may `use` or `steer` as on the board. */
   const cardOf = async (card: string, as: "use" | "steer") =>
@@ -757,7 +762,7 @@ async function runTool(
       return desk.escalate(profile, {
         ...call.args,
         ...(await origin(call.args.card_id, "steer")),
-        outside: Boolean((await caller()).work?.outside),
+        outside: await wordsMayBeOutside(),
       });
     case "report_metric":
       await requireAsked(options, await caller());

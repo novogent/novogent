@@ -976,6 +976,7 @@ export class Notifier {
       if (this.stopped) return;
       if (moment.kind === "answered") {
         this.asks.delete(moment.key);
+        this.forgetReminder(moment.key);
         this.calls.answered(moment.key);
         return;
       }
@@ -1015,6 +1016,15 @@ export class Notifier {
         if (audience) await this.send(notice, userId, audience.to, ask);
       }
     });
+  }
+
+  /** A decision's reminder still kept for later has nothing left to say once it is answered. */
+  private forgetReminder(key: string): void {
+    for (const kept of [this.held, this.hidden])
+      for (const mine of kept.values())
+        for (const [tag, { notice }] of mine)
+          if (notice.fact.kind === "decision" && key === `decision:${notice.fact.decisionId}`)
+            mine.delete(tag);
   }
 
   private async hears(userId: string, fact: NoteFact): Promise<boolean> {
