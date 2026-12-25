@@ -97,11 +97,12 @@ export async function changeSaved(
   { id, ...change }: SavedChange,
 ): Promise<void> {
   if (change.shared && !access.owner) throw new SharingRefused();
-  if (change.botId) access.require(change.botId, "see");
   const [row] = await db.select().from(savedMessage).where(eq(savedMessage.id, id));
   const mine = row?.userId === userId;
   const ends = row?.shared && access.owner && change.shared === false;
   if (!row || (!mine && !ends)) throw new SavedNotFound();
+  // One tied to a Bot that has since left, or left the person's reach, can still be renamed.
+  if (change.botId && change.botId !== row.botId) access.require(change.botId, "see");
   await db
     .update(savedMessage)
     .set(mine ? { ...change, name: change.name ?? row.name } : { shared: false })

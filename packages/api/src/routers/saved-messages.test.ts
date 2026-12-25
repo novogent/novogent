@@ -5,7 +5,7 @@ import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import { HermesHub } from "@novogent/hermes";
 import { call, ORPCError } from "@orpc/server";
 
-import { testPerson } from "../access/access.fixtures";
+import { testGrant, testPerson } from "../access/access.fixtures";
 import { botIdOf } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
 import type { Context } from "../context";
@@ -59,8 +59,16 @@ test("a person keeps, orders, changes, deletes and puts back their own", async (
   assert.ok(kept);
   await call(saved.remove, { id: kept.id }, deniz);
   const { name, text, botId, shared, position } = kept;
-  await call(saved.save, { name, text, botId, shared, position }, deniz);
+  const back = await call(saved.save, { name, text, botId, shared, position }, deniz);
   assert.deepEqual(await names(deniz), ["Spelling and tone", "Short"]);
+
+  await testGrant(store.db, "deniz", ada);
+  await call(saved.change, { id: back.id, name: "Tone", botId: ada }, deniz);
+  assert.deepEqual(await names(deniz), ["Tone", "Short"]);
+  await assert.rejects(
+    call(saved.change, { id: second.id, botId: ada }, deniz),
+    refusedAs("NOT_FOUND"),
+  );
 });
 
 test("only an owner offers one to everyone, and a Bot's reaches whoever talks with it", async () => {

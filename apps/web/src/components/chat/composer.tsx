@@ -248,7 +248,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   const chosen: BusyInput = files.length && own === "redirect" ? "queue" : own;
   const fine = useFinePointer();
 
-  useEffect(() => setActive(0), [looked]);
+  useEffect(() => setActive(0), [looked, query]);
 
   const addFiles = (picked: File[]) => {
     if (!editing && !preparing) add(picked);
