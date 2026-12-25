@@ -6,6 +6,7 @@
 import type { Bot } from "@novogent/api/schemas/bots";
 import type { BotSpend, BudgetScope, BudgetState } from "@novogent/api/schemas/budget";
 import type { DecisionView } from "@novogent/api/schemas/company";
+import type { LaterMessage } from "@novogent/api/schemas/later";
 import { conversationPlace } from "@novogent/api/schemas/conversation";
 import {
   inQuietHours,
@@ -295,6 +296,40 @@ export class ReminderNews {
       );
     }
     return notes;
+  }
+}
+
+/** A note when a message the person set for later could not go; the chat it is in says more. */
+export class LaterNews {
+  private told: Set<string> | null = null;
+
+  hear(messages: readonly LaterMessage[], choices: NoteChoices, t: NoteTranslate): DesktopNote[] {
+    const unsent = messages.filter(({ state }) => state === "unsent");
+    const known = this.told;
+    const keyOf = ({ id, sendAt }: LaterMessage) => `later:${id}:${sendAt}`;
+    this.told = new Set(unsent.map(keyOf));
+    if (!known) return [];
+    const silent = inQuietHours(choices.quietHours, Date.now());
+    return unsent.flatMap((message): DesktopNote[] => {
+      const { id, chat, text, problem } = message;
+      const place = conversationPlace(chat);
+      if (!place || !problem || known.has(keyOf(message))) return [];
+      const said = noteText(
+        { kind: "unsent", botId: "", botName: "", forUser: "", id, problem, text },
+        t,
+        { hideContent: choices.hideContent },
+      );
+      if (!said) return [];
+      const note = {
+        eventId: keyOf(message),
+        title: said.title,
+        body: said.body.slice(0, LINE_MAX),
+        silent,
+      };
+      return place.kind === "group"
+        ? [{ ...note, groupId: place.groupId }]
+        : [{ ...note, botId: place.botId, topic: place.topic }];
+    });
   }
 }
 

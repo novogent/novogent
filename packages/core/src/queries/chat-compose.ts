@@ -19,6 +19,10 @@ import { useApi } from "./api.ts";
 
 /** How a message goes while a reply is written, or as a request the Bot does in the background. */
 export type SendWay = BusyInput | "background";
+/** A message that goes at a time of its writer's choosing (epoch ms). */
+export interface SendAt {
+  at: number;
+}
 
 type OwnMessage = Extract<TimelineEntry, { kind: "user" }>;
 
@@ -43,6 +47,7 @@ export function useChatCompose({
   onSent,
   onModel,
   onModelRefused,
+  onLater,
 }: {
   /** Names the open chat, so what was begun in one is not finished in another. */
   chatKey: string;
@@ -61,6 +66,8 @@ export function useChatCompose({
   onModel: (query: string) => void;
   /** Says that the person may not change the Bot's model. */
   onModelRefused: () => void;
+  /** Keeps a message for its time; false when it was not kept, and it then comes back. */
+  onLater?: (text: string, files: StagedFile[], at: number) => Promise<boolean>;
 }) {
   const { t } = useTranslation();
   const { tell } = useApi();
@@ -73,9 +80,11 @@ export function useChatCompose({
   const [carriedAt, setCarriedAt] = useState<{ chat: string; id: string } | null>(null);
   const carried = carriedAt?.chat === chatKey && splitNoteQuote(text) ? carriedAt.id : null;
   const now = useRef(text);
+  const openChat = useRef(chatKey);
   useEffect(() => {
     now.current = text;
-  }, [text]);
+    openChat.current = chatKey;
+  }, [text, chatKey]);
 
   const failed = useCallback((words: string) => tell({ tone: "error", text: words }), [tell]);
 
@@ -153,7 +162,7 @@ export function useChatCompose({
   const submit = (
     written: string,
     files: StagedFile[],
-    how?: SendWay,
+    how?: SendWay | SendAt,
     sending?: ReadonlyMap<string, MarkSending>,
   ) => {
     const words = written.trim();
@@ -182,6 +191,27 @@ export function useChatCompose({
       return;
     }
     const slash = files.length === 0 ? parseSlash(words) : null;
+    if (typeof how === "object") {
+      const command =
+        slash &&
+        (OWN.has(slash.name) ||
+          UNAVAILABLE_COMMANDS.has(slash.name) ||
+          commands.some(({ name }) => name === slash.name));
+      if (command) {
+        tell({ text: t("chat.later.noCommands") });
+        return;
+      }
+      clear();
+      setCarriedAt(null);
+      void onLater?.(withQuotes(quotes, words, sending), files, how.at).then((kept) => {
+        if (kept) return;
+        // What was written since the files began to go up stays, under what came back.
+        const since = openChat.current === chatKey ? now.current.trim() : "";
+        setText(since ? `${words}\n\n${since}` : words);
+        setQuotes((held) => [...quotes, ...held]);
+      });
+      return;
+    }
     if (slash && (OWN.has(slash.name) || commands.some(({ name }) => name === slash.name))) {
       if (TAKES_TEXT.has(slash.name) && !slash.arg) {
         tell({ text: t("chat.commands.needsText", { name: slash.name }) });
@@ -320,6 +350,7 @@ export function useAttachedFiles<F extends { name: string; size: number; type: s
     for (const item of added) {
       const staged = (up: StagedFile["upload"]): StagedFile => ({
         upload: up,
+        file: item.file,
         local: {
           kind: up.kind,
           name: item.file.name,

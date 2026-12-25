@@ -1,4 +1,5 @@
 import type { Ask } from "@novogent/api/schemas/chat";
+import type { LaterProblem } from "@novogent/api/schemas/later";
 import type { NoteFact } from "@novogent/api/schemas/notifications";
 
 import { joinList } from "@novogent/i18n/languages";
@@ -56,6 +57,8 @@ export type NoteKey =
   | "notifications.note.cardHidden"
   | "notifications.note.reminder"
   | "notifications.note.reminderHidden"
+  | "notifications.note.unsent"
+  | `chat.later.problem.${LaterProblem}`
   | "notifications.note.ruleTitle"
   | "notifications.note.ruleHidden"
   | "notifications.note.rule.added"
@@ -345,6 +348,13 @@ export function noteText(
         title: t("notifications.note.reminder"),
         body: hideContent ? t("notifications.note.reminderHidden") : clip(oneLine(fact.text)),
       };
+    case "unsent": {
+      const why = t(`chat.later.problem.${fact.problem}`);
+      return {
+        title: t("notifications.note.unsent"),
+        body: hideContent ? why : clip(oneLine(`${why} ${readableText(fact.text)}`)),
+      };
+    }
     case "takeover":
       return {
         title: clip(oneLine(fact.botName), NOTE_TITLE_MAX),

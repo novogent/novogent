@@ -7,6 +7,7 @@ import {
   DecisionNews,
   type DesktopNote,
   type NoteChoices,
+  LaterNews,
   ReminderNews,
   UNREAD_CHOICES,
 } from "../notifications/desktop.ts";
@@ -69,6 +70,26 @@ export function useReminderNews(choices: NoteChoices | undefined, notify: Notify
     const say: NoteTranslate = (key, values) => t(key, values ?? {});
     for (const note of news.current.hear(due, choices, say)) notify(note);
   }, [due, ready, choices, t, notify]);
+}
+
+/** A note when a message the person set for later could not go. */
+export function useLaterNews(choices: NoteChoices | undefined, notify: Notify): void {
+  const { orpc } = useApi();
+  const { t } = useTranslation();
+  const list = useQuery({
+    ...orpc.later.list.queryOptions(),
+    enabled: notify !== undefined,
+    meta: { ownErrorState: true },
+  });
+  const news = useRef<LaterNews | null>(null);
+
+  useEffect(() => {
+    if (!notify) news.current = null;
+    if (!notify || !choices || !list.data) return;
+    news.current ??= new LaterNews();
+    const say: NoteTranslate = (key, values) => t(key, values ?? {});
+    for (const note of news.current.hear(list.data.messages, choices, say)) notify(note);
+  }, [list.data, choices, t, notify]);
 }
 
 /** A note for each decision that starts waiting while the app runs. */

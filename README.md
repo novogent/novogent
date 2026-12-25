@@ -39,6 +39,7 @@ The film (75 seconds, no sound) and the pictures on this page show Northlight St
 - **One chat per Bot, with topics beside it.** Attach files, stop a reply, edit and send again. A message sent while the Bot works can change its course now, join at its next step or wait for the reply. A reply that a usage limit stops goes on by itself once the limit ends, and one that a restart cuts off goes on once Hermes is back.
 - **See the work.** The plan, each step and command, the files a Bot changed with a way to restore them, and a record of every tool it used.
 - **Questions instead of guesses.** A Bot asks for permission, offers choices as buttons, and asks for a password or key that you type on your own device, never into its chat.
+- **Send later.** Write a message now and pick when it goes. It leaves under your name with the app closed, and you hear if it could not.
 - **Voice.** Voice notes, replies read aloud and calls.
 - **Bots that call you.** When you turn it on, a Bot can ring you in the open web or desktop app because you asked it to or because something is important. You choose which Bots may call and for which reasons.
 - **Chats side by side.** Keep several chats open next to each other in one window.

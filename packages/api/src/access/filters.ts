@@ -312,6 +312,7 @@ export function hearsOf(
     case "botLeft":
       return access.owner;
     case "ruleSettled":
+    case "unsent":
     case "test":
       return true;
     case "reminder": {

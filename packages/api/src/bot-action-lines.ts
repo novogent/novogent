@@ -512,6 +512,18 @@ export const ACTION_LINES: {
       done: "Close a reminder, or open it again.",
     },
   },
+  later: {
+    about: "Messages a person wrote to be sent later; only their own devices reach them.",
+    actions: {
+      list: "List the person's messages that wait for their time or could not go.",
+      attach: "Keep a file for a message to be sent later.",
+      set: "Send a message to a chat at a time.",
+      change: "Change the words or the time of a waiting message.",
+      sendNow: "Send a waiting message now.",
+      remove: "Take a waiting message back.",
+      restore: "Bring back a waiting message the person just took back.",
+    },
+  },
   saved: {
     about: "Messages a person keeps to use again; only their own devices reach them.",
     actions: {

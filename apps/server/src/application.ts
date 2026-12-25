@@ -9,6 +9,7 @@ import { limitEverySender } from "@novogent/api/company/sender-limits";
 import { type CompanyLayer, startCompany } from "@novogent/api/company/start";
 import { viewDesk } from "@novogent/api/company/views";
 import { deviceDesk } from "@novogent/api/devices/desk";
+import { laterDesk } from "@novogent/api/later/send";
 import { keepAwakeDesk } from "@novogent/api/keep-awake";
 import { watchStream } from "@novogent/api/live/stream";
 import { BOT_IMAGE_ROUTE, serveBotImage } from "@novogent/api/bot-image";
@@ -308,6 +309,7 @@ export async function workspaceApplication(
     );
     const awake = keepAwakeDesk(db, hermes, { log });
     const carryOn = carryOnDesk({ db, installations, hermes });
+    const later = laterDesk(serverContext, log);
     let push: ReturnType<typeof startPush> | undefined;
     let keepingAwake: Promise<void> | undefined;
     let stopBackups: (() => void) | undefined;
@@ -330,6 +332,10 @@ export async function workspaceApplication(
         stopLimiting = limitEverySender({ db, installations, hermes }, log);
         push = startPush(services);
         carryOn.start().catch((error: unknown) => log(`carry on: ${String(error)}`));
+        // After the notifier, which tells people of a message that could not go.
+        void push
+          .then(() => later.start())
+          .catch((error: unknown) => log(`later: ${String(error)}`));
         keepingAwake = awake.start().catch((error: unknown) => log(`keep awake: ${String(error)}`));
         if (ENV.NOVOGENT_HOME) {
           stopBackups = scheduleBackups(ENV.NOVOGENT_HOME, log, installations);
@@ -341,6 +347,7 @@ export async function workspaceApplication(
         installations.drain();
         deviceDesk(db).close();
         carryOn.stop();
+        later.stop();
         stopBackups?.();
         stopReleases?.();
         stopRenewing?.();

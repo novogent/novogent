@@ -13,8 +13,8 @@ import { useShell } from "@/components/shell/shell-context";
 
 import { LaterMenu } from "./later-menu";
 
-/** Where a reminder's message stands, in words: the Bot's name or the group's. */
-function usePlaceName(chat: string): string {
+/** Where a message stands, in words: the Bot's name or the group's. */
+export function usePlaceName(chat: string): string {
   const { t } = useTranslation();
   const place = conversationPlace(chat);
   const { groups } = useShell();
@@ -24,7 +24,7 @@ function usePlaceName(chat: string): string {
 }
 
 /** The way back to the message; in a group, whose messages have no place of their own, to its end. */
-function ShowInChat({ reminder: { chat, rowId } }: { reminder: Reminder }) {
+export function ShowInChat({ chat, rowId }: { chat: string; rowId: number | null }) {
   const { t } = useTranslation();
   const place = conversationPlace(chat);
   if (!place) return null;
@@ -93,7 +93,7 @@ function DueReminder({ reminder }: { reminder: Reminder }) {
           {t("company.cards.done")}
         </Button>
         <LaterMenu disabled={busy} onPick={(until) => remind.later({ id: reminder.id, until })} />
-        <ShowInChat reminder={reminder} />
+        <ShowInChat chat={reminder.chat} rowId={reminder.rowId} />
       </div>
     </li>
   );

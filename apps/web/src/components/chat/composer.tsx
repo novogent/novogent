@@ -66,6 +66,7 @@ import {
 } from "./composer-parts";
 import { usePaneId } from "./pane";
 import { SavedItems } from "./saved-items";
+import { PickSendTime, SendLaterItems } from "./send-later";
 
 const SavedSheet = lazy(() =>
   import("./saved-sheet").then((module) => ({ default: module.SavedSheet })),
@@ -122,6 +123,8 @@ export interface ComposerProps {
   busyInput?: BusyInput;
   /** Sends the field's text and files; `how` is a way the person picked while a reply is written. */
   onSubmit: (text: string, files: StagedFile[], how?: SendWay) => void;
+  /** Keeps the message for a time; without it the box has no "Send later". */
+  onSendLater?: (text: string, files: StagedFile[], at: number) => void;
   onStop: () => void;
   /** More items for the "+" menu (the Bot's connections, whether it asks first). */
   addItems?: ReactNode;
@@ -185,7 +188,8 @@ function OfferRow({
  * "+" with the commands, the Bot's apps and whether it asks first, the microphone and Send. While
  * the Bot works, Send and Enter do what the Bot's setting says, the chevron (or a shortcut) picks
  * one of the other ways, and an empty field offers Stop. A message with files waits for the reply
- * to end. The chevron also sends a request the Bot does in the background.
+ * to end. The chevron also sends a request the Bot does in the background, and keeps a message for
+ * a time.
  */
 export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Composer(props, handle) {
   const {
@@ -201,6 +205,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     commands,
     upload,
     onSubmit,
+    onSendLater,
     onStop,
   } = props;
   const { t } = useTranslation();
@@ -217,6 +222,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   const query = paletteQuery(draft);
   const saved = useSavedMessages(botId).here;
   const [savedOpen, setSavedOpen] = useState(false);
+  const [pickingTime, setPickingTime] = useState(false);
   const looked = editing ? null : savedQuery(draft);
   const savedOffers: Offer[] =
     looked === null
@@ -240,6 +246,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   const empty = draft.trim().length === 0 && files.length === 0 && !quotes;
   const showStop = busy && empty && !editing;
   const canChoose = busy && !empty && !editing && query === null;
+  const canWait = onSendLater !== undefined && !empty && !editing && query === null;
   const stacked = props.layout === "stacked";
   // The pill rounds fully while it holds one line and nothing above it.
   const [tall, setTall] = useState(false);
@@ -265,6 +272,12 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     if (empty || preparing) return;
     const staged = take();
     if (staged) onSubmit(draft, staged, canChoose || how === "background" ? how : undefined);
+  };
+
+  const submitLater = (at: number) => {
+    if (empty || preparing) return;
+    const staged = take();
+    if (staged) onSendLater?.(draft, staged, at);
   };
 
   const pick = (offer: Offer) => {
@@ -398,7 +411,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   );
 
   /** The ways to send: while the Bot works, how the message joins its reply; at any time, as a
-   * request it does in the background. */
+   * request it does in the background or at a time of its own. */
   const waysMenu = (className: string, icon: ReactNode) => (
     <Menu>
       <MenuTrigger
@@ -445,6 +458,16 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         >
           {t("chat.commands.background")}
         </MenuItem>
+        {onSendLater ? (
+          <>
+            <MenuSeparator />
+            <SendLaterItems
+              disabled={!canWait}
+              onSend={submitLater}
+              onPick={() => setPickingTime(true)}
+            />
+          </>
+        ) : null}
       </MenuContent>
     </Menu>
   );
@@ -493,6 +516,9 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
             onClose={() => setSavedOpen(false)}
           />
         </Suspense>
+      ) : null}
+      {pickingTime ? (
+        <PickSendTime onClose={() => setPickingTime(false)} onPick={submitLater} />
       ) : null}
       <PreparingMarks on={preparing} focus={() => ref.current?.focus()} />
       <form
@@ -626,7 +652,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
             />
           ) : empty && !editing && props.accessory ? null : (
             <>
-              {canChoose
+              {canChoose || canWait
                 ? waysMenu(
                     composerTool("pill", "plain"),
                     <ChevronUp aria-hidden strokeWidth={2.25} />,

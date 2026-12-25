@@ -17,7 +17,7 @@ import type { MarkSending } from "../chat/file-marks.ts";
 import { withQuotes } from "../chat/quotes.ts";
 import { checkGroupFiles } from "../groups/files.ts";
 import { nextSpeakers, pausedRound, roomLine } from "../groups/lines.ts";
-import { mentionWord } from "../groups/mentions.ts";
+import { mentionWord, outgoingText } from "../groups/mentions.ts";
 import { memberFace, membersLive, roomTimeline } from "../groups/room.ts";
 import { useGroupRoom, type GroupUpload } from "../groups/use-group-room.ts";
 import type { GroupsState } from "../groups/use-groups.ts";
@@ -30,6 +30,7 @@ import {
   useRoomLineWords,
   type LabelledMember,
 } from "./group-members.ts";
+import { useLater } from "./later.ts";
 
 /**
  * One group chat as a screen draws it: its members named and coloured, the conversation in entries,
@@ -42,6 +43,7 @@ export function useRoom({
   machines,
   draft,
   onSent,
+  onBack,
   uploads,
 }: {
   groupId: string;
@@ -51,6 +53,8 @@ export function useRoom({
   machines: ReadonlyMap<string, MachineText>;
   draft: DraftContent;
   onSent: () => void;
+  /** Puts back a message for later that was not kept. */
+  onBack?: (words: string, files: GroupUpload[]) => void;
 }) {
   const { t } = useTranslation();
   const { client, tell } = useApi();
@@ -115,14 +119,33 @@ export function useRoom({
 
   const [continuing, setContinuing] = useState(false);
   const { send, stop, continueRound, approve, retryTurn, loadOlder } = room;
+  const { set: setLater } = useLater(room.group?.audience?.revision);
   const submit = useCallback(
     (
       words: string,
       files: GroupUpload[] = [],
       /** What is known of the marked files as the message goes, by the comment's id. */
       sending?: ReadonlyMap<string, MarkSending>,
+      /** Keeps the message for this time instead (epoch ms). */
+      at?: number,
     ) => {
       const whole = withQuotes(quotes, words, sending);
+      if (at !== undefined) {
+        const text = whole ? outgoingText(whole, members) : "";
+        if (text === null) {
+          tell({ tone: "error", text: t("groups.whichBot") });
+          return false;
+        }
+        onSent();
+        void setLater(`group/${groupId}`, {
+          text,
+          files: files.map(({ file }) => file),
+          sendAt: at,
+        }).then((kept) => {
+          if (!kept) onBack?.(words, files);
+        });
+        return true;
+      }
       if (!send(whole, members, files)) {
         if (whole) tell({ tone: "error", text: t("groups.whichBot") });
         return false;
@@ -130,7 +153,7 @@ export function useRoom({
       onSent();
       return true;
     },
-    [send, members, quotes, onSent, t, tell],
+    [send, setLater, groupId, members, quotes, onSent, onBack, t, tell],
   );
   const onStop = useCallback(() => {
     stop().catch(() => tell({ tone: "error", text: t("groups.stopFailed") }));

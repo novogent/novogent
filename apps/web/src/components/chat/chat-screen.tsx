@@ -29,12 +29,14 @@ import {
   askAnswerKey,
   type ChatNotice,
   ReplyNotesContext,
+  type SendAt,
   type SendWay,
   SnapshotsContext,
   useChatCompose,
   useChatRoom,
   useChatStatus,
   useFaceState,
+  useLater,
   useReplyNotes,
   useSendProblem,
   useSettledAnswers,
@@ -96,6 +98,7 @@ import {
 } from "./composer-tools";
 import { ContextMeter } from "./context-meter";
 import { FindBar } from "./find-bar";
+import { LaterStrip } from "./later-strip";
 import { ChatHeader } from "./header";
 import { HelperCards } from "./helpers";
 import { LatestButton } from "./latest-button";
@@ -579,6 +582,11 @@ export function ChatScreen({
     return { byReply, again: { reply, run } };
   }, [entries, byReply, talks, busy, reader, resend, t]);
   const putDraft = useCallback((text: string) => composer.current?.setText(text), []);
+  const { set: setLater } = useLater(audience?.revision);
+  const shownChat = useRef(draftKey);
+  useEffect(() => {
+    shownChat.current = draftKey;
+  }, [draftKey]);
   const compose = useChatCompose({
     chatKey: draftKey,
     chat,
@@ -588,6 +596,13 @@ export function ChatScreen({
     put: putDraft,
     onSent: stick,
     onModel: openModel,
+    onLater: async (text, files, at) => {
+      const picked = files.flatMap(({ file }) => (file instanceof File ? [file] : []));
+      const kept = await setLater(draftKey, { text, files: picked, sendAt: at });
+      // Files that did not go come back only to the box they were in.
+      if (!kept && shownChat.current === draftKey) composer.current?.addFiles(picked);
+      return kept;
+    },
     onModelRefused: () =>
       void toast(t("botPage.notGiven.title", { name }), {
         description: t("botPage.notGiven.body"),
@@ -600,6 +615,7 @@ export function ChatScreen({
       const staged = await upload(file);
       return {
         upload: staged,
+        file,
         local: { kind: staged.kind, name: file.name, preview: URL.createObjectURL(file) },
       };
     },
@@ -615,7 +631,7 @@ export function ChatScreen({
       files: StagedFile[],
       sending: MarksSending,
       copied: boolean,
-      how: SendWay | undefined,
+      how: SendWay | SendAt | undefined,
     ) => {
       // An edit begun meanwhile keeps the message for when it ends.
       if (sending && compose.editing) return;
@@ -981,6 +997,11 @@ export function ChatScreen({
             ) : topic && empty ? (
               <OwnTopicReaders botId={botId} topic={topic} keep={draft.trim() !== ""} />
             ) : null}
+            <LaterStrip
+              key={`later-${draftKey}`}
+              chat={draftKey}
+              {...(audience?.revision === undefined ? {} : { audience: audience.revision })}
+            />
             <Composer
               ref={composer}
               layout={wide ? "stacked" : "pill"}
@@ -1001,6 +1022,7 @@ export function ChatScreen({
               upload={chat.upload}
               preparing={sendMarked.preparing}
               onSubmit={(text, files, how) => void sendMarked.submit(text, files, how)}
+              onSendLater={(text, files, at) => void sendMarked.submit(text, files, { at })}
               onStop={() => void chat.stop()}
               addItems={
                 <>

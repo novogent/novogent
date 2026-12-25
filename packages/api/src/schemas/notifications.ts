@@ -4,6 +4,7 @@ import { z } from "zod";
 import { botIdSchema } from "./bots";
 import { callChoicesSchema, callSettingsSchema } from "./calls";
 import type { Ask } from "./chat";
+import type { LaterProblem } from "./later";
 import { conversationSchema } from "./conversation.ts";
 import type { Repair } from "./repairs";
 import { routineIdSchema } from "./routines";
@@ -350,6 +351,16 @@ export type NoteFact =
       id: string;
       chat: string;
       rowId: number | null;
+      text: string;
+    }
+  /** A message the person wrote for later could not go. */
+  | {
+      kind: "unsent";
+      botId: "";
+      botName: "";
+      forUser: string;
+      id: string;
+      problem: LaterProblem;
       text: string;
     }
   /** A card the Bot raised shows on the Hub: just raised, or back after being postponed. */

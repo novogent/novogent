@@ -3,7 +3,9 @@ import { GROUP_MAX_FILES } from "@novogent/api/schemas/group-limits";
 import {
   checkGroupFiles,
   groupDraftKey,
+  outgoingText,
   roomReplies,
+  toNames,
   withoutMentions,
   type FileMark,
   type GroupUpload,
@@ -15,6 +17,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AskCard } from "@/components/chat/ask-card";
+import { LaterStrip } from "@/components/chat/later-strip";
 import { LatestButton } from "@/components/chat/latest-button";
 import { ConnectionLine, ErrorNote } from "@/components/chat/notes";
 import { useQuotes } from "@/components/chat/quotes";
@@ -61,12 +64,21 @@ export function RoomScreen({ groupId }: { groupId: string }) {
     setQuotes(() => []);
     stick();
   }, [setDraft, setQuotes, stick]);
+  const onBack = useCallback(
+    (words: string, files: GroupUpload[]) => {
+      composer.current?.setText(words);
+      composer.current?.addFiles(files.map(({ file }) => file));
+      setQuotes(() => quotes);
+    },
+    [quotes, setQuotes],
+  );
   const view = useRoom({
     groupId,
     groups,
     machines,
     draft: { text: draft, quotes },
     onSent,
+    onBack,
   });
   const { room, name, audience, members, labelled, entries, working, submit, onStop } = view;
   const focusComposer = useCallback(() => composer.current?.focus(), []);
@@ -108,9 +120,21 @@ export function RoomScreen({ groupId }: { groupId: string }) {
     quotes,
     limit: GROUP_MAX_FILES,
     stage: stageCopy,
-    send: (text: string, files: GroupUpload[], sending: MarksSending) =>
-      submit(text, files, sending),
+    send: (
+      text: string,
+      files: GroupUpload[],
+      sending: MarksSending,
+      _copied: boolean,
+      at?: number,
+    ) => submit(text, files, sending, at),
   });
+  const laterWords = useMemo(
+    () => ({
+      shown: (text: string) => toNames(text, members),
+      sent: (text: string) => (text ? outgoingText(text, members) : ""),
+    }),
+    [members],
+  );
   const onRetrySend = useCallback((id: string) => void room.retrySend(id), [room]);
   const onTakeBack = useCallback(
     (id: string) => {
@@ -266,6 +290,11 @@ export function RoomScreen({ groupId }: { groupId: string }) {
           {audience && audience.people.length > 1 ? (
             <AudienceLine audience={audience} onOpen={() => setSheetOpen(true)} />
           ) : null}
+          <LaterStrip
+            chat={`group/${groupId}`}
+            words={laterWords}
+            {...(audience ? { audience: audience.revision } : {})}
+          />
           <RoomComposer
             ref={composer}
             layout={wide ? "stacked" : "pill"}

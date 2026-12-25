@@ -227,6 +227,8 @@ const tagOf = (fact: NoteFact) => {
       return `novogent-repair-${fact.repairId}`;
     case "reminder":
       return `novogent-reminder-${fact.id}`;
+    case "unsent":
+      return `novogent-unsent-${fact.id}`;
     case "budget":
       if (fact.limit)
         return `novogent-limit-${fact.limit.of}-${fact.team || fact.botId || "company"}`;
@@ -260,7 +262,10 @@ const shownIn = (fact: NoteFact) => {
   }
 };
 
-/** What a note may tell without a Bot: a test, a budget, working rules, a person's own reminder. */
+/**
+ * What a note may tell without a Bot: a test, a budget, working rules, a person's own reminder and
+ * their message that could not go.
+ */
 const OF_NO_BOT: ReadonlySet<NoteFact["kind"]> = new Set([
   "test",
   "budget",
@@ -270,6 +275,7 @@ const OF_NO_BOT: ReadonlySet<NoteFact["kind"]> = new Set([
   "botLeft",
   "repair",
   "reminder",
+  "unsent",
 ]);
 
 /** A Bot's chat or topic, at a stored message when one is named. */
@@ -301,6 +307,8 @@ const hrefOf = (fact: NoteFact) => {
     case "takeover":
     case "rule":
       return `/company/decisions/${encodeURIComponent(fact.decisionId)}`;
+    case "unsent":
+      return "/waiting";
     case "rulesWaiting":
       return "/company/decisions";
     case "ruleSettled":

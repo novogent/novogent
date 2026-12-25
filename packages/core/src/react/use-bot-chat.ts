@@ -79,6 +79,8 @@ export interface UseBotChatOptions {
 export interface StagedFile {
   upload: Upload;
   local: LocalAttachment;
+  /** The file as the device picked it; a message sent later goes with the file, not its staging. */
+  file?: { name: string; size: number; type: string };
 }
 
 /** What a send carries for its staged files: pictures by path, other files by their reference. */

@@ -12,7 +12,7 @@ import {
 import { useGroupFileCheck, type MemberView } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
-import { Paperclip, Users } from "lucide-react";
+import { ChevronDown, ChevronUp, Paperclip, Users } from "lucide-react";
 import {
   forwardRef,
   useId,
@@ -34,11 +34,14 @@ import {
   composerField,
   composerRow,
   composerTool,
+  SEND_MENU,
   SendDisc,
   SendPill,
   StopButton,
   type ComposerLayout,
 } from "@/components/chat/composer-parts";
+import { PickSendTime, SendLaterItems } from "@/components/chat/send-later";
+import { Menu, MenuContent, MenuTrigger } from "@/components/shell/menu";
 
 import { RichField, type RichFieldHandle } from "@/components/rich-field/rich-field";
 
@@ -74,7 +77,12 @@ export const RoomComposer = forwardRef<
     /** The message is getting its comments ready to go; the box takes no input meanwhile. */
     preparing?: boolean;
     /** False or null when the message was not taken; its files then stay here. */
-    onSubmit: (text: string, files: GroupUpload[]) => boolean | Promise<boolean | null>;
+    onSubmit: (
+      text: string,
+      files: GroupUpload[],
+      /** Keeps the message for this time instead (epoch ms). */
+      at?: number,
+    ) => boolean | Promise<boolean | null>;
     onStop: () => void;
   }
 >(function RoomComposer(
@@ -111,6 +119,7 @@ export const RoomComposer = forwardRef<
   const empty = draft.trim().length === 0 && picked.files.length === 0 && !quotes;
   const stacked = layout === "stacked";
   const [tall, setTall] = useState(false);
+  const [pickingTime, setPickingTime] = useState(false);
 
   const tints = useCallback(
     (text: string) =>
@@ -157,13 +166,13 @@ export const RoomComposer = forwardRef<
     place(next.text, next.caret);
   };
 
-  const submit = () => {
+  const submit = (at?: number) => {
     if (empty || preparing) return;
     const files = picked.files.map(({ file, preview }) => ({
       file,
       ...(preview ? { preview } : {}),
     }));
-    const taken = onSubmit(draft, files);
+    const taken = onSubmit(draft, files, at);
     if (typeof taken !== "boolean") void taken.then((went) => went && picked.take());
     else if (taken) picked.take();
   };
@@ -234,6 +243,22 @@ export const RoomComposer = forwardRef<
     working && empty ? (
       <StopButton id="group-stop" layout={layout} label={t("groups.stop")} onStop={onStop} />
     ) : null;
+
+  const later = (className: string, icon: ReactNode) => (
+    <Menu>
+      <MenuTrigger
+        id="group-send-menu"
+        aria-label={t("chat.composer.moreWays")}
+        title={t("chat.composer.moreWays")}
+        className={className}
+      >
+        {icon}
+      </MenuTrigger>
+      <MenuContent side="top" align="end" sideOffset={8} className="min-w-64">
+        <SendLaterItems disabled={empty} onSend={submit} onPick={() => setPickingTime(true)} />
+      </MenuContent>
+    </Menu>
+  );
 
   const attach = (
     <button
@@ -310,6 +335,7 @@ export const RoomComposer = forwardRef<
           {t("groups.files.elsewhere")}
         </p>
       ) : null}
+      {pickingTime ? <PickSendTime onClose={() => setPickingTime(false)} onPick={submit} /> : null}
       <PreparingMarks on={preparing} focus={() => field.current?.focus()} />
       <form
         inert={preparing}
@@ -339,7 +365,12 @@ export const RoomComposer = forwardRef<
               {attach}
               <span className="flex-1" />
               {stop ?? (
-                <SendPill id="group-send" disabled={empty} {...(sendTo ? { way: sendTo } : {})} />
+                <SendPill
+                  id="group-send"
+                  disabled={empty}
+                  menu={later(SEND_MENU, <ChevronDown aria-hidden strokeWidth={2.25} />)}
+                  {...(sendTo ? { way: sendTo } : {})}
+                />
               )}
             </div>
           </>
@@ -348,7 +379,15 @@ export const RoomComposer = forwardRef<
             {attach}
             {fieldBlock}
             {stop ?? (
-              <SendDisc id="group-send" disabled={empty} label={sendTo ?? t("groups.send")} />
+              <>
+                {empty
+                  ? null
+                  : later(
+                      composerTool("pill", "plain"),
+                      <ChevronUp aria-hidden strokeWidth={2.25} />,
+                    )}
+                <SendDisc id="group-send" disabled={empty} label={sendTo ?? t("groups.send")} />
+              </>
             )}
           </div>
         )}

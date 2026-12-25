@@ -62,6 +62,7 @@ import { DueReminders, RemindersAhead } from "./reminders";
 import { ReachedLimits } from "./reached-limits";
 import { Repairs } from "./repairs";
 import { Repeats } from "./repeats";
+import { UnsentMessages } from "./unsent-messages";
 import { useWaitItems } from "./use-for-you";
 
 type Filter = "all" | AskKind;
@@ -77,7 +78,8 @@ type Opened = Waits | { type: "decision"; key: string; id: string; view?: Decisi
  * `open` names the open item: `decision:<id>`, `ask:<bot>:<ask>`, `card:<id>` or
  * `request:<bot>:<platform>:<id>`.
  * What an owner has to put right before work goes on stands over the list, then the messages the
- * person asked to be reminded of; reminders still to come fold under it.
+ * person asked to be reminded of and those that could not go at their time; reminders still to come
+ * fold under it.
  * Later puts an open item off for this person alone, and what they put off folds under the list.
  * A warning follows while the company's spending nears its budget; when nothing waits the Bots
  * look back happy.
@@ -98,6 +100,7 @@ export function ForYouScreen({ open }: { open?: string }) {
     limits,
     repeats,
     reminders,
+    unsent,
   } = waiting;
   const { repairsUnread, rereadRepairs } = waiting;
   const [filter, setFilter] = useState<Filter>("all");
@@ -171,6 +174,7 @@ export function ForYouScreen({ open }: { open?: string }) {
         <ReachedLimits limits={limits} />
         <Repeats repeats={repeats} />
         <DueReminders reminders={reminders.due} />
+        <UnsentMessages messages={unsent} />
         {decisions.isError || repairsUnread ? (
           <LoadError
             message={t("company.hub.waitingError")}
@@ -194,7 +198,8 @@ export function ForYouScreen({ open }: { open?: string }) {
           repairs.length > 0 ||
           limits.length > 0 ||
           repeats.length > 0 ||
-          reminders.due.length > 0 ? null : (
+          reminders.due.length > 0 ||
+          unsent.length > 0 ? null : (
             <NothingWaits />
           )
         ) : wide ? (

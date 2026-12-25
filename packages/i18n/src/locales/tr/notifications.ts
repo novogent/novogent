@@ -55,6 +55,7 @@ export const notifications: Catalog["notifications"] = {
     wantedToCallHidden: "Seni aramak istedi",
     reminder: "Hatırlatmamı istemiştin",
     reminderHidden: "Geri dönmek istediğin bir mesaj",
+    unsent: "Mesajın gönderilemedi",
     cardHidden: "Senin için bir kartı var",
     ruleTitle: "Çalışma kuralları",
     ruleHidden: "Bir kural değişti",

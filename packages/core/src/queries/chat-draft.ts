@@ -30,7 +30,9 @@ export function useSyncedDraft(
     set(next);
   }, []);
   const opening = useRef(brought);
+  const open = useRef(chat);
   useEffect(() => {
+    open.current = chat;
     if (opening.current !== undefined) drafts.write(chat, now.current);
     else show(drafts.read(chat));
     opening.current = undefined;
@@ -47,17 +49,20 @@ export function useSyncedDraft(
     };
   }, [drafts, watch, chat, show]);
   const write = useCallback(
-    (change: Partial<DraftContent>) => {
-      const next = { ...now.current, ...change };
-      show(next);
+    (change: (held: DraftContent) => Partial<DraftContent>) => {
+      // A message that comes back after the person moved on belongs to the chat it was written in.
+      const here = open.current === chat;
+      const held = here ? now.current : drafts.read(chat);
+      const next = { ...held, ...change(held) };
+      if (here) show(next);
       drafts.write(chat, next);
     },
     [drafts, chat, show],
   );
-  const setText = useCallback((text: string) => write({ text }), [write]);
+  const setText = useCallback((text: string) => write(() => ({ text })), [write]);
   const setQuotes = useCallback(
     (change: (quotes: DraftQuote[]) => DraftQuote[]) =>
-      write({ quotes: change(now.current.quotes) }),
+      write((held) => ({ quotes: change(held.quotes) })),
     [write],
   );
   return { ...draft, setText, setQuotes };

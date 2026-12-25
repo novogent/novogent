@@ -23,6 +23,7 @@ import { hears } from "../apps/collections";
 import { appDesk } from "../apps/desk";
 import type { Context } from "../context";
 import { signedInProcedure } from "../index";
+import { laterDesk } from "../later/send";
 import { forCaller } from "../live/for-caller";
 import { groupsWatch } from "../live/group-live";
 import { companyRoster } from "../live/company-roster";
@@ -55,6 +56,9 @@ function followCompany(context: Context, emit: Emit): () => void {
     }),
     reminderDesk(db).subscribe((userId) => {
       if (userId === context.session?.user.id) emit({ type: "company", topic: "reminders" });
+    }),
+    laterDesk(context).subscribe((userId) => {
+      if (userId === context.session?.user.id) emit({ type: "company", topic: "later" });
     }),
     viewDesk(db).subscribe(() => emit({ type: "company", topic: "views" })),
     appDesk(db).subscribe(() => emit({ type: "company", topic: "apps" })),

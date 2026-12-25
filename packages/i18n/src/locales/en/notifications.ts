@@ -54,6 +54,7 @@ export const notifications = {
     cardHidden: "Has a card for you",
     reminder: "You asked to be reminded",
     reminderHidden: "A message you wanted to come back to",
+    unsent: "Your message didn’t go out",
     ruleTitle: "Working rules",
     ruleHidden: "A rule changed",
     rule: {
