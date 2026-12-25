@@ -210,6 +210,24 @@ export function useAudience(botId: string, topic: string | null): Audience | nul
   return (here ?? archived.data?.find((each) => each.id === topic))?.audience ?? null;
 }
 
+/** Reads who the open topic's readers are, for a message sent before `useAudience` knows them. */
+export function useReadAudience(
+  botId: string,
+  topic: string | null,
+): () => Promise<Audience | null> {
+  const { orpc } = useApi();
+  const queryClient = useQueryClient();
+  return useCallback(async () => {
+    if (topic === null) return null;
+    for (const input of [{ botId }, { botId, archived: true }]) {
+      const listed = await queryClient.ensureQueryData(orpc.topics.list.queryOptions({ input }));
+      const here = listed.find((each) => each.id === topic);
+      if (here) return here.audience ?? null;
+    }
+    return null;
+  }, [botId, topic, orpc, queryClient]);
+}
+
 /** Whether `me` may rename, pin or archive the topic: one others read is its host's. */
 export const keepsTopic = (topic: Topic, me: string | undefined): boolean =>
   !topic.audience || topic.audience.host === me;

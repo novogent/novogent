@@ -81,6 +81,7 @@ export function useGroupRoom({ client, groupId }: UseGroupRoomOptions): GroupRoo
         if (signal?.aborted) return;
         setHistoryFailed(false);
         dispatch({ type: "history", page });
+        return page;
       } catch (error) {
         if (signal?.aborted) return;
         if (isNotFound(error)) dispatch({ type: "event", event: { type: "gone" }, at: Date.now() });
@@ -129,8 +130,10 @@ export function useGroupRoom({ client, groupId }: UseGroupRoomOptions): GroupRoo
   const deliver = useCallback(
     async (pendingId: string, out: Outgoing) => {
       try {
-        // The readers seen when it was sent, not whoever they are once the files are up.
-        const audience = stateRef.current.group?.audience?.revision;
+        // The readers seen when it was sent, not whoever they are once the files are up. A message
+        // written before the group has loaded waits until its readers are known.
+        const group = stateRef.current.group ?? (await loadLatest())?.group;
+        const audience = group?.audience?.revision;
         const files: GroupFile[] = [];
         for (const { id, file } of out.files)
           files.push(await client.groups.attach({ groupId, id, file }));

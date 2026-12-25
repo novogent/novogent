@@ -24,7 +24,7 @@ import {
 import { useApi } from "./api.ts";
 import { snapshotKeys, type Snapshots } from "./chat-restore.ts";
 import { useChatWords } from "./chat-words.ts";
-import { useAudience } from "./topic-actions.ts";
+import { useAudience, useReadAudience } from "./topic-actions.ts";
 import { useRefreshTopics } from "./topics.ts";
 
 /** A line Hermes shows over the chat, and the one that takes it away again by its `key`. */
@@ -81,6 +81,7 @@ export function useChatRoom({
     [queryClient, orpc, at, botId, topic, refreshTopics, onNotice],
   );
   const audience = useAudience(botId, topic);
+  const readAudience = useReadAudience(botId, topic);
   const chat = useBotChat({
     client,
     botId,
@@ -88,6 +89,7 @@ export function useChatRoom({
     onEvent,
     reader,
     audience: audience?.revision ?? null,
+    readAudience: async () => (await readAudience())?.revision ?? null,
     onAudienceChanged: () => void refreshTopics(botId),
     ...(sentFrom ? { sentFrom } : {}),
   });

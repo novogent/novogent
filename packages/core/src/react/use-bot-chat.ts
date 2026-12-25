@@ -15,7 +15,7 @@ import {
   type LookoutAnswer,
   type LookoutDepth,
 } from "@novogent/api/schemas/lookout";
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 
 import {
   chatReducer,
@@ -67,6 +67,8 @@ export interface UseBotChatOptions {
   reader?: Reader | null;
   /** The `revision` of the people who read a shared topic, as shown to the person. */
   audience?: string | null;
+  /** Reads that `revision` for a message sent before the client knows it. */
+  readAudience?: () => Promise<string | null>;
   /** Called when a message was held because other people read the topic now. */
   onAudienceChanged?: () => void;
   /** Asked as a message leaves, in a client that lets a Bot work on this computer. */
@@ -181,6 +183,7 @@ export function useBotChat({
   onEvent,
   reader = null,
   audience = null,
+  readAudience,
   onAudienceChanged,
   sentFrom,
 }: UseBotChatOptions): BotChat {
@@ -198,7 +201,12 @@ export function useBotChat({
   const goneRef = useRef(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [historyTry, setHistoryTry] = useState(0);
-  const seen = useMemo(() => (audience === null ? {} : { audience }), [audience]);
+  const readAudienceRef = useRef(readAudience);
+  readAudienceRef.current = readAudience;
+  const seen = useCallback(async () => {
+    const readers = audience ?? (await readAudienceRef.current?.()) ?? null;
+    return readers === null ? {} : { audience: readers };
+  }, [audience]);
   const onAudienceRef = useRef(onAudienceChanged);
   onAudienceRef.current = onAudienceChanged;
   const onEventRef = useRef(onEvent);
@@ -323,7 +331,7 @@ export function useBotChat({
           ...(how ? { how } : {}),
           ...(note ? { note } : {}),
           ...(await marked()),
-          ...seen,
+          ...(await seen()),
         });
         outbox.current.delete(id);
         dispatch({
@@ -469,7 +477,7 @@ export function useBotChat({
             text,
             clientId: pendingId,
             ...from,
-            ...seen,
+            ...(await seen()),
           });
         },
         () => text.trim(),
@@ -489,7 +497,7 @@ export function useBotChat({
             id,
             clientId: pendingId,
             ...from,
-            ...seen,
+            ...(await seen()),
           });
         },
         (message) => message.text,
@@ -508,7 +516,8 @@ export function useBotChat({
       dispatch({ type: "rewound", rowId, id, text, at: Date.now() });
       try {
         const from = await marked();
-        await client.bots.resend({ botId, topic, rowId, text, clientId: id, ...from, ...seen });
+        const readers = await seen();
+        await client.bots.resend({ botId, topic, rowId, text, clientId: id, ...from, ...readers });
       } catch (error) {
         if (audienceChanged(error)) onAudienceRef.current?.();
         // Nothing changed in Hermes: the message and what followed it come back from the history.
@@ -570,7 +579,7 @@ export function useBotChat({
         topic,
         text: request,
         ...stagedInput(files),
-        ...seen,
+        ...(await seen()),
       });
       // The stream brings it too; shown now so the card does not wait for it.
       const event = { type: "background", id, request, status: "running", at: Date.now() } as const;

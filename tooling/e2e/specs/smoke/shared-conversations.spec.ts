@@ -26,6 +26,13 @@ const OTHER = `Other ${tag}`;
 const LATE = `Late ${tag}`;
 const log = (page: Page) => page.getByRole("log");
 
+/** Holds back what names the readers, so a message is sent before the page knows them. */
+const readersLate = (page: Page) =>
+  page.route(/\/rpc\/(groups\/history|topics\/list)/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 4_000));
+    await route.continue();
+  });
+
 interface Someone {
   page: Page;
   cookies: StateCookie[];
@@ -157,6 +164,17 @@ test("a conversation is read by the people picked for it and by nobody else", as
       timeout: 120_000,
     });
     await expect(page.locator("#chat-stop")).toBeHidden({ timeout: 30_000 });
+    await readersLate(mate.page);
+    await mate.page.goto(path);
+    await send(mate.page, "#composer", `Early ${tag}`);
+    await expect(
+      log(page)
+        .getByText(/Fake reply: .*Early/)
+        .last(),
+      "a message sent before the readers are known goes out",
+    ).toBeVisible({ timeout: 120_000 });
+    await mate.page.unrouteAll({ behavior: "ignoreErrors" });
+    await expect(page.locator("#chat-stop")).toBeHidden({ timeout: 30_000 });
     const at = { botId: first, topic };
     const history = (who: StateCookie[]) => rpc(stack, "bots/history", { ...at, limit: 20 }, who);
     // Only the owner, who browses the working folder, is told where in it a file lies.
@@ -202,9 +220,10 @@ test("a conversation is read by the people picked for it and by nobody else", as
     await expect(page).toHaveURL(/\/groups\/g-[a-z0-9]+$/, { timeout: 60_000 });
     const group = new URL(page.url()).pathname;
     await expect(page.locator("[data-audience]")).toContainText(MATE);
+    await readersLate(mate.page);
     await mate.page.goto(group);
-    await expect(mate.page.locator("[data-audience]")).toBeVisible({ timeout: 60_000 });
     await send(mate.page, "#group-composer", `Hello group ${tag}`);
+    await expect(mate.page.locator("[data-audience]")).toBeVisible({ timeout: 60_000 });
     const inGroup = log(page).locator('[data-role="user"]').filter({ hasText: "Hello group" });
     await expect(inGroup).toBeVisible({ timeout: 60_000 });
     await expect(log(page).locator("[data-writer]").filter({ hasText: MATE })).toBeVisible();
