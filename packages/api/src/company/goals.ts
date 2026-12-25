@@ -7,6 +7,7 @@ import { and, asc, desc, eq, gte, inArray, isNull, lt, or } from "drizzle-orm";
 import { z } from "zod";
 
 import type { Asker } from "../access/authority";
+import { doneWhenSchema } from "../schemas/board";
 import { botIdSchema } from "../schemas/bots";
 import { BOTS_FOLDER } from "../schemas/files";
 import {
@@ -26,6 +27,7 @@ import {
 import type { Scorecard, ScorecardLine } from "../schemas/reports";
 import { weekFrom, weekStart } from "../schemas/time-zone";
 import { companyZone } from "./clock";
+import { CheckRefused } from "./board";
 import { companyWork, createCompanyCard } from "./company-board";
 import { CompanyDesk, ToolRefusal } from "./desk";
 import { writePromptFile } from "./files";
@@ -36,6 +38,14 @@ import { entryMoment, recordChange, type Actor, type Tx } from "@novogent/db/aud
 // value with `report_metric` and hand work to another Bot with `assign_work`, which puts a card on
 // Hermes's Kanban board in goal mode with the goal and project written into its body. Every Bot's
 // prompt lists the goals and projects by id, so the tools can name them.
+
+/** Why a Bot named in `checked_by` cannot check the work, as the Bot that named it reads it. */
+const CHECK_REFUSALS: Readonly<Record<CheckRefused["reason"], string>> = {
+  self: "The Bot that does the work cannot check it. Name another Bot in checked_by, or leave it out.",
+  elsewhere:
+    "The Bot in checked_by is on another computer than the one that does the work, so Hermes cannot give it the check. Name one on the same computer, or leave it out.",
+  lines: "checked_by needs done_when: write what done means in one to five plain lines.",
+};
 
 /** The most of a goals section Hermes keeps beside the operating policy within its prompt budget. */
 export const GOALS_MAX_CHARS = 3500;
@@ -60,7 +70,18 @@ type WorkStatus = { id: string; status: string };
 /** The words of a hand-over within its turn, as the key Hermes tells a repeated create by. */
 function handoverKey(botId: string, turn: string, args: AssignArgs): string {
   const { assignee, title, body, goal: serves, project: within, goal_mode } = args;
-  const call = [botId, turn, assignee, title, body, serves ?? null, within ?? null, goal_mode];
+  const checked = [args.done_when ?? null, args.checked_by ?? null];
+  const call = [
+    botId,
+    turn,
+    assignee,
+    title,
+    body,
+    serves ?? null,
+    within ?? null,
+    goal_mode,
+    ...checked,
+  ];
   return `assign-${createHash("sha256").update(JSON.stringify(call)).digest("hex")}`;
 }
 
@@ -75,6 +96,8 @@ export interface GoalHermes {
     goalMode: boolean;
     /** The account whose rights the card's worker acts with; null for nobody. */
     askedBy: Asker;
+    doneWhen?: readonly string[];
+    checkedBy?: string;
     /** A second create with the same key answers with the first card. */
     idempotencyKey?: string;
   }): Promise<WorkStatus>;
@@ -259,6 +282,9 @@ export const assignArgs = z.object({
   goal: goalIdSchema.optional(),
   project: goalIdSchema.optional(),
   goal_mode: z.boolean().default(true),
+  /** What done means, one plain line each, and the Bot that checks the work against it. */
+  done_when: doneWhenSchema.optional(),
+  checked_by: botIdSchema.optional(),
 });
 export type AssignArgs = z.infer<typeof assignArgs>;
 
@@ -693,9 +719,12 @@ export class GoalDesk extends CompanyDesk {
         assignee: args.assignee,
         goalMode: args.goal_mode,
         askedBy,
+        ...(args.done_when ? { doneWhen: args.done_when } : {}),
+        ...(args.checked_by ? { checkedBy: args.checked_by } : {}),
         ...(turn ? { idempotencyKey: handoverKey(botId, turn, args) } : {}),
       })
       .catch((error: unknown) => {
+        if (error instanceof CheckRefused) throw new ToolRefusal(CHECK_REFUSALS[error.reason]);
         if (error instanceof BindingError) {
           throw new ToolRefusal(
             "The selected Bot's board cannot be reached. Check the board before asking again.",
@@ -723,7 +752,14 @@ export class GoalDesk extends CompanyDesk {
       goal_mode: args.goal_mode,
       goal: target?.title ?? null,
       project: item?.title ?? null,
-      message: `The card is on the board for ${args.assignee}. Its current status is ${card.status}.`,
+      message: [
+        `The card is on the board for ${args.assignee}. Its current status is ${card.status}.`,
+        args.checked_by
+          ? `${args.checked_by} checks it before it is done. The board may also tell this chat of each check on the way: say nothing to the person about those, and report once, when the card is done or blocked.`
+          : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
     };
   }
 }

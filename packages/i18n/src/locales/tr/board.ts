@@ -193,6 +193,9 @@ export const board: Catalog["board"] = {
     gaveUpPlain: "Denemeyi bıraktı",
     waits: "Başka bir görevi bekliyor: {{reason}}",
     waitsPlain: "Başka bir görevi bekliyor",
+    sentBack: "Kontrol geri gönderdi: {{reason}}",
+    sentBackPlain: "Kontrol geri gönderdi",
+    restarted: "Beklediği bir görev geri gönderildiği için baştan başlıyor",
     held: {
       account: "Beklemede: son deneme bir hesap veya limit yüzünden başarısız oldu",
       limit: "Kullanım limiti açılana kadar beklemede",
@@ -202,6 +205,33 @@ export const board: Catalog["board"] = {
       noBot: "Beklemede: verildiği Bot bulunamıyor",
       other: "Beklemede",
     },
+  },
+  check: {
+    doneWhen: "Ne zaman bitmiş sayılır",
+    doneWhenHint:
+      "İsteğe bağlı. Her satıra bir madde yaz; karşılanıp karşılanmadığını herkes anlayabilsin.",
+    by: "Kim kontrol edecek",
+    byHint:
+      "Bu Bot işi her maddeyle karşılaştırır, açık madde kaldıkça en fazla üç kez geri gönderir.",
+    proposed: "İşi yapan Bot’un lideri {{bot}}, kontrol edebilir.",
+    nobody: "Hiç kimse",
+    tooMany: "En fazla beş madde olabilir.",
+    tooLong: "Bir madde çok uzun. Her biri en fazla 300 karakter olabilir.",
+    self: "İşi yapan Bot kendi işini kontrol edemez. Başka birini seç.",
+    elsewhere: "Kontrol eden Bot görevle aynı bilgisayarda olmalı.",
+    lines: "Önce ne zaman bitmiş sayılacağını yaz. Madde yoksa kontrol edilecek bir şey de yok.",
+    checks: "Bitmiş sayılmadan önce {{bot}} kontrol eder",
+    unable:
+      "Bunu kontrol edecek Bot şu an bunu yapamıyor. Düzenle’den başka birini ya da hiç kimseyi seç.",
+    how: "Nasıl kontrol edildi",
+    accepted: "{{bot}} kabul etti, {{total}} maddeden {{met}} tanesi tamam",
+    returned: "{{bot}} kontrol etti, {{total}} maddeden {{met}} tanesi tamam",
+    met: "Tamam:",
+    open: "Eksik:",
+    doneOpen: "Son kontrolde açık madde kaldığı halde bitti olarak işaretlendi.",
+    doneUnchecked: "Kontrol edilmeden bitti olarak işaretlendi.",
+    left: "Geriye ne kaldı",
+    nothingLeft: "Hiçbir şey.",
   },
   stuck: {
     asked: "Seni bekliyor",

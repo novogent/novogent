@@ -20,6 +20,8 @@ import {
   type CardMove,
   cardMoves,
   checkAttachments,
+  type CheckDraft,
+  checkInput,
   dateFormat,
   dayKey,
   fileSize,
@@ -35,6 +37,7 @@ import {
   useBoardTicks,
 } from "../index.ts";
 import { useApi } from "./api.ts";
+import { useCheckProblem } from "./board-check.ts";
 import { errorCodeOf } from "./error-key.ts";
 
 /** The Bots with the names their machines give them, the same on cards, filters and choices. */
@@ -236,8 +239,12 @@ export interface ShownColumn {
   cards: BoardCard[];
 }
 
-/** A transfer stays findable under its intended Bot until the assignment is confirmed. */
-export const cardTarget = (card: BoardCard): string | null => card.transferTo ?? card.botId;
+/**
+ * Whose card it is: the Bot a transfer is meant for until it is confirmed, and the one that did the
+ * work while another Bot checks it.
+ */
+export const cardTarget = (card: BoardCard): string | null =>
+  card.transferTo ?? card.maker ?? card.botId;
 
 /** Whether a card is with the Bot the board is narrowed to; every Bot that is gone counts as one. */
 export const cardWith = (card: BoardCard, chosen: string, around: Pick<CardAround, "bots">) => {
@@ -418,6 +425,7 @@ export function useHistoryLine(bots: readonly Bot[]): (event: CardEvent) => stri
       case "failed":
       case "gaveUp":
       case "waits":
+      case "sentBack":
         return event.detail
           ? t(`board.events.${event.kind}`, { reason: event.detail })
           : t(`board.events.${event.kind}Plain`);
@@ -445,12 +453,14 @@ export function useAssignCard(card: CardView, bots: readonly Bot[]) {
   const { t } = useTranslation();
   const { orpc, tell } = useApi();
   const change = useCardChange(card.id);
+  const problemOf = useCheckProblem();
   const assign = useMutation(
     orpc.board.assign.mutationOptions({
       retry: false,
       onError: async (error) => {
+        const problem = problemOf(error);
         if (errorCodeOf(error) === "CARD_REFUSED") change.failed(error);
-        else tell({ tone: "error", text: t("board.card.assignmentUnconfirmed") });
+        else tell({ tone: "error", text: problem ?? t("board.card.assignmentUnconfirmed") });
         // A missing reply can leave the task between boards. Read its original ID again.
         await change.recheck();
       },
@@ -494,11 +504,12 @@ export function useCommentCard(id: string, onSent: () => void) {
   return { pending: send.isPending, send: (text: string) => send.mutate({ id, text }) };
 }
 
-/** Renames a card or changes what it asks for; `onSaved` runs once Hermes has it. */
+/** Changes a card's words, what done means and who checks it; `onSaved` runs once Hermes has it. */
 export function useEditCard(id: string, onSaved: () => void) {
   const { t } = useTranslation();
   const { orpc, tell } = useApi();
   const change = useCardChange(id);
+  const problemOf = useCheckProblem();
   const save = useMutation(
     orpc.board.edit.mutationOptions({
       onSuccess: (next) => {
@@ -506,12 +517,18 @@ export function useEditCard(id: string, onSaved: () => void) {
         tell({ tone: "success", text: t("board.card.saved") });
         onSaved();
       },
-      onError: change.failed,
+      onError: (error) => {
+        const problem = problemOf(error);
+        if (problem) tell({ tone: "error", text: problem });
+        else change.failed(error);
+      },
     }),
   );
   return {
     pending: save.isPending,
-    save: (words: { title: string; body: string }) => save.mutate({ id, ...words }),
+    /** `check` only when it changed: whoever changes it stands behind the card from then on. */
+    save: ({ check, ...words }: { title: string; body: string; check?: CheckDraft }) =>
+      save.mutate({ id, ...words, ...(check ? checkInput(check) : {}) }),
   };
 }
 
@@ -715,6 +732,8 @@ export interface NewCard {
   /** Empty for nobody yet. */
   botId: string;
   goalMode: boolean;
+  /** What done means and who checks it, where the form asks. */
+  check?: CheckDraft;
   priority: CardPriority;
   waits: readonly Waitable[];
   files: readonly File[];
@@ -729,6 +748,7 @@ export function useCreateCard(onCreated: (id: string) => void, sender?: BoardCli
   const { t } = useTranslation();
   const { client, orpc, tell } = useApi();
   const queryClient = useQueryClient();
+  const problemOf = useCheckProblem();
   const create = useMutation({
     mutationFn: async ({ files, until, waits, priority, ...draft }: NewCard) => {
       const card = await client.board.create({
@@ -736,6 +756,7 @@ export function useCreateCard(onCreated: (id: string) => void, sender?: BoardCli
         body: draft.body.trim(),
         botId: draft.botId || null,
         goalMode: draft.goalMode,
+        ...(draft.check ? checkInput(draft.check) : {}),
         ...(priority === "normal" ? {} : { priority }),
         ...(until ? { until } : {}),
         ...(waits.length ? { waitsOn: waits.map(({ id }) => id) } : {}),
@@ -764,7 +785,7 @@ export function useCreateCard(onCreated: (id: string) => void, sender?: BoardCli
         text:
           errorCodeOf(error) === "LINK_ELSEWHERE"
             ? t("board.waits.elsewhere")
-            : t("board.newCard.failed"),
+            : (problemOf(error) ?? t("board.newCard.failed")),
       }),
   });
   return { pending: create.isPending, create: (card: NewCard) => create.mutate(card) };

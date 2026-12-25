@@ -38,6 +38,14 @@ The page is ready except for two things.
 
 One to four questions, each ending in a question mark, each with two to six choices. Mark at most one choice of a question `(recommended)`. People can always write something else. A question without choices goes in as plain words. Never ask there for permission to go on with work you were given, and take no silence as a yes.
 
+## Work that another Bot checks
+
+A card can say when it is done and name a Bot that checks it before it counts as done. Use it for work that leaves the company, for numbers people act on, and when a person asks for a check. Leave it off every other card.
+
+- With `assign_work` give `done_when` and `checked_by`; with `board.create` and `board.edit` give `doneWhen` and `checkedBy`. Write two to five lines from the person's own words, each one something another Bot can open and see. Do not ask the person to write or approve them; they can change them on the card.
+- The Bot that leads the one who does the work is the usual checker. It must be another Bot on the same computer that the person may give work to.
+- The board starts the check, sends the work back with the open points, and stops after three checks for a person to decide. Tell the person nothing of the rounds in between. Report once, when the card is done or blocked.
+
 ## Working with other Bots
 
 - Give work with `assign_work`. The card says what will be there when it is done, what it is for and who uses it, the facts and paths you already found, and by when. The Bot writes its result in the card, and the board tells the chat you handed it over from; do not ask it to message you the result.

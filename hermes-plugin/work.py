@@ -6,6 +6,9 @@ changed through Novogent's own actions alone: Hermes saves one its tool proposes
 ended, with no word to a plugin, so nobody would stand behind it. Hermes's board knows no person
 either: a card other than the run's own is opened only when that person may see it. A call the
 server refuses does not run.
+
+Work that another Bot checks is handed to that Bot instead of being finished, and the checker ends
+the card by the verdict it reported; the server says how (packages/api/src/company/card-checks.ts).
 """
 
 import json
@@ -33,6 +36,8 @@ _ON_A_CARD = {
     "kanban_block": "steer",
     "kanban_schedule": "steer",
 }
+# How a run ends its part of its own card. A card another Bot checks ends only through that check.
+_ENDS = {"kanban_complete": "complete", REVIEW: "review", "kanban_request_changes": "changes"}
 LIST = "kanban_list"
 GUARDED = frozenset({ROUTINES, CARDS, LINKS, LIST, *_ON_A_CARD})
 # What leaves the words of every routine as they are; a run may carry words of its own (`prompt`).
@@ -87,6 +92,15 @@ def _questions(tool_name: str, args: dict, run: dict | None) -> list[dict]:
     return [{"op": "may_start", "id": job} if job else {"op": "may_schedule"}]
 
 
+def _ending(tool_name: str, args: dict, run: dict | None) -> dict | None:
+    """What to ask before a run ends its part of its own card; None for every other call."""
+    how = _ENDS.get(tool_name)
+    if not how or not run or run["kind"] != "card" or _others(args.get("task_id"), run):
+        return None
+    reviewer = args.get("reviewer")
+    return {"how": how, **({"reviewer": str(reviewer).strip()} if reviewer else {})}
+
+
 def gate(tool_name="", args=None, session_id="", turn_id="", **_kwargs):
     """Hermes's `pre_tool_call`: refuses work the person behind the turn may not see or give."""
     if tool_name not in GUARDED:
@@ -99,6 +113,16 @@ def gate(tool_name="", args=None, session_id="", turn_id="", **_kwargs):
         args = args if isinstance(args, dict) else {}
         if tool_name == ROUTINES and _action(args) not in _KEEPS_WORDS | _RUNS:
             return {"action": "block", "message": ELSEWHERE}
+        ending = _ending(tool_name, args, run)
+        if ending:
+            answer = company.call_server(
+                root, "end_card", company._profile(), ending,
+                session=session_id or None, turn=turn_id or None, run=run,
+            )
+            result = answer.get("result") if answer.get("ok") is True else None
+            # Finished work never waits for a server that is away; the card then shows it unchecked.
+            if isinstance(result, dict) and result.get("allowed") is False:
+                return {"action": "block", "message": str(result.get("message") or UNCHECKED)}
         for question in _questions(tool_name, args, run):
             answer = company.call_server(
                 root, "note_work", company._profile(), question,

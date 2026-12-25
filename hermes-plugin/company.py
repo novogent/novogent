@@ -497,6 +497,20 @@ ASSIGN_WORK = {
                 "type": "boolean",
                 "description": "Keep the Bot on the card until a judge finds it done. On unless turned off.",
             },
+            "done_when": {
+                "type": "array",
+                "items": {"type": "string", "maxLength": 300},
+                "maxItems": 5,
+                "description": "What done means, in two to five plain lines that somebody can check.",
+            },
+            "checked_by": {
+                "type": "string",
+                "description": (
+                    "Another Bot, named like assignee, that checks the work against done_when before the "
+                    "card is done. For work that leaves the company, numbers people act on, or when a "
+                    "person asks for a check. Leave it out otherwise."
+                ),
+            },
         },
         "required": ["assignee", "title", "body"],
         "additionalProperties": False,

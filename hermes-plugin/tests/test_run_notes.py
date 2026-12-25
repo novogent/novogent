@@ -39,6 +39,19 @@ class RunNotesTest(unittest.TestCase):
         self.assertIn("started at 2026-11-27 15:00", text)
         self.assertIn(run_notes.tell, registrations().hooks["pre_llm_call"])
 
+    def test_the_run_of_a_card_hears_what_the_server_knows_of_it(self):
+        card = {"kind": "card", "id": "t_1"}
+        with (
+            mock.patch.object(run_notes.turns, "current_run", return_value=card),
+            mock.patch.object(run_notes.company, "call_server") as server,
+        ):
+            server.return_value = {"ok": True, "result": {"text": "Bora checks this card."}}
+            self.assertIn("Bora checks this card.", self.told(None))
+            self.assertEqual((server.call_args.args[1], server.call_args.kwargs["run"]), ("run_note", card))
+            for answer in ({"ok": True, "result": {"text": ""}}, {"ok": False, "error": "away"}):
+                server.return_value = answer
+                self.assertEqual(self.told(None), "")
+
     def test_a_run_on_time_by_hand_or_outside_a_routine_hears_nothing(self):
         for run in (execution(timedelta(minutes=2)), execution(None), None):
             self.assertEqual(self.told(run), "")

@@ -1,5 +1,6 @@
 import { runTeammateAction } from "./ability-dispatch";
 import { workerCardId } from "./company-board";
+import { checkNote, endCard, endCardArgs } from "./card-checks";
 import { requireApart } from "./apart";
 import { currentAuthority, publicationPending } from "./delivery";
 import { isAsked, submissionAt, tieTurn, turnPerson, type TurnMoment } from "./turn";
@@ -133,6 +134,9 @@ const toolCall = z.discriminatedUnion("name", [
   z.object({ name: z.literal("whose_notes"), args: z.strictObject({}) }),
   z.object({ name: z.literal("work_rules"), args: z.strictObject({}) }),
   z.object({ name: z.literal("onboarding_note"), args: z.strictObject({}) }),
+  /** What the run of a card or a routine is told of it; and whether a card may end this way. */
+  z.object({ name: z.literal("run_note"), args: z.strictObject({}) }),
+  z.object({ name: z.literal("end_card"), args: endCardArgs }),
   z.object({ name: z.literal("record_decision"), args: recordArgs }),
   z.object({ name: z.literal("escalate"), args: escalationArgs }),
   z.object({ name: z.literal("find_precedent"), args: precedentArgs }),
@@ -633,6 +637,12 @@ async function runTool(
       await verify?.();
       return onboardingNote(options, profile, input.session, person);
     }
+    case "run_note": {
+      if (input.run?.kind !== "card") return { text: "" };
+      return { text: await checkNote(options, await workerCardId(options, profile, input.run.id)) };
+    }
+    case "end_card":
+      return endCard(options, profile, input.run, call.args);
     case "whose_notes": {
       const person = await turnPerson(options.db, () => proof("starting"));
       await verify?.();
@@ -673,6 +683,7 @@ async function runTool(
       const asking = await caller();
       if (call.args.assignee !== profile)
         await requireHandover(options, asking, call.args.assignee);
+      if (call.args.checked_by) await requireHandover(options, asking, call.args.checked_by);
       return goalDesk(options).assign(
         profile,
         call.args,

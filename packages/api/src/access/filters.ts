@@ -161,8 +161,10 @@ export function chartFor(access: Access, chart: Organization): Organization {
  */
 export function seesCard(
   access: Access,
-  card: Pick<BoardCard, "botId"> & Partial<Pick<BoardCard, "transferTo" | "leftBy">>,
+  card: Pick<BoardCard, "botId"> & Partial<Pick<BoardCard, "transferTo" | "leftBy" | "maker">>,
 ): boolean {
+  // While another Bot checks the work, it stays with whoever may give its maker work.
+  if (card.maker && access.may(card.maker, "assign")) return true;
   const holder = card.transferTo ?? card.botId ?? card.leftBy;
   if (holder === undefined) return true;
   if (holder === null) return access.owner;

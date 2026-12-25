@@ -12,6 +12,7 @@ export * from "./backups.ts";
 export * from "./backups-restore.ts";
 export * from "./board.ts";
 export * from "./board-give.ts";
+export * from "./board-check.ts";
 export * from "./bot-access.ts";
 export * from "./bot-name.ts";
 export * from "./bots-edit.ts";

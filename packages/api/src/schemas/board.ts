@@ -31,6 +31,23 @@ export const CARD_MAX_FILE_BYTES = 25 * 1024 * 1024;
 /** The cards one card may be made to wait for at once. */
 export const CARD_MAX_WAITS = 20;
 
+/** The most lines that say what done means for a card, and how long one may be. */
+export const DONE_LINES_MAX = 5;
+export const DONE_LINE_MAX = 300;
+/** What done means for a card, one plain statement a line. */
+export const doneWhenSchema = z
+  .array(
+    z
+      .string()
+      .trim()
+      .min(1)
+      .max(DONE_LINE_MAX)
+      .regex(/^[^\r\n]+$/, "Each point is one line."),
+  )
+  .max(DONE_LINES_MAX);
+/** How many checks in a row may send a card back before a person has to look. */
+export const CHECK_ROUNDS = 3;
+
 /** A card as the board lists it. */
 export const boardCardSchema = z.object({
   id: cardIdSchema,
@@ -38,6 +55,8 @@ export const boardCardSchema = z.object({
   status: cardStatusSchema,
   /** The company Bot assigned to this card, or null when unassigned. */
   botId: botIdSchema.nullable(),
+  /** The Bot that did the work, while the card lies with the Bot that checks it. */
+  maker: botIdSchema.optional(),
   transferTo: botIdSchema.optional(),
   /**
    * The Bot it was taken off, while no Bot holds it; null when that Bot is gone. Absent for a card
@@ -78,6 +97,10 @@ export const CARD_EVENT_KINDS = [
   "unblocked",
   "scheduled",
   "review",
+  /** The Bot that checked it sent it back; a block's reason names what is open. */
+  "sentBack",
+  /** A task it waits for was sent back, so it is done again. */
+  "restarted",
   "completed",
   "commented",
   "edited",
@@ -126,6 +149,20 @@ export const cardFileSchema = z.object({
 });
 export type CardFile = z.infer<typeof cardFileSchema>;
 
+/** One check of a card's work: each line of what done means, met or not, with what shows it. */
+export const cardVerdictSchema = z.object({
+  id: z.string(),
+  botId: botIdSchema.nullable(),
+  /** Which check in a row it was, from 1. */
+  round: z.number().int(),
+  passed: z.boolean(),
+  lines: z.array(z.object({ text: z.string(), met: z.boolean(), proof: z.string() })),
+  /** What is left to do or to know, in the checker's words. */
+  left: z.string().nullable(),
+  at: z.number(),
+});
+export type CardVerdict = z.infer<typeof cardVerdictSchema>;
+
 /** A card with what to do, what came of it, its files, its comments, its history and its links. */
 export const cardViewSchema = boardCardSchema.extend({
   historyIncomplete: z.literal(true).optional(),
@@ -139,6 +176,17 @@ export const cardViewSchema = boardCardSchema.extend({
     })
     .nullable(),
   body: z.string(),
+  /** What done means, one line each; empty when nobody said. */
+  doneWhen: z.array(z.string()),
+  /** The Bot that checks the work before the card is done, and what it found, oldest check first. */
+  check: z
+    .object({
+      botId: botIdSchema,
+      /** It can check this card now; false when it is gone, does the work itself or may not. */
+      able: z.boolean(),
+      verdicts: z.array(cardVerdictSchema),
+    })
+    .nullable(),
   /** What its Bot reported when it finished. */
   result: z.string().nullable(),
   files: z.array(cardFileSchema),
@@ -163,6 +211,13 @@ const untilSchema = z.number().int().positive().max(8_640_000_000_000_000);
 export const createCardInputSchema = z.object({
   title: z.string().trim().min(1).max(200),
   body: z.string().trim().max(10_000).default(""),
+  /** What done means, in up to five plain lines. */
+  doneWhen: doneWhenSchema.optional(),
+  /**
+   * The Bot that checks the work against `doneWhen` before the card is done: another one than does
+   * it, on the same computer. Leave it out for ordinary work.
+   */
+  checkedBy: botIdSchema.nullable().optional(),
   /** The Bot to do it; null leaves it on nobody until someone gives it to a Bot. */
   botId: botIdSchema.nullable(),
   goalMode: z.boolean().default(false),
@@ -218,5 +273,31 @@ export const editCardInputSchema = z
     title: z.string().trim().min(1).max(200).optional(),
     body: z.string().trim().max(10_000).optional(),
     priority: cardPrioritySchema.optional(),
+    /** Replaces what done means; an empty list takes it off. */
+    doneWhen: doneWhenSchema.optional(),
+    /** The Bot that checks the work before the card is done; null for nobody. */
+    checkedBy: botIdSchema.nullable().optional(),
   })
-  .refine(({ title, body, priority }) => (title ?? body ?? priority) !== undefined);
+  .refine(
+    ({ title, body, priority, doneWhen, checkedBy }) =>
+      (title ?? body ?? priority ?? doneWhen) !== undefined || checkedBy !== undefined,
+  );
+
+/** What the Bot that checks a card found, line by line in the card's order. */
+export const reportCheckInputSchema = z.object({
+  id: cardIdSchema,
+  /** One entry for each line of what done means, in the same order. */
+  lines: z
+    .array(
+      z.object({
+        /** The line is met in full. A line that is partly met, or that nothing shows, is not met. */
+        met: z.boolean(),
+        /** The file, link or sentence that shows it, or what is missing. */
+        proof: z.string().trim().min(1).max(1000),
+      }),
+    )
+    .min(1)
+    .max(DONE_LINES_MAX),
+  /** What is still open or worth knowing once the card is done, in the language of the card. */
+  left: z.string().trim().max(1000).optional(),
+});

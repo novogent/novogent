@@ -13,6 +13,7 @@ import {
   type CardView,
 } from "../schemas/board";
 import { CompanyDesk } from "./desk";
+import { splitBody } from "./done-when";
 import { ownersAt } from "./identity";
 import { companyHomes, type CompanySource } from "./installations";
 
@@ -34,6 +35,17 @@ export class LinkRefused extends Error {
   constructor(
     /** They would wait for each other, a Bot works on it already, or they lie on two computers. */
     readonly reason: "cycle" | "running" | "elsewhere",
+  ) {
+    super(reason);
+  }
+}
+
+/** Why a Bot cannot be the one that checks a card. */
+export class CheckRefused extends Error {
+  override name = "CheckRefused";
+  constructor(
+    /** It would check its own work, it is on another computer, or no line says what done means. */
+    readonly reason: "self" | "elsewhere" | "lines",
   ) {
     super(reason);
   }
@@ -152,6 +164,10 @@ function toEvent(owner: OwnerAt, event: kanban.CardDetail["events"][number]): Ca
     }
     case "review_requested":
       return of("review");
+    case "changes_requested":
+      return of("sentBack", text(payload.reason));
+    case "descendant_invalidated":
+      return of("restarted");
     case "completed":
       return of("completed");
     case "commented":
@@ -181,10 +197,13 @@ export function presentCard(
 ): CardView {
   const parents = new Set(detail.links.parents);
   const wait = kanban.waitsOnPerson(detail.task, detail.events);
+  const { body, doneWhen } = splitBody(detail.task.body ?? "");
   return {
     ...toCard(owner, detail.task, assignedAt),
     waiting: wait && { stuck: wait.stuck, reason: wait.reason, since: ms(wait.since) },
-    body: detail.task.body ?? "",
+    body,
+    doneWhen,
+    check: null,
     result: detail.task.result?.trim() || null,
     files: detail.attachments.map((file) => ({
       id: file.id,

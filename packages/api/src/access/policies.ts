@@ -553,6 +553,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     link: filtered(WORK),
     unlink: filtered(WORK),
     attach: filtered(WORK),
+    reportCheck: filtered(WORK),
     file: filtered(WORK),
     detach: filtered(WORK),
   },

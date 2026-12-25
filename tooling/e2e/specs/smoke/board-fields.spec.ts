@@ -46,6 +46,35 @@ test.afterAll(async ({ stack, owner }) => {
     await rpc(stack, "board/move", { id, to: "archived" }, cookies).catch(() => undefined);
 });
 
+test("a task says when it is done and who checks it, and its page changes both", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const sheet = await startCard(page, `Smoke checked ${tag}`);
+  const checker = selectNamed(sheet, "checkedBy");
+  await expect(checker).toHaveCount(0);
+  const points = sheet.locator('textarea[name="doneWhen"]');
+  await points.fill("1\n2\n3\n4\n5\n6");
+  await expect(points).toHaveAttribute("aria-invalid", "true");
+  await points.fill(`- Every total is there ${tag}\n- The file opens`);
+  await checker.click();
+  const bot = page.locator('[role="option"][data-value^="b~"]').first();
+  const id = (await bot.getAttribute("data-value")) ?? "";
+  await bot.click();
+  await sheet.locator('button[type="submit"]').click();
+  await opened(page);
+  await expect(page.locator("#card-done-when li")).toHaveCount(2);
+  await expect(page.locator(`[data-checked-by="${id}"]`)).toBeVisible();
+
+  // Without a point nobody checks it.
+  await page.locator('[data-action="edit-card"]').click();
+  const edit = page.getByRole("dialog");
+  await edit.locator('textarea[name="doneWhen"]').fill("");
+  await expect(selectNamed(edit, "checkedBy")).toHaveCount(0);
+  await edit.locator('button[type="submit"]').click();
+  await expect(page.locator("#card-done-when")).toHaveCount(0);
+});
+
 test("a task is made with its priority, date, waits and files, and its page changes each", async ({
   page,
   capture,

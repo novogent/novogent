@@ -1,8 +1,9 @@
 import type { Bot } from "@novogent/api/schemas/bots";
 import { cardStatusSchema, type CardEvent, type CardView } from "@novogent/api/schemas/board";
-import { cardMoves, cardQuestions } from "@novogent/core";
+import { cardMoves, cardQuestions, checkDraft, checkStory, doneProblem } from "@novogent/core";
 import {
   cardAnswerKey,
+  cardTarget,
   errorCodeOf,
   heldBy,
   plannable,
@@ -61,6 +62,7 @@ import { Menu, MenuContent, MenuTrigger } from "@/components/shell/menu";
 import { EmptyState, HermesSays, ListSkeleton, LoadError, Notice } from "@/components/states";
 
 import { AddCardWait, CardFiles, Plan } from "./card-plan";
+import { CheckFields, CheckStory, DoneWhen } from "./check";
 import { useBoardBots } from "./live";
 import { BlockSheet, MoveItems } from "./moves";
 import { CardFace, StatusChip, StatusMark } from "./parts";
@@ -251,18 +253,22 @@ function Comments({ card, bot, bots }: { card: CardView; bot: Bot | undefined; b
   );
 }
 
-/** Renames a card or changes what it asks for. */
+/** Changes a card's words, what done means and who checks it. */
 function EditSheet({
   card,
+  bots,
   onOpenChange,
 }: {
   card: CardView;
+  bots: Bot[];
   onOpenChange: (open: boolean) => void;
 }) {
   const { t } = useTranslation();
   const formId = useId();
   const [title, setTitle] = useState(card.title);
   const [body, setBody] = useState(card.body);
+  const [check, setCheck] = useState(() => checkDraft(card));
+  const [checkChanged, setCheckChanged] = useState(false);
   const { pending, save } = useEditCard(card.id, () => onOpenChange(false));
   return (
     <Sheet
@@ -275,7 +281,7 @@ function EditSheet({
           size="lg"
           type="submit"
           form={formId}
-          disabled={!title.trim()}
+          disabled={!title.trim() || doneProblem(check.text) !== null}
           busy={pending}
         >
           {t("board.card.save")}
@@ -287,7 +293,12 @@ function EditSheet({
         className="space-y-5"
         onSubmit={(event) => {
           event.preventDefault();
-          if (title.trim()) save({ title: title.trim(), body: body.trim() });
+          if (title.trim())
+            save({
+              title: title.trim(),
+              body: body.trim(),
+              ...(checkChanged ? { check } : {}),
+            });
         }}
       >
         <Field label={t("board.newCard.name")}>
@@ -314,6 +325,15 @@ function EditSheet({
             />
           )}
         </Field>
+        <CheckFields
+          value={check}
+          onChange={(next) => {
+            setCheck(next);
+            setCheckChanged(true);
+          }}
+          maker={card.maker ?? card.botId ?? ""}
+          bots={bots}
+        />
       </form>
     </Sheet>
   );
@@ -332,8 +352,10 @@ function Actions({ card, bots, place }: { card: CardView; bots: Bot[]; place: Pl
   const { move, pending } = useMoveCard();
   const assignment = useAssignCard(card, bots);
   const busy = pending || assignment.pending;
-  const bot = bots.find((each) => each.id === card.botId);
-  const name = bot?.name ?? (card.botId ? t("board.unknownBot") : t("board.onNobody"));
+  // While another Bot checks it, the card still belongs to the one that did the work.
+  const holder = card.maker ?? card.botId;
+  const bot = bots.find((each) => each.id === holder);
+  const name = bot?.name ?? (holder ? t("board.unknownBot") : t("board.onNobody"));
   const botOptions = useBotOptions(bots);
 
   const destination = card.transferTo;
@@ -365,7 +387,7 @@ function Actions({ card, bots, place }: { card: CardView; bots: Bot[]; place: Pl
     );
   }
   const giveTo = (botId: string) => {
-    if (botId !== (card.botId ?? "")) assignment.assign(botId || null);
+    if (botId !== (holder ?? "")) assignment.assign(botId || null);
   };
 
   return (
@@ -374,11 +396,11 @@ function Actions({ card, bots, place }: { card: CardView; bots: Bot[]; place: Pl
         bare
         data-action="assign-card"
         aria-label={t("board.card.giveToNamed", { bot: name })}
-        value={card.botId ?? ""}
-        disabled={busy}
+        value={holder ?? ""}
+        disabled={busy || !!card.maker}
         options={[
           ...botOptions,
-          ...(card.botId && !bot ? [{ value: card.botId, label: name }] : []),
+          ...(holder && !bot ? [{ value: holder, label: name }] : []),
           { value: "", label: t("board.newCard.nobody") },
         ]}
         display={() => (
@@ -436,7 +458,9 @@ function Actions({ card, bots, place }: { card: CardView; bots: Bot[]; place: Pl
           </IconButton>
         ) : null}
       </div>
-      {editing ? <EditSheet card={card} onOpenChange={(open) => setEditing(open)} /> : null}
+      {editing ? (
+        <EditSheet card={card} bots={bots} onOpenChange={(open) => setEditing(open)} />
+      ) : null}
       {blocking ? (
         <BlockSheet
           title={card.title}
@@ -668,8 +692,10 @@ function Links({ card, place }: { card: CardView; place: Place }) {
  */
 function CardBody({ card, bots, place }: { card: CardView; bots: Bot[]; place: Place }) {
   const { t } = useTranslation();
-  const bot = bots.find((each) => each.id === card.botId);
+  const bot = bots.find((each) => each.id === cardTarget(card));
   const held = heldBy(card);
+  const { verdicts, left, unchecked } = checkStory(card);
+  const accepted = card.status === "done" && !unchecked;
   return (
     <div>
       <Actions card={card} bots={bots} place={place} />
@@ -691,6 +717,11 @@ function CardBody({ card, bots, place }: { card: CardView; bots: Bot[]; place: P
       <Block title={t("board.card.what")} id="card-what" place={place}>
         <Tile>{card.body || t("board.card.noDetails")}</Tile>
       </Block>
+      {card.doneWhen.length > 0 ? (
+        <Block title={t("board.check.doneWhen")} id="card-done-when" place={place}>
+          <DoneWhen card={card} bots={bots} />
+        </Block>
+      ) : null}
       {card.result || card.summary ? (
         <Block
           title={card.result ? t("board.card.result") : t("board.card.summary")}
@@ -698,6 +729,16 @@ function CardBody({ card, bots, place }: { card: CardView; bots: Bot[]; place: P
           place={place}
         >
           <Tile>{card.result ?? card.summary}</Tile>
+        </Block>
+      ) : null}
+      {card.check && (verdicts.length > 0 || unchecked) ? (
+        <Block title={t("board.check.how")} id="card-check" place={place}>
+          <CheckStory card={card} bots={bots} />
+        </Block>
+      ) : null}
+      {card.check && (left || accepted) ? (
+        <Block title={t("board.check.left")} id="card-left" place={place}>
+          <Tile>{left ?? t("board.check.nothingLeft")}</Tile>
         </Block>
       ) : null}
       <Block title={t("board.files.title")} id="card-files" place={place}>

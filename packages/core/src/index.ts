@@ -36,6 +36,7 @@ export * from "./company/cards.ts";
 export * from "./company/put-off.ts";
 export * from "./company/card-questions.ts";
 export * from "./company/views.ts";
+export * from "./company/card-check.ts";
 export * from "./company/apps.ts";
 export * from "./company/data.ts";
 export * from "./company/rules.ts";

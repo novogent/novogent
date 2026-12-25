@@ -844,7 +844,9 @@ export const ACTION_LINES: {
       create: "Create a card (task) on the board.",
       move: "Move a card to another column, put it off until a date, finish it or archive it.",
       assign: "Assign or reassign a card (task) to another Bot, or to nobody.",
-      edit: "Change a card's title, what it asks for or its priority.",
+      edit: "Change a card's title, what it asks for, what done means, who checks it or its priority.",
+      reportCheck:
+        "Report, line by line with proof, whether a card you were given to check is done, and learn what to do next.",
       comment: "Comment on a card in a person's name.",
       link: "Make a card (task) wait until another one is done.",
       unlink: "Let a card (task) go on without one it waits for.",

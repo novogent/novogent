@@ -3,7 +3,8 @@ import { z } from "zod";
 
 import { standingOf } from "../access/authority";
 import { boardFor } from "../access/filters";
-import { CardGone, CardRefused, LinkRefused } from "../company/board";
+import { CardGone, CardRefused, CheckRefused, LinkRefused } from "../company/board";
+import { LinesDiffer, reportCheck } from "../company/card-checks";
 import {
   assignCard,
   attachToCard,
@@ -32,6 +33,7 @@ import {
   createCardInputSchema,
   editCardInputSchema,
   moveCardInputSchema,
+  reportCheckInputSchema,
 } from "../schemas/board";
 import { cardIdSchema } from "../schemas/hub";
 
@@ -57,12 +59,34 @@ const LINK_CODES = {
 } as const;
 type LinkCode = (typeof LINK_CODES)[keyof typeof LINK_CODES];
 
+/** Why a Bot cannot be the one that checks the card, on top of a refused change. */
+const checkErrors = {
+  ...cardErrors,
+  /** It does the work itself. */
+  CHECK_SELF: { status: 409, message: "The Bot that does the work cannot check it." },
+  /** It is on another computer than the card. */
+  CHECK_ELSEWHERE: {
+    status: 409,
+    message: "The Bot that checks a card must be on the same computer as the card.",
+  },
+  /** No line says what done means. */
+  CHECK_LINES: { status: 409, message: "A check needs at least one line of what done means." },
+} as const;
+const CHECK_CODES = {
+  self: "CHECK_SELF",
+  elsewhere: "CHECK_ELSEWHERE",
+  lines: "CHECK_LINES",
+} as const;
+type CheckCode = (typeof CHECK_CODES)[keyof typeof CHECK_CODES];
+
 /** A board refusal as the error a client acts on. */
 function refusal(
   error: unknown,
-  errors: { CARD_REFUSED: () => Error } & Partial<Record<LinkCode, () => Error>>,
+  errors: { CARD_REFUSED: () => Error } & Partial<Record<LinkCode | CheckCode, () => Error>>,
 ): never {
   if (error instanceof CardGone) throw new ORPCError("NOT_FOUND");
+  if (error instanceof CheckRefused)
+    throw (errors[CHECK_CODES[error.reason]] ?? errors.CARD_REFUSED)();
   if (error instanceof LinkRefused)
     throw (errors[LINK_CODES[error.reason]] ?? errors.CARD_REFUSED)();
   if (error instanceof CardRefused) throw errors.CARD_REFUSED();
@@ -92,9 +116,10 @@ export const boardRouter = {
   create: protectedProcedure
     .input(createCardInputSchema)
     .output(cardViewSchema)
-    .errors(linkErrors)
+    .errors({ ...linkErrors, ...checkErrors })
     .handler(({ context, input, errors }) => {
       if (input.botId) context.access.require(input.botId, "assign");
+      if (input.checkedBy) context.access.require(input.checkedBy, "assign");
       return Promise.all((input.waitsOn ?? []).map((id) => cardFor(context, id)))
         .then(() => createCompanyCard(context, input, standingOf(context)))
         .then((card) => linksFor(context, card))
@@ -117,7 +142,7 @@ export const boardRouter = {
   assign: protectedProcedure
     .input(assignCardInputSchema)
     .output(cardViewSchema)
-    .errors(cardErrors)
+    .errors(checkErrors)
     .handler(({ context, input, errors }) => {
       if (input.botId) context.access.require(input.botId, "assign");
       return cardFor(context, input.id)
@@ -138,16 +163,39 @@ export const boardRouter = {
         .catch((error: unknown) => refusal(error, errors)),
     ),
 
-  /** Renames a card, changes what it asks for or how soon it is started. */
+  /** Renames a card, changes what it asks for, what done means, who checks it or how soon it starts. */
   edit: protectedProcedure
     .input(editCardInputSchema)
     .output(cardViewSchema)
+    .errors(checkErrors)
+    .handler(({ context, input, errors }) => {
+      if (input.checkedBy) context.access.require(input.checkedBy, "assign");
+      return cardFor(context, input.id)
+        .then(() => editCard(context, input, standingOf(context)))
+        .then((card) => linksFor(context, card))
+        .catch((error: unknown) => refusal(error, errors));
+    }),
+
+  /**
+   * Keeps what the Bot that checks a card found, while Hermes runs its check, and answers with what
+   * the Bot does next. Nobody else reports one.
+   */
+  reportCheck: protectedProcedure
+    .input(reportCheckInputSchema)
+    .output(z.object({ round: z.number().int(), passed: z.boolean(), next: z.string() }))
     .errors(cardErrors)
     .handler(({ context, input, errors }) =>
       cardFor(context, input.id)
-        .then(() => editCard(context, input, standingOf(context)))
-        .then((card) => linksFor(context, card))
-        .catch((error: unknown) => refusal(error, errors)),
+        .then(() => {
+          const { actor } = context;
+          if (actor.kind !== "bot") throw new CardRefused(input.id);
+          return reportCheck(context, actor.id, input);
+        })
+        .catch((error: unknown) => {
+          if (error instanceof LinesDiffer)
+            throw new ORPCError("BAD_REQUEST", { message: error.message });
+          return refusal(error, errors);
+        }),
     ),
 
   /** Makes a card wait until another is done; the caller must see both. */

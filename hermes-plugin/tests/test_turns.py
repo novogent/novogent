@@ -202,9 +202,25 @@ class TurnTest(unittest.TestCase):
             self.server.reset_mock()
             with mock.patch.object(turns, "current_run", return_value={"kind": "card", "id": "t_1"}):
                 self.assertIsNone(work.gate(tool_name=name, args=args, session_id="s1", turn_id="t1"))
-            self.assertEqual([call.args[3] for call in self.server.call_args_list], asked, name)
+            told = [call.args[3] for call in self.server.call_args_list if call.args[1] == "note_work"]
+            self.assertEqual(told, asked, name)
         self.server.return_value = {"ok": False, "error": "No card."}
         self.assertEqual(work.gate(tool_name="kanban_show", args={"task_id": "t_2"})["message"], "No card.")
+
+    def test_a_card_another_bot_checks_ends_only_the_way_the_server_says(self):
+        with mock.patch.object(turns, "current_run", return_value={"kind": "card", "id": "t_1"}):
+            self.server.return_value = {"ok": True, "result": {"allowed": False, "message": "Hand it to bora."}}
+            refused = work.gate(tool_name="kanban_complete", args={"task_id": "t_1", "summary": "Done"})
+            self.assertEqual(refused, {"action": "block", "message": "Hand it to bora."})
+            self.assertEqual(self.server.call_args.args[1:], ("end_card", "ada", {"how": "complete"}))
+            work.gate(tool_name="kanban_request_review", args={"reviewer": "bora"})
+            self.assertEqual(self.server.call_args.args[3], {"how": "review", "reviewer": "bora"})
+            # A card that waits for a person is never held back, and neither is work without a server.
+            self.server.reset_mock()
+            self.assertIsNone(work.gate(tool_name="kanban_block", args={"reason": "Which one?"}))
+            self.server.assert_not_called()
+            self.server.return_value = {"ok": False, "error": "away"}
+            self.assertIsNone(work.gate(tool_name="kanban_complete", args={}))
 
     def test_a_message_goes_only_to_bots_of_this_home_the_server_allows(self):
         messages = module("messages")

@@ -8,6 +8,7 @@ import type { Person } from "../context";
 import type { BlockedCard, HubBoard } from "../schemas/hub";
 import { BindingError } from "./bindings";
 import { CardGone, CardRefused } from "./board";
+import { returnsToMaker } from "./checks";
 import {
   boardRouteSnapshot,
   boardValue,
@@ -177,6 +178,17 @@ export async function answerCard(
     const released = boardValue(release.outcome);
     if (!released) throw new CardGone(input.id);
     if (released.id !== id) throw new BindingError("mismatch");
+    // Hermes gives a card blocked during a check back to the checker, but after a failed check the
+    // answer is for the Bot that did the work.
+    if (released.status === "review" && (await returnsToMaker(source.db, input.id))) {
+      const back = await onBoard(source, home, {
+        op: "updateCard",
+        id,
+        patch: { status: "ready" },
+      });
+      if (back.op !== "updateCard") throw new BindingError("mismatch");
+      boardValue(back.outcome);
+    }
     return { id: input.id };
   });
 }

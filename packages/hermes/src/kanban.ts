@@ -352,9 +352,34 @@ export const cardDetailSchema = z.object({
   link_tasks: z.array(z.object({ id: z.string(), title: z.string(), status: z.string() })),
   attachments: z.array(cardFileSchema).default([]),
   /** Every time a Bot worked on it, in seconds; a run still going has no end. */
-  runs: z.array(z.object({ started_at: z.number(), ended_at: z.number().nullish() })).optional(),
+  runs: z
+    .array(
+      z.object({
+        started_at: z.number(),
+        ended_at: z.number().nullish(),
+        /** How it ended, in Hermes's words, and what its Bot handed over with it. */
+        outcome: z.string().nullish(),
+        summary: z.string().nullish(),
+      }),
+    )
+    .optional(),
 });
 export type CardDetail = z.infer<typeof cardDetailSchema>;
+
+/** When the attempt under way began, if it is a review of the card's work (seconds); else null. */
+export function reviewSince({ task, events }: Pick<CardDetail, "task" | "events">): number | null {
+  if (task.status !== "running") return null;
+  const claimed = events.findLast(({ kind }) => kind === "claimed");
+  return claimed?.payload?.source_status === "review" ? claimed.created_at : null;
+}
+
+/** What the Bot that did the work wrote when it last handed it to a review; null when it never did. */
+export const handedToReview = ({ runs }: Pick<CardDetail, "runs">): string | null =>
+  runs
+    ?.filter(({ outcome }) => outcome === "review_requested")
+    .sort((a, b) => a.started_at - b.started_at)
+    .at(-1)
+    ?.summary?.trim() || null;
 
 /** A card with its comments, its event history and the cards it waits on or splits into. */
 export async function readCardDetail(

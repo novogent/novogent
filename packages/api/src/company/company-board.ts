@@ -30,6 +30,7 @@ import { runBoardAction } from "./ability-dispatch";
 import { activeBinding, BindingError } from "./bindings";
 import {
   boardDesk,
+  CheckRefused,
   CardGone,
   CardRefused,
   LinkRefused,
@@ -39,6 +40,8 @@ import {
   toCard,
 } from "./board";
 import type { BoardAction, BoardResult } from "./board-actions";
+import { checksWithMaker, makerOf, setCheck, withCheck } from "./checks";
+import { joinBody, splitBody } from "./done-when";
 import { directoryOf, historicalOwners } from "./identity";
 import { companyHomes, type CompanySource } from "./installations";
 import { locateProfile } from "./profile-dispatch";
@@ -127,6 +130,10 @@ export async function workerCardId(source: CompanySource, botId: string, native:
   return (await registerCard(source, home, native)).id;
 }
 
+/** The card as Hermes keeps it, with its events and runs, and the computer it lies on. */
+export const nativeCard = async (source: CompanySource, id: string) =>
+  detailAt(source, await findRoute(source, id));
+
 async function detailAt(source: CompanySource, where: CardLocation) {
   const home = await homeOf(source, where.installationId);
   const out = await onBoard(source, home, { op: "readCardDetail", id: where.cardId });
@@ -155,11 +162,14 @@ async function viewAt(source: CompanySource, where: CardLocation) {
   const card = presentCard(detail, owner, at);
   for (const link of card.links) link.id = (await registerCard(source, home, link.id)).id;
   if (assignee && !card.botId) card.leftBy = null;
-  return card;
+  return { card, handed: kanban.handedToReview(detail) };
 }
 export async function companyCard(source: CompanySource, id: string): Promise<CardView> {
   const row = await findRoute(source, id);
-  const current = await viewAt(source, row);
+  const { card: read, handed } = await viewAt(source, row);
+  const current = await withCheck(source.db, { ...read, id }, row.installationId);
+  // Hermes keeps the words of whoever finished the card, which is the Bot that checked it.
+  if (current.maker && handed) current.result = handed;
   if (row.handoff) {
     current.transferTo = row.handoff.botId;
     current.status = "scheduled";
@@ -170,10 +180,9 @@ export async function companyCard(source: CompanySource, id: string): Promise<Ca
     row.previous.map((previous) => viewAt(source, previous)),
   );
   const earlier = sources.flatMap((result) =>
-    result.status === "fulfilled" ? [result.value] : [],
+    result.status === "fulfilled" ? [result.value.card] : [],
   );
   if (earlier.length !== sources.length) current.historyIncomplete = true;
-  current.id = id;
   current.history = earlier.flatMap((item) => item.history).concat(current.history);
   current.comments = earlier.flatMap((item) => item.comments).concat(current.comments);
   // Numeric history IDs are only unique on one native board.
@@ -278,6 +287,18 @@ async function cardOn(source: CompanySource, home: Home, id: string): Promise<st
   return row.cardId;
 }
 
+/** Refuses a Bot that cannot check the card: its own maker, one elsewhere, or with nothing to check. */
+async function requireChecker(
+  source: CompanySource,
+  installationId: string,
+  { checker, maker, lines }: { checker: string; maker: string | null; lines: readonly string[] },
+) {
+  if (lines.length === 0) throw new CheckRefused("lines");
+  if (checker === maker) throw new CheckRefused("self");
+  if ((await activeBinding(source.db, checker)).installationId !== installationId)
+    throw new CheckRefused("elsewhere");
+}
+
 /** Whether nobody works on the card any more: done, put away or gone. A board out of reach throws. */
 export async function cardEnded(source: CompanySource, id: string): Promise<boolean> {
   try {
@@ -295,6 +316,9 @@ export async function createCompanyCard(
     botId: string | null;
     title: string;
     body: string;
+    /** What done means, one line each, and the Bot that checks the work against it. */
+    doneWhen?: readonly string[];
+    checkedBy?: string | null;
     goalMode: boolean;
     priority?: CardPriority;
     /** No Bot starts it before this moment (ms). */
@@ -308,12 +332,16 @@ export async function createCompanyCard(
   /** The account whose rights the card's worker acts with; null for nobody. */
   askedBy: Asker,
 ) {
-  const { botId, priority, until, waitsOn, filesFollow, ...fields } = input;
+  const { botId, priority, until, waitsOn, filesFollow, doneWhen, checkedBy, ...rest } = input;
   refusePast(until);
   const home = await homeOf(
     source,
     botId ? (await activeBinding(source.db, botId)).installationId : undefined,
   );
+  const typed = splitBody(rest.body);
+  const lines = doneWhen ?? typed.doneWhen;
+  if (checkedBy) await requireChecker(source, home.id, { checker: checkedBy, maker: botId, lines });
+  const fields = { ...rest, body: joinBody(typed.body, lines) };
   const parents = await Promise.all((waitsOn ?? []).map((id) => cardOn(source, home, id)));
   // A Bot takes a card the moment it holds it, so one that waits is given to it only once parked.
   const parks = until !== undefined || filesFollow === true;
@@ -333,6 +361,8 @@ export async function createCompanyCard(
   const card = boardValue(answer.outcome);
   const ref = await registerCard(source, home, card.id);
   await recordAuthority(source.db, { kind: "card", cardId: ref.id }, askedBy);
+  // Before the dispatcher is told of the card: its Bot reads on its first turn who checks the work.
+  if (checkedBy) await setCheck(source.db, ref.id, checkedBy);
   if (parks)
     try {
       await update(source, home, card.id, {
@@ -472,21 +502,57 @@ export function commentCard(
 
 export function editCard(
   source: CompanySource,
-  input: { id: string; title?: string; body?: string; priority?: CardPriority },
+  input: {
+    id: string;
+    title?: string;
+    body?: string;
+    priority?: CardPriority;
+    doneWhen?: readonly string[];
+    checkedBy?: string | null;
+  },
   askedBy: Asker,
 ) {
-  const { title, body, priority } = input;
+  const { title, body, priority, doneWhen, checkedBy } = input;
   return withCompanyCard(source, input.id, async (home, id) => {
+    const words = body !== undefined || doneWhen !== undefined;
+    const card = words || checkedBy !== undefined ? await companyCard(source, input.id) : null;
+    const typed = splitBody(body ?? card?.body ?? "");
+    const lines = doneWhen ?? (typed.doneWhen.length > 0 ? typed.doneWhen : (card?.doneWhen ?? []));
+    const checker = checkedBy === undefined ? (card?.check?.botId ?? null) : checkedBy;
+    if (card && checker && checkedBy !== undefined)
+      await requireChecker(source, home.id, { checker, maker: card.maker ?? card.botId, lines });
+    else if (checker && lines.length === 0) throw new CheckRefused("lines");
     // Before the change: a worker that starts meanwhile must not carry new words with old rights.
-    if (title !== undefined || body !== undefined)
+    if (title !== undefined || words || checkedBy !== undefined)
       await handTo(source, home, { id: input.id, cardId: id }, askedBy);
-    await update(source, home, id, {
+    if (card && checkedBy !== undefined) await changeChecker(source, home, id, card, checker);
+    const patch = {
       title,
-      body,
+      ...(words ? { body: joinBody(typed.body, lines) } : {}),
       ...(priority ? { priority: PRIORITY[priority] } : {}),
-    });
+    };
+    if (Object.values(patch).some((value) => value !== undefined))
+      await update(source, home, id, patch);
     return companyCard(source, input.id);
   });
+}
+
+/** Changes who checks a card, and gives it to them when it already lies with the check. */
+async function changeChecker(
+  source: CompanySource,
+  home: Home,
+  native: string,
+  card: CardView,
+  checker: string | null,
+) {
+  if (card.maker) {
+    if (["running", "done", "archived"].includes(card.status)) throw new CardRefused(card.id);
+    await update(source, home, native, { assign: true }, checker ?? card.maker);
+    // With nobody to check it, the Bot that did the work ends it.
+    if (!checker && card.status === "review")
+      await update(source, home, native, { status: "ready" });
+  }
+  await setCheck(source.db, card.id, checker);
 }
 
 /** Runs `change` on a card and the one it waits on, the card already handed to `askedBy`. */
@@ -778,9 +844,15 @@ export function assignCard(
     if (botId && destination && destination !== row.installationId)
       return handOver(source, row, await homeOf(source, destination), botId, askedBy);
     const home = await homeOf(source, row.installationId);
-    const { botId: holder, status } = await companyCard(source, id);
+    const { botId: holder, status, maker } = await companyCard(source, id);
     // Hermes refuses this too, but only after the card would have changed hands here.
     if (status === "running") throw new CardRefused(id);
+    // A card that lies with its check goes to another checker; its maker stays who it was.
+    if (maker && botId) {
+      if (botId === maker) throw new CheckRefused("self");
+      if (status === "done" || status === "archived") throw new CardRefused(id);
+      await setCheck(source.db, id, botId);
+    }
     if (botId) await handTo(source, home, row, askedBy);
     else if (holder)
       await source.db.update(boardRoute).set({ leftBy: holder }).where(eq(boardRoute.id, id));
@@ -810,6 +882,7 @@ export async function boardRouteSnapshot(source: CompanySource) {
 
 async function boards(source: CompanySource, includeArchived: boolean) {
   const homes = await companyHomes(source.db);
+  const checks = await checksWithMaker(source.db);
   const parts = await Promise.all(
     homes.map(async (home) => {
       try {
@@ -836,6 +909,8 @@ async function boards(source: CompanySource, includeArchived: boolean) {
             continue;
           const route = index.get(key) ?? (await registerCard(source, home, row.id));
           const card: BoardCard = { ...toCard(owner, row), id: route.id };
+          const maker = makerOf(card, checks.get(route.id));
+          if (maker) card.maker = maker;
           if (!card.botId) {
             if (row.assignee) card.leftBy = null;
             else if (route.leftBy) card.leftBy = route.leftBy;
