@@ -19,10 +19,36 @@ export const routineSetting = sqliteTable(
     routineId: text("routine_id").notNull(),
     result: text("result", { enum: ["card", "list"] }).notNull(),
     reportsTo: text("reports_to"),
+    /** The group its results are also posted in, and the end of the newest run looked at for it. */
+    groupId: text("group_id"),
+    groupSeenAt: integer("group_seen_at", { mode: "timestamp_ms" }),
+    /** Why its newest result stayed out of the group: who had left it, or that the group is gone. */
+    groupMiss: text("group_miss", { enum: ["person", "bot", "gone"] }),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" })
       .default(now)
       .$onUpdate(() => /* @__PURE__ */ new Date())
       .notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.botId, table.routineId] })],
+);
+
+/**
+ * How long nobody has read a routine's results, by which it runs less often. It keeps no reading:
+ * those are `routine_opening` rows, and one after `since` starts the count over.
+ */
+export const routineRhythm = sqliteTable(
+  "routine_rhythm",
+  {
+    botId: text("bot_id").notNull(),
+    routineId: text("routine_id").notNull(),
+    /** The end of the newest run that was counted, or that was there when the count began. */
+    runAt: integer("run_at", { mode: "timestamp_ms" }).notNull(),
+    /** Results nobody has read, and when the oldest of them came. */
+    unread: integer("unread").notNull().default(0),
+    since: integer("since", { mode: "timestamp_ms" }),
+    /** Times still to leave out before the next run, and how many were left out since. */
+    toSkip: integer("to_skip").notNull().default(0),
+    skipped: integer("skipped").notNull().default(0),
   },
   (table) => [primaryKey({ columns: [table.botId, table.routineId] })],
 );

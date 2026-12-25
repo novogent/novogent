@@ -16,9 +16,17 @@ export const REPAIR_CAUSES = ["credit", "key", "signIn", "model", "none", "down"
 
 /**
  * Why a piece of work waits. `limit`: until the plan's limit ends. `allowance`: until a limit the
- * owners set on unattended work has room again.
+ * owners set on unattended work has room again. `unread`: nobody reads its results, so it runs less
+ * often, until the time it leaves out has passed or, without `until`, until somebody reads.
  */
-export const HOLD_CAUSES = ["account", "connection", "failures", "limit", "allowance"] as const;
+export const HOLD_CAUSES = [
+  "account",
+  "connection",
+  "failures",
+  "limit",
+  "allowance",
+  "unread",
+] as const;
 
 /** A routine that failed because of a repair, for the press that runs it again afterwards. */
 export interface FailedRoutine {
