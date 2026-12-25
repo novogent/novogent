@@ -110,6 +110,7 @@ import {
   decisionViewSchema,
   logoInputSchema,
   nameInputSchema,
+  operatingPolicySchema,
   reverseInputSchema,
   timeZoneInputSchema,
   policyAppliedSchema,
@@ -137,6 +138,11 @@ async function viewOf(db: Database): Promise<PolicyView> {
 }
 
 const changedSchema = z.object({ view: policyViewSchema, applied: policyAppliedSchema.nullable() });
+
+/** A stored policy may lack `plansOnly`; a save that did would let services that bill in again. */
+const setPolicySchema = policyViewSchema
+  .pick({ updatedAt: true })
+  .extend({ policy: operatingPolicySchema.extend({ plansOnly: z.boolean() }) });
 
 /** A refusal of an answer or a reversal, as the procedure's own error. */
 function refusal(
@@ -262,7 +268,7 @@ export const companyRouter = {
    * file their new sessions read, a rebuilt prompt for running Bot Chats, and the approval mode.
    */
   setPolicy: superadminProcedure
-    .input(policyViewSchema.pick({ policy: true, updatedAt: true }))
+    .input(setPolicySchema)
     .output(changedSchema)
     .errors({
       TOO_LONG: tooLong,

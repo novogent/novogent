@@ -178,6 +178,20 @@ test("a stale policy editor cannot replace a newer decision or record a change",
   assert.deepEqual(await call(companyRouter.audit, {}, options), before);
 });
 
+test("a save that does not say whether only plans are used is refused and changes nothing", async () => {
+  const { owner } = await people();
+  const options = { context: context(owner) };
+  const kept = withPolicy({ plansOnly: true });
+  await changePolicy(store.db, { kind: "person", id: owner.user.id }, kept, null);
+  const { plansOnly: _, ...older } = withPolicy({ holdSends: true });
+  const { updatedAt } = await revisionFor(kept);
+  await assert.rejects(
+    call(companyRouter.setPolicy, { policy: older as OperatingPolicy, updatedAt }, options),
+    refusedWith("BAD_REQUEST"),
+  );
+  assert.deepEqual((await readPolicy(store.db)).policy, kept);
+});
+
 test("everyone reads the default policy, which fits Hermes's prompt section and names every topic", async () => {
   const { member } = await people();
   const view = await call(companyRouter.policy, undefined, { context: context(member) });
