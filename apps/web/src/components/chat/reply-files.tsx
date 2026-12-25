@@ -1,8 +1,9 @@
 import type { Deliverable } from "@novogent/api/schemas/chat";
 import { extensionOf, fileCategory } from "@novogent/api/schemas/file-kinds";
 import { fileSize, viewerOf } from "@novogent/core";
+import { useVersionsLine } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import { IconButton } from "@novogent/ui/components/button";
+import { buttonVariants, IconButton } from "@novogent/ui/components/button";
 import { Spinner } from "@novogent/ui/components/spinner";
 import { Link } from "@tanstack/react-router";
 import { Download, Play, X } from "lucide-react";
@@ -53,9 +54,30 @@ export function ReplyFiles({
         <VoiceNote key={file.path} botId={botId} path={file.path} />
       ))}
       {documents.map((file) => (
-        <FileCard key={file.path} file={file} botId={botId} />
+        <div key={file.path} className="flex flex-col items-start gap-1">
+          <FileCard file={file} botId={botId} />
+          <VersionsLink file={file} />
+        </div>
       ))}
     </div>
+  );
+}
+
+/** The way to a file's earlier versions, once there is something to compare it with. */
+function VersionsLink({ file }: { file: Deliverable }) {
+  const { t } = useTranslation();
+  const versions = useVersionsLine()(file.versions);
+  if (!versions?.several) return null;
+  return (
+    <Link
+      to="/files/handed/$fileId"
+      params={{ fileId: versions.id }}
+      data-versions={file.versions?.count}
+      aria-label={t("files.versions.named", { name: file.name, versions: versions.text })}
+      className={buttonVariants({ variant: "quiet", size: "sm" })}
+    >
+      {versions.text}
+    </Link>
   );
 }
 

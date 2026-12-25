@@ -239,7 +239,7 @@ const web: SurfaceBudget = {
       id: "files",
       description:
         "The working folder: a folder's entries and uploads, one file's reader, and what Bots handed over",
-      routes: ["/files", "/files/view", "/files/handed-over"],
+      routes: ["/files", "/files/view", "/files/handed-over", "/files/handed/$fileId"],
       session: "signed-in",
       samples: [],
     },

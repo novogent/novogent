@@ -74,6 +74,7 @@ export * from "./files.ts";
 export * from "./documents.ts";
 export * from "./archives.ts";
 export * from "./file-versions.ts";
+export * from "./handed-file.ts";
 export * from "./file-marks.ts";
 export * from "./for-you.ts";
 export * from "./group-bots.ts";

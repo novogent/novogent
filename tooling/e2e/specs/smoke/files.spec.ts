@@ -40,7 +40,8 @@ const fixtures = useDevelopmentBots();
 // by page and a CSV of 100,000 rows scrolls in a window; a person searches, makes a folder,
 // renames, moves, deletes and undoes; nothing outside the folder is reachable; a project kept in
 // git shows a file's history; a file a Bot handed over in its chat shows in the list of what Bots
-// handed over; each Bot's own folder is a place, filtered by kind and date, shown as a grid and
+// handed over; a file handed over twice keeps both versions, and the first goes back into use;
+// each Bot's own folder is a place, filtered by kind and date, shown as a grid and
 // previewed beside the list from 1280 px; comments on words and pages of files go to a Bot in one
 // message; a workbook, a Word document, a web page, a drawing and JSON open in their readers; and
 // slides are drawn, or show the text of each where the computer has no LibreOffice.
@@ -69,6 +70,7 @@ const PAGE = `page-${tag}.html`;
 const SHEET = `sheet-${tag}.xlsx`;
 const SLIDES = `slides-${tag}.pptx`;
 const NOTE = `note-${tag}.md`;
+const OFFER = `offer-${tag}.md`;
 const LONG = `long-${tag}.md`;
 
 const entry = (page: Page, path: string) => page.locator(`[data-entry="${path}"]`);
@@ -455,6 +457,64 @@ test("a file's history shows in a project kept in git, and the list shows what B
       timeout: 60_000,
     });
   });
+});
+
+test("a file handed over twice keeps both versions: the first goes back into use, and deleting them leaves the file", async ({
+  page,
+  stack,
+  owner,
+  capture,
+}) => {
+  const { cookies } = await owner.session();
+  const path = join(here, OFFER);
+  const kept = async () => {
+    const { files } = (await rpc(stack, "files/handedOver", undefined, cookies, 60_000)) as {
+      files: { name: string; versions?: { count: number } }[];
+    };
+    return files.find((file) => file.name === OFFER)?.versions?.count ?? 0;
+  };
+  const handOver = async (words: string, count: number) => {
+    writeFileSync(path, words);
+    await rpc(
+      stack,
+      "bots/send",
+      { botId: fixtures.bora, text: `[[scenario: deliver ${path}]]` },
+      cookies,
+    );
+    await expect.poll(kept, { timeout: 120_000 }).toBe(count);
+  };
+  await rpc(stack, "bots/stop", { botId: fixtures.bora }, cookies);
+  await handOver("# Offer\n\nTen chairs for 900.\n", 1);
+  await handOver("# Offer\n\nTen chairs for 1200.\n", 2);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/files/handed-over");
+  await page.locator(`[data-handed="${OFFER}"] [data-versions="2"]`).click();
+  const versions = page.locator("[data-version]");
+  const words = page.locator("[data-markdown]");
+  await expect(versions).toHaveCount(2, { timeout: 60_000 });
+  await expect(words).toContainText("1200");
+  await expect(page.locator('[data-action="use-version"]')).toHaveCount(0);
+  const address = page.url();
+  await capture("file-versions", async (each) => {
+    await each.goto(address);
+    await expect(each.locator("[data-markdown]")).toBeVisible({ timeout: 60_000 });
+  });
+
+  await versions.last().locator("button").click();
+  await expect(words).toContainText("900");
+  await page.locator('[data-action="use-version"]').click();
+  await expect(versions).toHaveCount(3, { timeout: 30_000 });
+  await expect(words).toContainText("900");
+  expect(readFileSync(path, "utf8")).toContain("900");
+
+  await page.locator('[data-action="file-options"]').click();
+  await page.locator('[data-action="forget-versions"]').click();
+  await page.locator('[data-action="forget-versions-confirm"]').click();
+  await expect(page).toHaveURL(/\/files\/handed-over$/);
+  await page.goto(address);
+  await expect(page.locator("#handed-missing")).toBeVisible({ timeout: 60_000 });
+  expect(readFileSync(path, "utf8")).toContain("900");
 });
 
 test("comments on words and on a PDF's page go to the Bot in one message, which says what changed since", async ({
