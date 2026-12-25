@@ -8,7 +8,7 @@ import { z } from "zod";
 
 import { askerId, type Asker } from "../access/authority";
 import { seesCard } from "../access/filters";
-import { mayGoOn, sendFor } from "../carry-on/start";
+import { mayGoOn, startFor } from "../carry-on/start";
 import type { Person } from "../context";
 import type { CallerActor } from "../index";
 import type { BoardCard, CardView } from "../schemas/board";
@@ -20,10 +20,11 @@ import {
   type WorkPlan,
 } from "../schemas/work-plans";
 import { activeBinding, BindingError } from "./bindings";
-import { boardDesk, boardValue, CardGone, CheckRefused, LinkRefused } from "./board";
+import { boardDesk, CardGone, CheckRefused, LinkRefused } from "./board";
 import { sendBack } from "./card-returns";
 import { verdictsOf } from "./checks";
 import {
+  boardValue,
   companyBoard,
   companyCard,
   createCompanyCard,
@@ -666,7 +667,7 @@ async function tell(source: CompanySource, plan: PlanRow, now: string[]): Promis
   const { bots } = await companyDirectory(source);
   const nameOf = (id: string | null) => bots.find((bot) => bot.id === id)?.name ?? id ?? "nobody";
   try {
-    await sendFor(
+    await startFor(
       source,
       turn,
       planNote(

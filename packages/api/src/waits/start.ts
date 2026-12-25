@@ -6,7 +6,7 @@ import { eq } from "drizzle-orm";
 
 import { accessFor } from "../access/access";
 import { seesCard, seesDecision } from "../access/filters";
-import { mayGoOn, sendFor } from "../carry-on/start";
+import { mayGoOn, startFor } from "../carry-on/start";
 import { CardGone } from "../company/board";
 import { companyCard } from "../company/company-board";
 import { runChat } from "../company/chat-dispatch";
@@ -110,7 +110,7 @@ export function waitDesk(source: CompanySource & { log?: (line: string) => void 
         })) === null,
       told: async (place, id) =>
         (await tail(server, place)).items.some((item) => waitOf(item)?.id === id),
-      send: (turn, text) => sendFor(server, turn, text),
+      send: (turn, text) => startFor(server, turn, text),
       ...(log ? { log } : {}),
     });
     desks.set(db, desk);

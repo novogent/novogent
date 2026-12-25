@@ -199,6 +199,21 @@ export class CarryOnDesk {
   }
 
   /**
+   * The server is about to start a turn in the person's name, which is kept from its start like the
+   * one of their message. A reply that waits stays until that turn begins, so a send that fails
+   * loses nothing.
+   */
+  async expects(place: ChatPlace): Promise<void> {
+    if (!this.running) return;
+    await this.loaded.catch(() => undefined);
+    const chat = this.chat(place);
+    if (chat.turn === null) chat.call = false;
+    const { ready } = this.listen(chat);
+    await Promise.race([ready, pause(READY_MS, undefined, { ref: false })]);
+    if (!chat.row) this.linger(chat);
+  }
+
+  /**
    * A person has the reply go on: at once, or when its limit ends while that is still ahead and not
    * `now`. False when it is not `id` that waits there any more, or the Bot may not work now.
    */

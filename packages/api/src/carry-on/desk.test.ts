@@ -204,6 +204,19 @@ test("a call that cuts into a reply that goes on takes its place, and the chat s
   assert.equal(desk.current(chat), null);
 });
 
+test("a turn the server starts by itself waits out a limit, and a send that fails loses no reply", async () => {
+  await desk.expects(chat);
+  begins();
+  endsAtLimit(at + HOUR);
+  await until(() => state() === "waiting");
+  const owed = desk.current(chat)?.id;
+  // The turn announced here never comes.
+  await desk.expects(chat);
+  assert.equal(desk.current(chat)?.id, owed);
+  await restarted(2 * HOUR);
+  await until(() => sent.length === 1);
+});
+
 test("a wait in a chat that was deleted ends, and no roster names it", async () => {
   await stoppedUntil(at + HOUR);
   await desk.removed(chat);

@@ -66,7 +66,7 @@ async function ending(source: CompanySource, { botId, topic }: ChatPlace): Promi
 }
 
 /** Starts a turn in the chat with the server's words, in the person's name and with their rights. */
-export async function sendFor(source: CompanySource, turn: OwedTurn, text: string): Promise<void> {
+async function sendFor(source: CompanySource, turn: OwedTurn, text: string): Promise<void> {
   const { botId, topic, userId } = turn;
   const [person] = await source.db
     .select({ name: user.name })
@@ -108,4 +108,13 @@ export function carryOnDesk(source: CompanySource): CarryOnDesk {
     desks.set(db, desk);
   }
   return desk;
+}
+
+/**
+ * Starts a turn of its own in the chat, as `sendFor` does. One that a usage limit stops or a
+ * restart cuts off goes on by itself later, as the answer to a person's message does.
+ */
+export async function startFor(source: CompanySource, turn: OwedTurn, text: string): Promise<void> {
+  await carryOnDesk(source).expects(turn);
+  await sendFor(source, turn, text);
 }
