@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import {
   cpSync,
-  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -12,13 +11,14 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { createClient } from "@libsql/client";
 
 import { createDb } from "./index.ts";
-import { applyMigrations, savedCopyOf, startMigrations, trialMigrations } from "./migrate.ts";
+import { applyMigrations, startMigrations, trialMigrations } from "./migrate.ts";
+import { savedCopies } from "./saved-copies.ts";
 
 const committed = join(dirname(fileURLToPath(import.meta.url)), "migrations");
 
@@ -78,7 +78,7 @@ test("a start keeps the database as it was before a migration, and one that fail
   };
   assert.equal(await startMigrations(db, committed), null, "a new database has nothing to keep");
   assert.equal(await startMigrations(db, committed), null, "nor has one that is up to date");
-  assert.equal(existsSync(savedCopyOf(file)), false);
+  assert.deepEqual(savedCopies(file), []);
 
   const next = join(folder, "migrations");
   cpSync(committed, next, { recursive: true });
@@ -88,9 +88,13 @@ test("a start keeps the database as it was before a migration, and one that fail
   };
   add("29991231000000_one", "CREATE TABLE next_one (id integer);");
   const saved = await startMigrations(db, next);
-  assert.equal(saved, savedCopyOf(file));
+  assert.ok(saved);
+  const [copy, ...others] = savedCopies(file);
+  assert.equal(copy?.path, saved);
+  assert.equal(copy?.lastMigration, readdirSync(committed).sort().at(-1));
+  assert.deepEqual(others, []);
   assert.deepEqual(await tables(file), ["next_one"]);
-  assert.deepEqual(await tables(savedCopyOf(file)), []);
+  assert.deepEqual(await tables(saved), []);
 
   add(
     "29991231000001_two",
@@ -98,11 +102,76 @@ test("a start keeps the database as it was before a migration, and one that fail
   );
   await assert.rejects(startMigrations(db, next));
   assert.deepEqual(await tables(file), ["next_one"]);
-  assert.deepEqual(await tables(savedCopyOf(file)), [], "a failed start keeps the earlier copy");
+  assert.deepEqual(
+    savedCopies(file).map(({ path }) => path),
+    [saved],
+    "a failed start keeps the earlier copy and adds none",
+  );
   assert.deepEqual(
     readdirSync(folder).filter((name) => /trial|\.new/.test(name)),
     [],
   );
+});
+
+/** A database at the committed schema with a folder of migrations a test adds to. */
+async function growing(t: TestContext) {
+  const folder = realpathSync(mkdtempSync(join(tmpdir(), "novogent-grow-")));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const file = join(folder, "novogent.db");
+  const db = createDb({ DATABASE_URL: `file:${file}` });
+  t.after(() => db.$client.close());
+  await startMigrations(db, committed);
+  const next = join(folder, "migrations");
+  cpSync(committed, next, { recursive: true });
+  const add = (turn: number) => {
+    const name = `2999123100000${turn}_step`;
+    mkdirSync(join(next, name));
+    writeFileSync(join(next, name, "migration.sql"), `CREATE TABLE next_${turn} (id integer);`);
+    return name;
+  };
+  return { file, db, next, add };
+}
+
+test("the last three saved databases stay, and a disk without room for one stops the start", async (t) => {
+  const { file, db, next, add } = await growing(t);
+  writeFileSync(`${file}.before-update`, "the copy of an earlier version");
+  const names = [];
+  for (const turn of [1, 2, 3, 4]) {
+    names.push(add(turn));
+    assert.ok(await startMigrations(db, next));
+  }
+  assert.deepEqual(
+    savedCopies(file).map(({ lastMigration }) => lastMigration),
+    [names[2], names[1], names[0]],
+  );
+
+  add(5);
+  const kept = savedCopies(file);
+  await assert.rejects(
+    startMigrations(db, next, () => 1024 ** 2),
+    /no room for this update.*The database is unchanged/,
+  );
+  assert.deepEqual(savedCopies(file), kept);
+  const made = await db.$client.execute("SELECT name FROM sqlite_master WHERE name = 'next_5'");
+  assert.equal(made.rows.length, 0);
+});
+
+test("a version refuses a database a newer one changed and names the copy it can open", async (t) => {
+  const { file, db, next, add } = await growing(t);
+  const newer = add(1);
+  const saved = await startMigrations(db, next);
+  assert.ok(saved);
+  await db.$client.execute("PRAGMA wal_checkpoint(TRUNCATE)");
+  const before = readFileSync(file);
+  await assert.rejects(startMigrations(db, committed), (error: unknown) => {
+    assert.ok(error instanceof Error);
+    assert.match(error.message, /newer version of Novogent changed this database/);
+    assert.ok(error.message.includes(newer));
+    assert.ok(error.message.includes(saved));
+    return true;
+  });
+  assert.deepEqual(readFileSync(file), before);
+  assert.equal(await startMigrations(db, next), null, "the newer version still opens it");
 });
 
 test("trial and startup refuse a populated pre-binding store before changing it", async (t) => {

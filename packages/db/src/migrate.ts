@@ -1,4 +1,5 @@
-import { chmodSync, renameSync, rmSync } from "node:fs";
+import { chmodSync, renameSync, rmSync, statfsSync } from "node:fs";
+import { dirname } from "node:path";
 
 import { createClient, type Client } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
@@ -7,6 +8,8 @@ import { readMigrationFiles } from "drizzle-orm/migrator";
 
 import { UNBOUND_BOT } from "./binding-schema";
 import type { Database } from "./index";
+import { COPY_MARK, newCopyOf, savedCopies } from "./saved-copies";
+import { StartRefused } from "./start-refused";
 
 /**
  * Brings an installation's database to the schema it ships with, applying the migrations in
@@ -64,35 +67,100 @@ async function fileOf(client: Client): Promise<string | null> {
   return typeof file === "string" && file !== "" ? file : null;
 }
 
-/** Where a start keeps the database as it was before its last migration. */
-export const savedCopyOf = (file: string): string => `${file}.before-update`;
+/** How many databases saved before a migration a start keeps, the newest first. */
+const KEPT_COPIES = 3;
+
+/** What a start leaves free on the disk beside the two copies it makes. */
+const SPARE_BYTES = 64 * 1024 ** 2;
+
+function dropDatabase(path: string): void {
+  for (const suffix of ["", "-wal", "-shm", "-journal"])
+    rmSync(`${path}${suffix}`, { force: true });
+}
+
+/** Whether `error`, or what caused it, says that the disk is full. */
+function diskIsFull(error: unknown): boolean {
+  for (let at = error; at instanceof Error; at = at.cause)
+    if ("code" in at && (at.code === "SQLITE_FULL" || at.code === "ENOSPC")) return true;
+  return false;
+}
+
+const megabytes = (bytes: number) => `${Math.ceil(bytes / 1024 ** 2)} MB`;
+
+const noRoom = (file: string, detail: string) =>
+  new StartRefused(
+    `The disk that holds ${file} has no room for this update. ${detail} The database is unchanged. Free some space and start Novogent again.`,
+  );
+
+/** The name of each migration `folder` ships. */
+const shippedNames = (folder: string) =>
+  new Set(readMigrationFiles({ migrationsFolder: folder }).map(({ name }) => name));
+
+/**
+ * Refuses a database a newer version changed: this one would misread its records or write what the
+ * newer version cannot read. Reads only.
+ */
+function requireKnownMigrations(applied: string[], folder: string, file: string | null): void {
+  const shipped = shippedNames(folder);
+  const unknown = applied.filter((name) => name && !shipped.has(name));
+  if (unknown.length === 0) return;
+  const lines = [
+    `A newer version of Novogent changed this database (${unknown.at(-1)}), so this version cannot open it. Nothing was changed.`,
+    "To go on, start the newer version again. Nothing is lost that way.",
+  ];
+  const copies = file ? savedCopies(file) : [];
+  const usable = copies.filter(({ lastMigration }) => lastMigration && shipped.has(lastMigration));
+  if (usable.length > 0)
+    lines.push(
+      `To stay with this version, stop Novogent, move ${file} and the files beside it that end in -wal, -shm and -journal to another folder, copy one of these databases to ${file}, and start again. What was recorded in Novogent after it was saved is then missing:`,
+      ...usable.map(({ path, savedAt }) => `  ${path} (saved ${savedAt})`),
+    );
+  else if (file) {
+    lines.push("To stay with this version, restore a backup that was made with it.");
+    if (copies.length > 0)
+      lines.push(
+        "Databases saved before an update, which may need another version:",
+        ...copies.map(({ path }) => `  ${path}`),
+      );
+  }
+  throw new StartRefused(lines.join("\n"));
+}
 
 /**
  * Brings the database a server is about to answer from to its own schema. A database that has
  * migrations left to run is copied first and they run on a second copy, so one that fails or leaves
  * the data unsound stops the start with the database untouched, and an image without the installer's
- * undo (a container) still leaves the last version's data at `savedCopyOf`. Returns that copy, or
- * null when there was nothing to save.
+ * undo (a container) still leaves the data of the last versions in `savedCopies`. Returns the new
+ * copy, or null when there was nothing to save. `free` tells the room on a folder's disk.
  */
-export async function startMigrations(db: Database, folder: string): Promise<string | null> {
+export async function startMigrations(
+  db: Database,
+  folder: string,
+  free = (path: string) => {
+    const { bavail, bsize } = statfsSync(path);
+    return bavail * bsize;
+  },
+): Promise<string | null> {
   const client = db.$client;
-  await requireCompatibleStore(client);
-  const done = new Set(await appliedNames(client));
+  const applied = await appliedNames(client);
   const file = await fileOf(client);
-  const left = readMigrationFiles({ migrationsFolder: folder }).some(({ name }) => !done.has(name));
+  requireKnownMigrations(applied, folder, file);
+  await requireCompatibleStore(client);
+  const done = new Set(applied);
+  const left = [...shippedNames(folder)].some((name) => !done.has(name));
   if (!left || done.size === 0 || !file) {
     await applyMigrations(db, folder);
     return null;
   }
-  const saved = savedCopyOf(file);
-  const fresh = `${saved}.new`;
+  const fresh = `${file}${COPY_MARK}.new`;
   const trial = `${file}.trial`;
-  const drop = (path: string) => {
-    for (const suffix of ["", "-wal", "-shm", "-journal"])
-      rmSync(`${path}${suffix}`, { force: true });
-  };
-  drop(fresh);
-  drop(trial);
+  dropDatabase(fresh);
+  dropDatabase(trial);
+  const needed = 2 * (await sizeOf(client)) + SPARE_BYTES;
+  const room = free(dirname(file));
+  if (room < needed)
+    throw noRoom(file, `It needs ${megabytes(needed)} and ${megabytes(room)} are free.`);
+  const saved = newCopyOf(file, applied.at(-1) || "unknown");
   try {
     for (const copy of [fresh, trial]) {
       await client.execute({ sql: "VACUUM INTO ?", args: [copy] });
@@ -103,13 +171,27 @@ export async function startMigrations(db: Database, folder: string): Promise<str
       throw new Error(
         `This version's migrations leave the database unsound: ${problems.slice(0, 5).join("; ")}`,
       );
+    dropDatabase(trial);
     renameSync(fresh, saved);
+    await applyMigrations(db, folder);
+  } catch (error) {
+    // Where the failure changed nothing, this copy would only push an older one out.
+    const now = await appliedNames(client).catch(() => null);
+    if (now?.length === applied.length) rmSync(saved, { force: true });
+    throw diskIsFull(error) ? noRoom(file, "It filled up on the way.") : error;
   } finally {
-    drop(trial);
-    drop(fresh);
+    dropDatabase(trial);
+    dropDatabase(fresh);
   }
-  await applyMigrations(db, folder);
+  for (const { path } of savedCopies(file).slice(KEPT_COPIES)) rmSync(path, { force: true });
   return saved;
+}
+
+/** What a copy of the database takes at most. */
+async function sizeOf(client: Client): Promise<number> {
+  const pages = await client.execute("PRAGMA page_count");
+  const size = await client.execute("PRAGMA page_size");
+  return Number(pages.rows[0]?.[0] ?? 0) * Number(size.rows[0]?.[0] ?? 0);
 }
 
 async function appliedNames(client: Client): Promise<string[]> {
@@ -141,8 +223,9 @@ async function danglingKeys(client: Client): Promise<Set<string>> {
 export async function trialMigrations(file: string, folder: string): Promise<MigrationTrial> {
   const client = createClient({ url: `file:${file}` });
   try {
-    await requireCompatibleStore(client);
     const before = await appliedNames(client);
+    requireKnownMigrations(before, folder, null);
+    await requireCompatibleStore(client);
     const danglingBefore = await danglingKeys(client);
     await migrate(drizzle({ client }), { migrationsFolder: folder });
     const done = new Set(before);
