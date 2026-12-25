@@ -18,6 +18,15 @@ export const botPage: Catalog["botPage"] = {
       "Bu hafta her gün {{name}} ile yazıştığın mesaj sayısı. En yoğun gün {{day}}: {{count}}.",
     mostUsed: "En çok kullanılan",
   },
+  firstTime: {
+    line_one: "Bu ay {{count}} işten {{accepted}} tanesi ilk seferde kabul edildi",
+    line_other: "Bu ay {{count}} işten {{accepted}} tanesi ilk seferde kabul edildi",
+    unchecked_one: "{{count}} işi daha kimse kontrol etmedi, bu yüzden sayılmadı.",
+    unchecked_other: "{{count}} işi daha kimse kontrol etmedi, bu yüzden sayılmadı.",
+    returned: "Geri gelen işler",
+    unseen_one: "Geri gelen {{count}} iş daha var, ama onu açamazsın.",
+    unseen_other: "Geri gelen {{count}} iş daha var, ama onları açamazsın.",
+  },
   kinds: {
     web: "Web",
     browser: "Tarayıcı",

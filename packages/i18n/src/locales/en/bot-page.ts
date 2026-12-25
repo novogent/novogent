@@ -15,6 +15,15 @@ export const botPage = {
     chart: "Your messages to {{name}} each day this week. Busiest: {{day}}, {{count}}.",
     mostUsed: "Most used",
   },
+  firstTime: {
+    line_one: "{{accepted}} of {{count}} piece of work was accepted the first time this month",
+    line_other: "{{accepted}} of {{count}} pieces of work were accepted the first time this month",
+    unchecked_one: "Nobody checked {{count}} more, so it is not counted.",
+    unchecked_other: "Nobody checked {{count}} more, so they are not counted.",
+    returned: "Work that came back",
+    unseen_one: "{{count}} more came back that you cannot open.",
+    unseen_other: "{{count}} more came back that you cannot open.",
+  },
   kinds: {
     web: "Web",
     browser: "Browser",

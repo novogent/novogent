@@ -298,6 +298,19 @@ export const restartsSchema = z.object({
 });
 export type Restarts = z.infer<typeof restartsSchema>;
 
+/** How often a Bot's work was accepted the first time this month. */
+export const firstTimeSchema = z.object({
+  /** Judged work that never came back. */
+  accepted: z.number().int().nonnegative(),
+  /** All work a Bot checked or a person sent back. */
+  measured: z.number().int().nonnegative(),
+  /** Work finished this month that nobody judged. */
+  unchecked: z.number().int().nonnegative(),
+  /** What came back, newest first, as far as the caller may see it. */
+  returned: z.array(z.object({ id: cardIdSchema, title: z.string(), status: cardStatusSchema })),
+});
+export type FirstTime = z.infer<typeof firstTimeSchema>;
+
 export const sendBackInputSchema = z.object({
   id: cardIdSchema,
   /** What is wrong or missing. The Bot reads it as a comment before it goes on. */

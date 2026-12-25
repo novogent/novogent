@@ -12,6 +12,7 @@ import { useId, useMemo, useState, type ReactNode, type Ref } from "react";
 import { BotFace } from "@/components/bot-face";
 import { ActionsRow } from "@/components/actions/actions-row";
 import { BotDetailsSection } from "@/components/bot-page/details";
+import { FirstTime } from "@/components/bot-page/first-time";
 import { BotHero } from "@/components/bot-page/hero";
 import { LookSection, SaveBar } from "@/components/bot-page/look-section";
 import { useBotRights } from "@/components/bot-page/rights";
@@ -48,6 +49,7 @@ function BotPageScreen() {
     return (
       <PageFrame bot={row.bot}>
         <BotTiles bot={row.bot} />
+        <FirstTime botId={botId} />
       </PageFrame>
     );
   return <ManagedBotPage botId={botId} />;
@@ -154,6 +156,7 @@ function LoadedBotPage({
         <CompanyToolsNotice botId={bot.id} name={bot.name} />
 
         <WeekCard botId={botId} name={bot.name} />
+        <FirstTime botId={botId} />
         <ListGroup>
           <RulesRow botId={botId} name={bot.name} />
           <ActionsRow botId={botId} name={bot.name} />

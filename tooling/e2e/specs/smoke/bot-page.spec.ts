@@ -77,6 +77,34 @@ test("ada's page shows who it is, and its Chat button opens the one Bot Chat by 
   await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.ada}$`));
 });
 
+test("the page says how much work was accepted the first time and opens what came back", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openPage(page);
+  const row = page.locator("#bot-first-time");
+  await expect(row, "nobody judged any of ada's work").toHaveCount(0);
+  await page.route(/\/rpc\/board\/firstTime/, (route) =>
+    route.fulfill({
+      json: {
+        json: {
+          accepted: 2,
+          measured: 3,
+          unchecked: 1,
+          returned: [{ id: "t_11223344", title: "Check the outline", status: "done" }],
+        },
+      },
+    }),
+  );
+  await openPage(page);
+  await expect(row).toContainText(/2.*3|3.*2/);
+  await row.focus();
+  await page.keyboard.press("Enter");
+  await expect(sheet(page).locator('a[href="/board/t_11223344"]')).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(row).toBeFocused();
+});
+
 test("the page shows a loading state while the Bot is read", async ({ capture }) => {
   await capture(
     "bot-page-loading",

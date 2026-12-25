@@ -6,6 +6,7 @@ import { boardFor } from "../access/filters";
 import { CardGone, CardRefused, CheckRefused, LinkRefused } from "../company/board";
 import { LinesDiffer, reportCheck } from "../company/card-checks";
 import { restartsOf, sendBack, undoSendBack } from "../company/card-returns";
+import { firstTime } from "../company/first-time";
 import {
   assignCard,
   attachToCard,
@@ -33,11 +34,13 @@ import {
   commentCardInputSchema,
   createCardInputSchema,
   editCardInputSchema,
+  firstTimeSchema,
   moveCardInputSchema,
   reportCheckInputSchema,
   restartsSchema,
   sendBackInputSchema,
 } from "../schemas/board";
+import { botIdSchema } from "../schemas/bots";
 import { cardIdSchema } from "../schemas/hub";
 
 // Whoever may give a Bot work opens, moves and comments on its cards, everyone those no Bot holds,
@@ -140,6 +143,12 @@ export const boardRouter = {
         .then((card) => linksFor(context, card))
         .catch((error: unknown) => refusal(error, errors)),
     ),
+
+  /** How often a Bot's work was accepted the first time this month, and what came back. */
+  firstTime: protectedProcedure
+    .input(z.object({ botId: botIdSchema }))
+    .output(firstTimeSchema)
+    .handler(({ context, input }) => firstTime(context, input.botId)),
 
   /** The later cards that start over when this finished one is sent back; asked before it is. */
   restarts: protectedProcedure

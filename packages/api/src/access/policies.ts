@@ -556,6 +556,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     comment: filtered(WORK),
     edit: filtered(WORK),
     reportCheck: filtered(WORK),
+    firstTime: assign,
     restarts: filtered(WORK),
     sendBack: filtered(WORK),
     undoSendBack: filtered(WORK),
