@@ -1,5 +1,5 @@
 /** The Novogent version this installation runs: shown in settings and sent to Hermes as the client. */
-export const NOVOGENT_VERSION = "0.0.7";
+export const NOVOGENT_VERSION = "0.0.8";
 
 /**
  * The oldest phone app this server answers. Raise it only with a change older apps cannot live

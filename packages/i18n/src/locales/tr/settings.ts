@@ -883,6 +883,38 @@ export const settings: Catalog["settings"] = {
     done: "Tamam",
     open: "Aç",
     notes: {
+      decideAlone: {
+        title: "Botların ne kadar kendi karar vereceğini seç",
+        body: "Bütün şirket, bir ekip ya da tek bir Bot için Danışarak, Standart ya da Bağımsız düzeyini seç. Danışarak çalışan bir Bot’un dışarıdaki kişilere mesajları taslak olarak seni bekler.",
+      },
+      sendsOutside: {
+        title: "Botlar artık dışarıya mesaj gönderiyor",
+        body: "İşin arkasında şirketten biri varsa Bot’un mesajı gider ve Kararlar’a kaydedilir. Dışarıdan gelen bir mesajın başlattığı iş yine taslak olarak bekler. Şirket sahibi, Yetki sınırları sayfasında bütün mesajları bekletebilir.",
+      },
+      peopleRights: {
+        title: "Herkese tam gereken yetkiyi ver",
+        body: "Şirket sahipleri her Bot’a erişir, ama başkalarının özel konuşmalarını göremez. Bir üyeye Bot yapma, çalışma klasörünü kullanma, bütçe belirleme ve kişi davet etme izinlerini ayrı ayrı verebilirsin.",
+      },
+      freshData: {
+        title: "Eskiyen veri artık gözden kaçmaz",
+        body: "Şirketinin dayandığı verileri, onları güncel tutan Bot’u ve en çok ne kadar eskiyebileceklerini belirle. Veri fazla eskiyince o Bot’a yenileme görevi verilir.",
+      },
+      routineChecked: {
+        title: "Bir rutinin sonuçlarını bir Bot denetlesin",
+        body: "Rutinin her sonucunu okuyup düzeltme isteyecek bir Bot seç. İki düzeltmeden sonra kararı bir kişi verir. Başarısız olan rutin bir üstteki Bot’a verilir.",
+      },
+      signInCode: {
+        title: "Şifrenden sonra bir kod",
+        body: "Giriş ve güvenlik sayfasında doğrulayıcı uygulama ekle. Şifrenle girişte artık onun kodu da sorulur.",
+      },
+      ownLayout: {
+        title: "Sohbeti kendine göre düzenle",
+        body: "İki kenar çubuğunu gizle, sohbetleri listenin başına sabitle ve mesajların genişliğini seç. Diğer cihazların da buna uyar.",
+      },
+      menuBarPanel: {
+        title: "Botların Mac’in menü çubuğunda",
+        body: "Masaüstü uygulamasının menü çubuğu simgesi, çalışma alanlarını, Botlarını ve hızlı sohbeti gösteren bir panel açar.",
+      },
       makingBot: {
         title: "Yeni Bot’un hazırlanışını izle",
         body: "Hermes yeni bir Bot’u kurarken sayfası her adımı bittikçe gösterir. Sayfadan çıkabilirsin; Bot yine de hazırlanır.",

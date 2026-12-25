@@ -880,6 +880,38 @@ export const settings = {
     done: "Got it",
     open: "Open",
     notes: {
+      decideAlone: {
+        title: "Choose how far Bots decide alone",
+        body: "Set Guided, Standard or Independent for the whole company, a team or one Bot. A Guided Bot’s messages to people outside wait for you as drafts.",
+      },
+      sendsOutside: {
+        title: "Bots now send to people outside",
+        body: "When someone in the company stands behind the work, a Bot’s message goes out and is recorded under Decisions. Work that a message from outside started still waits as a draft. An owner can hold every message under Operating policy.",
+      },
+      peopleRights: {
+        title: "Give people exactly what they need",
+        body: "Owners reach every Bot, but not other people’s private conversations. A member can be allowed to make Bots, use the working folder, set budgets or invite people, each on its own.",
+      },
+      freshData: {
+        title: "Old data no longer goes unnoticed",
+        body: "List the data your company relies on, the Bot that keeps it and how old it may get. When it gets too old, that Bot is given a task to refresh it.",
+      },
+      routineChecked: {
+        title: "A Bot can check a routine’s results",
+        body: "Choose a Bot that reads every result of a routine and asks for corrections. After two corrections a person decides. A routine that fails is given to the Bot above.",
+      },
+      signInCode: {
+        title: "A code after your password",
+        body: "Add an authenticator app under Sign-in and security. Signing in with your password then also asks for its code.",
+      },
+      ownLayout: {
+        title: "Arrange the chat your way",
+        body: "Hide both sidebars, pin chats to the top of the list and choose how wide messages run. Your other devices follow.",
+      },
+      menuBarPanel: {
+        title: "Your Bots in the Mac’s menu bar",
+        body: "The desktop app’s menu bar icon opens a panel with your workspaces, their Bots and a quick chat.",
+      },
       makingBot: {
         title: "Watch a new Bot get ready",
         body: "While Hermes sets a new Bot up, its page shows each step as it finishes. You can leave; the Bot is still made.",

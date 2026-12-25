@@ -20,6 +20,59 @@ export interface Release {
  */
 export const RELEASES: readonly Release[] = [
   {
+    version: "0.0.8",
+    notes: [
+      {
+        id: "decide-alone",
+        title: "settings.whatsNew.notes.decideAlone.title",
+        body: "settings.whatsNew.notes.decideAlone.body",
+        page: "/company/policy",
+      },
+      {
+        id: "sends-outside",
+        title: "settings.whatsNew.notes.sendsOutside.title",
+        body: "settings.whatsNew.notes.sendsOutside.body",
+        page: "/company/policy",
+      },
+      {
+        id: "people-rights",
+        title: "settings.whatsNew.notes.peopleRights.title",
+        body: "settings.whatsNew.notes.peopleRights.body",
+        page: "/people",
+      },
+      {
+        id: "fresh-data",
+        title: "settings.whatsNew.notes.freshData.title",
+        body: "settings.whatsNew.notes.freshData.body",
+        page: "/company/data",
+      },
+      {
+        id: "routine-checked",
+        title: "settings.whatsNew.notes.routineChecked.title",
+        body: "settings.whatsNew.notes.routineChecked.body",
+        page: null,
+      },
+      {
+        id: "sign-in-code",
+        title: "settings.whatsNew.notes.signInCode.title",
+        body: "settings.whatsNew.notes.signInCode.body",
+        page: "/settings/security",
+      },
+      {
+        id: "own-layout",
+        title: "settings.whatsNew.notes.ownLayout.title",
+        body: "settings.whatsNew.notes.ownLayout.body",
+        page: "/settings/profile",
+      },
+      {
+        id: "menu-bar-panel",
+        title: "settings.whatsNew.notes.menuBarPanel.title",
+        body: "settings.whatsNew.notes.menuBarPanel.body",
+        page: null,
+      },
+    ],
+  },
+  {
     version: "0.0.7",
     notes: [
       {
