@@ -1,6 +1,7 @@
 import type { GoalView } from "@novogent/api/schemas/goals";
 import {
   calendarFile,
+  countsUp,
   eventReminder,
   eventWhen,
   WIDGET_TONE_SLOTS,

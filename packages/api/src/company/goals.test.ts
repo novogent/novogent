@@ -291,6 +291,13 @@ test("a state given by hand holds with its note until it is taken off, and an un
     [marked?.hand?.by, marked?.hand?.note],
     ["Deniz", "The big order lands next week"],
   );
+  const given = (await listAudit(store.db, { limit: 10 })).entries.find(
+    (entry) => entry.subject === "goal" && entry.after?.hand,
+  );
+  assert.ok(given);
+  await undoChange(store.db, owner, given.id);
+  assert.deepEqual([(await view())?.standing?.state, (await view())?.hand], ["behind", null]);
+  await desk.markGoal(owner, { id, state: "atRisk", note: "The order slipped" }, "u1");
   await desk.markGoal(owner, { id, state: null, note: "" }, "u1");
   assert.deepEqual([(await view())?.standing?.state, (await view())?.hand], ["behind", null]);
   await assert.rejects(desk.markGoal(owner, { id: "goal-ffffff", state: null, note: "" }, "u1"));
