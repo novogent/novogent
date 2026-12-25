@@ -42,6 +42,20 @@
     },
     "seo": {
       "purpose": "Arama",
+      "starters": {
+        "audit": {
+          "label": "Bir sayfayı arama için incele",
+          "message": "Bu sayfaya bir arama motoru ve bir okur gözüyle bak, en çok işe yarayacak beş değişikliği önem sırasıyla yaz. Adresi:"
+        },
+        "words": {
+          "label": "İnsanlar ne arıyor, bul",
+          "message": "Bu konuda insanların ne aradığını bul, ne istediklerine göre grupla ve önce hangi sayfaları yazmamız gerektiğini söyle:"
+        },
+        "changes": {
+          "label": "Bu ay ne değişti?",
+          "message": "Bu ay aramadan gelen ziyareti artan ve azalan sayfaları, sence nedenini ve her biri için ne yapmalıyız, göster."
+        }
+      },
       "when": "Üç müşteri arama çalışması için ödeme yaptığında",
       "keeps": {
         "rankings": "Her müşterinin arama sıraları, teknik arama işleri ve yönlendirmeleri"
@@ -50,6 +64,20 @@
     },
     "content": {
       "purpose": "Yazılar, sayfalar ve e-postalar",
+      "starters": {
+        "article": {
+          "label": "Bir yazı taslağı hazırla",
+          "message": "Bu müşteri için bir yazı taslağı hazırla. Konu, okuyacak kişiler ve okuduktan sonra ne yapmaları gerektiği:"
+        },
+        "email": {
+          "label": "Bülten yaz",
+          "message": "Bu haberlerden bir bülten yaz, seçmem için üç konu satırı öner:"
+        },
+        "calendar": {
+          "label": "Bir aylık içerik planla",
+          "message": "Bu müşteri için bir aylık içerik planla: ne, ne zaman, nerede ve neden yayınlanacak. Müşteri ve ulaşmak istediği sonuç:"
+        }
+      },
       "when": "Müşterilere ayda ondan fazla içerik sözü verildiğinde",
       "keeps": {
         "calendar": "Brifler, taslaklar ve içerik takvimi"
@@ -58,6 +86,20 @@
     },
     "ads": {
       "purpose": "Reklam kampanyaları",
+      "starters": {
+        "campaign": {
+          "label": "Reklam kampanyası planla",
+          "message": "Kitleleri, bütçe dağılımını ve işe yaradığını gösterecek sayıyı içeren bir reklam kampanyası planla. Müşteri, teklif ve bütçe:"
+        },
+        "texts": {
+          "label": "Reklam metni yaz",
+          "message": "Bu teklif için beş reklam metni yaz. Her birinde tıklamak için başka bir neden olsun ve platformun sınırlarına uy. Teklif ve platform:"
+        },
+        "spend": {
+          "label": "Para nerede boşa gidiyor?",
+          "message": "Süren kampanyalara bak, paranın sonuç getirmediği yerleri göster ve neyi durduracağını ya da kaydıracağını söyle. Henüz bir şeyi değiştirme."
+        }
+      },
       "when": "Üçten fazla reklam hesabı sürdüğünde ya da reklam harcaması ayda 10.000 USD'yi geçtiğinde",
       "keeps": {
         "campaigns": "Reklam kampanyaları: bütçe, harcama ve getiri"
@@ -66,6 +108,20 @@
     },
     "social": {
       "purpose": "Sosyal medya",
+      "starters": {
+        "week": {
+          "label": "Bir haftalık paylaşım planla",
+          "message": "Bu müşteri için bir haftalık paylaşım planla: metin, görselde ne olacağı ve en iyi saat. Müşteri ve yeni olanlar:"
+        },
+        "reply": {
+          "label": "Bir yoruma cevap yaz",
+          "message": "Bu yoruma müşterinin diliyle iki cevap yaz: biri kısa, biri daha sıcak. Müşteri ve yorum:"
+        },
+        "best": {
+          "label": "Hangi paylaşımlar tuttu?",
+          "message": "Son bir ayın paylaşımlarına bak: hangileri en iyisiydi, ortak yanları ne ve şimdi neyi denemeliyiz?"
+        }
+      },
       "when": "İki veya daha çok müşteri için her gün gönderi çıktığında",
       "keeps": {
         "posts": "Sosyal medya gönderileri, onayları ve topluluğa verilen cevaplar"
@@ -74,6 +130,20 @@
     },
     "design": {
       "purpose": "Ekranlar ve tasarım sistemleri",
+      "starters": {
+        "screen": {
+          "label": "Bir ekran tasarla",
+          "message": "Bu ekranı tasarla. Önce bilmen gerekenleri sor, sonra ilk hâlini göster. Kim kullanacak ve ne yapmak istiyor:"
+        },
+        "review": {
+          "label": "Bir tasarımı incele",
+          "message": "Eklediğim tasarımı incele: ilk kez gören biri neyi anlamaz, ne zor kullanılır ve önce ne değişmeli?"
+        },
+        "system": {
+          "label": "Tasarım sistemi başlat",
+          "message": "Bu müşteri için bir tasarım sisteminin başlangıcını kur: renkler, yazı, boşluklar ve ilk düğmeler, alanlar. Marka ve ne için olduğu:"
+        }
+      },
       "when": "Her yeni proje başlamak için bir tasarım beklediğinde",
       "keeps": {
         "screens": "Ekranlar, tasarım sistemleri ve tasarım onayları"
@@ -89,6 +159,20 @@
     },
     "qa": {
       "purpose": "Test",
+      "starters": {
+        "test": {
+          "label": "Bir sayfayı ya da uygulamayı test et",
+          "message": "Bunu bir kullanıcı gibi telefonda ve bilgisayarda test et. Bozulanları, nasıl görüleceğini de yazarak en kötüsünden başlayıp listele. Adresi:"
+        },
+        "plan": {
+          "label": "Test planı yaz",
+          "message": "Bu değişiklik için kısa bir test planı yaz: ne bozulabilir, her biri nasıl kontrol edilir ve neyi atlayabiliriz? Değişiklik:"
+        },
+        "ready": {
+          "label": "Yayına hazır mı?",
+          "message": "Bu projenin açık hatalarına ve son testlerine bak, yayına çıkabilir mi, çıkamazsa ne engelliyor, söyle. Proje:"
+        }
+      },
       "when": "Her hafta bir sürüm çıktığında ya da müşteri bir ayda iki kez bizim kaçırdığımız bir hatayı bulduğunda",
       "keeps": {
         "tests": "Testler, sürüm kontrolleri ve hata kayıtları"

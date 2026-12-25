@@ -33,13 +33,14 @@ Read `bots.list`. Use `home: "primary"` for the main computer. For another onlin
 | Connections, keys  | Its connections to the services the job uses, and the keys its scripts read.                                                                                     |
 | Know-how           | The skills it starts with. See "Its know-how".                                                                                                                   |
 | How it answers     | A tone, a length and rules for its answers, when the job or the people ask for one. See "How it answers".                                                        |
+| Starters           | Three first messages that fit its job. See "Its starters".                                                                                                       |
 | Routines           | What it does on its own, at a time. See "Routines".                                                                                                              |
 | Hermes settings    | Only those the job needs changed, with `hermesSettings.set`. It takes a short list from a Bot, and refuses any other with the reason or the action that owns it. |
 | First task         | A small, real piece of its job, done in its first hour, that proves it can do the job: a first draft, a first list, a first check of an account.                 |
 
 ## Steps
 
-1. Call `botAdmin.create` with `home`, `profileName`, the name, a `hue` (0 to 359) far from the hues the roster shows, the title as `role`, instructions as `soul` and the way it answers as `answerStyle`. After creation or installation, use the returned Bot's `id` for every action that asks for a `botId`.
+1. Call `botAdmin.create` with `home`, `profileName`, the name, a `hue` (0 to 359) far from the hues the roster shows, the title as `role`, instructions as `soul`, the way it answers as `answerStyle` and its `starters`. After creation or installation, use the returned Bot's `id` for every action that asks for a `botId`.
 2. Tools: `abilities.setTool` for each tool to turn on or off. Give it everything its whole job needs, from finding the facts to delivering the result ("What it may use" below). A tool that reads not ready needs its service: `abilities.toolSetup` lists the services and what each needs, and `abilities.setUpTool`, the owner's action, picks one, sets the values that are not secrets and turns the tool on; ask for its secrets with `request_secret` on that action. Pictures, voice and the model that reads images are set up for every Bot on the Models page instead.
 3. What it works with: `connections.connect` for each service the job uses (a service that signs in in a browser is connected by a person on the Bot's Connections page: name it in step 7), each key its scripts read with `request_secret` on `passwords.addKey` under the name the script reads, and the skills it starts with, as "Its know-how" says.
 4. Place: `organization.set` with the key `bot:<id>`, whom it reports to (`bot:<id>` or `person:<id>` from `organization.chart`) and what it keeps. This is the owner's action.
@@ -98,6 +99,13 @@ This is a setting of its own (`answerStyle`, in `set_up_bot` `answer_style`), so
 - `tone`: `warm`, `plain`, `playful`, `thoughtful`, `direct`, or null for the tone its instructions give. Someone who writes to customers is warm; someone who reports figures is plain.
 - `length`: `short`, `detailed`, or null to keep replies brief by default and expand when needed.
 - `rules`: up to 1200 characters on format, language and what to avoid, such as "Start with the result. No tables." Leave it empty unless people asked for something; these rules hold over everything else it is told about its answers.
+
+## Its starters
+
+An empty chat with a Bot shows up to three buttons. Pressing one puts its message in the box, and the person fills in the rest and sends it. A ready-made Bot brings its own, in each person's language. For a Bot you make from nothing, give `starters` in `botAdmin.create`; for one that exists, read them with `botAdmin.get` and send the whole list back with `botAdmin.setStarters`.
+
+- Each is a real piece of this Bot's job, written in the language of the people who use it: a `label` of a few words and the whole `message`. End the message where the person fills something in: "Draft an invoice from what I tell you. The client, the work and the amount:".
+- Pick work it can do with nothing more connected. One that reads mail or a calendar has `needs` with `mail`, `calendar` or the connection's name, shows only once that is connected, and ends with "Send nothing."
 
 ## Routines
 

@@ -2,6 +2,20 @@
   "title": "Sales",
   "promise": "Follows up on every lead",
   "purpose": "Leads, offers and follow-ups",
+  "starters": {
+    "followup": {
+      "label": "Who needs a follow-up?",
+      "message": "List the leads nobody has written to for a week or more, and draft a short message for each. Send nothing."
+    },
+    "offer": {
+      "label": "Write an offer",
+      "message": "Write an offer from what I tell you. The client, what they need and our price:"
+    },
+    "meeting": {
+      "label": "Prepare a sales meeting",
+      "message": "Prepare me for a sales meeting: who they are, what they probably need, five questions to ask and the objections to expect. I am meeting:"
+    }
+  },
   "keeps": {
     "leads": "Leads and the next step of each, in records/leads",
     "offers": "Offers and follow-ups, until a lead is won or lost"

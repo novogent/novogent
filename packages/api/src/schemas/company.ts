@@ -358,14 +358,14 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
     reach: z.object({ reached: z.number().int().min(0), of: z.number().int().min(0) }).nullable(),
   }),
   /**
-   * A Bot's instructions (its SOUL) or how it answers changed, or both; the texts stay in the log
-   * and are not listed.
+   * A Bot's instructions (its SOUL), how it answers or its starters changed, or several of them;
+   * the texts stay in the log and are not listed.
    */
   z.object({
     ...auditEntryBase,
     subject: z.literal("instructions"),
     botId: botIdSchema,
-    parts: z.array(z.enum(["soul", "answerStyle"])),
+    parts: z.array(z.enum(["soul", "answerStyle", "starters"])),
   }),
   /** A skill written, changed or removed; the texts stay in the log and are not listed. */
   z.object({

@@ -235,6 +235,27 @@ test("a Bot is made from scratch, edited, exported, brought back in and deleted"
       });
     });
 
+    await test.step("the starters written for it are the buttons of its empty chat", async () => {
+      await openEditor(page, id);
+      const label = look(page).locator('input[name="starter-label-1"]');
+      const message = look(page).locator('textarea[name="starter-message-1"]');
+      await label.fill("Check a page", ACT);
+      await expect(
+        page.locator('main button[name="save"]'),
+        "one part alone is not a starter",
+      ).toHaveCount(0);
+      await message.fill("Check this page for me. The address:", ACT);
+      await saveLook(page);
+      await page.goto(`/bots/${id}`);
+      const buttons = page.locator("[data-starters] button");
+      await expect(buttons).toHaveText(["Check a page"], { timeout: 60_000 });
+      await buttons.first().click(ACT);
+      await expect(page.locator("#composer"), "the message waits for the person").toHaveValue(
+        "Check this page for me. The address:",
+      );
+      await page.locator("#composer").fill("", ACT);
+    });
+
     await test.step("it wears a picture of its own on every screen, then its drawing again", async () => {
       await openEditor(page, id);
       const choice = look(page).locator('[data-picture-choice="bot-picture"]');
@@ -498,6 +519,16 @@ test("a Bot made by chat asks what it should do, sets itself up and its next tur
     ).toBeVisible({ timeout: 120_000 });
     await expect(replies.filter({ hasText: `I am ${name} now` })).toBeVisible();
     expect(new URL(page.url()).pathname).toBe(`/bots/${id}`);
+    expect(
+      await rpc(stack, "bots/starters", { botId: id, language: "en" }, cookies),
+      "it brought three starters of its own",
+    ).toMatchObject({
+      starters: [
+        { label: "News of today" },
+        { label: "News of this week" },
+        { label: "News of this month" },
+      ],
+    });
     expect(readFileSync(join(renamed, "cron", "jobs.json"), "utf8")).toContain(`${name} digest`);
 
     await page.locator('[data-event="setup"] a').click(ACT);

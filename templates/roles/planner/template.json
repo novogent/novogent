@@ -3,8 +3,8 @@
   "kind": "role",
   "publisher": "novogent",
   "id": "planner",
-  "version": "1.0.0",
-  "needs": "0.0.7",
+  "version": "1.1.0",
+  "needs": "0.0.8",
   "title": "t:title",
   "promise": "t:promise",
   "purpose": "t:purpose",
@@ -15,6 +15,21 @@
     "tone": "plain",
     "length": "short"
   },
+  "starters": [
+    {
+      "label": "t:starters.week.label",
+      "message": "t:starters.week.message"
+    },
+    {
+      "label": "t:starters.steps.label",
+      "message": "t:starters.steps.message"
+    },
+    {
+      "label": "t:starters.calendar.label",
+      "message": "t:starters.calendar.message",
+      "needs": "calendar"
+    }
+  ],
   "keeps": ["t:keeps.week"],
   "tools": {
     "on": [],

@@ -13,7 +13,11 @@ import { and, desc, eq, isNull } from "drizzle-orm";
 import { runTemplateAction } from "../company/ability-dispatch";
 import { BindingError } from "../company/bindings";
 import type { CompanySource } from "../company/installations";
+import { locateProfile } from "../company/profile-dispatch";
+import { startersOf } from "../company/starters";
 import { selectedTemplateFiles } from "../company/template-actions";
+import type { Context } from "../context";
+import type { TemplateLanguage } from "../schemas/template-format";
 import type { TemplateChoiceInput, TemplateShare } from "../schemas/templates";
 import { TEMPLATE_TOKEN } from "./link";
 
@@ -76,16 +80,19 @@ export async function storeShare(
  * shared even as the Bot changes.
  */
 export async function shareTemplate(
-  source: CompanySource,
+  source: CompanySource & Pick<Context, "templatesDir">,
   sharedBy: string,
-  input: TemplateChoiceInput & { botId: string },
+  input: TemplateChoiceInput & { botId: string; language: TemplateLanguage },
 ): Promise<{ share: TemplateShare; token: string }> {
-  const { botId, ...choice } = input;
+  const { botId, language, ...choice } = input;
   const reply = await runTemplateAction(source, botId, { op: "snapshot", choice });
   if (reply.op !== "snapshot") throw new BindingError("mismatch");
   if ("problem" in reply.value)
     throw new templates.TemplateError(reply.value.problem, "The template could not be shared.");
-  const files = selectedTemplateFiles(reply.value.files, choice);
+  // The other Novogent has no way to know which ready-made Bot this one came from.
+  const { bot } = await locateProfile(source, botId);
+  const starters = startersOf(source, bot, language);
+  const files = selectedTemplateFiles(reply.value.files, choice, starters);
   const sources = templates.readTemplate(files);
   const routineNames = new Map(sources.routines.map((routine) => [routine.id, routine.name]));
   const { id, token } = await storeShare(source.db, {

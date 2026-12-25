@@ -1202,6 +1202,11 @@ export const company: Catalog["company"] = {
     answerStyleUndo: "{{name}}, {{bot}} Bot’unun önceki yanıt şeklini geri getirdi",
     told: "{{name}}, {{bot}} Bot’unun talimatlarını ve yanıt şeklini değiştirdi",
     toldUndo: "{{name}}, {{bot}} Bot’unun önceki talimatlarını ve yanıt şeklini geri getirdi",
+    toldAndStarters: "{{name}}, {{bot}} Bot’unun hazır başlangıçlarını ve talimatlarını değiştirdi",
+    toldAndStartersUndo:
+      "{{name}}, {{bot}} Bot’unun önceki hazır başlangıçlarını ve talimatlarını geri getirdi",
+    starters: "{{name}}, {{bot}} Bot’unun hazır başlangıçlarını değiştirdi",
+    startersUndo: "{{name}}, {{bot}} Bot’unun önceki hazır başlangıçlarını geri getirdi",
     undoneInstructionsToast: "Geri alındı. Bot bu değişiklikten önceki haline döndü.",
     botSkill: {
       created: "{{name}}, {{bot}} Bot’una {{skill}} becerisini ekledi",

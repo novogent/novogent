@@ -90,8 +90,8 @@ FREE_ACTIONS = frozenset(f"{area}.{name}" for area, names in {
     "backups": "status turnOn turnOff setSchedule previewSchedule setKeep run restorable followRestore",
     "board": "list card",
     "botAccess": "state set",
-    "botAdmin": "get update setInstructions setAnswerStyle reviewCopy reviewFile delete week",
-    "bots": "list history export stop summarize stopHelper processes stopProcess commands control "
+    "botAdmin": "get update setInstructions setAnswerStyle setStarters reviewCopy reviewFile delete week",
+    "bots": "list starters history export stop summarize stopHelper processes stopProcess commands control "
             "askFirst setBusyInput",
     "budget": "state usage set pauseAll resumeAll resume",
     "capabilities": "read",

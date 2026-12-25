@@ -2,6 +2,20 @@
   "title": "Finans",
   "promise": "Kimin ne kadar borcu var, bilir",
   "purpose": "Faturalar, ödemeler ve nakit",
+  "starters": {
+    "owed": {
+      "label": "Kimden alacağımız var?",
+      "message": "Ödemesini beklediğimiz bütün faturaları listele: müşteri, tutar, son ödeme günü ve kaç gün geciktiği. Sonra önce hangi üçünü aramamız gerektiğini söyle."
+    },
+    "invoice": {
+      "label": "Fatura taslağı hazırla",
+      "message": "Anlattıklarımdan bir fatura taslağı hazırla. Müşteri, yapılan iş ve tutar:"
+    },
+    "cash": {
+      "label": "Önümüzdeki 30 günün nakdine bak",
+      "message": "Önümüzdeki 30 günde ne girecek, ne çıkacak göster. Sıkışık görünen haftaları söyle ve ne yapardın, anlat."
+    }
+  },
   "keeps": {
     "invoices": "Kestiğimiz faturalar ve müşterilerin kalan borcu, records/invoices içinde",
     "bills": "Ödeyeceğimiz faturalar ve son günleri, records/bills içinde",

@@ -12,6 +12,7 @@ import {
   startingInstructions,
 } from "@novogent/api/schemas/instructions";
 import type { RoleView } from "@novogent/api/schemas/plans";
+import { sameStarters, wholeStarters, type Starter } from "@novogent/api/schemas/starters";
 
 import { sameAvatar } from "./avatar.ts";
 import { opensWith, reopened, sameAnswerStyle, sameText } from "./instructions.ts";
@@ -39,6 +40,13 @@ export interface BotDraft {
    * (`Bot.image`), a newly chosen picture as a data URL, or null for the drawing.
    */
   image: string | null;
+  /** The ways to start a chat with it; one with a part missing is left out of the save. */
+  starters: readonly Starter[];
+  /**
+   * Those the editor opened with. Only other ones are saved, so a ready-made Bot's stay in the
+   * language of whoever reads them.
+   */
+  openedStarters: readonly Starter[];
 }
 
 export function blankBotDraft(hue: number): BotDraft {
@@ -52,6 +60,8 @@ export function blankBotDraft(hue: number): BotDraft {
     template: null,
     avatar: null,
     image: null,
+    starters: [],
+    openedStarters: [],
   };
 }
 
@@ -59,7 +69,7 @@ export function blankBotDraft(hue: number): BotDraft {
 export function botDraftFromTemplate(
   template: Pick<
     RoleView,
-    "id" | "names" | "purpose" | "hue" | "look" | "answers" | "instructions"
+    "id" | "names" | "purpose" | "hue" | "look" | "answers" | "instructions" | "starters"
   >,
   takenNames: Iterable<string>,
 ): BotDraft {
@@ -75,6 +85,8 @@ export function botDraftFromTemplate(
     template: template.id,
     avatar: { ...template.look, color: null },
     image: null,
+    starters: template.starters,
+    openedStarters: template.starters,
   };
 }
 
@@ -92,6 +104,8 @@ export function botDraftFromDetails(details: BotDetails, fallbackHue: number): B
     template,
     avatar,
     image,
+    starters: details.starters,
+    openedStarters: details.starters,
   };
 }
 
@@ -135,6 +149,9 @@ const savedStyle = ({ answerStyle }: BotDraft): AnswerStyle => ({
   rules: answerStyle.rules.trim(),
 });
 
+const startersChanged = ({ starters, openedStarters }: BotDraft) =>
+  !sameStarters(wholeStarters(starters), openedStarters);
+
 const fieldsOf = (draft: BotDraft, original?: BotDraft) => ({
   name: draft.name.trim(),
   hue: draft.hue,
@@ -145,6 +162,7 @@ const fieldsOf = (draft: BotDraft, original?: BotDraft) => ({
     : {}),
   // Only a picture chosen here, or taking one off; the one it has stays where it is.
   ...(draft.image !== (original?.image ?? null) ? { image: draft.image } : {}),
+  ...(startersChanged(draft) ? { starters: wholeStarters(draft.starters) } : {}),
 });
 
 /** A new Bot as the API takes it. */
@@ -154,8 +172,8 @@ export function newBotInput(draft: BotDraft): BotDraftInput {
 
 /**
  * An edited Bot as the API takes it; `original` is the Bot as it was. The instructions, the way it
- * answers, its look and its picture are sent only changed, so a save never writes back a text that
- * changed elsewhere meanwhile.
+ * answers, its starters, its look and its picture are sent only changed, so a save never writes back
+ * a text that changed elsewhere meanwhile.
  */
 export function editedBotInput(
   draft: BotDraft,
@@ -179,6 +197,7 @@ export function botDraftChanged(draft: BotDraft, original: BotDraft): boolean {
     !sameText(draft.soul, original.soul) ||
     !sameAnswerStyle(draft.answerStyle, original.answerStyle) ||
     draft.image !== original.image ||
+    startersChanged(draft) ||
     !sameAvatar(draft.avatar, original.avatar)
   );
 }

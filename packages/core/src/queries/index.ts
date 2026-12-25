@@ -105,6 +105,7 @@ export * from "./settings-profile.ts";
 export * from "./setup.ts";
 export * from "./setup-making.ts";
 export * from "./setup-local.ts";
+export * from "./starters.ts";
 export * from "./synced.ts";
 export * from "./templates.ts";
 export * from "./topic-actions.ts";

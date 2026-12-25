@@ -2,6 +2,20 @@
   "title": "Planner",
   "promise": "Turns a busy week into a plan",
   "purpose": "Plans, schedules and to-dos",
+  "starters": {
+    "week": {
+      "label": "Plan my week",
+      "message": "Plan my week from what I tell you, with a time for each thing and room for what comes up. What I have to do, and by when:"
+    },
+    "steps": {
+      "label": "Break a big job into steps",
+      "message": "Break this job into steps I can finish in a day or less, in order, with a date for each. The job and when it has to be done:"
+    },
+    "calendar": {
+      "label": "Look at my calendar",
+      "message": "Read my calendar for the next seven days. Tell me what clashes, what to prepare for and where I have time to work. Change nothing and send nothing."
+    }
+  },
   "keeps": {
     "week": "The week's plan, in plans/"
   },

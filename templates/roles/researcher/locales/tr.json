@@ -2,6 +2,20 @@
   "title": "Araştırmacı",
   "promise": "Senin için bulur ve doğrular",
   "purpose": "Araştırma ve doğrulama",
+  "starters": {
+    "find": {
+      "label": "Bir soruyu araştır",
+      "message": "Bu soruya sağlam bir yanıt bul. Önce yanıtı, sonra kaynakları ve ne kadar emin olduğunu yaz:"
+    },
+    "check": {
+      "label": "Bir iddiayı doğrula",
+      "message": "Bunun doğru olup olmadığına bak. Neyin desteklediğini, neyin karşı çıktığını ve neyin bilinmediğini söyle:"
+    },
+    "compare": {
+      "label": "Seçenekleri karşılaştır",
+      "message": "Bu seçenekleri araştırdığın bilgilerle tek tabloda karşılaştır, hangisini neden seçeceğini söyle:"
+    }
+  },
   "keeps": {
     "findings": "Araştırma sonuçları ve kaynakları, research/ içinde"
   },

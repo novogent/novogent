@@ -10,6 +10,7 @@ import {
 } from "./bots";
 import { adviceSchema, budgetLimitSchema, warnPercentSchema } from "./company";
 import { routineResultSchema, whenSchema } from "./routines";
+import { startersSchema } from "./starters";
 import {
   templateAccountSchema,
   templateLanguageSchema,
@@ -65,6 +66,8 @@ export type RoleSummary = z.infer<typeof roleSummarySchema>;
 /** A ready-made Bot with everything that comes with it. */
 export const roleViewSchema = roleSummarySchema.extend({
   instructions: z.string(),
+  /** The ways to start a chat with it. */
+  starters: startersSchema,
   keeps: z.array(z.string()),
   tools: z.object({ on: z.array(z.string()), off: z.array(z.string()) }),
   skills: z.array(nameAndAbout),

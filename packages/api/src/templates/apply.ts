@@ -107,6 +107,7 @@ export function botFields(plan: Plan, bot: PlanBot): BotDraftInput {
     template: bot.role,
     soul: `${startingInstructions(instructionsOpening(bot.name, bot.purpose), [about, bot.instructions].filter(Boolean).join("\n\n"))}\n`,
     answerStyle: { ...AS_INSTRUCTED, ...bot.answers },
+    ...(bot.starters ? { starters: bot.starters } : {}),
     avatar: { ...bot.look, color: null },
   };
 }

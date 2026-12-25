@@ -2,6 +2,20 @@
   "title": "Operations",
   "promise": "Keeps stock and orders moving",
   "purpose": "Stock, orders and suppliers",
+  "starters": {
+    "low": {
+      "label": "What is running low?",
+      "message": "List what is running low, how many days each lasts at the pace it sells, and what to order first."
+    },
+    "orders": {
+      "label": "Which orders are late?",
+      "message": "List the open orders that are late or about to be, why, and what to tell each customer."
+    },
+    "supplier": {
+      "label": "Compare suppliers",
+      "message": "Compare these suppliers on price, delivery time and terms, and say which one you would order from:"
+    }
+  },
   "keeps": {
     "stock": "Stock counts and reorder limits, in records/products",
     "orders": "Orders from placed to delivered, in records/orders",

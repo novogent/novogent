@@ -27,7 +27,10 @@ import {
   exportBot,
   reviewArrival,
 } from "../company/provision";
+import { startersOf } from "../company/starters";
 import { installationChoiceSchema } from "../schemas/enrollment";
+import { startersSchema } from "../schemas/starters";
+import { templateLanguageSchema } from "../schemas/template-format";
 import { personProcedure, protectedProcedure, superadminProcedure } from "../index";
 import {
   answerStyleSchema,
@@ -73,16 +76,23 @@ function requireOwnersWork(access: Access): void {
 }
 
 export const botAdminRouter = {
-  /** One Bot with what it is told and the technical facts its page lists under Details. */
+  /**
+   * One Bot with what it is told and the technical facts its page lists under Details. `language` is
+   * the one the starters of its template are read in; English without it.
+   */
   get: protectedProcedure
-    .input(botInput)
+    .input(botInput.extend({ language: templateLanguageSchema.default("en") }))
     .output(botDetailsSchema)
     .handler(async ({ context, input, signal }) => {
       const { result, binding } = await runProfile(context, input.botId, { op: "details" }, signal);
       if (result.op !== "details") throw new BindingError("mismatch");
       const { model, ...details } = result.details;
       const bot = await showProfile(context, binding);
-      return { ...details, bot: { ...bot, model: model ?? bot.model } };
+      return {
+        ...details,
+        starters: startersOf(context, binding, input.language),
+        bot: { ...bot, model: model ?? bot.model },
+      };
     }),
 
   /**
@@ -165,8 +175,8 @@ export const botAdminRouter = {
 
   /**
    * Saves the editor's fields. What is left out of `soul` (the instructions), `answerStyle` (how it
-   * answers) and `image` stays as Hermes holds it. The picture is saved first, so a refused one
-   * saves nothing.
+   * answers), `starters` and `image` stays as Hermes holds it.
+   * The picture is saved first, so a refused one saves nothing.
    */
   update: protectedProcedure
     .input(editDraft.extend({ botId: botIdSchema }))
@@ -206,6 +216,21 @@ export const botAdminRouter = {
     .handler(async ({ context, input }) => ({
       changed: await changeInstructions(context, context.actor, input.botId, {
         answerStyle: input.answerStyle,
+      }),
+    })),
+
+  /**
+   * Sets the ways to start a chat with a Bot, at most three: what each button says and the whole
+   * message it puts in the box, in the language of the people who use it. Read them with `get` first
+   * and send the whole list back; null goes back to those of its template. The change is in the
+   * change log, where a person puts the earlier ones back.
+   */
+  setStarters: protectedProcedure
+    .input(z.object({ botId: botIdSchema, starters: startersSchema.nullable() }))
+    .output(z.object({ changed: z.boolean() }))
+    .handler(async ({ context, input }) => ({
+      changed: await changeInstructions(context, context.actor, input.botId, {
+        starters: input.starters,
       }),
     })),
 

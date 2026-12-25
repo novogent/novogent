@@ -8,6 +8,7 @@ import { makeBot } from "../company/provision";
 import { selectedTemplateFiles, templateDigest } from "../company/template-actions";
 import { superadminProcedure } from "../index";
 import { BOT_SOUL_MAX, botIdSchema, botSavedSchema } from "../schemas/bots";
+import { wholeStarters } from "../schemas/starters";
 import {
   installTemplateInputSchema,
   newTemplateShareSchema,
@@ -113,6 +114,7 @@ export const templatesRouter = {
           description: template.description,
           instructions: template.instructions,
           answerStyle: answerStyleOf(template.answerStyle),
+          starters: wholeStarters(template.starters),
           skills: template.skills.map(({ name, description, files: own }) => ({
             name,
             description,
@@ -153,6 +155,7 @@ export const templatesRouter = {
       if (input.instructions && (template.instructions?.length ?? 0) > BOT_SOUL_MAX) {
         throw errors.TEMPLATE_TOO_BIG();
       }
+      const starters = input.instructions ? wholeStarters(template.starters) : [];
       const saved = await makeBot(context, {
         home: input.home,
         profileName: input.profileName,
@@ -161,6 +164,7 @@ export const templatesRouter = {
         role: input.role,
         soul: input.instructions ? (template.instructions ?? "") : "",
         ...(input.instructions ? { answerStyle: answerStyleOf(template.answerStyle) } : {}),
+        ...(starters.length > 0 ? { starters } : {}),
         template: null,
       });
       if (!template.skills.length && !template.routines.length)

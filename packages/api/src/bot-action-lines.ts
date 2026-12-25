@@ -126,6 +126,7 @@ export const ACTION_LINES: {
       "Bot chats: history, stop a reply, processes, slash commands, goal control, how a busy Bot takes new messages.",
     actions: {
       list: "List the company's Bots with their names, titles and state.",
+      starters: "Read the suggested first messages a Bot's chat shows.",
       history: "Read the messages of a Bot's chat or topic.",
       events: "Follow a Bot's chat live.",
       send: "Send a message to a Bot in a person's name.",
@@ -549,7 +550,7 @@ export const ACTION_LINES: {
     about:
       "One Bot's identity and setup: create, name, title, colour, avatar, instructions, how it answers, duplicate, delete, export.",
     actions: {
-      get: "Read one Bot: its name, title, instructions and how it answers.",
+      get: "Read one Bot: its name, title, instructions, how it answers and its starters.",
       create: "Make a new Bot with its name, title, instructions and how it answers.",
       createByChat: "Make a new Bot that sets itself up by asking a person in its chat.",
       reviewCopy: "Read what a copy of a Bot brings to another computer, before it is copied.",
@@ -558,6 +559,7 @@ export const ACTION_LINES: {
       update: "Change a Bot's name, title (role), colour, avatar or picture: rename a Bot.",
       setInstructions: "Change a Bot's instructions: who it is and how it works.",
       setAnswerStyle: "Set how a Bot answers: its tone, length and rules (answer style).",
+      setStarters: "Set a Bot's starters: the suggested first messages its chat shows as buttons.",
       delete:
         "Delete a Bot with its chat, memory and skills. Name a successor and its routines, open cards and team go there.",
       departures: "List deleted Bots whose routines no Bot has taken over.",
@@ -946,6 +948,7 @@ export const READ_FIRST: Readonly<Record<string, string>> = {
   "botAdmin.createByChat": "references/extend.md",
   "botAdmin.setInstructions": "references/extend.md",
   "botAdmin.setAnswerStyle": "references/bot.md",
+  "botAdmin.setStarters": "references/bot.md",
   "routines.create": "references/bot.md",
   "company.setPolicy": "references/extend.md",
   "hermesSettings.set": "references/extend.md",

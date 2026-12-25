@@ -15,6 +15,7 @@ import { accessAfterRoster } from "../access/access";
 import { askFor } from "../access/filters";
 import { AUDIENCE_ERROR, sameAudience } from "../company/shared";
 import { speechWordsOf } from "../company/speech-words";
+import { readyStarters, startersOf } from "../company/starters";
 import { visibleBots, type CompanySource } from "../company/installations";
 import { NotKeptApart, requireApart } from "../company/apart";
 import { budgetDesk, PAUSED_ERROR } from "../company/budget";
@@ -40,6 +41,8 @@ import {
 import { botFolder } from "../schemas/files";
 import { splitNoteQuote } from "../schemas/lookout";
 import { personId } from "../schemas/person";
+import { startersSchema } from "../schemas/starters";
+import { templateLanguageSchema } from "../schemas/template-format";
 import { chatControlsRouter, refuseOwnerCommand } from "./chat-controls";
 import {
   botInput,
@@ -234,6 +237,19 @@ export const botsRouter = {
     const access = await accessAfterRoster(context);
     return bots.filter(({ id }) => access.sees(id));
   }),
+
+  /**
+   * The ways to start a chat with the Bot that work now, in `language` where they are its template's.
+   * None: the client shows the general ones.
+   */
+  starters: protectedProcedure
+    .input(botInput.extend({ language: templateLanguageSchema }))
+    .output(z.object({ starters: startersSchema }))
+    .handler(async ({ context, input, signal }) => {
+      const { bot } = await locateProfile(context, input.botId);
+      const starters = startersOf(context, bot, input.language);
+      return { starters: await readyStarters(context, input.botId, starters, signal) };
+    }),
 
   ...chatHistoryRouter,
   ...chatAnswersRouter,

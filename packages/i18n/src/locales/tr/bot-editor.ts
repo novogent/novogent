@@ -63,6 +63,21 @@ export const botEditor: Catalog["botEditor"] = {
   rulesHint: "Biçim, dil, kaçınacakları. Bu sayfadaki diğer her şeyin önüne geçer.",
   rulesPlaceholder: "Tablo kullanma. Önce sonucu söyle. Her zaman Türkçe yanıtla.",
   rulesLong: "{{used}} karakter. Kurallar en fazla {{max}} karakter olabilir.",
+  starters: {
+    title: "Hazır başlangıçlar",
+    hint: "Boş sohbette en fazla üç düğme görünür. Basınca mesajı kutuya yazılır, tamamlayıp gönderirsin. Hiç yoksa genel olanlar görünür.",
+    label: "{{number}}. düğmede yazan",
+    labelPlaceholder: "Fatura taslağı hazırla",
+    message: "{{number}}. düğmenin mesajı",
+    messagePlaceholder:
+      "Anlattıklarımdan bir fatura taslağı hazırla. Müşteri, yapılan iş ve tutar:",
+    half: "İki kısmı da yaz. O zamana kadar bunu kimse görmez.",
+    needs: {
+      mail: "Bu Bot’a bir e-posta hesabı bağlanınca görünür.",
+      calendar: "Bu Bot’a bir takvim bağlanınca görünür.",
+      other: "Bu Bot’a {{name}} bağlanınca görünür.",
+    },
+  },
   samples: {
     warm: "Seve seve yardım ederim. Birlikte çözelim.",
     plain: "Rapor hazır. İki rakam değişti.",

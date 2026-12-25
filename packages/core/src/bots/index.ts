@@ -6,5 +6,6 @@ export * from "./instructions.ts";
 export * from "./models.ts";
 export * from "./names.ts";
 export * from "./settings.ts";
+export * from "./starters.ts";
 export * from "./templates.ts";
 export * from "./week.ts";

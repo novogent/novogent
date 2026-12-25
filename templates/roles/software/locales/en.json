@@ -2,6 +2,20 @@
   "title": "Software",
   "promise": "Builds, tests and fixes your software",
   "purpose": "Code, tests and releases",
+  "starters": {
+    "bug": {
+      "label": "Fix a bug",
+      "message": "Find out why this happens, fix it and show me the test that proves it. What I did and what I saw:"
+    },
+    "feature": {
+      "label": "Build something small",
+      "message": "Build this. First tell me in a few lines how you will do it and what it touches. What I want:"
+    },
+    "review": {
+      "label": "Review a change",
+      "message": "Review this change. Name what can break, what no test covers and what you would write differently:"
+    }
+  },
   "keeps": {
     "projects": "Software projects and their milestones, in records/projects and records/milestones",
     "code": "The code under projects/ and its tests"

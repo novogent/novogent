@@ -3,8 +3,8 @@
   "kind": "role",
   "publisher": "novogent",
   "id": "writer",
-  "version": "1.0.0",
-  "needs": "0.0.7",
+  "version": "1.1.0",
+  "needs": "0.0.8",
   "title": "t:title",
   "promise": "t:promise",
   "purpose": "t:purpose",
@@ -14,6 +14,20 @@
   "answers": {
     "tone": "warm"
   },
+  "starters": [
+    {
+      "label": "t:starters.draft.label",
+      "message": "t:starters.draft.message"
+    },
+    {
+      "label": "t:starters.edit.label",
+      "message": "t:starters.edit.message"
+    },
+    {
+      "label": "t:starters.titles.label",
+      "message": "t:starters.titles.message"
+    }
+  ],
   "keeps": ["t:keeps.voice"],
   "tools": {
     "on": [],

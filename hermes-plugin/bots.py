@@ -1,8 +1,9 @@
 """The tool a Bot made by chat uses to become the Bot the person asked for.
 
 Novogent makes such a Bot with setup instructions as its SOUL. Once the person agrees to what it
-proposes, it calls `set_up_bot`, which gives the profile its name, title, instructions and way of
-answering; the rest of its setup (tools, routines, its directory entry) follows references/setup.md of
+proposes, it calls `set_up_bot`, which gives the profile its name, title, instructions, way of
+answering and the ways to start a chat with it; the rest of its setup (tools, routines, its
+directory entry) follows references/setup.md of
 Novogent's guide.
 
 A Bot's instructions steer everyone's conversations with it, so the Novogent server makes this change
@@ -17,6 +18,10 @@ from . import api, company, files, style
 NAME_MAX = 40
 TITLE_MAX = 80
 INSTRUCTIONS_MAX = 20_000
+# As `packages/api/src/schemas/starters.ts` takes them.
+STARTERS_MAX = 3
+STARTER_LABEL_MAX = 60
+STARTER_MESSAGE_MAX = 1000
 MAIN_BOT = "The main Bot changes on its page in Novogent, not with this tool."
 UNCHANGED = "You were not set up and nothing about you changed. {reason}"
 UNREACHABLE = "Novogent's server cannot be reached right now, so try again later."
@@ -35,7 +40,8 @@ SET_UP_BOT = {
         "Become the Bot a person agreed to: your name, title and instructions. "
         "Call it once you have proposed these and the person agreed or asked you to go ahead. "
         "`instructions` are written to yourself in English: who you are, what you keep and how you "
-        "work. How you talk goes in `answer_style`. Your next message already speaks as the new "
+        "work. How you talk goes in `answer_style`, the ways to start a chat with you in "
+        "`starters`. Your next message already speaks as the new "
         "Bot. Then finish your setup as references/setup.md of your guide says."
     ),
     "parameters": {
@@ -66,6 +72,39 @@ SET_UP_BOT = {
                 },
                 "additionalProperties": False,
             },
+            "starters": {
+                "type": "array",
+                "description": (
+                    "Three ways to start a chat with you, each a real piece of your job, in the "
+                    "person's language. Pressing one puts its message in the box for the person to "
+                    "finish, so end it where they fill something in."
+                ),
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "label": {
+                            "type": "string",
+                            "description": "What the button says.",
+                            "maxLength": STARTER_LABEL_MAX,
+                        },
+                        "message": {
+                            "type": "string",
+                            "description": "The whole message.",
+                            "maxLength": STARTER_MESSAGE_MAX,
+                        },
+                        "needs": {
+                            "type": "string",
+                            "description": (
+                                "Leave out when it works with nothing connected; else mail, calendar "
+                                "or the connection's name. It shows once that is connected."
+                            ),
+                        },
+                    },
+                    "required": ["label", "message"],
+                    "additionalProperties": False,
+                },
+                "maxItems": STARTERS_MAX,
+            },
         },
         "required": ["name", "title", "instructions"],
         "additionalProperties": False,
@@ -82,6 +121,25 @@ def _text(args: dict, key: str, limit: int) -> str:
     return value.strip()
 
 
+def _starters(given) -> list[dict]:
+    """The starters with both parts; raises ValueError for a list or a text that does not fit."""
+    if not isinstance(given, list) or len(given) > STARTERS_MAX:
+        raise ValueError(f"starters is a list of at most {STARTERS_MAX}")
+    kept = []
+    for each in given:
+        if not isinstance(each, dict):
+            raise ValueError("each starter has a label and a message")
+        if not str(each.get("label") or "").strip() or not str(each.get("message") or "").strip():
+            continue
+        needs = each.get("needs")
+        kept.append({
+            "label": _text(each, "label", STARTER_LABEL_MAX),
+            "message": _text(each, "message", STARTER_MESSAGE_MAX),
+            **({"needs": needs.strip()} if isinstance(needs, str) and needs.strip() else {}),
+        })
+    return kept
+
+
 def _wanted(args: dict) -> dict:
     """The fields of `botAdmin.update` the call gives; raises ValueError with what does not fit."""
     chosen = style.checked(args["answer_style"]) if args.get("answer_style") else None
@@ -91,6 +149,7 @@ def _wanted(args: dict) -> dict:
         "soul": f"{_text(args, 'instructions', INSTRUCTIONS_MAX)}\n"[:INSTRUCTIONS_MAX],
         **({"answerStyle": {**chosen, "tone": chosen["tone"] or None, "length": chosen["length"] or None}}
            if chosen else {}),
+        **({"starters": _starters(args["starters"])} if args.get("starters") else {}),
     }
 
 

@@ -2,6 +2,20 @@
   "title": "Satış",
   "promise": "Hiçbir müşteri adayını unutmaz",
   "purpose": "Müşteri adayları, teklifler ve takip",
+  "starters": {
+    "followup": {
+      "label": "Kime dönmeliyiz?",
+      "message": "Bir haftadır kimsenin yazmadığı müşteri adaylarını listele ve her birine kısa bir mesaj taslağı yaz. Hiçbirini gönderme."
+    },
+    "offer": {
+      "label": "Teklif yaz",
+      "message": "Anlattıklarımdan bir teklif yaz. Müşteri, ihtiyacı ve fiyatımız:"
+    },
+    "meeting": {
+      "label": "Satış görüşmesine hazırla",
+      "message": "Beni bir satış görüşmesine hazırla: kimler, neye ihtiyaçları olabilir, sorulacak beş soru ve gelebilecek itirazlar. Görüşeceğim kişi ya da şirket:"
+    }
+  },
   "keeps": {
     "leads": "Müşteri adayları ve her birinin sıradaki adımı, records/leads içinde",
     "offers": "Teklifler ve takip, aday müşteri olana ya da vazgeçene kadar"

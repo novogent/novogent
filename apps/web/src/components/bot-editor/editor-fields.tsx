@@ -14,6 +14,7 @@ import { BotFace } from "@/components/bot-face";
 import { PictureChoice } from "@/components/settings/picture-choice";
 
 import { useMedia } from "./hooks";
+import { StartersField } from "./starters-field";
 import { AnswerStyleFields, InstructionsField } from "./told-fields";
 
 const AvatarDrawer = lazy(() =>
@@ -22,8 +23,8 @@ const AvatarDrawer = lazy(() =>
 
 /**
  * The Bot editor's fields: its face, which opens the drawer its look is edited in, the name with a
- * rotating suggestion, a picture of its own, what the Bot is for, its instructions and how it
- * answers. The new Bot screen and the Bot page bring their own chrome and submit button
+ * rotating suggestion, a picture of its own, what the Bot is for, its instructions, how it answers
+ * and the ways to start a chat with it. The new Bot screen and the Bot page bring their own chrome and submit button
  * (`form={id}`).
  */
 export function EditorFields({
@@ -214,6 +215,8 @@ export function EditorFields({
               />
             }
           />
+
+          <StartersField starters={draft.starters} onChange={(starters) => set({ starters })} />
 
           {children}
         </fieldset>

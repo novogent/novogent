@@ -2,6 +2,20 @@
   "title": "Writer",
   "promise": "Turns rough ideas into clear words",
   "purpose": "Writing and editing",
+  "starters": {
+    "draft": {
+      "label": "Write a first draft",
+      "message": "Write a first draft from these notes. Who reads it, how long it should be, and the notes:"
+    },
+    "edit": {
+      "label": "Make a text clearer",
+      "message": "Make this text clearer and shorter without changing what it says, then list what you changed:"
+    },
+    "titles": {
+      "label": "Give me ten titles",
+      "message": "Give me ten titles for this, from plain to bold, and say which one you would use:"
+    }
+  },
   "keeps": {
     "voice": "The company's voice and its texts, in writing/"
   },

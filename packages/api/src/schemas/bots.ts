@@ -21,6 +21,7 @@ import { z } from "zod";
 
 import { COMPANY_BOT_ID, PROFILE_NAME_PATTERN } from "./bot-id.ts";
 import { botPictureSchema } from "./picture.ts";
+import { startersSchema } from "./starters.ts";
 
 export const botIdSchema = z.string().regex(COMPANY_BOT_ID, "Invalid Bot ID");
 export const profileNameSchema = z
@@ -273,6 +274,11 @@ export const botDraftSchema = z.object({
    * left out, it keeps what it wears (a new Bot: its drawing).
    */
   image: botPictureSchema.nullable().optional(),
+  /**
+   * The ways to start a chat with it, at most three; an empty list shows the general ones. Null goes
+   * back to those of its template; left out, they stay as they are.
+   */
+  starters: startersSchema.nullable().optional(),
 });
 export type BotDraftInput = z.infer<typeof botDraftSchema>;
 
@@ -289,6 +295,8 @@ export const botDetailsSchema = z.object({
   /** Its instructions: SOUL.md as stored. */
   soul: z.string(),
   answerStyle: answerStyleSchema,
+  /** The ways to start a chat with it, whatever they need; none shows the general ones. */
+  starters: startersSchema,
   /** Technical facts for the details section of the Bot page. */
   provider: z.string().nullable(),
   skills: z.number().int().nonnegative(),

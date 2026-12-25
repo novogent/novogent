@@ -28,6 +28,7 @@ import {
   routineResultSchema,
   whenSchema,
 } from "./routines";
+import { STARTERS_MAX, startersSchema } from "./starters";
 import { VIEW_TITLE_MAX, VIEW_USE_MAX, viewNameSchema, viewSchemaSchema } from "./views";
 
 // The template format (templates/README.md): what a folder's template.json holds once its `t:` texts
@@ -128,6 +129,8 @@ export const roleManifestSchema = z.strictObject({
   hue: hueSchema,
   look: templateLookSchema,
   answers: answersSchema,
+  /** The ways to start a chat with it, in the person's language wherever the Bot's own are not set. */
+  starters: startersSchema.length(STARTERS_MAX),
   keeps: keepsSchema,
   tools: toolsSchema.default({ on: [], off: [] }),
   skills: z.array(templateSlugSchema).max(12).default([]),
@@ -170,6 +173,8 @@ export const companyBotSchema = z.strictObject({
   hue: hueSchema.optional(),
   look: templateLookSchema.optional(),
   answers: answersSchema.optional(),
+  /** For a Bot whose job its role's starters do not fit, or one without a role. */
+  starters: startersSchema.optional(),
   reportsTo: planMember.default(PLAN_MAIN),
   keeps: keepsSchema.optional(),
   tools: toolsSchema.optional(),

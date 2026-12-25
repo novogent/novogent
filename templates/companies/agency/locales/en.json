@@ -42,6 +42,20 @@
     },
     "seo": {
       "purpose": "Search",
+      "starters": {
+        "audit": {
+          "label": "Check a page for search",
+          "message": "Check this page as a search engine and a reader see it, and list the five changes that would help most, the best first. The address:"
+        },
+        "words": {
+          "label": "Find what people search for",
+          "message": "Find what people search for around this subject, group it by what they want and say which pages we should write first:"
+        },
+        "changes": {
+          "label": "What moved this month?",
+          "message": "Show which pages gained and lost search visits this month, why you think so and what to do about each."
+        }
+      },
       "when": "Three clients pay for search work",
       "keeps": {
         "rankings": "Search positions, technical search work and redirects of every client"
@@ -50,6 +64,20 @@
     },
     "content": {
       "purpose": "Articles, pages and emails",
+      "starters": {
+        "article": {
+          "label": "Draft an article",
+          "message": "Draft an article for this client. The subject, who reads it and what they should do after reading:"
+        },
+        "email": {
+          "label": "Write a newsletter",
+          "message": "Write a newsletter from these news items, with three subject lines to choose from:"
+        },
+        "calendar": {
+          "label": "Plan a month of content",
+          "message": "Plan a month of content for this client: what goes out, when, where and why. The client and what they want to reach:"
+        }
+      },
       "when": "More than ten pieces a month are promised to clients",
       "keeps": {
         "calendar": "Briefs, drafts and the content calendar"
@@ -58,6 +86,20 @@
     },
     "ads": {
       "purpose": "Ad campaigns",
+      "starters": {
+        "campaign": {
+          "label": "Plan an ad campaign",
+          "message": "Plan an ad campaign with the audiences, the budget split and the number that says it works. The client, the offer and the budget:"
+        },
+        "texts": {
+          "label": "Write ad texts",
+          "message": "Write five ad texts for this offer, each with another reason to click, and keep to the platform's limits. The offer and the platform:"
+        },
+        "spend": {
+          "label": "Where is money wasted?",
+          "message": "Go through the running campaigns, show where the money brings nothing and say what you would stop or move. Change nothing yet."
+        }
+      },
       "when": "More than three ad accounts run, or ad spend passes 10,000 USD a month",
       "keeps": {
         "campaigns": "Ad campaigns: budgets, spend and return"
@@ -66,6 +108,20 @@
     },
     "social": {
       "purpose": "Social media",
+      "starters": {
+        "week": {
+          "label": "Plan a week of posts",
+          "message": "Plan a week of posts for this client, with the text, what the picture shows and the best time for each. The client and what is new:"
+        },
+        "reply": {
+          "label": "Answer a comment",
+          "message": "Write two answers to this comment, one short and one warmer, in the client's voice. The client and the comment:"
+        },
+        "best": {
+          "label": "Which posts did best?",
+          "message": "Look at the last month of posts: which did best, what they have in common and what we should try next."
+        }
+      },
       "when": "Posts go out every day for two clients or more",
       "keeps": {
         "posts": "Social posts, their approval and replies to the community"
@@ -74,6 +130,20 @@
     },
     "design": {
       "purpose": "Screens and design systems",
+      "starters": {
+        "screen": {
+          "label": "Design a screen",
+          "message": "Design this screen. First ask what you need to know, then show a first version. Who uses it and what they need to get done:"
+        },
+        "review": {
+          "label": "Review a design",
+          "message": "Review the design I attach: what a new person would not understand, what is hard to use and what to change first."
+        },
+        "system": {
+          "label": "Start a design system",
+          "message": "Set up the start of a design system for this client: colours, type, spacing and the first controls. The brand and what it is for:"
+        }
+      },
       "when": "Every new project waits for a design before it can start",
       "keeps": {
         "screens": "Screens, design systems and design sign-offs"
@@ -89,6 +159,20 @@
     },
     "qa": {
       "purpose": "Testing",
+      "starters": {
+        "test": {
+          "label": "Test a page or an app",
+          "message": "Test this as a person would, on a phone and on a computer. List what breaks with the steps to see it, the worst first. The address:"
+        },
+        "plan": {
+          "label": "Write a test plan",
+          "message": "Write a short test plan for this change: what can break, how to check each part and what we may leave out. The change:"
+        },
+        "ready": {
+          "label": "Is this ready to go out?",
+          "message": "Go through the open bugs and the last test runs of this project and say whether it can go out, and what stops it if not. The project:"
+        }
+      },
       "when": "Something is released every week, or a client found a fault we missed twice in a month",
       "keeps": {
         "tests": "Test runs, release checks and fault reports"

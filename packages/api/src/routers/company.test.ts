@@ -1196,6 +1196,21 @@ test("a change to a Bot's instructions is in the log, and only the Bot's latest 
     botId: bora,
     told: { answerStyle: style },
   });
+
+  const starters = [{ label: "Plan", message: "Plan my week." }];
+  await recordInstructions(store.db, actor, bora, {
+    before: { starters: null },
+    after: { starters },
+  });
+  const last = await call(companyRouter.audit, {}, { context: context(owner) });
+  const started = last.entries.find((each) => ![entry.id, answered.id].includes(each.id));
+  assert.ok(started?.subject === "instructions");
+  assert.deepEqual(started.parts, ["starters"]);
+  assert.deepEqual(
+    await replacedInstructions(store.db, started.id),
+    { botId: bora, told: { starters: null } },
+    "undoing it goes back to those of its template",
+  );
   await assert.rejects(replacedInstructions(store.db, entry.id), NotUndoable);
   await assert.rejects(
     call(companyRouter.undo, { id: entry.id }, { context: context(owner) }),

@@ -87,6 +87,18 @@ test("a person reads the catalog and what a plan keeps in their own language", (
   assert.equal(plan?.records?.datasets.rankings?.title, "Arama sıralamaları", "from the company");
 });
 
+test("every ready-made Bot brings three starters of its own, one at most that needs a connection", () => {
+  for (const language of LANGUAGES) {
+    const roles = catalog.roles(language).map(({ manifest }) => manifest);
+    for (const { id, starters } of roles) {
+      assert.equal(starters.length, 3, `${id} in ${language}`);
+      assert.ok(starters.filter(({ needs }) => needs).length <= 1, `${id} works with nothing else`);
+    }
+    const labels = roles.flatMap(({ starters }) => starters.map(({ label }) => label));
+    assert.equal(new Set(labels).size, labels.length, `they differ in ${language}`);
+  }
+});
+
 test("the roles look and sound different from each other", () => {
   const roles = catalog.roles("en").map((role) => role.manifest);
   for (const pick of [

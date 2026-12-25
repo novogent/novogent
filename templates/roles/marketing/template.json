@@ -3,8 +3,8 @@
   "kind": "role",
   "publisher": "novogent",
   "id": "marketing",
-  "version": "1.1.0",
-  "needs": "0.0.7",
+  "version": "1.2.0",
+  "needs": "0.0.8",
   "title": "t:title",
   "promise": "t:promise",
   "purpose": "t:purpose",
@@ -14,6 +14,20 @@
   "answers": {
     "tone": "direct"
   },
+  "starters": [
+    {
+      "label": "t:starters.campaign.label",
+      "message": "t:starters.campaign.message"
+    },
+    {
+      "label": "t:starters.posts.label",
+      "message": "t:starters.posts.message"
+    },
+    {
+      "label": "t:starters.worked.label",
+      "message": "t:starters.worked.message"
+    }
+  ],
   "keeps": ["t:keeps.campaigns", "t:keeps.content", "t:keeps.posts"],
   "tools": {
     "on": [],

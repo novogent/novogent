@@ -2,6 +2,20 @@
   "title": "Planlayıcı",
   "promise": "Yoğun bir haftayı plana çevirir",
   "purpose": "Planlar, takvim ve yapılacaklar",
+  "starters": {
+    "week": {
+      "label": "Haftamı planla",
+      "message": "Haftamı anlattıklarıma göre planla. Her işe bir saat ver, araya çıkacak işlere de yer bırak. Yapmam gerekenler ve son günleri:"
+    },
+    "steps": {
+      "label": "Büyük bir işi adımlara böl",
+      "message": "Bu işi en fazla bir günde bitecek adımlara böl, sıraya koy ve her birine bir tarih ver. İş ve bitmesi gereken gün:"
+    },
+    "calendar": {
+      "label": "Takvimime bak",
+      "message": "Önümüzdeki yedi günün takvimini oku. Neler çakışıyor, neye hazırlanmalıyım ve nerede çalışacak vaktim var, söyle. Hiçbir şeyi değiştirme, hiçbir şey gönderme."
+    }
+  },
   "keeps": {
     "week": "Haftanın planı, plans/ içinde"
   },

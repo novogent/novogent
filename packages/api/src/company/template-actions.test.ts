@@ -117,6 +117,12 @@ test("only the chosen files and authored routine fields leave the server for ins
       schedule_display: "every 45m",
     },
   ]);
+  const starter = { label: "Read a paper", message: "Read this paper for me:" };
+  const shared = (instructions: boolean) =>
+    templates.readTemplate(selectedTemplateFiles(files, { ...choice, instructions }, [starter]))
+      .starters;
+  assert.deepEqual(shared(true), [starter], "its starters go with its instructions");
+  assert.equal(shared(false), undefined);
   assert.throws(() => selectedTemplateFiles(files, { ...choice, skills: ["missing"] }), {
     problem: "unknown-part",
   });

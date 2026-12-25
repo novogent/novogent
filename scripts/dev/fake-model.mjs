@@ -973,6 +973,10 @@ function scenario(
             name,
             title,
             instructions: `You are ${name}. You sign every note with ${word}.\nKeep answers short.`,
+            starters: ["today", "this week", "this month"].map((when) => ({
+              label: `News of ${when}`,
+              message: `Tell me the news of ${when} about: `,
+            })),
           },
         },
         newRoutine(system, routine, "Write a one-line digest of the news."),

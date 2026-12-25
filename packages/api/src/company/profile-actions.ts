@@ -19,7 +19,7 @@ import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import { answerStyleOf, storedAnswerStyle } from "../answer-style";
-import { lookRecords, setupRecords } from "../bot-record";
+import { botStarters, lookRecords, setupRecords, starterRecords } from "../bot-record";
 import {
   botDetailsSchema,
   botDraftSchema,
@@ -34,6 +34,7 @@ import {
 } from "../schemas/bots";
 import { approvalModeSchema } from "../schemas/company";
 import { commandPlaceNameSchema } from "../schemas/computer";
+import type { Starter } from "../schemas/starters";
 import { topicIdSchema } from "../schemas/topics";
 import { toldDifference, toldSchema, type Told } from "./told";
 
@@ -147,7 +148,9 @@ export const profileResult = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("completed") }),
   z.strictObject({
     op: z.literal("details"),
-    details: botDetailsSchema.omit({ bot: true }).extend({ model: z.string().nullable() }),
+    details: botDetailsSchema
+      .omit({ bot: true, starters: true })
+      .extend({ model: z.string().nullable() }),
   }),
   z.strictObject({ op: z.literal("week"), week: botWeekSchema }),
   z.strictObject({ op: z.literal("edit"), look: botLookSchema, change: changeSchema }),
@@ -162,18 +165,20 @@ export const profileResult = z.discriminatedUnion("op", [
 ]);
 export type ProfileResult = z.output<typeof profileResult>;
 
-/** Both parts of what a Bot is told, as Hermes holds them. */
+/** Every part of what a Bot is told, as Hermes holds them. */
 async function readTold(hub: HermesHub, profile: string): Promise<Required<Told>> {
-  const [{ soul }, style] = await Promise.all([
+  const [{ soul }, style, row] = await Promise.all([
     profiles.describeProfile(hub, profile),
     answerStyles.readAnswerStyle(hub.api, profile),
+    profiles.readProfileRow(hub, profile),
   ]);
-  return { soul, answerStyle: answerStyleOf(style) };
+  return { soul, answerStyle: answerStyleOf(style), starters: botStarters(row) };
 }
 
 /**
- * Writes the name and colour, and the fields asked for: what the Bot is told (its instructions and
- * how it answers) and its purpose. A Hermes that cannot keep the look still leaves a working Bot.
+ * Writes the name and colour, and the fields asked for: what the Bot is told (its instructions, how
+ * it answers and its starters) and its purpose. A Hermes that cannot keep the look still leaves a
+ * working Bot.
  */
 async function saveLook(
   hub: HermesHub,
@@ -188,6 +193,8 @@ async function saveLook(
     avatar?: BotAvatar;
     /** When its picture was set, or null once taken off; left out, the record stays as it is. */
     image?: number | null;
+    /** Null goes back to the starters of its template; left out, they stay as they are. */
+    starters?: Starter[] | null;
   },
 ): Promise<BotLook> {
   const { look } = await profiles.configureProfile(hub, profile, {
@@ -302,11 +309,16 @@ export async function atProfile(
       const { wanted } = action;
       const change = toldDifference(await readTold(hub, profile), wanted);
       if (!change) return { op: "instructions", change: null };
-      const { soul, answerStyle } = change.after;
+      const { soul, answerStyle, starters } = change.after;
       await profiles
         .configureProfile(hub, profile, {
+          ...(starters !== undefined ? { uiMeta: (row) => starterRecords(row, starters) } : {}),
           ...(soul !== undefined ? { soul } : {}),
           ...(answerStyle ? { answerStyle: storedAnswerStyle(answerStyle) } : {}),
+        })
+        .then(({ look }) => {
+          if (starters !== undefined && look === "unavailable")
+            throw new ORPCError("CONFLICT", { message: "This Hermes cannot keep starters." });
         })
         .catch(async (error: unknown) => {
           // The write can land and the prompt refresh after it fail; a change that landed is recorded.
@@ -318,9 +330,9 @@ export async function atProfile(
     case "edit":
     case "look": {
       const { image: picture, ...fields } = action.draft;
-      const { soul, answerStyle } = fields;
+      const { soul, answerStyle, starters } = fields;
       const before =
-        op === "look" || (soul === undefined && answerStyle === undefined)
+        op === "look" || (soul === undefined && answerStyle === undefined && starters === undefined)
           ? null
           : await readTold(hub, profile);
       const image = picture === undefined ? undefined : await wearImage(hub, profile, picture);
@@ -334,7 +346,9 @@ export async function atProfile(
           : await saveLook(hub, profile, { ...fields, ...(image !== undefined ? { image } : {}) });
       const look = picture !== undefined && image === undefined ? "unavailable" : saved;
       if (op === "look") return { op, look };
-      const change = before ? toldDifference(before, { soul, answerStyle }) : null;
+      // The starters are kept with the look, so a Hermes without room for it keeps none.
+      const kept = saved === "saved" ? { starters } : {};
+      const change = before ? toldDifference(before, { soul, answerStyle, ...kept }) : null;
       return { op, look, change };
     }
     case "tools":

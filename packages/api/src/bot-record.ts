@@ -15,11 +15,13 @@ import {
   type Bot,
   type BotAvatar,
 } from "./schemas/bots";
+import { wholeStarters, type Starter } from "./schemas/starters";
 
 // What Novogent adds to a Hermes profile lives where Hermes Bot Mode keeps it, so every app that
 // reads Bot Mode sees the same Bot: the name and colour in ui_meta['hermes-bots'] ({title, color}),
 // and the exact hue, the template it came from and its look in ui_meta['novogent']
-// ({hue, template, avatar}). What a Bot is for is the
+// ({hue, template, avatar}), beside the ways to start a chat it was given ({starters}; a Bot without
+// the key shows its template's). What a Bot is for is the
 // profile's description, which Hermes also uses to route board tasks. A Bot made by chat carries
 // `setup: "chat"` there until its next edit; its own `set_up_bot` call is such an edit. That edit leaves
 // `provisional: true` until the profile, made as "new-bot", is renamed after the Bot. The picture a Bot
@@ -113,6 +115,18 @@ export function namedRecords(profile: HermesProfile | null) {
   return { [NOVOGENT_KEY]: own };
 }
 
+/** The starters the Bot was given; null when it was given none, so its template's show. */
+export function botStarters(profile: Pick<HermesProfile, "ui_meta"> | null): Starter[] | null {
+  const held = record(record(profile?.ui_meta)?.[NOVOGENT_KEY])?.starters;
+  return Array.isArray(held) ? wholeStarters(held) : null;
+}
+
+/** The record with other starters; null goes back to those of its template. */
+export function starterRecords(profile: HermesProfile | null, starters: Starter[] | null) {
+  const { starters: _held, ...own } = record(record(profile?.ui_meta)?.[NOVOGENT_KEY]) ?? {};
+  return { [NOVOGENT_KEY]: { ...own, ...(starters ? { starters } : {}) } };
+}
+
 /** The look the Bot wears, or the one its id picks when nobody chose one. */
 function avatarOf(stored: unknown, id: string): BotAvatar {
   const own = botAvatarSchema.safeParse(stored);
@@ -134,7 +148,8 @@ export function setupRecords(
 /**
  * The ui_meta records that carry a Bot's name, colour and, when one is given, its look, merged over
  * what the profile holds. Bot Mode's colour is the look's own colour when it has one. `image` is
- * when its picture was set, or null once it is taken off; left out, the stamp stays as it is.
+ * when its picture was set, or null once it is taken off; left out, the stamp stays as it is. So do
+ * its `starters`, where null goes back to those of its template.
  */
 export function lookRecords(
   profile: HermesProfile | null,
@@ -144,13 +159,15 @@ export function lookRecords(
     template: string | null;
     avatar?: BotAvatar;
     image?: number | null;
+    starters?: Starter[] | null;
   },
 ): Record<string, Record<string, unknown>> {
   const meta = record(profile?.ui_meta);
   const botMode = record(meta?.[BOT_MODE_KEY]) ?? {};
   const own = record(meta?.[NOVOGENT_KEY]) ?? {};
   // An edit names the Bot here, so a name it gave itself in chat no longer wins.
-  const { template: _template, setup, image: stamp, ...ownRest } = own;
+  const { template: _template, setup, image: stamp, starters: held, ...ownRest } = own;
+  const starters = look.starters === undefined ? held : look.starters;
   const image = look.image === undefined ? stamp : look.image;
   const avatar = look.avatar ?? botAvatarSchema.safeParse(own.avatar).data;
   return {
@@ -167,6 +184,7 @@ export function lookRecords(
       ...(look.template ? { template: look.template } : {}),
       ...(look.avatar ? { avatar: look.avatar } : {}),
       ...(typeof image === "number" ? { image } : {}),
+      ...(starters ? { starters } : {}),
     },
   };
 }

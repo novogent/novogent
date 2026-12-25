@@ -2,6 +2,20 @@
   "title": "Ana Bot",
   "promise": "Günlük işlerine yardım eder ve diğer Bot'ları koordine eder",
   "purpose": "İşlerini yapar, gerektiğinde diğer Bot'lardan yardım alır",
+  "starters": {
+    "plan": {
+      "label": "Haftamı planla",
+      "message": "Haftamı anlattıklarıma göre planla. Yapmam gerekenler ve son günleri:"
+    },
+    "compare": {
+      "label": "Seçenekleri karşılaştır",
+      "message": "Bu seçenekleri kısa bir tabloda karşılaştır, hangisini neden seçeceğini söyle:"
+    },
+    "file": {
+      "label": "Bir dosyayı özetle",
+      "message": "Eklediğim dosyayı bir sayfalık özete çevir: ne diyor, benim için önemli olan ne ve ne yapmam gerekiyor."
+    }
+  },
   "keeps": {
     "open": "Doğrudan bana verdiğin işler",
     "plan": "Varsa company/plan içindeki çalışma alanı planı"

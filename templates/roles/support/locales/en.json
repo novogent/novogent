@@ -2,6 +2,20 @@
   "title": "Support",
   "promise": "Answers customers kindly and fast",
   "purpose": "Customer questions and problems",
+  "starters": {
+    "answer": {
+      "label": "Answer a customer",
+      "message": "Draft an answer to this customer message, kind and short, and tell me what you were not sure about:"
+    },
+    "waiting": {
+      "label": "Who is waiting for us?",
+      "message": "List the customers who wait for an answer, the longest first, with what each one needs and who can give it."
+    },
+    "topics": {
+      "label": "What do people ask most?",
+      "message": "Go through the recent customer questions and list the five that come up most, with an answer we can reuse for each."
+    }
+  },
   "keeps": {
     "questions": "Customer questions, from arrival to solved, in records/tickets",
     "answers": "The answers customers get, in company/answers.md"

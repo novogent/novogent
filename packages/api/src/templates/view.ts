@@ -66,6 +66,7 @@ export function roleView(
     ...roleSummary(role),
     instructions,
     guide,
+    starters: manifest.starters,
     keeps: manifest.keeps,
     tools: manifest.tools,
     skills: manifest.skills.map((name) => ({ name, about: aboutOf(catalog.skill(name) ?? []) })),

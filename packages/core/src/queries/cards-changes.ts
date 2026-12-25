@@ -225,12 +225,15 @@ export function useChangeText({ botName, money, number, setting: known }: Change
       });
     if (entry.subject === "instructions") {
       const bot = botName(entry.botId);
+      const [part = "soul"] = entry.parts;
       const what =
         entry.parts.length > 1
-          ? "told"
-          : entry.parts[0] === "answerStyle"
-            ? "answerStyle"
-            : "instructions";
+          ? entry.parts.includes("starters")
+            ? "toldAndStarters"
+            : "told"
+          : part === "soul"
+            ? "instructions"
+            : part;
       return t(`company.changes.${what}${entry.undoes ? "Undo" : ""}`, { name, bot });
     }
     if (entry.subject === "skill") {

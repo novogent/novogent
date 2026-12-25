@@ -2,6 +2,8 @@ import { z } from "zod";
 
 import { answerStyleSchema, botDraftSchema, botIdSchema, newProfileNameSchema } from "./bots";
 import { installationChoiceSchema } from "./enrollment";
+import { startersSchema } from "./starters";
+import { templateLanguageSchema } from "./template-format";
 
 // Bot templates shared by link: a Bot's instructions, skills and routines as a Hermes profile
 // distribution, never its files, memory, chats or keys. A link is another Novogent's
@@ -48,7 +50,11 @@ export const newTemplateShareSchema = z.object({
 });
 
 export const shareTemplateInputSchema = templateChoiceSchema
-  .extend({ botId: botIdSchema })
+  .extend({
+    botId: botIdSchema,
+    /** The language of the starters it shares, for a Bot that shows its template's. */
+    language: templateLanguageSchema.default("en"),
+  })
   .refine((choice) => choice.instructions || choice.skills.length + choice.routines.length > 0, {
     message: "A template carries at least one part",
   });
@@ -70,6 +76,8 @@ export const templatePreviewSchema = z.object({
   instructions: z.string().nullable(),
   /** How its Bot answers; it comes with the instructions. */
   answerStyle: answerStyleSchema,
+  /** The ways to start a chat with it; they come with the instructions. */
+  starters: startersSchema,
   skills: z.array(
     z.object({
       name: z.string(),

@@ -1194,6 +1194,10 @@ export const company = {
     answerStyleUndo: "{{name}} put {{bot}}’s earlier way of answering back",
     told: "{{name}} changed {{bot}}’s instructions and how it answers",
     toldUndo: "{{name}} put {{bot}}’s earlier instructions and way of answering back",
+    toldAndStarters: "{{name}} changed {{bot}}’s starters and what it is told",
+    toldAndStartersUndo: "{{name}} put {{bot}}’s earlier starters and what it was told back",
+    starters: "{{name}} changed the ways to start a chat with {{bot}}",
+    startersUndo: "{{name}} put {{bot}}’s earlier ways to start back",
     undoneInstructionsToast: "Undone. The Bot is as it was before this change.",
     botSkill: {
       created: "{{name}} added {{skill}} to {{bot}}’s know-how",

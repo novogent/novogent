@@ -1,4 +1,5 @@
 import { sectionIdSchema } from "../schemas/section-id";
+import { startersSchema } from "../schemas/starters";
 import { hermesProfileSchema } from "@novogent/hermes";
 import { z } from "zod";
 
@@ -24,6 +25,7 @@ const presentation = z.object({
       setup: z.literal("chat").optional().catch(undefined),
       avatar: botAvatarSchema.nullish().catch(undefined),
       image: z.number().nullish(),
+      starters: startersSchema.nullish().catch(undefined),
     })
     .nullish(),
 });

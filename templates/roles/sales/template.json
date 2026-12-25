@@ -3,8 +3,8 @@
   "kind": "role",
   "publisher": "novogent",
   "id": "sales",
-  "version": "1.1.0",
-  "needs": "0.0.7",
+  "version": "1.2.0",
+  "needs": "0.0.8",
   "title": "t:title",
   "promise": "t:promise",
   "purpose": "t:purpose",
@@ -14,6 +14,20 @@
   "answers": {
     "tone": "warm"
   },
+  "starters": [
+    {
+      "label": "t:starters.followup.label",
+      "message": "t:starters.followup.message"
+    },
+    {
+      "label": "t:starters.offer.label",
+      "message": "t:starters.offer.message"
+    },
+    {
+      "label": "t:starters.meeting.label",
+      "message": "t:starters.meeting.message"
+    }
+  ],
   "keeps": ["t:keeps.leads", "t:keeps.offers"],
   "tools": {
     "on": [],

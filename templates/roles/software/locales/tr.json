@@ -2,6 +2,20 @@
   "title": "Yazılım",
   "promise": "Yazılımını geliştirir, test eder, düzeltir",
   "purpose": "Kod, testler ve sürümler",
+  "starters": {
+    "bug": {
+      "label": "Bir hatayı düzelt",
+      "message": "Bunun neden olduğunu bul, düzelt ve düzeldiğini gösteren testi göster. Ne yaptım, ne gördüm:"
+    },
+    "feature": {
+      "label": "Küçük bir şey geliştir",
+      "message": "Bunu geliştir. Önce birkaç satırda nasıl yapacağını ve nelere dokunacağını söyle. İstediğim:"
+    },
+    "review": {
+      "label": "Bir değişikliği incele",
+      "message": "Bu değişikliği incele. Neyin bozulabileceğini, hangi kısmın testi olmadığını ve neyi başka türlü yazacağını söyle:"
+    }
+  },
   "keeps": {
     "projects": "Yazılım projeleri ve aşamaları, records/projects ve records/milestones içinde",
     "code": "projects/ altındaki kod ve testleri"

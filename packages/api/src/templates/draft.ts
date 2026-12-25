@@ -49,13 +49,14 @@ function draftFiles(template: CompanyTemplate, catalog: TemplateCatalog): Templa
     language,
     questions: plan.questions,
     main: { keeps: main.keeps },
-    bots: bots.map(({ instructions: _text, role, when, firstTask, ...bot }) => ({
+    bots: bots.map(({ instructions: _text, role, when, firstTask, starters, ...bot }) => ({
       ...bot,
       role: role
         ? `${role}@${catalog.role(role, language)?.manifest.version ?? plan.version}`
         : null,
       ...(when ? { when } : {}),
       ...(firstTask ? { firstTask } : {}),
+      ...(starters ? { starters } : {}),
     })),
     goals: plan.goals,
     policy: plan.policy,

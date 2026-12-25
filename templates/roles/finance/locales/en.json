@@ -2,6 +2,20 @@
   "title": "Finance",
   "promise": "Knows what is owed and when",
   "purpose": "Invoices, bills and cash",
+  "starters": {
+    "owed": {
+      "label": "Who owes us money?",
+      "message": "List every invoice we are still waiting on: the client, the amount, the due date and how many days late it is. Then tell me the three to chase first."
+    },
+    "invoice": {
+      "label": "Draft an invoice",
+      "message": "Draft an invoice from what I tell you. The client, the work and the amount:"
+    },
+    "cash": {
+      "label": "Check the next 30 days of cash",
+      "message": "Show what comes in and what goes out over the next 30 days, name the weeks that look tight and say what you would do about them."
+    }
+  },
   "keeps": {
     "invoices": "Invoices and what customers still owe, in records/invoices",
     "bills": "Bills and the days they are due, in records/bills",

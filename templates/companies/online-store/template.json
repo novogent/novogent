@@ -3,8 +3,8 @@
   "kind": "company",
   "publisher": "novogent",
   "id": "online-store",
-  "version": "1.1.0",
-  "needs": "0.0.7",
+  "version": "1.2.0",
+  "needs": "0.0.8",
   "title": "t:title",
   "promise": "t:promise",
   "fits": "t:fits",
@@ -41,7 +41,7 @@
   "bots": [
     {
       "id": "support",
-      "role": "support@1.1.0",
+      "role": "support@1.2.0",
       "start": "now",
       "mark": "adapt",
       "why": "Customers of a shop write every day, and a late answer becomes a bad review.",
@@ -55,7 +55,7 @@
     },
     {
       "id": "stock",
-      "role": "operations@1.1.0",
+      "role": "operations@1.2.0",
       "start": "now",
       "mark": "adapt",
       "why": "An order that does not leave and a product that runs out are what a shop loses customers on.",
@@ -72,7 +72,7 @@
     },
     {
       "id": "marketing",
-      "role": "marketing@1.1.0",
+      "role": "marketing@1.2.0",
       "start": "later",
       "when": "t:bots.marketing.when",
       "mark": "optional",
@@ -87,7 +87,7 @@
     },
     {
       "id": "finance",
-      "role": "finance@1.1.0",
+      "role": "finance@1.2.0",
       "start": "later",
       "when": "t:bots.finance.when",
       "mark": "optional",
@@ -109,7 +109,7 @@
     },
     {
       "id": "catalog",
-      "role": "writer@1.0.0",
+      "role": "writer@1.1.0",
       "start": "later",
       "when": "t:bots.catalog.when",
       "mark": "optional",

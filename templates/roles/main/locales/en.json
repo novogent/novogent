@@ -2,6 +2,20 @@
   "title": "Main Bot",
   "promise": "Helps with daily tasks and coordinates other Bots",
   "purpose": "Handles your tasks and brings in other Bots as needed",
+  "starters": {
+    "plan": {
+      "label": "Plan my week",
+      "message": "Plan my week from what I tell you. What I have to do, and by when:"
+    },
+    "compare": {
+      "label": "Compare options for me",
+      "message": "Compare these options for me in a short table and say which one you would pick and why:"
+    },
+    "file": {
+      "label": "Summarize a file",
+      "message": "Turn the file I attach into a one-page summary: what it says, what matters to me and what I have to do."
+    }
+  },
   "keeps": {
     "open": "Tasks you give me directly",
     "plan": "The workspace plan in company/plan, if you have one"

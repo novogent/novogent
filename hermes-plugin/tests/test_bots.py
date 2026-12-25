@@ -53,6 +53,17 @@ class SetUpBotTest(unittest.TestCase):
             self.assertTrue(self.set_up({**ARGS, "answer_style": given})["ok"])
             self.assertEqual(self.calls[-1][2]["input"]["answerStyle"], sent)
 
+    def test_starters_with_both_parts_are_sent_and_too_many_change_nothing(self):
+        whole = {"label": " Draft an offer ", "message": "Draft an offer. The client:"}
+        mail = {"label": "New mail", "message": "Read my mail. Send nothing.", "needs": "mail"}
+        self.assertTrue(self.set_up({**ARGS, "starters": [whole, {"label": "Half"}, mail]})["ok"])
+        self.assertEqual(self.calls[-1][2]["input"]["starters"], [
+            {"label": "Draft an offer", "message": "Draft an offer. The client:"}, mail,
+        ])
+        self.calls.clear()
+        self.assertFalse(self.set_up({**ARGS, "starters": [whole] * 4})["ok"])
+        self.assertEqual(self.calls, [])
+
     def test_a_person_who_may_not_manage_the_bot_changes_nothing(self):
         self.refusal["botAdmin.get"] = {"ok": False, "error": "botAdmin.get: FORBIDDEN: No access."}
         answer = self.set_up({**ARGS, "answer_style": STYLE})

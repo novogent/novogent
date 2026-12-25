@@ -3,8 +3,8 @@
   "kind": "role",
   "publisher": "novogent",
   "id": "main",
-  "version": "1.0.0",
-  "needs": "0.0.7",
+  "version": "1.1.0",
+  "needs": "0.0.8",
   "title": "t:title",
   "promise": "t:promise",
   "offered": false,
@@ -15,5 +15,19 @@
   "answers": {
     "tone": "warm"
   },
+  "starters": [
+    {
+      "label": "t:starters.plan.label",
+      "message": "t:starters.plan.message"
+    },
+    {
+      "label": "t:starters.compare.label",
+      "message": "t:starters.compare.message"
+    },
+    {
+      "label": "t:starters.file.label",
+      "message": "t:starters.file.message"
+    }
+  ],
   "keeps": ["t:keeps.open", "t:keeps.plan"]
 }

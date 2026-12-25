@@ -60,6 +60,21 @@ export const botEditor = {
   rulesHint: "Format, language, what to avoid. They come before everything else on this page.",
   rulesPlaceholder: "No tables. Start with the result. Always answer in English.",
   rulesLong: "{{used}} characters. Keep the rules to {{max}}.",
+  starters: {
+    title: "Ways to start",
+    hint: "Up to three buttons in an empty chat. Pressing one puts its message in the box, ready to finish and send. With none, the chat shows general ones.",
+    label: "What button {{number}} says",
+    labelPlaceholder: "Draft an invoice",
+    message: "The message of button {{number}}",
+    messagePlaceholder:
+      "Draft an invoice from what I tell you. The client, the work and the amount:",
+    half: "Write both parts. Until then nobody sees this one.",
+    needs: {
+      mail: "Shows once a mail account is connected to this Bot.",
+      calendar: "Shows once a calendar is connected to this Bot.",
+      other: "Shows once {{name}} is connected to this Bot.",
+    },
+  },
   samples: {
     warm: "Happy to help. Let’s figure this out together.",
     plain: "The report is ready. Two figures changed.",

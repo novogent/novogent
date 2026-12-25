@@ -23,6 +23,7 @@ import {
   useChatStatus,
   useFaceState,
   useSendProblem,
+  useStarters,
   useTranscript,
   NAMELESS_BOT,
 } from "@novogent/core/queries";
@@ -526,10 +527,13 @@ export function ChatScreen({
     composer.current?.addFiles([...event.dataTransfer.files]);
   };
 
+  const empty = chat.loaded && entries.length === 0;
+  const settingUp = bot?.settingUp === true;
+  const starters = useStarters(botId, { settingUp, enabled: empty });
+
   if (chat.gone || (bots.isSuccess && !bot)) return <BotGone botId={botId} />;
 
   const asked = failure?.asked;
-  const empty = chat.loaded && entries.length === 0;
   // Bones stay until the first draw of a loaded history lands, so the screen never goes blank.
   const drawing = chat.loaded && drawn.length === 0 && entries.length > 0;
 
@@ -659,7 +663,8 @@ export function ChatScreen({
                 hue={hue}
                 name={name}
                 role={bot?.description}
-                settingUp={bot?.settingUp === true}
+                settingUp={settingUp}
+                starters={starters}
                 onStarter={(text) => composer.current?.setText(text)}
               />
             ) : (

@@ -3,8 +3,8 @@
   "kind": "role",
   "publisher": "novogent",
   "id": "software",
-  "version": "1.0.0",
-  "needs": "0.0.7",
+  "version": "1.1.0",
+  "needs": "0.0.8",
   "title": "t:title",
   "promise": "t:promise",
   "purpose": "t:purpose",
@@ -14,6 +14,20 @@
   "answers": {
     "tone": "direct"
   },
+  "starters": [
+    {
+      "label": "t:starters.bug.label",
+      "message": "t:starters.bug.message"
+    },
+    {
+      "label": "t:starters.feature.label",
+      "message": "t:starters.feature.message"
+    },
+    {
+      "label": "t:starters.review.label",
+      "message": "t:starters.review.message"
+    }
+  ],
   "keeps": ["t:keeps.projects", "t:keeps.code"],
   "tools": {
     "on": ["terminal", "file"],

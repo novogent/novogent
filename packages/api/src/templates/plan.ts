@@ -8,6 +8,7 @@ import {
   type RoleManifest,
   type TemplateLanguage,
 } from "../schemas/template-format";
+import type { Starter } from "../schemas/starters";
 import type { Role, TemplateCatalog } from "./catalog";
 import {
   filesUnder,
@@ -39,6 +40,8 @@ export interface PlanBot extends Marks {
   hue: number;
   look: RoleManifest["look"];
   answers: RoleManifest["answers"];
+  /** Its own; null for its role's, which each person reads in their language. */
+  starters: Starter[] | null;
   reportsTo: string;
   keeps: string[];
   tools: RoleManifest["tools"];
@@ -138,6 +141,7 @@ function planBot(
     hue,
     look,
     answers: bot.answers ?? from?.answers ?? {},
+    starters: bot.starters ?? null,
     reportsTo: bot.reportsTo,
     keeps: bot.keeps ?? from?.keeps ?? [],
     tools: bot.tools ?? from?.tools ?? { on: [], off: [] },
@@ -310,6 +314,7 @@ export function planOfRole(
         hue: manifest.hue,
         look: manifest.look,
         answers: manifest.answers,
+        starters: null,
         reportsTo: "main",
         keeps: manifest.keeps,
         tools: manifest.tools,

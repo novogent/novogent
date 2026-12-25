@@ -145,6 +145,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
   },
   bots: {
     list: filtered("the caller's visible Bots"),
+    starters: message,
     history: chat,
     export: chat,
     respond: chat,
@@ -362,6 +363,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     update: manage,
     setInstructions: manage,
     setAnswerStyle: manage,
+    setStarters: manage,
     delete: owner,
     departures: OWNERS_WORK,
     moveWork: OWNERS_WORK,

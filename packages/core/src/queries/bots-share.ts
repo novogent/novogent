@@ -1,5 +1,5 @@
 import type { TemplateShare, TemplateSources } from "@novogent/api/schemas/templates";
-import { joinList, useTranslation } from "@novogent/i18n";
+import { joinList, useLanguage, useTranslation } from "@novogent/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
@@ -28,6 +28,7 @@ export function useTemplateShare({
   origin: string;
 }) {
   const { t } = useTranslation();
+  const language = useLanguage();
   const { client, orpc, tell } = useApi();
   const queryClient = useQueryClient();
   const [instructions, setInstructions] = useState(sources.instructions);
@@ -42,6 +43,7 @@ export function useTemplateShare({
     mutationFn: () =>
       client.templates.share({
         botId,
+        language,
         instructions,
         skills: [...skills],
         routines: [...routines],

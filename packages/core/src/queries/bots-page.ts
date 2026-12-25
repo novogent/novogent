@@ -1,5 +1,5 @@
 import type { Bot, BusyInput } from "@novogent/api/schemas/bots";
-import { useTranslation } from "@novogent/i18n";
+import { useLanguage, useTranslation } from "@novogent/i18n";
 import { type BotFaceState, hueForBot } from "@novogent/tokens";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -39,8 +39,9 @@ export function useBotOf(botId: string) {
 /** A Bot with its instructions and settings, for whoever manages it, and every Bot's name. */
 export function useManagedBot(botId: string) {
   const { orpc } = useApi();
+  const language = useLanguage();
   const details = useQuery({
-    ...orpc.botAdmin.get.queryOptions({ input: { botId } }),
+    ...orpc.botAdmin.get.queryOptions({ input: { botId, language } }),
     meta: { ownErrorState: true },
     retry: (count, error) => !isNotFound(error) && count < 2,
   });
@@ -91,6 +92,7 @@ const BUSY_INPUTS = ["redirect", "steer", "queue"] as const satisfies readonly B
 /** Picks what a message sent during a reply does; the choice shows at once and goes back on a failure. */
 export function useBusyInput(botId: string, saved: BusyInput) {
   const { t } = useTranslation();
+  const language = useLanguage();
   const { orpc, tell } = useApi();
   const queryClient = useQueryClient();
   const [picked, setPicked] = useState<BusyInput | null>(null);
@@ -98,7 +100,7 @@ export function useBusyInput(botId: string, saved: BusyInput) {
     orpc.bots.setBusyInput.mutationOptions({
       onSuccess: () =>
         queryClient.invalidateQueries({
-          queryKey: orpc.botAdmin.get.queryKey({ input: { botId } }),
+          queryKey: orpc.botAdmin.get.queryKey({ input: { botId, language } }),
           exact: true,
         }),
       onError: () => {

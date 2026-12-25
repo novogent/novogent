@@ -2,6 +2,20 @@
   "title": "Operasyon",
   "promise": "Stok ve siparişleri yürütür",
   "purpose": "Stok, siparişler ve tedarikçiler",
+  "starters": {
+    "low": {
+      "label": "Neler azalıyor?",
+      "message": "Azalan ürünleri listele: satış hızına göre her biri kaç gün yeter ve önce neyi sipariş etmeliyiz?"
+    },
+    "orders": {
+      "label": "Hangi siparişler gecikti?",
+      "message": "Geciken ya da gecikmek üzere olan açık siparişleri, nedenini ve her müşteriye ne söyleyeceğimizi listele."
+    },
+    "supplier": {
+      "label": "Tedarikçileri karşılaştır",
+      "message": "Bu tedarikçileri fiyat, teslim süresi ve koşullara göre karşılaştır, hangisinden sipariş vereceğini söyle:"
+    }
+  },
   "keeps": {
     "stock": "Stok sayıları ve yeniden sipariş sınırları, records/products içinde",
     "orders": "Siparişler, alındığı andan teslime kadar, records/orders içinde",

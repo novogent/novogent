@@ -2,6 +2,20 @@
   "title": "Pazarlama",
   "promise": "Müşteri getirir, neyin işe yaradığını gösterir",
   "purpose": "Kampanyalar, içerik ve sosyal medya",
+  "starters": {
+    "campaign": {
+      "label": "Kampanya planla",
+      "message": "Anlattıklarımdan bir kampanya planla: kanallar, tarihler ve işe yarayıp yaramadığını nasıl anlayacağımız. Ne satıyoruz, kime ve bütçe:"
+    },
+    "posts": {
+      "label": "Bir haftalık paylaşım yaz",
+      "message": "Bize bir haftalık sosyal medya paylaşımı yaz, her birine görselde ne olacağını ekle. Bizde yeni olanlar:"
+    },
+    "worked": {
+      "label": "Geçen ay ne işe yaradı?",
+      "message": "Geçen ayın kampanyalarına ve paylaşımlarına bak: ne müşteri getirdi, ne getirmedi ve gelecek ay neyi daha çok yapardın?"
+    }
+  },
   "keeps": {
     "campaigns": "Reklam kampanyaları, bütçeleri ve sonuçları, records/campaigns ve records/ads içinde",
     "content": "İçerik takvimi, fikirden yayına kadar, records/content içinde",

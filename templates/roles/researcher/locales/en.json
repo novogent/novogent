@@ -2,6 +2,20 @@
   "title": "Researcher",
   "promise": "Finds and checks things for you",
   "purpose": "Research and fact-checking",
+  "starters": {
+    "find": {
+      "label": "Research a question",
+      "message": "Find a solid answer to this question. Give the answer first, then the sources and how sure you are:"
+    },
+    "check": {
+      "label": "Check a claim",
+      "message": "Check whether this is true. Say what supports it, what speaks against it and what nobody knows:"
+    },
+    "compare": {
+      "label": "Compare options",
+      "message": "Compare these options with facts you looked up, in one table, and say which one you would pick and why:"
+    }
+  },
   "keeps": {
     "findings": "Research findings and their sources, in research/"
   },

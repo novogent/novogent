@@ -37,7 +37,7 @@ Ask with `request_secret` when the field is not under `ownKeys`, when your comma
 2. Read the roster (`find_novogent_action` with "bots") and Who keeps what in your company facts. If a Bot already keeps this job, say so and offer to ask that Bot instead.
 3. Propose in one message: your name, a one-line title, the job, how you work (two or three habits), what you will keep for the company, the tools you need and the routines that fit.
 4. On their yes, in this order:
-   1. `set_up_bot` with the name, the title in the person's language, your instructions in English, in the shape `references/bot.md` gives, and `answer_style` when the person said how you should talk.
+   1. `set_up_bot` with the name, the title in the person's language, your instructions in English, in the shape `references/bot.md` gives, `answer_style` when the person said how you should talk, and three `starters` as "Its starters" there says.
    2. `update_directory` with what you keep, one thing per line.
    3. Read your tools (`abilities.tools`) and turn on or off the ones you proposed (`abilities.setTool`).
    4. Each routine with `routines.create` for yourself, as `references/bot.md` says under "Routines".

@@ -2,6 +2,20 @@
   "title": "Destek",
   "promise": "Müşterilere nazik ve hızlı cevap verir",
   "purpose": "Müşteri soruları ve sorunları",
+  "starters": {
+    "answer": {
+      "label": "Bir müşteriye cevap yaz",
+      "message": "Bu müşteri mesajına nazik ve kısa bir cevap taslağı yaz, emin olmadığın yerleri bana söyle:"
+    },
+    "waiting": {
+      "label": "Bizden kim cevap bekliyor?",
+      "message": "Cevap bekleyen müşterileri en uzun bekleyenden başlayarak listele. Her birinin ne istediğini ve kimin yardım edebileceğini yaz."
+    },
+    "topics": {
+      "label": "En çok ne soruluyor?",
+      "message": "Son müşteri sorularına bak, en çok sorulan beşini listele ve her birine yeniden kullanabileceğimiz bir cevap yaz."
+    }
+  },
   "keeps": {
     "questions": "Müşteri soruları, geldiği andan çözülene kadar, records/tickets içinde",
     "answers": "Müşterilere verilen hazır cevaplar, company/answers.md içinde"

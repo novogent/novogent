@@ -17,6 +17,7 @@ import {
   instructionsIssue,
   newBotInput,
 } from "./draft.ts";
+import { editStarter, halfWritten } from "./starters.ts";
 
 const OPENING = "# Mira\n\nYou are Mira. You help with: Plans and schedules.";
 const OWN = "Never book before ten.";
@@ -29,6 +30,7 @@ const SALES: Parameters<typeof botDraftFromTemplate>[0] = {
   look: { ...plainLook("cat"), skin: "105" },
   answers: { tone: "warm" },
   instructions: "## How you work\n\n- Never promise a price the company has not confirmed.",
+  starters: [{ label: "Write a follow-up", message: "Write a follow-up. The client:" }],
 };
 
 const details = (soul: string): BotDetails => ({
@@ -51,6 +53,7 @@ const details = (soul: string): BotDetails => ({
   provider: null,
   skills: 0,
   busyInput: null,
+  starters: [{ label: "My mail", message: "Read my mail. Send nothing.", needs: "mail" }],
 });
 
 test("choosing how a Bot answers never touches its instructions", () => {
@@ -130,6 +133,33 @@ test("an edit sends a picture chosen in it, or that it was taken off, and nothin
   const chosen = "data:image/webp;base64,UklGRgAAAABXRUJQ";
   assert.equal(editedBotInput({ ...original, image: chosen }, original).image, chosen);
   assert.equal(editedBotInput({ ...original, image: null }, original).image, null);
+});
+
+test("starters are saved whole and only when they changed; one part alone saves nothing", () => {
+  const original = botDraftFromDetails(details(OPENING), 265);
+  assert.equal("starters" in editedBotInput({ ...original, hue: 40 }, original), false);
+  const label = { ...original, starters: editStarter(original.starters, 1, { label: "Plan" }) };
+  assert.equal(botDraftChanged(label, original), false);
+  assert.ok(label.starters[1] && halfWritten(label.starters[1]));
+  const both = {
+    ...label,
+    starters: editStarter(label.starters, 1, { message: "Plan my week. What matters:" }),
+  };
+  assert.equal(botDraftChanged(both, original), true);
+  assert.deepEqual(editedBotInput(both, original).starters, [
+    { label: "My mail", message: "Read my mail. Send nothing.", needs: "mail" },
+    { label: "Plan", message: "Plan my week. What matters:" },
+  ]);
+  const emptied = editStarter(editStarter(original.starters, 0, { label: "" }), 0, { message: "" });
+  assert.deepEqual(editedBotInput({ ...original, starters: emptied }, original).starters, []);
+  assert.equal(emptied[0]?.needs, undefined, "a new one in its place needs nothing");
+});
+
+test("a new Bot takes a template's starters along only when the person changed them", () => {
+  const draft = botDraftFromTemplate(SALES, []);
+  assert.equal("starters" in newBotInput(draft), false);
+  const starters = editStarter(draft.starters, 0, { label: "Follow up" });
+  assert.equal(newBotInput({ ...draft, starters }).starters?.[0]?.label, "Follow up");
 });
 
 test("a template fills the editor, its habits in the instructions and its way of answering beside them", () => {

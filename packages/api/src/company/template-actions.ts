@@ -4,6 +4,7 @@ import { templates, type HermesHub } from "@novogent/hermes";
 import { z } from "zod";
 
 import { profileNameSchema } from "../schemas/bots";
+import { wholeStarters, type Starter } from "../schemas/starters";
 import {
   templateChoiceSchema,
   templateLinkPayloadSchema,
@@ -97,16 +98,21 @@ export function templateDigest(files: readonly templates.TemplateFile[]): string
 }
 
 /** Rebuild the distribution from the chosen parts before it leaves its host. No link, config
- * or unselected text goes to the installer. Hermes owns the list of portable job fields. */
+ * or unselected text goes to the installer. Hermes owns the list of portable job fields. The Bot's
+ * `starters` go with its instructions; left out, they are the ones the files name. */
 export function selectedTemplateFiles(
   files: templates.TemplateFile[],
   selection?: TemplateChoiceInput,
+  starters?: readonly Starter[],
 ): templates.TemplateFile[] {
   if (new Set(files.map(({ path }) => path.toLowerCase())).size !== files.length) throw invalid();
   const template = templates.readTemplate(files);
+  const ways = starters ?? wholeStarters(template.starters);
   const choice = selection ?? {
     instructions:
-      template.instructions !== null || Object.values(template.answerStyle).some(Boolean),
+      template.instructions !== null ||
+      ways.length > 0 ||
+      Object.values(template.answerStyle).some(Boolean),
     skills: template.skills.map(({ name }) => name),
     routines: template.routines.map(({ id }) => id),
   };
@@ -131,7 +137,9 @@ export function selectedTemplateFiles(
         name: template.name,
         version: template.version,
         description: template.description,
-        ...(choice.instructions ? { answer_style: template.answerStyle } : {}),
+        ...(choice.instructions
+          ? { answer_style: template.answerStyle, ...(ways.length > 0 ? { starters: ways } : {}) }
+          : {}),
       }),
     },
   ];

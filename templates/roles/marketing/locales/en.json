@@ -2,6 +2,20 @@
   "title": "Marketing",
   "promise": "Brings people in and shows what worked",
   "purpose": "Campaigns, content and social posts",
+  "starters": {
+    "campaign": {
+      "label": "Plan a campaign",
+      "message": "Plan a campaign from what I tell you, with the channels, the dates and how we will know it worked. What we sell, to whom, and the budget:"
+    },
+    "posts": {
+      "label": "Write a week of posts",
+      "message": "Write a week of social posts for us, each with a line on what the picture shows. What is new here:"
+    },
+    "worked": {
+      "label": "What worked last month?",
+      "message": "Look at last month's campaigns and posts: what brought people in, what did not, and what you would do more of next month."
+    }
+  },
   "keeps": {
     "campaigns": "Ad campaigns, their budgets and results, in records/campaigns and records/ads",
     "content": "The content calendar, from idea to published, in records/content",

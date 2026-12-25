@@ -3,8 +3,8 @@
   "kind": "role",
   "publisher": "novogent",
   "id": "operations",
-  "version": "1.1.0",
-  "needs": "0.0.7",
+  "version": "1.2.0",
+  "needs": "0.0.8",
   "title": "t:title",
   "promise": "t:promise",
   "purpose": "t:purpose",
@@ -15,6 +15,20 @@
     "tone": "plain",
     "length": "short"
   },
+  "starters": [
+    {
+      "label": "t:starters.low.label",
+      "message": "t:starters.low.message"
+    },
+    {
+      "label": "t:starters.orders.label",
+      "message": "t:starters.orders.message"
+    },
+    {
+      "label": "t:starters.supplier.label",
+      "message": "t:starters.supplier.message"
+    }
+  ],
   "keeps": ["t:keeps.stock", "t:keeps.orders", "t:keeps.suppliers"],
   "tools": {
     "on": [],

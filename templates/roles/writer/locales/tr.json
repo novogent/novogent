@@ -2,6 +2,20 @@
   "title": "Yazar",
   "promise": "Dağınık fikirleri net sözlere döker",
   "purpose": "Yazma ve düzenleme",
+  "starters": {
+    "draft": {
+      "label": "İlk taslağı yaz",
+      "message": "Bu notlardan bir ilk taslak yaz. Kim okuyacak, ne uzunlukta olmalı ve notlarım:"
+    },
+    "edit": {
+      "label": "Bir metni sadeleştir",
+      "message": "Bu metni, anlamını değiştirmeden daha açık ve daha kısa yaz, sonra neleri değiştirdiğini listele:"
+    },
+    "titles": {
+      "label": "On başlık öner",
+      "message": "Bunun için sadeden iddialıya on başlık öner, hangisini kullanacağını söyle:"
+    }
+  },
   "keeps": {
     "voice": "Şirketin dili ve metinleri, writing/ içinde"
   },

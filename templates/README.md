@@ -42,6 +42,7 @@ Two kinds of text stay apart. What a person reads (titles, promises, what a Bot 
 - `tools` names only what differs from a new Bot.
 - A step that is the same every time is a script beside its skill (`skills/<name>/scripts/`) or a records command, and the skill says when to run it and what it prints. The model is left for judgment.
 - What goes to a person stays with the operating policy. Write "when the operating policy leaves it to a person, escalate it", never a decision that always waits for one: `plans.check` warns at such a sentence, and the catalog test refuses a template that has one.
+- `starters` are its three ways to start a chat, each a `label` and a whole `message` in both languages. Each is a piece of this job that works with nothing connected; one that reads mail or a calendar has `needs` (`mail`, `calendar` or a connection's name), shows once that is connected and ends with "Send nothing."
 - The guide says when a company needs this Bot and when the main Bot should do the work itself.
 
 ## Writing a company

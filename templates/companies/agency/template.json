@@ -3,8 +3,8 @@
   "kind": "company",
   "publisher": "novogent",
   "id": "agency",
-  "version": "1.1.0",
-  "needs": "0.0.7",
+  "version": "1.2.0",
+  "needs": "0.0.8",
   "title": "t:title",
   "promise": "t:promise",
   "fits": "t:fits",
@@ -41,7 +41,7 @@
   "bots": [
     {
       "id": "ops",
-      "role": "finance@1.1.0",
+      "role": "finance@1.2.0",
       "start": "now",
       "mark": "adapt",
       "why": "An agency earns by billing what it did. Someone has to keep time, invoices and contracts from the first client on.",
@@ -58,7 +58,7 @@
     },
     {
       "id": "sales",
-      "role": "sales@1.1.0",
+      "role": "sales@1.2.0",
       "start": "now",
       "mark": "adapt",
       "why": "New work dries up while everyone is busy with clients; a Bot that only follows leads does not forget them.",
@@ -73,7 +73,7 @@
     },
     {
       "id": "growth",
-      "role": "marketing@1.1.0",
+      "role": "marketing@1.2.0",
       "start": "now",
       "mark": "optional",
       "why": "The lead for marketing clients. It does the whole area itself until one part has work every day.",
@@ -94,7 +94,7 @@
     },
     {
       "id": "delivery",
-      "role": "software@1.0.0",
+      "role": "software@1.1.0",
       "start": "later",
       "when": "t:bots.delivery.when",
       "mark": "optional",
@@ -117,7 +117,7 @@
     },
     {
       "id": "seo",
-      "role": "marketing@1.1.0",
+      "role": "marketing@1.2.0",
       "start": "later",
       "when": "t:bots.seo.when",
       "mark": "optional",
@@ -127,6 +127,20 @@
       "purpose": "t:bots.seo.purpose",
       "hue": 165,
       "look": { "shape": "water", "skin": "1007" },
+      "starters": [
+        {
+          "label": "t:bots.seo.starters.audit.label",
+          "message": "t:bots.seo.starters.audit.message"
+        },
+        {
+          "label": "t:bots.seo.starters.words.label",
+          "message": "t:bots.seo.starters.words.message"
+        },
+        {
+          "label": "t:bots.seo.starters.changes.label",
+          "message": "t:bots.seo.starters.changes.message"
+        }
+      ],
       "answers": {
         "tone": "plain",
         "length": "short"
@@ -148,7 +162,7 @@
     },
     {
       "id": "content",
-      "role": "marketing@1.1.0",
+      "role": "marketing@1.2.0",
       "start": "later",
       "when": "t:bots.content.when",
       "mark": "optional",
@@ -158,6 +172,20 @@
       "purpose": "t:bots.content.purpose",
       "hue": 140,
       "look": { "shape": "ghost", "skin": "603" },
+      "starters": [
+        {
+          "label": "t:bots.content.starters.article.label",
+          "message": "t:bots.content.starters.article.message"
+        },
+        {
+          "label": "t:bots.content.starters.email.label",
+          "message": "t:bots.content.starters.email.message"
+        },
+        {
+          "label": "t:bots.content.starters.calendar.label",
+          "message": "t:bots.content.starters.calendar.message"
+        }
+      ],
       "answers": {
         "tone": "playful"
       },
@@ -172,7 +200,7 @@
     },
     {
       "id": "ads",
-      "role": "marketing@1.1.0",
+      "role": "marketing@1.2.0",
       "start": "later",
       "when": "t:bots.ads.when",
       "mark": "optional",
@@ -182,6 +210,20 @@
       "purpose": "t:bots.ads.purpose",
       "hue": 95,
       "look": { "shape": "fire", "skin": "504" },
+      "starters": [
+        {
+          "label": "t:bots.ads.starters.campaign.label",
+          "message": "t:bots.ads.starters.campaign.message"
+        },
+        {
+          "label": "t:bots.ads.starters.texts.label",
+          "message": "t:bots.ads.starters.texts.message"
+        },
+        {
+          "label": "t:bots.ads.starters.spend.label",
+          "message": "t:bots.ads.starters.spend.message"
+        }
+      ],
       "answers": {
         "tone": "direct"
       },
@@ -202,7 +244,7 @@
     },
     {
       "id": "social",
-      "role": "marketing@1.1.0",
+      "role": "marketing@1.2.0",
       "start": "later",
       "when": "t:bots.social.when",
       "mark": "optional",
@@ -212,6 +254,20 @@
       "purpose": "t:bots.social.purpose",
       "hue": 65,
       "look": { "shape": "cloud", "skin": "406" },
+      "starters": [
+        {
+          "label": "t:bots.social.starters.week.label",
+          "message": "t:bots.social.starters.week.message"
+        },
+        {
+          "label": "t:bots.social.starters.reply.label",
+          "message": "t:bots.social.starters.reply.message"
+        },
+        {
+          "label": "t:bots.social.starters.best.label",
+          "message": "t:bots.social.starters.best.message"
+        }
+      ],
       "answers": {
         "tone": "playful"
       },
@@ -242,6 +298,20 @@
       "purpose": "t:bots.design.purpose",
       "hue": 15,
       "look": { "shape": "pillow", "skin": "302" },
+      "starters": [
+        {
+          "label": "t:bots.design.starters.screen.label",
+          "message": "t:bots.design.starters.screen.message"
+        },
+        {
+          "label": "t:bots.design.starters.review.label",
+          "message": "t:bots.design.starters.review.message"
+        },
+        {
+          "label": "t:bots.design.starters.system.label",
+          "message": "t:bots.design.starters.system.message"
+        }
+      ],
       "answers": {
         "tone": "warm"
       },
@@ -254,7 +324,7 @@
     },
     {
       "id": "dev",
-      "role": "software@1.0.0",
+      "role": "software@1.1.0",
       "start": "later",
       "when": "t:bots.dev.when",
       "mark": "optional",
@@ -273,7 +343,7 @@
     },
     {
       "id": "qa",
-      "role": "software@1.0.0",
+      "role": "software@1.1.0",
       "start": "later",
       "when": "t:bots.qa.when",
       "mark": "optional",
@@ -283,6 +353,20 @@
       "purpose": "t:bots.qa.purpose",
       "hue": 300,
       "look": { "shape": "alien", "skin": "2206" },
+      "starters": [
+        {
+          "label": "t:bots.qa.starters.test.label",
+          "message": "t:bots.qa.starters.test.message"
+        },
+        {
+          "label": "t:bots.qa.starters.plan.label",
+          "message": "t:bots.qa.starters.plan.message"
+        },
+        {
+          "label": "t:bots.qa.starters.ready.label",
+          "message": "t:bots.qa.starters.ready.message"
+        }
+      ],
       "answers": {
         "tone": "direct"
       },

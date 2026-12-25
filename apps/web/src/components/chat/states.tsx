@@ -4,15 +4,74 @@ import { hueForBot } from "@novogent/tokens";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { Skeleton, SkeletonGroup } from "@novogent/ui/components/skeleton";
 import { Link } from "@tanstack/react-router";
-import { CalendarClock, CalendarDays, Lightbulb, Mail, Newspaper, PenLine } from "lucide-react";
+import {
+  CalendarClock,
+  CalendarDays,
+  Lightbulb,
+  Mail,
+  Newspaper,
+  PenLine,
+  type LucideIcon,
+} from "lucide-react";
 
 import { BotFace } from "@/components/bot-face";
 import { LinkRow, ListGroup } from "@/components/settings/list";
 import { EmptyState } from "@/components/states";
-import { useTopics } from "@novogent/core/queries";
+import { useTopics, type ShownStarter, type StarterPicture } from "@novogent/core/queries";
 import { useTopicName } from "@/components/topics/use-topics";
 
 import { usePaneId } from "./pane";
+
+const PICTURES: Record<StarterPicture, LucideIcon> = {
+  own: PenLine,
+  plan: CalendarDays,
+  explain: Lightbulb,
+  write: PenLine,
+  news: Newspaper,
+  email: Mail,
+  week: CalendarClock,
+};
+
+/** The ways to start the chat: each button puts its message in the box, for the person to finish. */
+export function Starters({
+  starters,
+  onStarter,
+  className = "",
+}: {
+  starters: readonly ShownStarter[];
+  onStarter: (message: string) => void;
+  className?: string;
+}) {
+  const { t } = useTranslation();
+  if (starters.length === 0) return null;
+  return (
+    <ul
+      aria-label={t("chat.starters.label")}
+      data-starters
+      className={`flex flex-wrap gap-2 ${className}`}
+    >
+      {starters.map(({ label, message, picture }, index) => {
+        const Icon = PICTURES[picture];
+        return (
+          <li
+            key={label}
+            className="animate-rise"
+            style={{ animationDelay: `${200 + 50 * index}ms` }}
+          >
+            <button
+              type="button"
+              onClick={() => onStarter(message)}
+              className="pressable inline-flex min-h-11 items-center gap-2 rounded-full bg-fill-1 px-4 text-start text-subhead hover:bg-fill-2"
+            >
+              <Icon aria-hidden className="size-4 shrink-0 text-accent" />
+              <span className="text-balance">{label}</span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 /**
  * A chat with nothing in it yet: the Bot's face, hello, its role and a few ways to start. A Bot made
@@ -24,6 +83,7 @@ export function EmptyChat({
   name,
   role,
   settingUp = false,
+  starters,
   onStarter,
 }: {
   botId: string;
@@ -31,20 +91,10 @@ export function EmptyChat({
   name: string;
   role?: string;
   settingUp?: boolean;
-  onStarter: (text: string) => void;
+  starters: readonly ShownStarter[];
+  onStarter: (message: string) => void;
 }) {
   const { t } = useTranslation();
-  const starters = settingUp
-    ? [
-        { icon: Newspaper, text: t("chat.setup.starters.news") },
-        { icon: Mail, text: t("chat.setup.starters.email") },
-        { icon: CalendarClock, text: t("chat.setup.starters.week") },
-      ]
-    : [
-        { icon: CalendarDays, text: t("chat.starters.plan") },
-        { icon: Lightbulb, text: t("chat.starters.explain") },
-        { icon: PenLine, text: t("chat.starters.write") },
-      ];
   const line = settingUp ? t("chat.setup.hint") : role;
   return (
     <div
@@ -60,27 +110,7 @@ export function EmptyChat({
           {line}
         </p>
       ) : null}
-      <ul
-        aria-label={t("chat.starters.label")}
-        className="mt-4 flex flex-wrap justify-center gap-2"
-      >
-        {starters.map(({ icon: Icon, text }, index) => (
-          <li
-            key={text}
-            className="animate-rise"
-            style={{ animationDelay: `${200 + 50 * index}ms` }}
-          >
-            <button
-              type="button"
-              onClick={() => onStarter(text)}
-              className="pressable inline-flex min-h-11 items-center gap-2 rounded-full bg-fill-1 px-4 text-subhead hover:bg-fill-2"
-            >
-              <Icon aria-hidden className="size-4 shrink-0 text-accent" />
-              <span className="text-balance">{text}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      <Starters starters={starters} onStarter={onStarter} className="mt-4 justify-center" />
     </div>
   );
 }

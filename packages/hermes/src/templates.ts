@@ -86,6 +86,8 @@ export interface BotTemplate {
   instructions: string | null;
   /** How its Bot answers, which goes with the instructions. */
   answerStyle: StoredAnswerStyle;
+  /** The ways to start a chat with its Bot as the manifest has them; the API owns their shape. */
+  starters: unknown;
   skills: TemplateSkill[];
   routines: TemplateRoutine[];
   /** What else the distribution ships (model settings, connections, plugins), left out of a template. */
@@ -139,8 +141,9 @@ const manifestSchema = z.object({
   name: z.string().trim().min(1).max(200),
   version: z.union([z.string(), z.number()]).nullish(),
   description: text,
-  // Novogent's own key; Hermes's installer reads past a key it does not know.
+  // Novogent's own keys; Hermes's installer reads past a key it does not know.
   answer_style: z.unknown().optional(),
+  starters: z.unknown().optional(),
 });
 
 /**
@@ -192,6 +195,7 @@ export function readTemplate(
     description: manifest.description?.trim() ?? "",
     instructions: byPath.get(SOUL)?.trim() || null,
     answerStyle: storedAnswerStyleSchema.parse(manifest.answer_style),
+    starters: manifest.starters,
     skills: skills.sort((a, b) => a.name.localeCompare(b.name)),
     routines,
     leftOut: [...tops].filter((top) => top && !CARRIED_ROOTS.has(top)).sort(),

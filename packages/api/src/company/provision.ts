@@ -7,6 +7,7 @@ import type { z } from "zod";
 import type { Access } from "../access/access";
 import { unseen, type MakeStepper } from "../bot-making";
 import type { Context } from "../context";
+import { botStarters } from "../bot-record";
 import { SETUP_SOUL } from "../bot-setup";
 import { digest } from "../files/attachments";
 import { rosterWatch } from "../live/roster";
@@ -218,6 +219,7 @@ async function create(
         template: bot.template,
         role: bot.description,
         avatar: { ...bot.avatar, color: null },
+        starters: botStarters(original.profile),
       };
       // Another machine wrote these bytes, so they come in only as somebody here read them.
       bytes =

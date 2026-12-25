@@ -159,6 +159,19 @@ function Review({ link, template }: { link: string; template: TemplatePreview })
               </p>
             </li>
           ) : null}
+          {template.starters.length > 0 ? (
+            <li data-template-starters className="px-4 py-3 text-footnote hairline-t">
+              <p className="font-medium">{t("botEditor.starters.title")}</p>
+              <ul className="mt-1 flex flex-col gap-2">
+                {template.starters.map(({ label, message }) => (
+                  <li key={label} className="text-pretty break-words select-text">
+                    <p>{writtenOut(label)}</p>
+                    <p className="whitespace-pre-wrap text-ink-2">{writtenOut(message)}</p>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ) : null}
         </ListGroup>
       ) : null}
 

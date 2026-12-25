@@ -3,8 +3,8 @@
   "kind": "company",
   "publisher": "novogent",
   "id": "freelance",
-  "version": "1.0.0",
-  "needs": "0.0.7",
+  "version": "1.1.0",
+  "needs": "0.0.8",
   "title": "t:title",
   "promise": "t:promise",
   "fits": "t:fits",
@@ -29,7 +29,7 @@
   "bots": [
     {
       "id": "planner",
-      "role": "planner@1.0.0",
+      "role": "planner@1.1.0",
       "start": "later",
       "when": "t:when",
       "mark": "optional",
