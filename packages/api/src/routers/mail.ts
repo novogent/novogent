@@ -231,12 +231,17 @@ export const mailRouter = {
       }
     }),
 
-  /** Mail in the caller's name that started nothing or whose answer did not go. */
+  /**
+   * Mail in the caller's name that started nothing or whose answer did not go. Anybody can write in
+   * their name to a Bot they cannot see, and that must not tell them of it.
+   */
   notices: signedInProcedure.output(z.array(mailNoticeSchema)).handler(async ({ context }) =>
     (await mailDesk(context).notices(context.session.user.id)).flatMap(({ mail, address }) => {
       const what = mail.failure ?? mail.reason;
       const { id, botId, subject, at, topic } = mail;
-      return what ? [{ id, botId, address, subject, at: at.getTime(), what, topic }] : [];
+      return what && context.access.sees(botId)
+        ? [{ id, botId, address, subject, at: at.getTime(), what, topic }]
+        : [];
     }),
   ),
 
