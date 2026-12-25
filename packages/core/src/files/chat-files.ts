@@ -1,5 +1,6 @@
 import type { AppRouterClient } from "@novogent/api/routers/index";
 import { fileRefKey, readFileRef } from "@novogent/api/schemas/file-ref";
+import type { SlidesView } from "@novogent/api/schemas/documents";
 import type { PageFile } from "@novogent/api/schemas/files";
 
 import type { FileVersion } from "./versions.ts";
@@ -36,6 +37,12 @@ export function chatPageReader(
   };
 }
 
+/** The slides of a file a chat named, drawn by the server. */
+export const chatSlidesReader =
+  (client: AppRouterClient, door: ChatFileDoor, botId: string, path: string) =>
+  (signal?: AbortSignal): Promise<SlidesView> =>
+    client.files.chatSlides({ botId, door, path }, { signal });
+
 /** When the conversation last had the file in hand: a Bot may have written it anew since a read. */
 const inHand = (path: string) => readFileRef(path)?.at ?? 0;
 
@@ -54,7 +61,7 @@ export const chatImageKey = (botId: string, path: string) =>
 export function chatFileKey(
   botId: string,
   file: { door: ChatFileDoor; path: string },
-  as: "text" | "bytes" | "blob" | "page",
+  as: "text" | "bytes" | "blob" | "page" | "slides",
   version?: FileVersion,
 ): readonly unknown[] {
   const which = version && version.at !== null ? `${version.at}:${version.size}` : null;

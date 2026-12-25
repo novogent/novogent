@@ -30,6 +30,7 @@ import { BotFace } from "@/components/bot-face";
 import { useBotOptions } from "@/components/bot-options";
 import { Markdown } from "@/components/chat/markdown";
 import { CompanyCardLink } from "@/components/company/card-link";
+import { SaveAs } from "@/components/files/save-as";
 import { Page } from "@/components/page";
 import { useRosterWords } from "@/components/roster/words";
 import { useWide } from "@/components/shell/browser";
@@ -602,6 +603,7 @@ function ReportArticle({ id, bots }: { id: string; bots: ReadonlyMap<string, Bot
                 {words.byline(view)}
               </p>
             </div>
+            <SaveAs source={{ name: view.title, text: view.body }} />
             {bot ? (
               <ReadAloudButton
                 look="main"

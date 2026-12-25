@@ -363,6 +363,11 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     setOwner: owner,
     webhooksLeft: owner,
   },
+  documents: {
+    state: account,
+    setUp: owner,
+    save: account,
+  },
   // The working folder is one folder every Bot on the server writes to, and nothing in it says whose
   // conversation a file came from, so whoever browses it reads all of it.
   files: {

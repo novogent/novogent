@@ -25,6 +25,8 @@ The people who install Novogent are often not technical. Installation must be on
 - The npm package `novogent` and the `@novogent` scope are reserved in phase 7, before any public text names the install command, together with brand research for the name. Until then nothing is published.
 - The iOS and Android apps are distributed through the stores, and later versions of their code arrive from the company's server ([ADR-033](033-the-phone-app-takes-its-code-from-the-server.md)); the desktop app as an installer with automatic updates.
 
+- LibreOffice, which draws slides and PDF files, is about 300 MB, so onboarding does not bring it. Novogent uses the one a computer has. Else an owner's set-up in the app downloads a build pinned by version and SHA-256 into the installation's folder. Opening a file never installs anything. The container image holds it.
+
 ## Alternatives and consequences
 
 | Option                                                      | Benefit                                                                                   | Cost or reason not selected                                                                                 |

@@ -91,3 +91,6 @@ export function categoryExtensions(category: FileCategory): {
     ? { only: [], except: [...CATEGORY_OF.keys()] }
     : { only: EXTENSIONS[category], except: [] };
 }
+
+/** The slides of one file that are drawn; a longer deck shows this many. */
+export const SLIDES_MAX = 100;

@@ -9,6 +9,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CommentButton, type FileMarks } from "@/components/marks/marking";
 import { commentHere, WordMarks, type PickedWords } from "@/components/marks/words";
 
+import { SlideStrip } from "./slide-strip";
+
 import "./pdf-words.css";
 
 GlobalWorkerOptions.workerSrc = workerUrl;
@@ -16,15 +18,18 @@ GlobalWorkerOptions.workerSrc = workerUrl;
 /**
  * A PDF shown one page at a time, drawn to the width of the page it sits on, with its words over
  * the drawing so they can be selected. A comment goes on the page, or on the words selected on it.
+ * `strip` puts a small picture of every page under it, as slides are looked through.
  */
 export default function PdfReader({
   bytes,
   marks,
   onError,
+  strip = false,
 }: {
   bytes: ArrayBuffer;
   marks: FileMarks | null;
   onError: () => void;
+  strip?: boolean;
 }) {
   const { t } = useTranslation();
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
@@ -186,6 +191,7 @@ export default function PdfReader({
           </IconButton>
         </div>
       ) : null}
+      {strip && pdf && pages > 1 ? <SlideStrip pdf={pdf} page={page} onPick={setPage} /> : null}
     </div>
   );
 }

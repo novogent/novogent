@@ -456,7 +456,8 @@ export function FileContent({ source }: { source: FileSource }) {
   const [broken, setBroken] = useState(false);
   const onBroken = useCallback(() => setBroken(true), []);
   const viewer = viewerOf(source.name);
-  if (viewer === "other")
+  // The server draws slides; this app has no reader for them yet.
+  if (viewer === "other" || viewer === "slides")
     return <ElsewhereNotice source={source}>{t("files.view.noPreview")}</ElsewhereNotice>;
   if ((source.size ?? 0) > VIEW_LIMIT[viewer])
     return <ElsewhereNotice source={source}>{t("files.view.tooLarge")}</ElsewhereNotice>;

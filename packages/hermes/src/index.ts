@@ -110,6 +110,7 @@ export type {
 export { ROOM_SOURCE, sessionPeer, sessionSource } from "./session-source";
 export { storedToolCall } from "./tool-rows";
 export * as answerStyles from "./answer-style";
+export * as documents from "./documents";
 export * as apart from "./apart";
 export * as reach from "./reach";
 export * as mcp from "./mcp";

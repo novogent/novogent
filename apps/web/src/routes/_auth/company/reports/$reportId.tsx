@@ -11,6 +11,7 @@ import {
   useReportsLive,
   useReportWords,
 } from "@/components/company/reports";
+import { SaveAs } from "@/components/files/save-as";
 import { Page } from "@/components/page";
 import { useWide } from "@/components/shell/browser";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
@@ -57,15 +58,18 @@ function ReportScreen({ reportId }: { reportId: string }) {
         <article id="report-body" aria-label={view.title} className="card px-4 pt-4 pb-5">
           <div className="flex min-h-11 items-center justify-between gap-3">
             <ReportAuthor botId={view.botId} bot={bot} name={words.botName(view.botId)} size={40} />
-            {bot ? (
-              <ReadAloudButton
-                look="main"
-                botId={bot.id}
-                name={words.botName(view.botId)}
-                id={`report-${view.id}`}
-                text={view.body}
-              />
-            ) : null}
+            <div className="flex items-center gap-1">
+              <SaveAs look="icon" source={{ name: view.title, text: view.body }} />
+              {bot ? (
+                <ReadAloudButton
+                  look="main"
+                  botId={bot.id}
+                  name={words.botName(view.botId)}
+                  id={`report-${view.id}`}
+                  text={view.body}
+                />
+              ) : null}
+            </div>
           </div>
           <div className="mt-3 pt-3.5 text-body break-words hairline-t">
             <Markdown text={view.body} />

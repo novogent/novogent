@@ -61,6 +61,8 @@ catalog:
   "@dnd-kit/dom": 0.5.3
   "@dnd-kit/abstract": 0.5.3
   "@dnd-kit/collision": 0.5.3
+  # The words and parts of an Office file, which is a zip (packages/api documents/)
+  fflate: 0.8.3
   # Reading a working-folder file in the app (apps/web components/files/)
   pdfjs-dist: 6.5.438
   papaparse: 5.7.1

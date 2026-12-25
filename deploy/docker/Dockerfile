@@ -20,6 +20,13 @@ RUN pnpm novogent:pack && mv apps/cli/dist/novogent-*.tgz /novogent.tgz
 
 FROM ${HERMES_IMAGE}
 USER root
+# LibreOffice without its windows draws slides and PDF files; the fonts have the widths of the ones
+# most documents name, so their lines break where the author saw them break.
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+      libreoffice-impress-nogui libreoffice-writer-nogui \
+      fonts-liberation fonts-crosextra-carlito fonts-crosextra-caladea && \
+    rm -rf /var/lib/apt/lists/*
 COPY --from=build /novogent.tgz /tmp/novogent.tgz
 # npm ci brings exactly the packages the package's shrinkwrap pins, for this image's platform, and
 # runs none of their scripts.

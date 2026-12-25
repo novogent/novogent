@@ -15,6 +15,7 @@ import { ChevronRight, Play, Square, TriangleAlert } from "lucide-react";
 import { Markdown } from "@/components/chat/markdown";
 import { useChatWords } from "@/components/chat/words";
 import { RunCost } from "@/components/company/work-cost";
+import { SaveAs } from "@/components/files/save-as";
 
 /**
  * One routine run read in full, in the chat's side panel or over the list of runs: when it ran and
@@ -137,9 +138,12 @@ export function RunDetail({
       ) : null}
 
       <section aria-labelledby="run-detail-result" className="space-y-2">
-        <h3 id="run-detail-result" className="text-footnote font-semibold text-ink-2">
-          {t("chat.run.result")}
-        </h3>
+        <div className="flex items-center justify-between gap-3">
+          <h3 id="run-detail-result" className="text-footnote font-semibold text-ink-2">
+            {t("chat.run.result")}
+          </h3>
+          {output ? <SaveAs look="icon" size="sm" source={{ name, text: output }} /> : null}
+        </div>
         {output ? (
           <div className="text-subhead break-words">
             <Markdown text={output} at={when} />

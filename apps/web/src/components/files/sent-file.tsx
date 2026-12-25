@@ -10,6 +10,7 @@ import { Picture } from "@/components/chat/step-image";
 import { LightboxDownload } from "@/components/lightbox";
 import { saveFile } from "@/lib/save-file";
 import { useBlobUrl } from "@/lib/use-blob-url";
+import { client } from "@/utils/orpc";
 
 import { FILE_CARD, FileCardContent } from "./file-card";
 import { FileContent, type FileSource } from "./viewers";
@@ -90,6 +91,8 @@ function SentDocument({ file }: { file: SentFile }) {
     key: (as) => [...file.key, as],
     read: file.read,
     page: null,
+    slides: async (signal) =>
+      client.files.sentSlides({ file: new File([await file.read(signal)], file.name) }, { signal }),
     src: null,
     elsewhere: download,
   };

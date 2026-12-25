@@ -65,7 +65,10 @@ export function Sheet({
       tabIndex={-1}
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
-      onClose={() => onOpenChange(false)}
+      // React hands on the close of a sheet that opened from this one.
+      onClose={(event) => {
+        if (event.target === event.currentTarget) onOpenChange(false);
+      }}
       {...backdrop}
       className={`m-0 mt-auto max-h-[calc(100dvh-var(--ng-inset-top)-12px)] w-full max-w-none overflow-hidden border-0 rounded-t-3xl p-0 text-ink shadow-sheet outline-none backdrop:bg-scrim open:animate-rise min-[900px]:m-auto min-[900px]:max-h-[min(720px,calc(100dvh-48px))] min-[900px]:rounded-3xl min-[900px]:shadow-float min-[900px]:ring-1 min-[900px]:ring-line ${WIDTH[width]} ${surface === "frame" ? "scheme-dark bg-frame" : "bg-elevated"}`}
     >

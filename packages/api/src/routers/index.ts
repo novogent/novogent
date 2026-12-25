@@ -17,6 +17,7 @@ import { peopleRouter } from "./people";
 import { memoryRouter } from "./memory";
 import { passwordsRouter } from "./passwords";
 import { devicesRouter } from "./devices";
+import { documentsRouter } from "./documents";
 import { draftsRouter } from "./drafts";
 import { putOffRouter } from "./put-off";
 import { pinsRouter } from "./pins";
@@ -101,6 +102,7 @@ const company = {
 const shared = {
   transfer: transferRouter,
   files: filesRouter,
+  documents: documentsRouter,
   botAdmin: botAdminRouter,
   models: modelsRouter,
   setup: setupRouter,

@@ -66,7 +66,8 @@ import {
   opensInTab,
   useOpenOnComputer,
 } from "./file-actions";
-import { fileUrl, useDownload } from "./shared";
+import { SaveAs, useSaveAs } from "./save-as";
+import { fileUrl, readFile, useDownload } from "./shared";
 import { VersionNote } from "./version-line";
 import { Reader } from "./viewers";
 
@@ -440,13 +441,24 @@ function PaneInfo({ entry }: { entry: FolderEntry }) {
   );
 }
 
+/** A Markdown file as a text to save as Word or PDF, or null for any other file. */
+const textToSave = ({ name, path }: FolderEntry) =>
+  viewerOf(name) === "markdown"
+    ? {
+        name: name.replace(/\.[^.]+$/, ""),
+        path,
+        text: async () => (await readFile(path)).text(),
+      }
+    : null;
+
 /** The ways out of the preview a row of buttons has no room for, as one menu. */
 function PaneMore({ entry }: { entry: FolderEntry }) {
   const { t } = useTranslation();
   const open = useOpenOnComputer();
   const { copy } = useCopy();
   const viewer = viewerOf(entry.name);
-  return (
+  const saving = useSaveAs(textToSave(entry));
+  const menu = (
     <Menu>
       <MenuTrigger
         data-action="more"
@@ -475,8 +487,15 @@ function PaneMore({ entry }: { entry: FolderEntry }) {
         >
           {t("files.open.copyLink")}
         </MenuItem>
+        {saving?.items}
       </MenuContent>
     </Menu>
+  );
+  return (
+    <>
+      {menu}
+      {saving?.sheet}
+    </>
   );
 }
 
@@ -702,6 +721,7 @@ export function FileView({ path }: { path: string }) {
                       onClick={() => setEditing(true)}
                     />
                   ) : null}
+                  <SaveAs source={textToSave(entry)} />
                   <ActionPill
                     data-action="history"
                     aria-expanded={showHistory}

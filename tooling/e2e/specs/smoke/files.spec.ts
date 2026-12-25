@@ -23,6 +23,7 @@ import {
   csvWithRows,
   docxWithParagraphs,
   pdfWithPages,
+  pptxWithSlides,
   sha256Of,
   uploadThroughDrops,
   workingFolder,
@@ -41,7 +42,8 @@ const fixtures = useDevelopmentBots();
 // git shows a file's history; a file a Bot handed over in its chat shows in the list of what Bots
 // handed over; each Bot's own folder is a place, filtered by kind and date, shown as a grid and
 // previewed beside the list from 1280 px; comments on words and pages of files go to a Bot in one
-// message; and a workbook, a Word document, a web page, a drawing and JSON open in their readers.
+// message; a workbook, a Word document, a web page, a drawing and JSON open in their readers; and
+// slides are drawn, or show the text of each where the computer has no LibreOffice.
 // Elements are found by id, name and data attributes, never by translated text.
 
 test.describe.configure({ mode: "serial", timeout: 300_000 });
@@ -65,6 +67,7 @@ const DRAWING = `drawing-${tag}.svg`;
 const OLD = `old-${tag}.txt`;
 const PAGE = `page-${tag}.html`;
 const SHEET = `sheet-${tag}.xlsx`;
+const SLIDES = `slides-${tag}.pptx`;
 const NOTE = `note-${tag}.md`;
 const LONG = `long-${tag}.md`;
 
@@ -534,6 +537,7 @@ test("a Bot's own folder, filters by kind and date, the grid, the preview and a 
       Second: [["Name"], [`Ada ${tag}`]],
     }),
   );
+  writeFileSync(join(botDir, SLIDES), pptxWithSlides([[`Launch ${tag}`], ["Ship on Monday."]]));
   writeFileSync(join(botDir, DOC), docxWithParagraphs([`Launch brief ${tag}`, "Ship on Monday."]));
   writeFileSync(
     join(botDir, PAGE),
@@ -627,6 +631,21 @@ test("a Bot's own folder, filters by kind and date, the grid, the preview and a 
       { timeout: 60_000 },
     )
     .toBeGreaterThan(0);
+  // Slides: their text stands in where no program draws them, and an owner can set that up there.
+  await view(SLIDES);
+  const slides = page.locator('[data-slides="ready"], [data-slides="words"]');
+  await expect(slides).toBeVisible({ timeout: 150_000 });
+  if ((await slides.getAttribute("data-slides")) === "words") {
+    await expect(page.locator("[data-slide-words] > li")).toHaveCount(2);
+    await expect(page.locator("[data-slide-words]")).toContainText(`Launch ${tag}`);
+    const setUp = page.locator('[data-action="set-up-documents"]');
+    if (await setUp.count()) {
+      await setUp.click();
+      await expect(page.locator("dialog[open]")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.locator("dialog[open]")).toHaveCount(0);
+    }
+  } else await expect(page.locator("[data-slide-strip] [data-slide]")).toHaveCount(2);
   // Front matter reads as the facts it names, never as a rule and a heading.
   await view(NOTE);
   await expect(page.locator("[data-front-matter]")).toContainText(`Launch note ${tag}`, {

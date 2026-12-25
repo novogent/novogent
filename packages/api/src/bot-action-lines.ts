@@ -632,6 +632,16 @@ export const ACTION_LINES: {
       audio: "Read a voice message from a chat.",
     },
   },
+  documents: {
+    about:
+      "Word, PDF and PowerPoint files: saving a text as Word or PDF, and what this server can draw.",
+    actions: {
+      state: "Read whether this server can write Word files and draw slides and PDF files.",
+      setUp:
+        "Set up what writes Word and PDF files and draws slides: a download of several hundred megabytes.",
+      save: "Save a report or a Markdown text as a Word or PDF file on a person's device.",
+    },
+  },
   pages: {
     about: "How the pages Bots draw in replies come out on a person's screen. People only.",
     actions: {

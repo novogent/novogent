@@ -1,6 +1,7 @@
 import {
   chatFileKey,
   chatPageReader,
+  chatSlidesReader,
   markedFileKey,
   UPDATES_IN_PLACE,
   viewerOf,
@@ -15,6 +16,7 @@ import { ArrowDownToLine, ChevronLeft, Maximize2 } from "lucide-react";
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { FileReader } from "@/components/files/file-view";
+import { SaveAs } from "@/components/files/save-as";
 import { readFile, useDownload } from "@/components/files/shared";
 import { VersionLine } from "@/components/files/version-line";
 import { FileContent, type FileSource } from "@/components/files/viewers";
@@ -64,6 +66,7 @@ export function ChatFile({
       key: (as) => chatFileKey(botId, file, as, { at, size }),
       read: (signal) => readChatFile(file.door, botId, file.path, signal),
       page: chatPageReader(client, file.door, botId, file.path),
+      slides: chatSlidesReader(client, file.door, botId, file.path),
       src: null,
       elsewhere: (
         <Button
@@ -159,6 +162,20 @@ export function PanelReader({
         >
           {downloading ? <Spinner /> : <ArrowDownToLine aria-hidden strokeWidth={1.85} />}
         </IconButton>
+        {viewerOf(name) === "markdown" ? (
+          <SaveAs
+            look="icon"
+            size="sm"
+            source={{
+              name: name.replace(/\.[^.]+$/, ""),
+              text: async () =>
+                file.kind === "folder"
+                  ? (await readFile(file.path)).text()
+                  : (await readChatFile(file.door, botId, file.path)).text(),
+              ...(file.kind === "folder" ? { path: file.path } : {}),
+            }}
+          />
+        ) : null}
         {full}
       </div>
       {file.kind === "folder" ? (

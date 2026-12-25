@@ -288,6 +288,9 @@ catalogs:
     expo-web-browser:
       specifier: ~58.1.0
       version: 58.1.0
+    fflate:
+      specifier: 0.8.3
+      version: 0.8.3
     frimousse:
       specifier: 0.4.0
       version: 0.4.0
@@ -1126,6 +1129,9 @@ importers:
       drizzle-orm:
         specifier: 'catalog:'
         version: 1.0.0-rc.5(@libsql/client@0.18.0)(zod@4.6.7)
+      fflate:
+        specifier: 'catalog:'
+        version: 0.8.3
       minisearch:
         specifier: 'catalog:'
         version: 7.2.0

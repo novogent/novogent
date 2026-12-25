@@ -11,6 +11,8 @@ export type FileViewer =
   | "csv"
   | "xlsx"
   | "docx"
+  /** Drawn by the server as one page for each slide. */
+  | "slides"
   | "html"
   | "json"
   | "code"
@@ -26,6 +28,9 @@ const BY_EXTENSION: Record<string, FileViewer> = {
   xlsx: "xlsx",
   xlsm: "xlsx",
   docx: "docx",
+  pptx: "slides",
+  ppt: "slides",
+  odp: "slides",
   html: "html",
   htm: "html",
   json: "json",
@@ -61,6 +66,7 @@ export const VIEW_LIMIT: Record<FileViewer, number> = {
   csv: 60 * MB,
   xlsx: 30 * MB,
   docx: 30 * MB,
+  slides: 50 * MB,
   html: 5 * MB,
   json: 5 * MB,
   code: 5 * MB,

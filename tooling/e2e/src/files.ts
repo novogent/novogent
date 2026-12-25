@@ -206,6 +206,32 @@ export function docxWithParagraphs(paragraphs: string[]): Buffer {
   });
 }
 
+/** Slides (.pptx) with their words and no layouts: enough to read, not for a program that draws. */
+export function pptxWithSlides(slides: string[][]): Buffer {
+  const files: Record<string, string> = {
+    "ppt/presentation.xml":
+      `${XML}<p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:r="${OFFICE}"><p:sldIdLst>` +
+      slides.map((_, at) => `<p:sldId id="${256 + at}" r:id="rId${at + 1}"/>`).join("") +
+      `</p:sldIdLst></p:presentation>`,
+    "ppt/_rels/presentation.xml.rels":
+      `${XML}<Relationships xmlns="${RELATIONSHIPS}">` +
+      slides
+        .map(
+          (_, at) =>
+            `<Relationship Id="rId${at + 1}" Type="${OFFICE}/slide" Target="slides/slide${at + 1}.xml"/>`,
+        )
+        .join("") +
+      `</Relationships>`,
+  };
+  slides.forEach((lines, at) => {
+    files[`ppt/slides/slide${at + 1}.xml`] =
+      `${XML}<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">` +
+      lines.map((line) => `<a:p><a:r><a:t>${escapeXml(line)}</a:t></a:r></a:p>`).join("") +
+      `</p:sld>`;
+  });
+  return zipOf(files);
+}
+
 const CHUNK = /\/rpc\/files\/upload\/chunk/;
 
 /**

@@ -1,3 +1,4 @@
+import { drawSlides } from "../documents/slides";
 import { companyBot } from "../company/identity";
 import { BindingError } from "../company/bindings";
 import { directoryParts, type CompanySource } from "../company/installations";
@@ -12,6 +13,7 @@ import { z } from "zod";
 
 import { pageStyles, pageVersion } from "../company/page-styles";
 import { personProcedure, protectedProcedure } from "../index";
+import { DRAWN_MAX_BYTES, SENT_MAX_BYTES, slidesViewSchema } from "../schemas/documents";
 import { categoryExtensions } from "../schemas/file-kinds";
 import {
   archiveInputSchema,
@@ -342,6 +344,37 @@ export const filesRouter = {
         throw error;
       }
     }),
+
+  /**
+   * The slides of a file of the working folder, drawn as a PDF of one page each. A deck that is
+   * still being drawn answers `preparing`, and is asked for again.
+   */
+  slides: protectedProcedure
+    .input(z.object({ path: folderPathSchema.min(1) }))
+    .output(slidesViewSchema)
+    .handler(async ({ context, input }) => {
+      const hub = await context.hermes();
+      const bytes = await inFolder(() => folder.readSmall(hub.api, input.path, DRAWN_MAX_BYTES));
+      return drawSlides(context.installation, input.path, bytes);
+    }),
+
+  /** The same for a file a chat named, asked with the address it was opened by. */
+  chatSlides: protectedProcedure
+    .input(openChatFileSchema)
+    .output(slidesViewSchema)
+    .handler(async ({ context, input: { door, ...input }, signal }) => {
+      const file = await download(context, input, door, signal);
+      if (file.kind !== door) throw new BindingError("mismatch");
+      return drawSlides(context.installation, file.name, file.bytes);
+    }),
+
+  /** The same for a file kept with a message or a task, which its reader sends as they hold it. */
+  sentSlides: personProcedure
+    .input(z.object({ file: z.file().max(SENT_MAX_BYTES) }))
+    .output(slidesViewSchema)
+    .handler(async ({ context, input: { file } }) =>
+      drawSlides(context.installation, file.name, new Uint8Array(await file.arrayBuffer())),
+    ),
 
   /** A text file whole, to edit in place. */
   readText: protectedProcedure

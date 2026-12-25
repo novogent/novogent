@@ -304,6 +304,18 @@ test("running the reviews publishes the nightly review after a skill is written,
   await expect(body.locator('[role="heading"]').first()).toBeVisible({ timeout: 60_000 });
   await expect(body.locator("strong")).toHaveText("check-covers-first");
   await expect(body.locator('[data-voice="read-aloud"]')).toBeVisible();
+  // It saves as Word where Hermes's document tools are, and offers their set-up to an owner elsewhere.
+  await body.locator('[data-action="save-as"]').click();
+  const saves = page.locator("[data-save-as]");
+  await expect(saves.first()).toBeVisible();
+  const word = page.locator('[data-save-as="docx"]');
+  if (await word.count()) {
+    const [saved] = await Promise.all([page.waitForEvent("download"), word.click()]);
+    expect(saved.suggestedFilename()).toMatch(/\.docx$/);
+  } else {
+    await expect(page.locator('[data-save-as="set-up"]')).toBeVisible();
+    await page.keyboard.press("Escape");
+  }
   await capture("report", async (each) => {
     await each.goto(`/company/reports/${night.id}`);
     await expect(each.locator('#report-body [role="heading"]').first()).toBeVisible({

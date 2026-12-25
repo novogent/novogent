@@ -1,3 +1,4 @@
+import type { SlidesView } from "@novogent/api/schemas/documents";
 import type { PageFile } from "@novogent/api/schemas/files";
 import {
   codeLanguage,
@@ -67,6 +68,7 @@ const PdfReader = lazy(() => import("./pdf-reader"));
 const CsvReader = lazy(() => import("./csv-reader"));
 const XlsxReader = lazy(() => import("./xlsx-reader"));
 const DocxReader = lazy(() => import("./docx-reader"));
+const SlidesReader = lazy(() => import("./slides-reader"));
 
 /**
  * Where a reader takes a file from: the working folder through the server's file route, or a door
@@ -77,10 +79,12 @@ export interface FileSource {
   /** Bytes, when known: a larger file than its viewer takes is not read. */
   size: number | null;
   /** Names the file's content in the query cache, read as text, bytes or a blob. */
-  key: (as: "text" | "bytes" | "blob" | "page") => readonly unknown[];
+  key: (as: "text" | "bytes" | "blob" | "page" | "slides") => readonly unknown[];
   read: (signal?: AbortSignal) => Promise<Blob>;
   /** A web page with its pictures put in and its styles compiled; null draws the page as written. */
   page: ((signal?: AbortSignal) => Promise<PageFile>) | null;
+  /** A file of slides as the server draws them. */
+  slides: (signal?: AbortSignal) => Promise<SlidesView>;
   /** An address a picture or a player loads itself; null reads the file through `read` first. */
   src: string | null;
   /** What it offers when it cannot show here: a download, and other apps to open it in. */
@@ -97,6 +101,7 @@ function folderSource(file: ListedFile): FileSource {
     key: (as) => ["files", as, file.path, file.at],
     read: async (signal) => (await readFile(file.path, signal)).blob(),
     page: (signal) => client.files.page({ path: file.path }, { signal }),
+    slides: (signal) => client.files.slides({ path: file.path }, { signal }),
     src: `${fileUrl(file.path)}&v=${file.at ?? 0}`,
     elsewhere: (
       <>
@@ -562,6 +567,14 @@ export function FileContent({ source }: { source: FileSource }) {
   if (viewer === "other") return elsewhere(t("files.view.noPreview"));
   if ((source.size ?? 0) > VIEW_LIMIT[viewer]) return elsewhere(t("files.view.tooLarge"));
   if (broken) return elsewhere(t("files.view.loadError"));
+  if (viewer === "slides")
+    return (
+      <div className="contents select-text">
+        <Suspense fallback={<ListSkeleton label={t("common.loading")} rows={6} />}>
+          <SlidesReader source={source} marks={marks} onBroken={onBroken} />
+        </Suspense>
+      </div>
+    );
   if (viewer === "image" || viewer === "audio" || viewer === "video")
     return <MediaReader source={source} viewer={viewer} marks={marks} onBroken={onBroken} />;
   // A document's words can be copied; the box adds nothing to the layout.

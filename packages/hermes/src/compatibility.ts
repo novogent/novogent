@@ -232,7 +232,9 @@ export const HERMES_CALLS = {
     "GET /api/files",
     "GET /api/files/download",
     "POST /api/files/mkdir",
+    "GET /api/fs/export-report/preflight",
     "GET /api/fs/read-text",
+    "POST /api/fs/export-report",
     "POST /api/fs/write-text",
   ],
   messaging: [

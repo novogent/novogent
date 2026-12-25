@@ -26,6 +26,7 @@
     "@orpc/server": "catalog:",
     "@orpc/standard-server-peer": "catalog:",
     "drizzle-orm": "catalog:",
+    "fflate": "catalog:",
     "minisearch": "catalog:",
     "tailwindcss": "catalog:",
     "zod": "catalog:"

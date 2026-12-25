@@ -9,6 +9,7 @@ import { chatInput } from "../company/chat-input";
 import { attachEscalations } from "../company/decisions";
 import { historyFields } from "../company/history-actions";
 import { attributeHistory } from "../company/identity";
+import { prepareSlides } from "../documents/slides";
 import { chatPlace, FileSeal } from "../files/refs";
 import { protectedProcedure } from "../index";
 import { historyPageSchema } from "../schemas/chat";
@@ -37,6 +38,7 @@ export const chatHistoryRouter = {
         reply.result.items,
         botId,
       );
+      if (!input.cursor) prepareSlides(context, botId, items);
       const seal = await FileSeal.of(context, botId, chatPlace(topic));
       return {
         items: seal.history(

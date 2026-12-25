@@ -11,6 +11,7 @@
     "./companion-config": "./src/companion-config.ts",
     "./backup": "./src/backup/index.ts",
     "./backup/schemas": "./src/backup/schemas.ts",
+    "./documents": "./src/steps/documents.ts",
     "./honcho": "./src/steps/honcho.ts",
     "./repair": "./src/repair-server.ts",
     "./keep-awake": "./src/keep-awake.ts",
