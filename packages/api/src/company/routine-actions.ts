@@ -28,6 +28,7 @@ import {
   routineChoicesSchema,
   routineIdSchema,
   routineCallSchema,
+  routineJobSchema,
   routineSchema,
   schedulerSchema,
   updateRoutineInputSchema,
@@ -40,6 +41,7 @@ import {
 } from "../schemas/routines";
 import { BindingError } from "./bindings";
 import { EFFORT } from "./model-picker";
+import { jobOf, withJob } from "./routine-jobs";
 
 type Blueprint = hermesRoutines.Blueprint;
 type CronJob = hermesRoutines.CronJob;
@@ -113,6 +115,7 @@ export const routineAction = z.discriminatedUnion("op", [
     .extend({
       op: z.literal("create"),
       from: z.discriminatedUnion("kind", [preset.strict(), own.strict()]),
+      job: routineJobSchema.optional(),
       when,
     }),
   updateRoutineInputSchema
@@ -618,7 +621,7 @@ async function applyRoutine(
         if (from.kind === "own")
           return routines.create(
             profile,
-            { ...fields, prompt: from.instruction },
+            { ...fields, prompt: withJob(input.job ?? null, from.instruction) },
             watchField(input.watch),
           );
         if (!template) throw new RoutineNotFoundError();
@@ -660,8 +663,9 @@ async function applyRoutine(
         input.onlyAfterChanges !== undefined ||
         input.startsWhen !== undefined ||
         Boolean(input.watch);
+      const rewording = input.instruction !== undefined;
       const before =
-        !gated && !delivering && !reading && input.when?.kind !== "once"
+        !gated && !delivering && !reading && !rewording && input.when?.kind !== "once"
           ? null
           : await routines.get(profile, input.routineId);
       const waiting = await waitFields(
@@ -684,7 +688,10 @@ async function applyRoutine(
       }
       const fields: CronJobChanges = {
         ...(input.name !== undefined ? { name: taggedName(profile, input.name) } : {}),
-        ...(input.instruction !== undefined ? { prompt: input.instruction } : {}),
+        // What a ready job may do stays with it, whatever its new words are.
+        ...(before && input.instruction !== undefined
+          ? { prompt: withJob(jobOf(before.prompt), input.instruction) }
+          : {}),
         ...(input.when ? { schedule: toHermesSchedule(input.when) } : {}),
         ...(input.timezone ? { timezone: input.timezone } : {}),
         ...(deliver !== undefined ? { deliver } : {}),

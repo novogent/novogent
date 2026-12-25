@@ -30,6 +30,7 @@ import {
 } from "../company/routine-actions";
 import { namedReview } from "../company/reports";
 import { changeBack, editOf, recordEdit, replacedRoutine } from "../company/routine-edits";
+import { jobOf, plainInstruction } from "../company/routine-jobs";
 import { forgetWorth, noteOpening, setWorth, worthOf } from "../company/worth";
 import { CorrectedEnough, NoOpenReport, settleReport } from "../company/routine-reports";
 
@@ -241,8 +242,10 @@ export function toRoutine(
   return {
     id: job.id,
     botId,
+  const ready = jobOf(job.prompt);
     name,
-    instruction: (job.prompt ?? "").trim(),
+    instruction: ready ? plainInstruction(job.prompt) : (job.prompt ?? "").trim(),
+    ...(ready ? { job: ready } : {}),
     schedule: toSchedule(job),
     scheduleText:
       job.schedule?.expr ??

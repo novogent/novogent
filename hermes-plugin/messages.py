@@ -10,7 +10,7 @@ import json
 import re
 from pathlib import Path
 
-from . import company, trial, turns
+from . import company, fence, turns
 
 SEND = "message_agent"
 # The IDs Hermes gives a message to a Bot of this home; one it relays elsewhere has another form.
@@ -48,7 +48,7 @@ def gate(tool_name="", args=None, session_id="", turn_id="", **_kwargs):
         return None
     args = args if isinstance(args, dict) else {}
     try:
-        if trial.holds(tool_name, args):
+        if fence.holds(tool_name, args):
             return None
         # Withdrawing one's own message sends nothing; Hermes checks who wrote it.
         if str(args.get("cancel") or "").strip():

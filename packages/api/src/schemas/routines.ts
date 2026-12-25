@@ -151,6 +151,21 @@ export const routineCheckSchema = z.object({
 });
 export type RoutineCheck = z.input<typeof routineCheckSchema>;
 
+/**
+ * The ready jobs that read a person's mail or calendar. Novogent's plugin keeps the runs of each to
+ * reading and what its own job needs, whatever a mail says (`hermes-plugin/fence.py`). `look` is a
+ * person's own, which only their yes sets up (`looks.start`).
+ */
+export const routineJobSchema = z.enum([
+  "look",
+  "mail-important",
+  "mail-answers",
+  "mail-follow-up",
+  "mail-sort",
+  "meeting-page",
+]);
+export type RoutineJob = z.infer<typeof routineJobSchema>;
+
 /** A web page a routine watches: its Bot wakes only for a run that finds the page changed. */
 export const routineWatchSchema = z.url({ protocol: /^https?$/ }).max(2000);
 
@@ -164,6 +179,8 @@ export const routineSchema = z.object({
   name: z.string(),
   /** What the Bot is asked to do on each run. */
   instruction: z.string(),
+  /** The ready job it does, whose runs only read and do that job; absent for any other routine. */
+  job: routineJobSchema.optional(),
   schedule: scheduleSchema,
   /** Hermes's own words for the schedule (`30 8 * * 1-5`), for the routine's detail page only. */
   scheduleText: z.string(),
@@ -432,6 +449,11 @@ export const createRoutineInputSchema = z.object({
   remembers: z.boolean().optional(),
   /** Another routine of the same Bot whose newest result each run reads first. */
   startsFrom: routineIdSchema.optional(),
+  /**
+   * The ready job this is, with its instruction in `from`. Its runs then read and do that job alone:
+   * they send nothing, open no address and run no command. It stays so whoever edits it.
+   */
+  job: routineJobSchema.exclude(["look"]).optional(),
   /** For the person setting it up; everyone else keeps their own choice. */
   notify: routineNotifySchema.default("needs"),
   from: z.discriminatedUnion("kind", [

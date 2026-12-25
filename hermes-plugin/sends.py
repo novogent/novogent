@@ -172,11 +172,11 @@ def gate(
     tool_call_id: str = "", **_kwargs
 ):
     """Hermes's `pre_tool_call`: asks the server whether a send to someone outside may go out."""
-    from . import company, never, sources, trial, turns
+    from . import company, fence, never, sources, turns
 
     if not isinstance(args, dict):
         args = {}
-    if not is_send(tool_name, args) or trial.on():
+    if not is_send(tool_name, args) or fence.on():
         return None
     # A send a rule forbids is refused by never.py, so nobody gets a draft of it to send.
     if never.stopped(tool_name, args):

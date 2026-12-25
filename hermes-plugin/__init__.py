@@ -1,6 +1,6 @@
 """Novogent's Hermes plugin: backend routes (dashboard/plugin_api.py) and the tools Bots use."""
 
-from . import actions, api, approvals, bots, budget, changes, chat, company, computer, events, facts, group, guide, reactions, replies, sends, snapshots, style, teammates, voice
+from . import actions, api, approvals, bots, budget, changes, chat, company, computer, events, facts, fence, group, guide, reactions, replies, sends, snapshots, style, teammates, voice
 from . import apart, authority, connections, messages, never, notes, onboarding, own_notes, plans_only, reach, readings, rules, run_notes, scan_requests, secret_requests, settings_offers, sources, standing, trial, turns, work, work_place
 
 
@@ -121,6 +121,10 @@ def register(ctx):
     ctx.register_hook("pre_tool_call", never.gate)
     # A trial of a routine reads as usual; what it would send or change is held for the person to see.
     ctx.register_hook("pre_tool_call", trial.gate)
+    # A run that reads a person's mail by itself only looks, whatever the mail says.
+    ctx.register_hook("pre_llm_call", fence.begin)
+    ctx.register_hook("pre_tool_call", fence.gate)
+    ctx.register_hook("post_tool_call", fence.note)
     # A send to someone outside the company waits as a draft while the policy holds sends.
     ctx.register_hook("pre_tool_call", sends.gate)
     ctx.register_hook("pre_tool_call", sources.gate)

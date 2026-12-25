@@ -219,8 +219,8 @@ def shares(tool_name: str) -> bool:
 
 def gate(tool_name="", args=None, session_id="", **_kwargs):
     """`pre_tool_call` of a shared document; `sends.gate` asks `held` for a send, before its draft."""
-    from . import company, trial
+    from . import company, fence
 
-    if not isinstance(args, dict) or not shares(tool_name) or sends.is_send(tool_name, args) or trial.on():
+    if not isinstance(args, dict) or not shares(tool_name) or sends.is_send(tool_name, args) or fence.on():
         return None
     return held(company._root(), args, session_id)

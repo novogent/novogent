@@ -85,7 +85,8 @@ def _connection_reads(tool_name: str) -> bool:
     return not (ALWAYS & rest_of or ({"and", "or"} & rest_of and DOES & rest_of))
 
 
-def _reads(tool_name: str, args: dict) -> bool:
+def reads(tool_name: str, args: dict) -> bool:
+    """Whether the call only reads. A tool nobody placed here does not."""
     if tool_name in READS:
         return True
     if tool_name == "cronjob_manage":
@@ -102,7 +103,7 @@ def verdict(tool_name: str, args: dict) -> str | None:
         return UNTRIED + WITHOUT
     if sends.is_send(tool_name, args) or tool_name == "message_agent":
         return SEND + GO_ON
-    return None if _reads(tool_name, args) else CHANGE + GO_ON
+    return None if reads(tool_name, args) else CHANGE + GO_ON
 
 
 def holds(tool_name: str, args) -> bool:
