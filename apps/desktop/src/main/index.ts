@@ -470,7 +470,7 @@ function recoverPage(window: BrowserWindow, say: () => void): void {
   contents.on("render-process-gone", (_event, { reason, exitCode }) => {
     if (quitting || reason === "clean-exit") return;
     console.warn(`Novogent: a page ended (${reason}, ${exitCode}).`);
-    const next = crashes.next(Date.now());
+    const next = crashes.next(Date.now(), originOf(contents.getURL()) === SETUP_ORIGIN);
     // Outside the event, in which Chromium still takes the old process down.
     setImmediate(() => {
       if (window.isDestroyed() || next === "leave") return;

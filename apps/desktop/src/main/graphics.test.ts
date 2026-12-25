@@ -115,10 +115,17 @@ test("the person's try restarts without the mark and the argument", (t) => {
   assert.deepEqual([seen.restarts, mark()], [[["."]], false]);
 });
 
-test("a crashed page loads again once a minute, then says so, then stays", () => {
+test("a crashed page loads again once a minute, then says so, after a try again too", () => {
   const crashes = new PageCrashes();
   assert.deepEqual(
-    [0, 10_000, 20_000, 90_000].map((at) => crashes.next(at)),
-    ["reload", "page", "leave", "reload"],
+    [0, 10_000, 20_000, 90_000].map((at) => crashes.next(at, false)),
+    ["reload", "page", "page", "reload"],
   );
+});
+
+test("the page that says so does not load for ever when it crashes too", () => {
+  const crashes = new PageCrashes();
+  crashes.next(0, false);
+  crashes.next(10_000, false);
+  assert.equal(crashes.next(11_000, true), "leave");
 });

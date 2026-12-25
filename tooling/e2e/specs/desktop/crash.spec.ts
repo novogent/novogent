@@ -69,6 +69,9 @@ test("a crashed page loads again, and the second crash in a minute says so", asy
         ),
       );
       await expect.poll(() => heading(app), { timeout: 30_000 }).toBe("Load 3");
+      // Within the same minute, so the window must not stay empty.
+      await crash(app);
+      await expect.poll(() => heading(app), { timeout: 30_000 }).toBe("This page stopped");
     } finally {
       await app.close();
     }

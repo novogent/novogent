@@ -122,14 +122,16 @@ const CRASH_WINDOW_MS = 60_000;
 
 /**
  * Loads a crashed page again, at most once a minute. A second crash in that minute shows the page
- * that says so, and a third leaves the window, since that page crashed too.
+ * that says so, and so does each one after the person's "Try again". Only where the app's own page
+ * crashes as well does a third leave the window, or the two would take turns for ever.
  */
 export class PageCrashes {
   private crashes: number[] = [];
 
-  next(now: number): AfterCrash {
+  /** `own`: the page that crashed is the app's own, not a company's. */
+  next(now: number, own: boolean): AfterCrash {
     this.crashes = [...this.crashes.filter((at) => now - at < CRASH_WINDOW_MS), now];
     if (this.crashes.length === 1) return "reload";
-    return this.crashes.length === 2 ? "page" : "leave";
+    return own && this.crashes.length > 2 ? "leave" : "page";
   }
 }
