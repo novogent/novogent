@@ -457,6 +457,7 @@ export function ChatScreen({
         return react(reaction, rowId);
       },
       onQuote: quote,
+      ...(manages ? { onModel: () => openModel() } : {}),
       replyActions: voice.readAloud,
     }),
     [
@@ -471,6 +472,8 @@ export function ChatScreen({
       setAskFirst,
       react,
       quote,
+      manages,
+      openModel,
       voice.readAloud,
     ],
   );

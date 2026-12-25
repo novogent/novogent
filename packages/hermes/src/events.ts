@@ -30,6 +30,13 @@ export interface HelperUpdate {
   durationS?: number;
 }
 
+/** A switch to a backup model: from which model to which, and why where Hermes's label is known. */
+export interface FallbackSwitch {
+  usual: string;
+  model: string;
+  reason?: "limit" | "signIn";
+}
+
 /** What a person answered to a clarify call, read from its tool result. */
 export interface ClarifyOutcome {
   /** `submitted`, `cancelled`, `timed_out` or `undelivered`. */
@@ -149,6 +156,8 @@ export type HermesEvent =
   | { type: "todo"; sessionId: string; items: TodoItem[]; revision: number }
   | ({ type: "helper"; sessionId: string } & HelperUpdate)
   | { type: "status"; sessionId: string; kind: string; text: string }
+  /** The model asked did not answer, so a backup model writes the reply instead. */
+  | ({ type: "fallback"; sessionId: string } & FallbackSwitch)
   | {
       type: "turn.complete";
       sessionId: string;
@@ -192,6 +201,8 @@ export type HermesEvent =
       /** When the cached prompt goes cold, epoch milliseconds; a past moment means it is cold. */
       cacheWarmUntil?: number;
       model?: string;
+      /** The backup model that writes now; null while the Bot's own model does. */
+      fallbackModel?: string | null;
     }
   | ({ type: "control"; sessionId: string } & ControlState)
   | { type: "session.reclaimed"; sessionId: string }
@@ -375,6 +386,7 @@ const usagePayload = z.object({
   context_tokens: z.number().nullish(),
   context_length: z.number().nullish(),
   model: nullishString,
+  fallback_model: nullishString,
 });
 /** `session.control.read`'s and `session.control.update`'s `control` object. */
 export const controlSchema = z.object({
@@ -550,6 +562,28 @@ function waitFrom(
     reason: /limit/i.test(match[1] ?? "") ? "limit" : "busy",
     ...(resets?.[1] ? { resetsIn: resets[1].trim() } : {}),
   };
+}
+
+/**
+ * The line Hermes writes when a backup model takes over: "Model fallback: a via x could not respond
+ * (rate limit: the service's words); using b via y." It names both models in no other field.
+ */
+const FALLBACK_LINE =
+  /Model fallback: (\S+) via \S+ could not respond \(([^:)]+).*\); using (\S+) via \S/su;
+const FALLBACK_REASONS: Record<string, NonNullable<FallbackSwitch["reason"]>> = {
+  "rate limit": "limit",
+  "upstream model rate limit": "limit",
+  "billing or quota exhausted": "limit",
+  "authentication failed": "signIn",
+  "authentication permanently failed": "signIn",
+};
+
+function fallbackFrom(text: string): FallbackSwitch | null {
+  const [, usual, why, model] = FALLBACK_LINE.exec(text) ?? [];
+  if (!usual || !why || !model) return null;
+  const label = why.trim();
+  const reason = Object.hasOwn(FALLBACK_REASONS, label) ? FALLBACK_REASONS[label] : undefined;
+  return { usual, model, ...(reason ? { reason } : {}) };
 }
 
 const escalated = z.object({
@@ -798,7 +832,12 @@ export function normalizeEvent(raw: RawGatewayEvent): HermesEvent | null {
     }
     case "status.update": {
       const p = statusPayload.safeParse(payload);
-      return p.success ? { type: "status", sessionId, kind: p.data.kind, text: p.data.text } : null;
+      if (!p.success) return null;
+      if (p.data.kind === "fallback") {
+        const taken = fallbackFrom(p.data.text);
+        return taken ? { type: "fallback", sessionId, ...taken } : null;
+      }
+      return { type: "status", sessionId, kind: p.data.kind, text: p.data.text };
     }
     case "message.complete": {
       const p = turnComplete.safeParse(payload);
@@ -867,6 +906,9 @@ export function normalizeEvent(raw: RawGatewayEvent): HermesEvent | null {
         ...(p.data.usage?.avg_tps != null ? { tokensPerSecond: p.data.usage.avg_tps } : {}),
         ...cacheOf(p.data.usage),
         ...(p.data.model ? { model: p.data.model } : {}),
+        ...(p.data.fallback_model !== undefined
+          ? { fallbackModel: p.data.fallback_model || null }
+          : {}),
       };
     }
     case "session.control.update": {

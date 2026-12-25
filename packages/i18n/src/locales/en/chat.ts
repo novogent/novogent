@@ -80,6 +80,22 @@ export const chat = {
     model: "Switch the model",
     summarized: "The chat is summarized. Try again now.",
   },
+  /** Under a reply a backup model writes or wrote; both names are models. */
+  backup: {
+    live: {
+      silent: "{{usual}} didn’t answer, so {{model}} is answering",
+      limit: "{{usual}} reached its usage limit, so {{model}} is answering",
+      signIn: "The sign-in for {{usual}} ended, so {{model}} is answering",
+    },
+    done: {
+      silent: "Answered by {{model}}, because {{usual}} didn’t answer",
+      limit: "Answered by {{model}}, because {{usual}} reached its usage limit",
+      signIn: "Answered by {{model}}, because the sign-in for {{usual}} ended",
+    },
+    title: "A backup model stepped in",
+    explain:
+      "{{name}} normally uses {{usual}}. When that model doesn’t answer, a backup writes the reply. {{name}} goes back to {{usual}} by itself once it answers again.",
+  },
   connectionLost: "Connection lost. Reconnecting…",
   offline: "You’re offline. The chat updates once you’re back.",
   cantOpen: {

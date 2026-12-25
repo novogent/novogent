@@ -91,3 +91,35 @@ test("the queue holds the person's messages, not a teammate's or Hermes's own", 
   assert.deepEqual(event.pending?.queued, [{ id: "a2", text: "and the logo" }]);
   assert.deepEqual(event.pending?.started, ["a1"]);
 });
+
+// The switch notice as Hermes's `try_activate_fallback` words it, on a status of its own kind.
+const switched = (text: string) =>
+  normalizeEvent({
+    type: "status.update",
+    session_id: "s1",
+    payload: { kind: "fallback", text },
+  });
+
+test("a switch to a backup model names both models and a cause Novogent knows", () => {
+  assert.deepEqual(
+    switched(
+      "! Model fallback: claude-opus-5 via anthropic could not respond (rate limit: HTTP 429 (try later)); using openai/gpt-6 via openrouter. Primary retry eligible in ~60 s; recovery is not guaranteed.",
+    ),
+    {
+      type: "fallback",
+      sessionId: "s1",
+      usual: "claude-opus-5",
+      model: "openai/gpt-6",
+      reason: "limit",
+    },
+  );
+  const slow = switched(
+    "! Model fallback: claude-opus-5 via anthropic could not respond (request timeout); using gpt-6 via openai.",
+  );
+  assert.ok(slow?.type === "fallback");
+  assert.equal(slow.reason, undefined);
+});
+
+test("a switch notice in other words says nothing", () => {
+  assert.equal(switched("Trying something else now."), null);
+});

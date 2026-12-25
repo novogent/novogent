@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { backupReplySchema } from "./backup-replies";
 import { botIdSchema, busyInputSchema } from "./bots";
 import { connectionOperationSchema } from "./connections";
 import { previewRefSchema } from "./file-ref";
@@ -326,6 +327,8 @@ export const chatEventSchema = z.discriminatedUnion("type", [
     until: z.number().optional(),
     limit: z.boolean().optional(),
   }),
+  /** A backup model writes this turn, because the Bot's own did not answer. */
+  z.object({ type: z.literal("backup"), ...backupReplySchema.shape }),
   z.object({ type: z.literal("ask.open"), ask: askSchema }),
   /** `settled`: closed without an answer from here: answered in another app, or timed out. */
   z.object({
@@ -343,6 +346,8 @@ export const chatEventSchema = z.discriminatedUnion("type", [
     warning: z.string().optional(),
     userRowId: z.number().optional(),
     assistantRowId: z.number().optional(),
+    /** The backup model that wrote the reply, when the Bot's own did not answer. */
+    backup: backupReplySchema.optional(),
   }),
   /**
    * Every reaction on a stored row now, one per author. `role` says whose the row is when Hermes
@@ -520,6 +525,8 @@ export const historyItemSchema = z.discriminatedUnion("kind", [
     reactions: z.array(z.object({ emoji: z.string(), author: z.string() })).optional(),
     /** The person who wrote a `user` message, from the label the Bot saw on it. */
     author: authorSchema.optional(),
+    /** The backup model that wrote an `assistant` message, when the Bot's own did not answer. */
+    backup: backupReplySchema.optional(),
     /**
      * How the message was made, when not typed: spoken on a call, sent by a routine, a message
      * Hermes wrote for itself (helpers reporting back) that stands for no one's words, another

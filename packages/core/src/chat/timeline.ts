@@ -8,6 +8,7 @@ import type {
   PlanItem,
   SecretAnswer,
 } from "@novogent/api/schemas/chat";
+import type { BackupReply } from "@novogent/api/schemas/backup-replies";
 import type { FileRestore } from "@novogent/api/schemas/checkpoints";
 import type { ConnectionOperation } from "@novogent/api/schemas/connections";
 import { personId } from "@novogent/api/schemas/person";
@@ -150,6 +151,8 @@ export type TimelineEntry =
       status: TurnStatus | null;
       startedAt: number | null;
       endedAt: number | null;
+      /** The backup model that wrote it, because the Bot's own did not answer. */
+      backup?: BackupReply;
     }
   /**
    * A routine's result: the run's words (`text`), as Hermes wrote them into the chat or as the list
@@ -414,6 +417,7 @@ function fromHistory(items: HistoryItem[]): TimelineEntry[] {
         }
         {
           const entry = current(item);
+          if (item.backup) entry.backup = item.backup;
           if (item.reasoning) work(entry, item.id).reasoning += item.reasoning;
           entry.groups.push({
             kind: "text",
@@ -532,6 +536,7 @@ function fromLive(
     status: live ? turn.status : null,
     startedAt: turn.startedAt,
     endedAt: turn.endedAt ?? null,
+    ...(turn.backup ? { backup: turn.backup } : {}),
   };
 }
 
@@ -618,8 +623,11 @@ function keptKeys(stored: TurnEntry, turns: readonly HandedTurn[]): TurnEntry {
   // A turn that only continues the stored one leaves it the key it already had.
   const begins =
     (stored.startedAt ?? Number.POSITIVE_INFINITY) >= (first?.startedAt ?? 0) - TURN_START_SLACK_MS;
+  // The history can be read before the server kept which model wrote the reply.
+  const backup = stored.backup ?? turns.findLast(({ live }) => live.backup)?.live.backup;
   return {
     ...stored,
+    ...(backup ? { backup } : {}),
     id: first && begins ? first.id : stored.id,
     groups: stored.groups.map((group) => {
       const id = keys.get(group);

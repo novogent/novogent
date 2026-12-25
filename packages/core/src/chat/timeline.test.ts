@@ -1041,3 +1041,48 @@ test("a reply stopped before it had words is a line in the thread, told of once"
   assert.equal(tellsStop(now, entries), false);
   assert.equal(tellsStop(now, entries.slice(0, 2)), true, "until the history holds it");
 });
+
+test("a reply a backup model writes names it live, once ended and in a history that does not yet", () => {
+  const backup = { model: "gpt-6", usual: "claude-opus-5" };
+  const hear = (state: ChatState, event: ChatEvent) =>
+    chatReducer(state, { type: "event", event, at: 1_002_000 });
+  const turnOf = (state: ChatState) => timeline(state).findLast((entry) => entry.kind === "turn");
+  let state = withItems([user("1", 1000)]);
+  state = hear(state, { type: "turn.start", at: 1_001_000 });
+  state = hear(state, { type: "backup", ...backup });
+  state = hear(state, { type: "text", text: "ok" });
+  assert.deepEqual(turnOf(state)?.backup, backup);
+  state = hear(state, {
+    type: "turn.end",
+    status: "complete",
+    text: "ok",
+    assistantRowId: 2,
+    backup,
+  });
+  assert.deepEqual(turnOf(state)?.backup, backup);
+  state = chatReducer(state, {
+    type: "history",
+    items: [user("1", 1000), reply("2", 1002)],
+    cursor: null,
+  });
+  assert.deepEqual(turnOf(state)?.backup, backup);
+});
+
+test("a stored reply names its backup model, and one of the Bot's own model none", () => {
+  const written: HistoryItem = {
+    kind: "message",
+    id: "2",
+    rowId: 2,
+    role: "assistant",
+    text: "ok",
+    at: 1001,
+    backup: { model: "gpt-6", usual: "claude-opus-5" },
+  };
+  const turns = timeline(
+    withItems([user("1", 1000), written, user("3", 1002), reply("4", 1003)]),
+  ).filter((entry) => entry.kind === "turn");
+  assert.deepEqual(
+    turns.map((entry) => entry.backup?.model),
+    ["gpt-6", undefined],
+  );
+});

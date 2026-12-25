@@ -10,6 +10,7 @@ import type {
   Loop,
   PlanItem,
 } from "@novogent/api/schemas/chat";
+import type { BackupReply } from "@novogent/api/schemas/backup-replies";
 import type { ConnectionOperation } from "@novogent/api/schemas/connections";
 import type { PreviewRef } from "@novogent/api/schemas/file-ref";
 import type { LookoutNote } from "@novogent/api/schemas/lookout";
@@ -111,6 +112,8 @@ export interface LiveTurn {
   endedAt?: number;
   /** The stored row of the final reply, once Hermes reported it. */
   assistantRowId?: number;
+  /** The backup model that writes it, because the Bot's own did not answer. */
+  backup?: BackupReply;
 }
 
 /** A file that goes with a message the person sent, as the device shows it before the history does. */
@@ -1014,6 +1017,11 @@ function applyEvent(state: ChatState, event: ChatEvent, at: number): Omit<ChatSt
           ...(event.limit != null ? { limit: event.limit } : {}),
         },
       });
+    case "backup": {
+      if (!state.turn) return state;
+      const { type: _type, ...backup } = event;
+      return onTurn({ ...turn, backup });
+    }
     case "ask.open": {
       if (state.asks.some((ask) => ask.id === event.ask.id)) return state;
       // Replayed after a reconnect before the Bot took the answer sent from here: it stays answered.
@@ -1079,6 +1087,7 @@ function applyEvent(state: ChatState, event: ChatEvent, at: number): Omit<ChatSt
             status: null,
             endedAt: at,
             ...(event.assistantRowId != null ? { assistantRowId: event.assistantRowId } : {}),
+            ...(event.backup ? { backup: event.backup } : {}),
           })
         : {};
       const interrupted = event.status === "interrupted";

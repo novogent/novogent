@@ -4,6 +4,7 @@ import { uploadName } from "../files/upload-names";
 import { companyBot, profileName } from "../company/identity";
 import { BindingError } from "../company/bindings";
 import { recheckMain } from "../company/conversations";
+import { keepBackupReply } from "../company/backup-replies";
 import { runChatAt, runMessage } from "../company/chat-dispatch";
 import { locateProfile } from "../company/profile-dispatch";
 import { BotConnection, folder, NoSuchTopic, profiles, type HermesHub } from "@novogent/hermes";
@@ -275,6 +276,8 @@ export const botsRouter = {
             )
           : undefined;
       const initial: ChatEvent[] = note ? [{ type: "lookout", note }] : [];
+      const keep = (event: ChatEvent) =>
+        void keepBackupReply(context.db, { botId, topic }, event).catch(() => undefined);
       const seal = await FileSeal.of(context, botId, chatPlace(topic));
       const shared = topic !== null && (await readSharedOne(context.db, topic)) !== null;
       const shown = (event: ChatEvent): ChatEvent =>
@@ -293,6 +296,7 @@ export const botsRouter = {
               for await (const event of target.home.followChat(target.bot, topic, active)) {
                 if (active.aborted) return;
                 hear(event);
+                keep(event);
                 listener(shown(event));
               }
             };
@@ -324,7 +328,10 @@ export const botsRouter = {
       lookout.follow(botId, topic, live);
       yield* streamFrom<ChatEvent>(
         (listener) => {
-          const release = live.subscribe((event) => listener(shown(event)));
+          const release = live.subscribe((event) => {
+            keep(event);
+            listener(shown(event));
+          });
           const releaseNote = subscribeNote(listener);
           void live.refreshInfo();
           return () => {

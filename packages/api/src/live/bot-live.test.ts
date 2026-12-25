@@ -437,3 +437,34 @@ test("a helper lost with its gateway stops after a reconnect; one Hermes still r
   await settle();
   assert.deepEqual(live.helpersOut(), []);
 });
+
+const backupsOf = (told: ChatEvent[]) =>
+  told.flatMap((event) => (event.type === "turn.end" ? [event.backup] : []));
+
+test("a backup model is named in the turn it takes over and the next, until the own one answers", async () => {
+  const { live, told, send } = setup({}, "claude-opus-5");
+  await live.refreshInfo();
+  const finish = (fallbackModel: string | null) => {
+    send({ type: "session.usage", sessionId: "s1", fallbackModel });
+    send({ type: "turn.complete", sessionId: "s1", text: "ok", status: "complete" });
+  };
+  const backup = { model: "gpt-6", usual: "claude-opus-5", reason: "limit" } as const;
+  send({ type: "turn.start", sessionId: "s1" });
+  send({ type: "fallback", sessionId: "s1", ...backup });
+  assert.ok(live.snapshot().some((event) => event.type === "backup"));
+  finish("gpt-6");
+  // Hermes tells of the switch once; the reply after it names only the backup.
+  send({ type: "turn.start", sessionId: "s1" });
+  finish("gpt-6");
+  send({ type: "turn.start", sessionId: "s1" });
+  finish(null);
+  assert.deepEqual(backupsOf(told), [backup, backup, undefined]);
+});
+
+test("a backup in place of a model nobody can name is not mentioned", () => {
+  const { told, send } = setup({}, null);
+  send({ type: "turn.start", sessionId: "s1" });
+  send({ type: "session.usage", sessionId: "s1", fallbackModel: "gpt-6" });
+  send({ type: "turn.complete", sessionId: "s1", text: "ok", status: "complete" });
+  assert.deepEqual(backupsOf(told), [undefined]);
+});

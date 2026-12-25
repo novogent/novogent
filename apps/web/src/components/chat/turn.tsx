@@ -8,6 +8,7 @@ import { memo, useMemo, type ReactNode } from "react";
 import { ConnectCard } from "@/components/connections/connect-card";
 
 import { AnsweredAsk, answeredHere, AskCard, AskReceipt } from "./ask-card";
+import { BackupLine } from "./backup-line";
 import { botBubble } from "./bubbles";
 import { ChangeCard } from "./change-card";
 import { EventLine } from "./event-line";
@@ -35,6 +36,8 @@ export interface TurnContext {
   onReact: (reaction: string | null, rowId: number) => Promise<void>;
   /** Puts the reply at the top of the message box as a quote. */
   onQuote?: (text: string) => void;
+  /** Opens the Bot's model picker; absent where the reader may not change the model. */
+  onModel?: () => void;
   /** More actions under a finished reply (Read aloud), given the reply's id and words. */
   replyActions?: (reply: { id: string; text: string }) => ReactNode;
 }
@@ -187,6 +190,14 @@ export const TurnView = memo(function TurnView({
             </a>
           ))}
         </div>
+      ) : null}
+      {turn.backup && (turn.live ? !turn.status : lastText) ? (
+        <BackupLine
+          backup={turn.backup}
+          live={turn.live}
+          botName={ctx.botName}
+          onModel={ctx.onModel}
+        />
       ) : null}
       {!turn.live && lastText?.kind === "text" ? (
         <ReplyActions

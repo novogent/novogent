@@ -10,6 +10,7 @@ import {
 } from "@novogent/hermes";
 
 import { PreviewLines } from "../files/previews";
+import type { BackupReply } from "../schemas/backup-replies";
 import type { BusyInput } from "../schemas/bots";
 import type { Ask, Author, ChatEvent, QueuedMessage } from "../schemas/chat";
 import { thinkingOf } from "../schemas/models";
@@ -98,6 +99,11 @@ export class BotLive {
   private readonly resolving = new Set<string>();
   private ready: Promise<void> | null = null;
   private changedTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The model in the Bot's profile, as last read: the one a backup stands in for. */
+  private usual: string | null = null;
+  /** The backup model writing the running turn, and the one that wrote the turn before. */
+  private backup: BackupReply | null = null;
+  private lastBackup: BackupReply | null = null;
   /** Ends a turn that reports stopped helpers, while one may still start. */
   private endReport: { until: number; interrupt: () => Promise<unknown> } | null = null;
 
@@ -119,6 +125,8 @@ export class BotLive {
       if (!bot.belongsTo(event, topic)) return;
       if (event.type === "session.info" && event.pending) this.applyPending(event.pending);
       if (event.type === "resync") this.resync();
+      if (event.type === "fallback") return this.tookOver(event.model, event);
+      if (event.type === "session.usage" && event.fallbackModel) this.tookOver(event.fallbackModel);
       // A queued message taken back ends with its own completion; the running turn goes on.
       if (event.type === "turn.complete" && event.admissionId && this.tookBack(event.admissionId))
         return;
@@ -146,6 +154,22 @@ export class BotLive {
    */
   helpersStopped(interrupt: () => Promise<unknown>): void {
     this.endReport = { until: Date.now() + STOPPED_REPORT_MS, interrupt };
+  }
+
+  /**
+   * A backup model writes the running turn. Hermes says from which model it switched only in the
+   * turn of the switch; the replies after it name the backup alone, so they keep what was said then,
+   * and a view that missed it reads the Bot's profile.
+   */
+  private tookOver(model: string, named?: { usual: string; reason?: BackupReply["reason"] }): void {
+    if (!this.running || (!named && this.backup?.model === model)) return;
+    const from = [this.backup, this.lastBackup].find((held) => held?.model === model);
+    // A backup that fails too hands over to the next one, still for the Bot's own model.
+    const first = named && this.backup?.model === named.usual ? this.backup : (named ?? from);
+    const usual = first?.usual ?? this.usual;
+    if (!usual || usual === model) return;
+    this.backup = { model, usual, ...(first?.reason ? { reason: first.reason } : {}) };
+    this.apply({ type: "backup", ...this.backup });
   }
 
   /**
@@ -340,10 +364,11 @@ export class BotLive {
     // turn rebuilds it, so between turns the profile's model is the one the next reply runs.
     const [info, configured, busyInput, cost] = await Promise.all([
       this.bot.chatInfo(this.topic).catch(() => null),
-      this.running ? null : this.configuredModel().catch(() => null),
+      this.configuredModel().catch(() => null),
       this.busyInput().catch(() => null),
       this.chatCost().catch(() => null),
     ]);
+    if (configured) this.usual = configured;
     if (!info && !configured && !busyInput && cost === null) return;
     const model = (this.running ? null : configured) ?? info?.model;
     const usage = info?.usage;
@@ -415,6 +440,7 @@ export class BotLive {
         this.nextAuthor = null;
         if (this.runningFor) event = { ...event, by: this.runningFor };
         this.turn = [event];
+        this.backup = null;
         // Helpers that reported back are in the history now; one whose batch is still out is not.
         for (const [id, helper] of this.helpers)
           if (
@@ -428,6 +454,9 @@ export class BotLive {
         break;
       }
       case "turn.end":
+        if (this.backup) event = { ...event, backup: this.backup };
+        this.lastBackup = this.backup;
+        this.backup = null;
         this.turn = [];
         this.runningFor = null;
         // The stored history holds the turn's messages now; an app opened later reads them there.

@@ -81,6 +81,21 @@ export const chat: Catalog["chat"] = {
     model: "Modeli değiştir",
     summarized: "Sohbet özetlendi. Şimdi tekrar dene.",
   },
+  backup: {
+    live: {
+      silent: "{{usual}} cevap vermedi, bu yüzden {{model}} cevaplıyor",
+      limit: "{{usual}} kullanım sınırına ulaştı, bu yüzden {{model}} cevaplıyor",
+      signIn: "{{usual}} için oturum sona erdi, bu yüzden {{model}} cevaplıyor",
+    },
+    done: {
+      silent: "{{model}} cevapladı, çünkü {{usual}} cevap vermedi",
+      limit: "{{model}} cevapladı, çünkü {{usual}} kullanım sınırına ulaştı",
+      signIn: "{{model}} cevapladı, çünkü {{usual}} için oturum sona erdi",
+    },
+    title: "Yedek model devreye girdi",
+    explain:
+      "{{name}} normalde {{usual}} kullanır. O model cevap vermezse cevabı bir yedek yazar. {{usual}} yeniden cevap verince {{name}} kendiliğinden ona döner.",
+  },
   connectionLost: "Bağlantı koptu. Yeniden bağlanıyor…",
   offline: "Çevrimdışısın. Bağlantı gelince sohbet güncellenir.",
   cantOpen: {
