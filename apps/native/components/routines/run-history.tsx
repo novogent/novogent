@@ -1,6 +1,6 @@
 import type { Routine, RoutineRun } from "@novogent/api/schemas/routines";
 import { foldRuns, type RunGroup } from "@novogent/core";
-import { useRoutineRuns, useRoutineWords, useRunTally } from "@novogent/core/queries";
+import { useRoutineRuns, useRoutineWords, useRunTally, useRunWords } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui-native/components/button";
 import { Card } from "@novogent/ui-native/components/list";
@@ -164,6 +164,7 @@ const groupKey = (group: RunGroup) =>
 
 function GroupRow({ group }: { group: RunGroup }) {
   const { t } = useTranslation();
+  const says = useRunWords();
   const words = useRoutineWords();
   const outcome: Outcome = group.kind === "run" ? group.run.outcome : group.kind;
   const newest = group.kind === "run" ? group.run : group.runs[0];
@@ -199,13 +200,13 @@ function GroupRow({ group }: { group: RunGroup }) {
             </Text>
           ) : null}
         </>
-      ) : group.run.outcome === "running" || group.run.outcome === "unknown" ? (
-        <Text size="subhead" tone="ink-2">
-          {t(`routines.runs.${group.run.outcome}`)}
-        </Text>
       ) : group.run.output ? (
         <Output text={group.run.output} />
-      ) : null}
+      ) : (
+        <Text size="subhead" tone="ink-2">
+          {says.instead(group.run)}
+        </Text>
+      )}
     </View>
   );
 }

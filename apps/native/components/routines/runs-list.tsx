@@ -6,6 +6,7 @@ import {
   runAt,
   type RunListRow,
   useRecentRuns,
+  useRunWords,
   waitingOn,
 } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
@@ -201,23 +202,16 @@ function RunRow({
 }) {
   const { t, i18n } = useTranslation();
   const time = messageClock(runAt(run), i18n.language);
-  const quiet = row.kind === "quiet";
+  const says = useRunWords();
+  const quiet = row.kind !== "run";
   const waiting = waitingOn(run);
-  const status =
-    run.outcome === "failed"
-      ? t("routines.runs.failedStatus")
-      : run.outcome === "running"
-        ? t("routines.runs.runningStatus")
-        : run.outcome === "unknown"
-          ? t("routines.runs.unknownStatus")
-          : null;
-  const line = quiet
-    ? t("routines.runs.quiet", { count: row.runs.length })
-    : run.output
-      ? readableLine(run.output)
-      : run.reason
-        ? t("chat.run.reason", { reason: run.reason })
-        : "";
+  const status = says.status(run);
+  // Its status word already says all there is of a run under way or without a result.
+  const line = run.output
+    ? readableLine(run.output)
+    : run.outcome === "running" || run.outcome === "unknown"
+      ? null
+      : says.instead(run, row.kind === "run" ? 1 : row.runs.length);
   const needs = waiting > 0 ? t("chat.run.needsYou", { count: waiting }) : null;
   return (
     <Pressable
