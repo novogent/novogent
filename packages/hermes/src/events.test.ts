@@ -123,3 +123,19 @@ test("a switch to a backup model names both models and a cause Novogent knows", 
 test("a switch notice in other words says nothing", () => {
   assert.equal(switched("Trying something else now."), null);
 });
+
+test("the way back to the Bot's own model is not announced, and other status lines are", () => {
+  const said = (text: string) =>
+    normalizeEvent({
+      type: "status.update",
+      session_id: "s1",
+      payload: { kind: "lifecycle", text },
+    });
+  assert.equal(
+    said(
+      "! Primary model restored: claude-opus-5 via anthropic; fallback gpt-6 via openai is no longer active.",
+    ),
+    null,
+  );
+  assert.equal(said("Retrying in 5 s")?.type, "status");
+});

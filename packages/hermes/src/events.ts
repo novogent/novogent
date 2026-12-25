@@ -570,6 +570,8 @@ function waitFrom(
  */
 const FALLBACK_LINE =
   /Model fallback: (\S+) via \S+ could not respond \(([^:)]+).*\); using (\S+) via \S/su;
+/** Its line for the way back, a status of the general kind; the mark on the replies just ends. */
+const RESTORED_LINE = /^\W*Primary model restored: /u;
 const FALLBACK_REASONS: Record<string, NonNullable<FallbackSwitch["reason"]>> = {
   "rate limit": "limit",
   "upstream model rate limit": "limit",
@@ -837,6 +839,7 @@ export function normalizeEvent(raw: RawGatewayEvent): HermesEvent | null {
         const taken = fallbackFrom(p.data.text);
         return taken ? { type: "fallback", sessionId, ...taken } : null;
       }
+      if (RESTORED_LINE.test(p.data.text)) return null;
       return { type: "status", sessionId, kind: p.data.kind, text: p.data.text };
     }
     case "message.complete": {
