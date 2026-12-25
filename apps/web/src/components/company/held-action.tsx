@@ -1,8 +1,14 @@
 import type { DecisionView } from "@novogent/api/schemas/company";
+import { draftBasisOf } from "@novogent/api/schemas/draft-basis";
 import type { HeldAction } from "@novogent/api/schemas/held-action";
-import { drawnAction, goesTo, hidesArguments, useHeldActionWords } from "@novogent/core/queries";
+import {
+  drawnAction,
+  goesTo,
+  hidesArguments,
+  sourceLine,
+  useHeldActionWords,
+} from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import { cn } from "@novogent/ui/lib/utils";
 import {
   AlignLeft,
   CalendarDays,
@@ -14,6 +20,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
+
+import { Markdown } from "@/components/chat/markdown";
 
 /** One fact of a mail's head or of what the drawing has no place for: its name, then its words. */
 function Row({ name, children }: { name: string; children: ReactNode }) {
@@ -195,17 +203,42 @@ function Files({ files }: { files: string[] }) {
 }
 
 /**
+ * What the Bot said the message rests on and where it is not sure. A line it left empty is not
+ * there: no doubt named is no promise that everything is certain.
+ */
+export function DraftBasisLines({ view }: { view: DecisionView }) {
+  const { t } = useTranslation();
+  const basis = draftBasisOf(view);
+  if (!basis) return null;
+  return (
+    <dl className="mt-2 flex flex-col gap-1 px-1 text-footnote text-pretty break-words select-text">
+      {basis.basedOn.length > 0 ? (
+        <div data-draft-based-on>
+          <dt className="font-medium text-ink-2">{t("company.decisions.held.basedOn")}</dt>
+          <dd>
+            <Markdown text={sourceLine(basis.basedOn)} />
+          </dd>
+        </div>
+      ) : null}
+      {basis.unsure.length > 0 ? (
+        <div data-draft-unsure>
+          <dt className="font-medium text-ink-2">{t("company.decisions.held.unsure")}</dt>
+          <dd className="font-medium">{basis.unsure.join(", ")}</dd>
+        </div>
+      ) : null}
+    </dl>
+  );
+}
+
+/**
  * What a held send makes, drawn as that thing: a mail, a message, an invitation, changed values or
  * table cells. A call that cannot be read whole keeps its text, and says when it holds more.
  */
-export function HeldActionView({ view, className }: { view: DecisionView; className?: string }) {
+export function HeldActionView({ view }: { view: DecisionView }) {
   const { t } = useTranslation();
   const words = useHeldActionWords();
   const action = drawnAction(view);
-  const frame = cn(
-    "rounded-lg bg-fill-2 px-3 py-1.5 text-subhead font-normal select-text",
-    className,
-  );
+  const frame = "rounded-lg bg-fill-2 px-3 py-1.5 text-subhead font-normal select-text";
   if (!action)
     return view.detail ? (
       <div data-held="text" className={frame}>

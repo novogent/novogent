@@ -2,6 +2,7 @@ import { BOT_ACTION_DAYS, type BotAction } from "@novogent/api/schemas/actions";
 import type { Bot } from "@novogent/api/schemas/bots";
 import type { AnswerView, AskAnswer } from "@novogent/api/schemas/chat";
 import type { DecisionView } from "@novogent/api/schemas/company";
+import { draftBasisOf } from "@novogent/api/schemas/draft-basis";
 import type { BlockedCard, HubBoard } from "@novogent/api/schemas/hub";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
@@ -268,6 +269,8 @@ export type Waits = {
   at: number;
   open: boolean;
   returned?: boolean;
+  /** Its Bot named something it is not sure of, so it comes before the others. */
+  unsure?: boolean;
 } & (
   | { type: "decision"; view: DecisionView }
   | { type: "ask"; entry: WaitingEntry }
@@ -283,7 +286,8 @@ export function standingOf(item: Waits): Standing {
 }
 
 /**
- * For you's list: what the person had put off and is back, then the newest first, with the asks' own
+ * For you's list: what the person had put off and is back, then the held messages whose Bot named a
+ * gap, then the newest first, with the asks' own
  * answered state; of the blocked cards the one most work waits for leads. `later` is what they put off, the next one back first. `kindOf` says what a Bot's
  * need asks of the person.
  */
@@ -301,6 +305,7 @@ export function useWaitItems(
     kind: decisionKind(view),
     at: view.createdAt,
     open: true,
+    unsure: (draftBasisOf(view)?.unsure.length ?? 0) > 0,
     view,
   });
   const ofAsk = (entry: WaitingEntry): Waits => ({
@@ -335,7 +340,12 @@ export function useWaitItems(
     ...forYou.requests.map(ofRequest),
   ]
     .map((item): Waits => ({ ...item, returned: forYou.putOffs.has(item.key) }))
-    .sort((a, b) => Number(b.returned) - Number(a.returned) || b.at - a.at);
+    .sort(
+      (a, b) =>
+        Number(b.returned) - Number(a.returned) ||
+        Number(b.unsure ?? false) - Number(a.unsure ?? false) ||
+        b.at - a.at,
+    );
   // Between them the blocked cards keep their places, the one most work waits for first.
   const isCard = (item: Waits) => item.type === "card" && !item.returned;
   const ranked = new Map(forYou.blocked.map((card, index) => [cardStanding(card).key, index]));

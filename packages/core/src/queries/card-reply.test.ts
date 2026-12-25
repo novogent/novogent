@@ -1,7 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { cardReplyMessage, sourceList } from "./card-reply.ts";
+import { cardReplyMessage, sourceLine, sourceList } from "./card-reply.ts";
+
+test("sources in one line link where they have an address, and a name alone stays plain text", () => {
+  assert.equal(
+    sourceLine([
+      { title: "Order [1042]", link: "https://shop.example.test/1042" },
+      { title: "the *returns* page" },
+    ]),
+    "[Order \\[1042\\]](<https://shop.example.test/1042>), the \\*returns\\* page",
+  );
+});
 
 test("a reply leads, then the card quoted with why and its sources, so the new topic knows the subject", () => {
   const message = cardReplyMessage(

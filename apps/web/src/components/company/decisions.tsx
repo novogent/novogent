@@ -52,7 +52,7 @@ import { useBotRights } from "@/components/bot-page/rights";
 import { Markdown } from "@/components/chat/markdown";
 // The open decision draws these two kinds with their own cards, which read this file's words in
 // turn; the cycle is safe because neither side touches the other while its module loads.
-import { HeldActionView } from "@/components/company/held-action";
+import { DraftBasisLines, HeldActionView } from "@/components/company/held-action";
 import { ReviewCard } from "@/components/company/review-card";
 import { TakeoverCard } from "@/components/company/takeover-card";
 import { RuleChangeText } from "@/components/company/rule-change";
@@ -365,7 +365,12 @@ export function DecisionDetail({ view, titled = true }: { view: DecisionView; ti
     >
       <Plate view={view} title={titled ? <PlateTitle id={titleId}>{title}</PlateTitle> : null} />
       <RuleChangeText view={view} className="mx-3" />
-      {view.kind === "draft" ? <HeldActionView view={view} className="mx-3" /> : null}
+      {view.kind === "draft" ? (
+        <div className="mx-3">
+          <HeldActionView view={view} />
+          <DraftBasisLines view={view} />
+        </div>
+      ) : null}
       {reason ? (
         <section aria-labelledby={reasonId} className="px-3">
           <h3 id={reasonId} className={DETAIL_HEADING}>
@@ -1160,7 +1165,12 @@ export function EscalationCard({
         decisionId={decisionId}
       />
       {view ? <RuleChangeText view={view} className="mt-3" /> : null}
-      {view?.kind === "draft" ? <HeldActionView view={view} className="mt-3" /> : null}
+      {view?.kind === "draft" ? (
+        <div className="mt-3">
+          <HeldActionView view={view} />
+          <DraftBasisLines view={view} />
+        </div>
+      ) : null}
       {view && waiting ? (
         <div className="mt-3 space-y-2">
           {writing ? (

@@ -45,6 +45,7 @@ import { standingOwner } from "./owner-action";
 import { requirePermission, standingRows } from "./standing-permissions";
 import type { BotCaller } from "../context";
 import { FROM_NOW_ON, OWN_ANSWER } from "../schemas/company";
+import { draftBasisOf } from "../schemas/draft-basis";
 
 let store: TestDatabase;
 beforeEach(async () => {
@@ -839,6 +840,21 @@ test("copies of one email are one decision, and only the copies shown get its an
   assert.equal(told.length, 1);
   assert.match(told[0]?.text ?? "", /a@example\.com[\s\S]*b@example\.com/);
   assert.equal(await mail("2", "b@example.com"), second, "the answered copy goes out");
+});
+
+test("a Bot says what its own waiting draft rests on, and nobody else's or a sent one", async () => {
+  const { hermes } = fakeHermes();
+  const company = desk(hermes, { at: Date.UTC(2026, 11, 4, 9) });
+  const { id } = await company.holdSend("ada", {
+    ...held("7"),
+    args: { ...SEND, message: "On Friday." },
+  });
+  const basis = { basedOn: [{ title: "Order 1042" }], unsure: ["the delivery date"] };
+  await assert.rejects(company.explainDraft("bora", String(id), basis), DecisionNotFound);
+  await company.explainDraft("ada", String(id), basis);
+  assert.deepEqual(draftBasisOf({ data: (await rowOf(String(id))).data }), basis);
+  await company.answer({ kind: "person", id: "u1" }, { id: String(id), choice: "cancel" });
+  await assert.rejects(company.explainDraft("ada", String(id), basis), AlreadySettled);
 });
 
 test("another command near a held one in time does not take its draft", async () => {

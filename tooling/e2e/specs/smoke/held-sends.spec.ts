@@ -313,6 +313,14 @@ test("a held send waits as a draft; a cancelled one never goes out and a sent on
   // The server's words reach the Bot through the plugin, not the plugin's own fallback.
   await expect(log(page).locator("article").last()).toContainText("Held as a draft for a person");
   expect(received, "a held send does not reach the peer").toEqual([]);
+  // The Bot names a gap, which stands under the message; it named no source, so none is claimed.
+  const basis = JSON.stringify({ id: held.id, unsure: ["the delivery date"] });
+  await say(page, `Say what it rests on [[scenario: action company.explainDraft|${basis}]]`);
+  await expect(card(page, held.id).locator("[data-draft-unsure]")).toContainText(
+    "the delivery date",
+    { timeout: 30_000 },
+  );
+  await expect(card(page, held.id).locator("[data-draft-based-on]")).toHaveCount(0);
   await capture("chat-draft", async (each) => {
     await openChat(each);
     await expect(card(each, held.id)).toHaveAttribute("data-state", "waiting", {

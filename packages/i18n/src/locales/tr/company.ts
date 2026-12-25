@@ -293,6 +293,8 @@ export const company: Catalog["company"] = {
       after: "Sonra",
       cells: "Tablo hücreleri",
       whole: "Gönderilecek her şey",
+      basedOn: "Dayanağı",
+      unsure: "Emin olmadığı",
       yes: "Evet",
       no: "Hayır",
     },

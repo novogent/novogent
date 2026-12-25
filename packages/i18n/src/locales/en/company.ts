@@ -294,6 +294,8 @@ export const company = {
       after: "After",
       cells: "Table cells",
       whole: "Everything it would send",
+      basedOn: "Based on",
+      unsure: "Not sure about",
       yes: "Yes",
       no: "No",
     },

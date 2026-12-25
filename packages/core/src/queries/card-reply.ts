@@ -1,4 +1,5 @@
 import type { BotCard } from "@novogent/api/schemas/cards";
+import type { DraftSource } from "@novogent/api/schemas/draft-basis";
 import { useTranslation } from "@novogent/i18n";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
@@ -14,6 +15,14 @@ const linkText = (title: string) => title.replace(/[\\[\]]/g, "\\$&");
 /** The card's sources as a Markdown list. */
 export const sourceList = (sources: BotCard["sources"]): string =>
   sources.map(({ title, link }) => `- [${linkText(title)}](<${link}>)`).join("\n");
+
+/** Sources as one Markdown line; one without an address is only named. */
+export const sourceLine = (sources: readonly DraftSource[]): string =>
+  sources
+    .map(({ title, link }) =>
+      link ? `[${linkText(title)}](<${link}>)` : title.replace(/[\\[\]*_`~<>#|]/g, "\\$&"),
+    )
+    .join(", ");
 
 /**
  * What a reply says to the Bot: the reply first, which names the new topic in the lists, then the

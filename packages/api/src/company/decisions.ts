@@ -88,6 +88,7 @@ import {
 } from "./standing-permissions";
 import { quoted } from "./turn";
 import { foldText } from "../schemas/fold-text";
+import type { DraftBasis } from "../schemas/draft-basis";
 import { copyKeyOf } from "../schemas/held-action";
 import { writtenOut } from "../schemas/written-out";
 import { ruleChangeSchema } from "../schemas/rules";
@@ -1620,8 +1621,34 @@ export class DecisionDesk extends CompanyDesk {
     return {
       held: true,
       id: result.id,
-      message: `Held as a draft for a person: it goes out only when they send it. Do not send it another way. Carry on with the rest of the work; you are told in your Bot Chat what they chose. [Novogent draft ${result.id}]`,
+      message: `Held as a draft for a person: it goes out only when they send it. Do not send it another way.${
+        result.fresh
+          ? ` Now give the person what they judge it by: call run_novogent_action with action "company.explainDraft" and the input {"id": "${result.id}", "basedOn": [{"title": "what its facts come from", "link": "its address, if it has one"}], "unsure": ["each fact in it you have no source for"]}, in the message's language. Leave unsure empty when there is none.`
+          : ""
+      } Carry on with the rest of the work; you are told in your Bot Chat what they chose. [Novogent draft ${result.id}]`,
     };
+  }
+
+  /**
+   * Keeps what a Bot says its waiting draft rests on and where it is not sure, for the person who
+   * decides it. The copies of one message share it.
+   */
+  async explainDraft(profile: string, id: string, basis: DraftBasis): Promise<void> {
+    await this.db.transaction(
+      async (tx) => {
+        const [row] = await tx.select().from(decision).where(eq(decision.id, id)).limit(1);
+        if (row?.kind !== "draft" || row.botId !== profile) throw new DecisionNotFound(id);
+        if (row.status !== "pending") throw new AlreadySettled(id);
+        const copies = (await copiesOf(tx, [row])).get(copyGroup(row) ?? "") ?? [row];
+        for (const copy of copies)
+          await tx
+            .update(decision)
+            .set({ data: { ...copy.data, basis } })
+            .where(eq(decision.id, copy.id));
+      },
+      { behavior: "immediate" },
+    );
+    this.changed();
   }
 
   /** Records a decision a Bot made itself. */

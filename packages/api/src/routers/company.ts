@@ -122,6 +122,7 @@ import {
   type DecisionView,
   type PolicyView,
 } from "../schemas/company";
+import { explainDraftInputSchema } from "../schemas/draft-basis";
 
 // The company layer's own records (ADR-024): the operating policy every Bot works under, and the
 // audit log of every company-layer change. Everyone reads them; the superadmin changes them.
@@ -741,6 +742,23 @@ export const companyRouter = {
         .then((view) => withOwnChat(context, view))
         .catch((error: unknown) => refusal(error, errors)),
     ),
+
+  /** A Bot says what its own waiting draft rests on and where it is not sure. */
+  explainDraft: protectedProcedure
+    .input(explainDraftInputSchema)
+    .output(z.object({ saved: z.literal(true) }))
+    .errors(DECISION_ERRORS)
+    .handler(async ({ context, input: { id, ...basis }, errors }) => {
+      if (!context.bot)
+        throw new ORPCError("FORBIDDEN", {
+          message: "Only the Bot that wrote the draft says this.",
+        });
+      const desk = await decisionsOf(context, id, errors);
+      await desk
+        .explainDraft(context.bot.profile, id, basis)
+        .catch((error: unknown) => refusal(error, errors));
+      return { saved: true as const };
+    }),
 
   /** Gives a waiting review a verdict on every option; the verdicts reach the Bot's Bot Chat. */
   answerReview: personProcedure
