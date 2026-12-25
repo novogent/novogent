@@ -1047,6 +1047,17 @@ test("a reply that went on and stopped again still offers the message it answers
   assert.equal(wakes(chatReducer(writing, { type: "history", items, cursor: null })), 1);
 });
 
+test("a wait that ended shows as an event before the reply it began", () => {
+  const wait = { id: "w1", outcome: "deadline" as const, label: "Bora's list" };
+  const state = withItems([
+    { kind: "message", id: "1", rowId: 1, role: "user", text: "", at: 1000, via: "wait", wait },
+    reply("2", 1001),
+  ]);
+  const [first, second] = timeline(state);
+  assert.ok(first?.kind === "wake");
+  assert.deepEqual([first.origin, first.wait, second?.kind], ["wait", wait, "turn"]);
+});
+
 test("a failed turn no message began offers no message to send again", () => {
   const state = withItems([
     user("1", 1000, "old"),

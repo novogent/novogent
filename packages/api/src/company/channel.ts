@@ -818,7 +818,7 @@ async function runTool(
     case "find_novogent_action":
       return discoverActions(options, await caller(), call.args);
     case "run_novogent_action":
-      return runAction(options, await caller(), call.args, signal);
+      return runAction(options, { ...(await caller()), session: session.id }, call.args, signal);
     case "request_secret":
       return requestSecret(await caller(), call.args);
     case "request_scan":

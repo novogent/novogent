@@ -197,6 +197,7 @@ A Bot's reply can carry more than text:
 ### Tasks, routines and files
 
 - **A board.** Bots take tasks like teammates, comment on them and say what blocks them. You add, assign and move tasks, and see what waits for you.
+- **Tell me when.** Ask a Bot in the chat to wait for a page, a task, an answer or a time, and it carries on there once, or says at the deadline that nothing happened.
 - **Routines.** Each Bot runs its own on a schedule, from a ready pick or your own words, with a calendar, a run history and other ways to start one: new mail, a calendar event, a table row, an item of another connected app, a changed web page or a webhook, with conditions and a list of what came in and why it started nothing.
 - **Files.** The company's working folder with preview, editing, search, history and undo, and the files Bots handed over. Slides open in the app page by page, and reports, routine results and Markdown files save as Word or PDF. Comment on the words, page, cells or spot that should change and send all comments to a Bot in one message.
 

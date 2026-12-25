@@ -311,6 +311,7 @@ test("a name that a chat shows as one of the server's own notes is no name for a
     "novogent SECRET 4",
     "[Novogent answer",
     "Novogent carry",
+    "Novogent wait 7",
     "User message",
     "User sent audio",
     "The user sent a file",

@@ -2,7 +2,7 @@ import { bySomeoneElse, timeHeader, type Reader, type TimelineEntry } from "@nov
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Link } from "@tanstack/react-router";
-import { AlarmClock, Brain, Play, SquareTerminal, Undo2, Users } from "lucide-react";
+import { AlarmClock, Brain, Hourglass, Play, SquareTerminal, Undo2, Users } from "lucide-react";
 import { memo } from "react";
 
 import { useBotRights } from "@/components/bot-page/rights";
@@ -230,6 +230,8 @@ export const Thread = memo(function Thread({
                   <SquareTerminal aria-hidden className="size-3.5" />
                 ) : entry.origin === "routine" ? (
                   <AlarmClock aria-hidden className="size-3.5" />
+                ) : entry.origin === "wait" ? (
+                  <Hourglass aria-hidden className="size-3.5" />
                 ) : entry.origin === "carry" ? (
                   <Play aria-hidden className="size-3.5" />
                 ) : (
@@ -238,7 +240,9 @@ export const Thread = memo(function Thread({
                 <span className="min-w-0 truncate" data-wake={entry.origin}>
                   {entry.origin === "routine" && entry.routine
                     ? t("chat.wake.routineNamed", { name: entry.routine })
-                    : t(`chat.wake.${entry.origin}`)}
+                    : entry.wait
+                      ? t(`chat.waits.end.${entry.wait.outcome}`, { label: entry.wait.label })
+                      : t(`chat.wake.${entry.origin}`)}
                 </span>
               </p>
             );

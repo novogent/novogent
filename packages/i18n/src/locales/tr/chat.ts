@@ -168,6 +168,27 @@ export const chat: Catalog["chat"] = {
     model: "Modeli değiştir",
     summarized: "Sohbet özetlendi. Şimdi tekrar dene.",
   },
+  waits: {
+    list: "{{name}} neyi bekliyor",
+    for: "{{label}} bekleniyor, en geç {{when}}",
+    time: "{{name}} burada devam edecek, {{when}}: {{label}}",
+    due: "{{name}} birazdan devam ediyor: {{label}}",
+    failed:
+      "{{name}} beklemeden sonra burada devam edemedi: {{label}}. Yeniden kurmak için tekrar iste.",
+    change: "Değiştir",
+    cancel: "Vazgeç",
+    close: "Kapat",
+    canceled: "Bekleme bitti.",
+    notChanged: "Olmadı. Tekrar dene.",
+    pickTitle: "Ne zamana kadar?",
+    save: "Kaydet",
+    hint: "Önümüzdeki yedi gün içinde.",
+    end: {
+      met: "Beklenen oldu: {{label}}",
+      deadline: "Süre doldu, bir şey olmadı: {{label}}",
+      gone: "Bu artık olamaz: {{label}}",
+    },
+  },
   /** A reply that a usage limit stopped, on the card that says how it goes on. */
   carry: {
     waits: "Sınıra ulaşıldı. {{name}} şu saatte devam edecek: {{when}}.",
@@ -235,6 +256,7 @@ export const chat: Catalog["chat"] = {
     decision: "Bir karar verildi",
     answer: "Bir cevap geri alındı",
     carry: "Yarım kalan cevaba devam ediyor",
+    wait: "Bu sohbetteki bir bekleme bitti",
     secret: {
       done: "{{name}} şunu verdi: {{labels}}. Kaydedildi.",
       refused: "{{name}} şunu verdi: {{labels}}. Kabul edilmedi.",

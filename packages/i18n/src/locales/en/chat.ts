@@ -169,6 +169,27 @@ export const chat = {
     model: "Switch the model",
     summarized: "The chat is summarized. Try again now.",
   },
+  /** What a Bot waits for in the chat; `label` is a noun phrase such as "Bora's price list". */
+  waits: {
+    list: "What {{name}} waits for",
+    for: "Waiting for {{label}}, until {{when}}",
+    time: "{{name}} carries on here {{when}}: {{label}}",
+    due: "{{name}} carries on in a moment: {{label}}",
+    failed: "{{name}} couldn’t carry on here after a wait: {{label}}. Ask again to set it anew.",
+    change: "Change",
+    cancel: "Cancel",
+    close: "Close",
+    canceled: "The wait has ended.",
+    notChanged: "That didn’t work. Try again.",
+    pickTitle: "Until when?",
+    save: "Save",
+    hint: "Within the next seven days.",
+    end: {
+      met: "What it waited for happened: {{label}}",
+      deadline: "The time is up, nothing happened: {{label}}",
+      gone: "This can no longer happen: {{label}}",
+    },
+  },
   /** A reply that a usage limit stopped, on the card that says how it goes on. */
   carry: {
     waits: "The limit is reached. {{name}} carries on at {{when}}.",
@@ -236,6 +257,7 @@ export const chat = {
     decision: "A decision was made",
     answer: "An answer was taken back",
     carry: "Carrying on with the reply that stopped",
+    wait: "A wait in this chat ended",
     secret: {
       done: "{{name}} gave {{labels}}: saved",
       refused: "{{name}} gave {{labels}}: not accepted",

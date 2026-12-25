@@ -86,6 +86,7 @@ import "./chat.css";
 import { AskCard } from "./ask-card";
 import { BranchContext } from "./branch";
 import { CarryCard } from "./carry-card";
+import { WaitCards } from "./wait-cards";
 import { ChatBar } from "./chat-bar";
 import { Composer, type ComposerHandle } from "./composer";
 import { shortName } from "./composer-parts";
@@ -894,6 +895,7 @@ export function ChatScreen({
                     : {})}
                 />
               ) : null}
+              <WaitCards botId={botId} topic={topic} name={name} />
               {paused ? (
                 <PausedNotice />
               ) : stoppedBy ? (

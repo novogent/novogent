@@ -12,6 +12,7 @@ import { organizationDesk } from "../company/organization";
 import { pageProofs } from "../company/page-proofs";
 import { putOffDesk } from "../company/put-off";
 import { reminderDesk } from "../company/reminders";
+import { waitDesk } from "../waits/start";
 import { reportDesk } from "../company/reports";
 import { seenDesk } from "../company/seen";
 import { viewDesk } from "../company/views";
@@ -60,6 +61,7 @@ function followCompany(context: Context, emit: Emit): () => void {
     laterDesk(context).subscribe((userId) => {
       if (userId === context.session?.user.id) emit({ type: "company", topic: "later" });
     }),
+    waitDesk(context).subscribe(() => emit({ type: "company", topic: "waits" })),
     viewDesk(db).subscribe(() => emit({ type: "company", topic: "views" })),
     appDesk(db).subscribe(() => emit({ type: "company", topic: "apps" })),
     ruleDesk(db).subscribe(() => emit({ type: "company", topic: "rules" })),

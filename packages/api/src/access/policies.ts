@@ -334,6 +334,12 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
   },
   saved: { list: account, save: account, change: account, order: account, remove: account },
   carryOn: { goOn: chat, end: chat },
+  waits: {
+    set: filtered("the chat of the Bot's turn, for the person whose message started it"),
+    list: chat,
+    change: chat,
+    cancel: chat,
+  },
   repairs: { list: owner, checkAgain: owner, dismiss: owner },
   lookout: {
     current: chat,

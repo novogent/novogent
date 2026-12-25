@@ -542,6 +542,16 @@ export const ACTION_LINES: {
       end: "Keep a Bot from going on by itself with a reply that stopped halfway.",
     },
   },
+  waits: {
+    about:
+      'One-time "tell me when" in a chat with you: you wait for one thing until a deadline, without a model, and go on there once.',
+    actions: {
+      set: "Wait for a web page's words, a card (task), a person's answer or a time, then go on in this chat.",
+      list: "List what you wait for in a chat, and how the newest waits there ended.",
+      change: "Give a wait another deadline.",
+      cancel: "End a wait, or take that back.",
+    },
+  },
   repairs: {
     about:
       "What a person has to put right before Bots work on: an AI account without credit, a refused key, an ended sign-in.",

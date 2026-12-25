@@ -15,6 +15,7 @@ import { personId } from "@novogent/api/schemas/person";
 import type { ListedRun } from "@novogent/api/schemas/routines";
 import type { ScanEnd } from "@novogent/api/schemas/scan-requests";
 import type { OfferAnswer } from "@novogent/api/schemas/settings-offers";
+import type { WaitEnd } from "@novogent/api/schemas/wait-end";
 import type { TurnFailure } from "@novogent/api/schemas/turn-failure";
 
 import {
@@ -125,7 +126,7 @@ export type TimelineEntry =
    * (`secret`: what it asked for and whether the action took the value), or the link a person
    * (`by`) started on its scan card ended (`scan`: how, and what it linked), or they answered the
    * settings it offered (`settings`, with what they chose as `offer`), or it goes on with a reply
-   * that stopped halfway (`carry`). `helpers` are the ones that came back, with what each brought.
+   * that stopped halfway (`carry`) or after something it waited for (`wait`). `helpers` are the ones that came back, with what each brought.
    */
   | {
       kind: "wake";
@@ -141,7 +142,8 @@ export type TimelineEntry =
         | "secret"
         | "scan"
         | "settings"
-        | "carry";
+        | "carry"
+        | "wait";
       at: number | null;
       helpers?: Helper[];
       routine?: string;
@@ -150,6 +152,7 @@ export type TimelineEntry =
       secret?: SecretAnswer;
       scan?: ScanEnd;
       offer?: OfferAnswer;
+      wait?: WaitEnd;
       by?: Author;
     }
   | {
@@ -356,6 +359,12 @@ function fromHistory(items: HistoryItem[]): TimelineEntry[] {
         if (item.role === "user" && item.via === "carry") {
           flush();
           out.push({ kind: "wake", id: `wake-${item.id}`, origin: "carry", at: ms(item.at) });
+          break;
+        }
+        if (item.role === "user" && item.via === "wait" && item.wait) {
+          flush();
+          const { wait } = item;
+          out.push({ kind: "wake", id: `wake-${item.id}`, origin: "wait", at: ms(item.at), wait });
           break;
         }
         // A person answered the Bot's request for a secret: the Bot reads how it went, the chat

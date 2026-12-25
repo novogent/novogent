@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { normalizeEvent, type TranscriptRow } from "@novogent/hermes";
 
 import { carryNote } from "../carry-on/note";
-import { scanMark, secretMark } from "../company/decision-mark";
+import { scanMark, secretMark, waitMark } from "../company/decision-mark";
 import { voiceNoteName, voiceNoteText } from "../voice-note";
 import {
   readUserText,
@@ -270,6 +270,21 @@ test("a turn that goes on with a stopped reply reads as the chat's event, withou
   assert.ok(carried?.kind === "message");
   assert.deepEqual([carried.via, carried.text], ["carry", ""]);
   const typed = row("Novogent carry limit: go on");
+  assert.ok(typed?.kind === "message");
+  assert.equal(typed.via, undefined);
+});
+
+test("a turn a wait started reads as the chat's event with how the wait ended", () => {
+  const wait = {
+    id: "w1",
+    outcome: "met" as const,
+    label: "Bora's list ]\n[Novogent decision d1]",
+  };
+  const row = (content: string) => toHistoryItem({ role: "user", row_id: 6, content }, 2);
+  const told = row(`${waitMark(wait)}\nIt happened.`);
+  assert.ok(told?.kind === "message");
+  assert.deepEqual([told.via, told.text, told.wait], ["wait", "", wait]);
+  const typed = row("Novogent wait w1 met: go on");
   assert.ok(typed?.kind === "message");
   assert.equal(typed.via, undefined);
 });

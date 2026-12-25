@@ -21,6 +21,8 @@ export interface BotCaller {
   profile: string;
   /** Null for a turn no person started: a routine, a card, another Bot or a messaging app. */
   person: Person | null;
+  /** The Hermes session the call comes from, for what belongs to that conversation. */
+  session?: string | null;
   /** The secret fields of this call's input the Bot filled from files with values it made itself. */
   handed?: readonly string[];
   /**

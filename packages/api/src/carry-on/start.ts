@@ -42,7 +42,10 @@ async function* follow(
 }
 
 /** The rights of the person now, not those they had when they wrote the message. */
-async function may(source: CompanySource, turn: OwedTurn): Promise<"go" | "held" | "gone"> {
+export async function mayGoOn(
+  source: CompanySource,
+  turn: OwedTurn,
+): Promise<"go" | "held" | "gone"> {
   const { botId, topic, userId } = turn;
   const access = await accessFor(source, userId);
   if (!access.person || !(await inChat(source.db, access, turn))) return "gone";
@@ -62,7 +65,8 @@ async function ending(source: CompanySource, { botId, topic }: ChatPlace): Promi
     : { kind: "open" };
 }
 
-async function send(source: CompanySource, turn: OwedTurn, text: string): Promise<void> {
+/** Starts a turn in the chat with the server's words, in the person's name and with their rights. */
+export async function sendFor(source: CompanySource, turn: OwedTurn, text: string): Promise<void> {
   const { botId, topic, userId } = turn;
   const [person] = await source.db
     .select({ name: user.name })
@@ -97,9 +101,9 @@ export function carryOnDesk(source: CompanySource): CarryOnDesk {
     desk = new CarryOnDesk({
       db,
       follow: (chat, signal) => follow(server, chat, signal),
-      may: (turn) => may(server, turn),
+      may: (turn) => mayGoOn(server, turn),
       ending: (chat) => ending(server, chat),
-      send: (turn, text) => send(server, turn, text),
+      send: (turn, text) => sendFor(server, turn, text),
     });
     desks.set(db, desk);
   }

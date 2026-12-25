@@ -78,7 +78,7 @@ export function PickMoment({
   onPick,
 }: {
   closes?: number | null;
-  words?: { title: string; save: string; hint: string };
+  words?: { title: string; save: string; hint: string; tooLate?: string };
   onClose: () => void;
   onPick: (until: number) => void;
 }) {
@@ -97,7 +97,7 @@ export function PickMoment({
     const at = instantOf(value);
     if (at <= now || at - now > PUT_OFF_MAX_MS) setWrong(t("shell.forYou.later.range"));
     else if (closes !== null && closes > now && at >= closes)
-      setWrong(t("shell.forYou.later.before", { when: when(closes) }));
+      setWrong(words?.tooLate ?? t("shell.forYou.later.before", { when: when(closes) }));
     else onPick(at);
   };
   return (

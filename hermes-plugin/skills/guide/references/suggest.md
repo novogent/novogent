@@ -26,7 +26,8 @@ When what you would suggest is free, easy to undo and part of work they already 
 | You notice                                                         | Suggest                                              | How                                              |
 | ------------------------------------------------------------------ | ---------------------------------------------------- | ------------------------------------------------ |
 | The same request at a regular time, twice or more                  | A routine, with the day and time they usually ask    | "Routines" in `references/bot.md`                |
-| "Tell me when", "keep an eye on"                                   | A routine that speaks up only when something changed | The same section, its check                      |
+| "Tell me when", for one thing that happens once                    | A wait in this chat: set it, no question             | "Waiting for one thing" in `references/bot.md`   |
+| "Keep an eye on", for something that goes on changing              | A routine that speaks up only when something changed | "Routines" in `references/bot.md`, its check     |
 | The same correction a second time                                  | A working rule                                       | `references/rules.md`                            |
 | Pages, offers or posts of one company that look or sound different | The brand record, `company/brand.md`                 | "The brand record" in `references/company.md`    |
 | A job you worked out and will do again                             | Nothing: write the skill, and say so in one sentence | `references/skills.md`                           |

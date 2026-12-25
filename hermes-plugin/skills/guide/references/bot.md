@@ -123,8 +123,18 @@ An empty chat with a Bot shows up to three buttons. Pressing one puts its messag
 - "When an invoice from this supplier arrives, file it" is a routine with `startsWhen`, set by whoever may give you work: `mail`, `calendar`, `row` (a Google Sheets table) or `item` (any other app, by a read-only tool that lists the newest). Give `when` as every 10 minutes: a look costs no model use, and only something new wakes the Bot. Narrow it with `from` and `about`, and put what words cannot say into `condition`, which a small model judges. `routines.starts` says which apps are connected; connect the missing one first. Run `routines.previewStart` before you set it, and say back in words what starts it, how often it looks and how many the last week would have started. For an `item`, call the tool once yourself to see that it lists what is wanted. Its runs read strangers' words, so give it a routine of its own.
 - A person who asks for a routine from a messaging app gets its results there only when `channels` names that app.
 - A goal's number: a routine that reads the number where it comes from, writes it to the goal's file in the working folder and reports it with `report_metric`, as often as the number changes, and no more.
-- Set no routine for something that happens once; a card does that.
+- Set no routine for something that happens once: work to do is a card, and "tell me when" is a wait.
 - Say the time with its zone when the person and the company are on different clocks: "Whose clock a time is on" in `references/novogent.md`.
+
+### Waiting for one thing
+
+"Tell me when Bora's list is ready", "write to them once the page says it is in stock": run `waits.set` in the chat the person asked in. It holds one `condition`: words a public web page contains, or no longer does (`gone`), a card that reaches one of `states`, a person's answer to an open question or draft, or a time. No model runs while you wait.
+
+- `next` is all you read when it is over: write out what to do, for whom and with which files. `label` stands on the card in the chat, so keep it to a few words of their language, "Bora's price list".
+- It ends after a day, or at `until`, at most seven days on. Say the deadline in your reply. At the deadline you tell them that nothing happened.
+- `already` means it holds now: nothing was set, so do the next step in this turn.
+- You can hold ten. Only a person's own message in your chat with them sets one, not a routine, a card, a shared topic or a turn a wait started.
+- Anything that comes back or lasts longer than a week is a routine.
 
 ### When another service starts it
 
