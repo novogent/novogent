@@ -460,7 +460,14 @@ test("helpers reporting back are marked as such, and Hermes's own rows stay out"
   assert.ok(report?.kind === "message");
   assert.equal(report.text, "", "the ids and paths Hermes wrote for the Bot stay out");
   assert.deepEqual(report.helpers, [
-    { goal: "Find a host", status: "done", summary: "Two fit.", seconds: 4.5 },
+    {
+      goal: "Find a host",
+      status: "done",
+      summary: "Two fit.",
+      seconds: 4.5,
+      batch: "d1",
+      index: 0,
+    },
   ]);
   assert.equal(toHistoryItem({ role: "user", text: "x", display_kind: "auto_continue" }, 0), null);
 });

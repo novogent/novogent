@@ -4,7 +4,7 @@ import { test } from "node:test";
 import type { ChatEvent } from "@novogent/api/schemas/chat";
 
 import { chatReducer, initialChatState, type ChatState, type Helper } from "../chat.ts";
-import { helperRef, helperSeconds, helperTree } from "./helpers.ts";
+import { helperNote, helperRef, helperSeconds, helperTree } from "./helpers.ts";
 import { timeline } from "./timeline.ts";
 
 const helper = (id: string, more: Partial<Helper> = {}): Helper => ({
@@ -75,6 +75,21 @@ test("a stored report leads to its helper's steps by batch and place, and an old
   assert.deepEqual(read({ batch: "deleg_1", index: 2 }), { batch: "deleg_1", index: 2 });
   assert.equal(read({}), null);
   assert.deepEqual(helperRef(helper("sa-1")), { id: "sa-1" });
+});
+
+test("words a helper took are done with once it ends, unless it never read them", () => {
+  const taken = { text: "", outcome: "taken" } as const;
+  assert.deepEqual(helperNote(helper("a"), taken), taken);
+  const done = helper("a", { status: "done" });
+  assert.deepEqual(helperNote(done, taken), { text: "", outcome: null });
+  assert.deepEqual(helperNote({ ...done, unread: "Only two" }, taken), {
+    text: "Only two",
+    outcome: "late",
+  });
+  assert.deepEqual(helperNote(done, { text: "Half a line", outcome: null }), {
+    text: "Half a line",
+    outcome: "late",
+  });
 });
 
 test("a helper's time runs from its start and stands still once it is back", () => {

@@ -55,6 +55,22 @@ export const helpersBack = (helpers: readonly Helper[]): Helper[] => {
   return helpers.filter((helper) => !helperOut(helper) && !waited.has(helper.batch));
 };
 
+/** What the person typed for a helper, and what became of it. */
+export interface HelperNote {
+  text: string;
+  outcome: "taken" | "late" | "failed" | null;
+}
+
+/**
+ * How a note stands beside its helper: once the helper ended, words that never reached it came too
+ * late, those Hermes took and it did not read among them.
+ */
+export function helperNote(helper: Helper, note: HelperNote): HelperNote {
+  if (helperOut(helper)) return note;
+  const text = note.outcome === "taken" ? (helper.unread ?? "") : note.text;
+  return { text, outcome: text ? "late" : null };
+}
+
 /** Seconds a helper has worked by `now`, or took; undefined before it starts. */
 export function helperSeconds(helper: Helper, now: number): number | undefined {
   if (!helperBusy(helper)) return helper.seconds;

@@ -74,6 +74,8 @@ export interface Helper {
   tool?: string;
   detail?: string;
   summary?: string;
+  /** What it was told while it worked and ended too soon to read. */
+  unread?: string;
   /** When it began to work, and how long it took once it ended. */
   since?: number;
   seconds?: number;
@@ -1031,6 +1033,7 @@ function applyEvent(state: ChatState, event: ChatEvent, at: number): Omit<ChatSt
         ...(event.tool ? { tool: event.tool } : {}),
         ...(event.detail ? { detail: event.detail } : {}),
         ...(event.summary ? { summary: event.summary } : {}),
+        ...(event.unread ? { unread: event.unread } : {}),
         ...(event.seconds != null ? { seconds: event.seconds } : {}),
         ...(event.resumes !== undefined ? { resumes: event.resumes } : {}),
       };

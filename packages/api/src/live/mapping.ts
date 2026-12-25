@@ -9,6 +9,7 @@ import {
   personParts,
   readHelperReports,
   readLabel,
+  splitUnread,
   submissionAuthor,
   shortArgs,
   toolFailure,
@@ -158,6 +159,7 @@ export function toChatEvent(event: BotEvent, at: number): ChatEvent | null {
             : event.phase === "complete"
               ? "done"
               : "running";
+      const { said, unread } = splitUnread(event.summary ?? "");
       return {
         type: "helper",
         id: event.id,
@@ -170,7 +172,8 @@ export function toChatEvent(event: BotEvent, at: number): ChatEvent | null {
         ...(event.phase === "start" ? { since: at } : {}),
         ...(event.toolName ? { tool: event.toolName } : {}),
         ...(event.toolDetail ? { detail: event.toolDetail } : {}),
-        ...(event.summary ? { summary: event.summary } : {}),
+        ...(said ? { summary: said } : {}),
+        ...(unread ? { unread } : {}),
         ...(event.durationS != null ? { seconds: event.durationS } : {}),
       };
     }

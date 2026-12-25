@@ -1,7 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState, useSyncExternalStore } from "react";
 
-import { helperBusy, helperOut, helperRef, stepOf, type Helper } from "../index.ts";
+import {
+  helperBusy,
+  helperNote,
+  helperOut,
+  helperRef,
+  stepOf,
+  type Helper,
+  type HelperNote,
+} from "../index.ts";
 import { useApi } from "./api.ts";
 
 /** The chat whose Bot sent the helpers off. */
@@ -39,18 +47,13 @@ export function useHelperSteps(chat: HelperChat, helper: Helper, open: boolean) 
   };
 }
 
-type Outcome = "taken" | "late" | "failed";
-interface Note {
-  text: string;
-  outcome: Outcome | null;
-}
-const EMPTY: Note = { text: "", outcome: null };
+const EMPTY: HelperNote = { text: "", outcome: null };
 
 // Words typed for a helper outlive its row: it moves into the chat's history when the helper is back.
-const notes = new Map<string, Note>();
+const notes = new Map<string, HelperNote>();
 const listeners = new Set<() => void>();
 const keyOf = (helper: Helper) => (helper.batch ? `${helper.batch}#${helper.index}` : helper.id);
-function put(key: string, note: Note): void {
+function put(key: string, note: HelperNote): void {
   if (!note.text && !note.outcome) notes.delete(key);
   else notes.set(key, note);
   for (const listener of listeners) listener();
@@ -63,7 +66,8 @@ const subscribe = (listener: () => void) => {
 };
 
 /** Whether words for this helper were typed and never reached it. */
-export const hasHelperNote = (helper: Helper): boolean => Boolean(notes.get(keyOf(helper))?.text);
+export const hasHelperNote = (helper: Helper): boolean =>
+  helperNote(helper, notes.get(keyOf(helper)) ?? EMPTY).text !== "";
 
 /** What the person tells one helper while it works; the words stay until the helper took them. */
 export function useTellHelper(chat: HelperChat, helper: Helper) {
@@ -76,6 +80,7 @@ export function useTellHelper(chat: HelperChat, helper: Helper) {
   );
   const [sending, setSending] = useState(false);
   const out = helperOut(helper);
+  const shown = helperNote(helper, note);
   const send = async () => {
     const text = note.text.trim();
     if (!text || sending || !out) return;
@@ -90,14 +95,14 @@ export function useTellHelper(chat: HelperChat, helper: Helper) {
     }
   };
   return {
-    text: note.text,
+    text: shown.text,
     write: (text: string) => put(key, { text, outcome: null }),
-    /** What became of the last words; words left standing when the helper ends came too late. */
-    outcome: !out && note.text ? ("late" as const) : note.outcome,
+    /** What became of the last words. */
+    outcome: shown.outcome,
     sending,
     send: () => void send(),
     /** Only a helper at work reads anything. */
-    open: helper.status === "running" || note.text !== "",
+    open: helper.status === "running" || shown.text !== "",
     ended: !out,
   };
 }

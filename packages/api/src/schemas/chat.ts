@@ -186,6 +186,8 @@ export const helperReportSchema = z.object({
   status: helperStatusSchema.extract(["done", "failed", "stopped"]),
   /** What it found, or why it did not finish. */
   summary: z.string().optional(),
+  /** What it was told while it worked and ended too soon to read. */
+  unread: z.string().optional(),
   seconds: z.number().optional(),
   /** The batch it was sent off with and its place in it, by which `bots.helperSteps` finds it. */
   batch: z.string().optional(),
@@ -342,6 +344,8 @@ export const chatEventSchema = z.discriminatedUnion("type", [
     tool: z.string().optional(),
     detail: z.string().optional(),
     summary: z.string().optional(),
+    /** What it was told while it worked and ended too soon to read. */
+    unread: z.string().optional(),
     seconds: z.number().optional(),
     /**
      * Set on a `queued` one that a limit or a restart cut off: when Hermes continues it by itself
