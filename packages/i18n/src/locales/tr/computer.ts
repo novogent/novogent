@@ -166,7 +166,7 @@ export const computer: Catalog["computer"] = {
       },
       docker: {
         label: "Bir Docker kapsayıcısı",
-        hint: "Komutlar, kalıcı bir çalışma alanı olan kendi kapsayıcılarında çalışır. Sunucuya erişemezler.",
+        hint: "Komutlar, kalıcı bir çalışma alanı olan kendi kapsayıcılarında çalışır. Tarayıcısındaki adımlar yine sunucuda çalışır.",
       },
       modal: {
         label: "Bir Modal bulut kum havuzu",

@@ -29,7 +29,8 @@ export const people = {
     invite: "Invite people",
   },
   hints: {
-    makeBots: "Their Bots run commands in a container, never on the server itself.",
+    makeBots:
+      "Their Bots run commands in a container, but steps in the browser run on the server itself. Turn this on only for people you trust with the server.",
     files: "Open, change and delete every file the Bots work with.",
     budget: "See the costs, and change the budgets of the workspace and of the Bots they use.",
     invite: "Give a new person no more than they have themselves.",

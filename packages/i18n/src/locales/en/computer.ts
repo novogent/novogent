@@ -162,7 +162,7 @@ export const computer = {
       },
       docker: {
         label: "A Docker container",
-        hint: "Commands run in a container of their own with a workspace that lasts. The server stays out of reach.",
+        hint: "Commands run in a container of their own with a workspace that lasts. Steps in its browser still run on the server.",
       },
       modal: {
         label: "A Modal cloud sandbox",

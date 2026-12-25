@@ -32,7 +32,7 @@ export const people: Catalog["people"] = {
   },
   hints: {
     makeBots:
-      "Oluşturduğu Bot’lar komutları bir konteynerde çalıştırır, asla sunucunun kendisinde değil.",
+      "Oluşturduğu Bot’lar komutları bir konteynerde çalıştırır ama tarayıcıdaki adımlar sunucunun kendisinde çalışır. Yalnızca sunucuyu emanet edebileceğin kişilere aç.",
     files: "Bot’ların çalıştığı bütün dosyaları açar, değiştirir ve siler.",
     budget: "Maliyetleri görür, çalışma alanının ve kullandığı Bot’ların bütçesini değiştirir.",
     invite: "Yeni kişiye kendisinde olandan fazlasını veremez.",
