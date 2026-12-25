@@ -105,6 +105,12 @@ history:
     from: draft
     to: ready
     reason: null
+  - at: 2026-12-25T16:06:30.517Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: ready
+    to: ready
+    reason: null
 ---
 
 # Prove the phone app against the whole product
@@ -139,6 +145,13 @@ The full native suite, a manual pass with each screen reader, release build meas
 Proven: All 83 web route files stand in the plan's table and have a screen on the phone; the login, device and invitation pages of the browser are its start and connect screens. Of the procedures the web calls, the phone lacks two that only the desktop app uses (`files.locate`, `devices.alone`) and one of the browser's invitation page (`invitations.check`). No control in 143 recorded Android screens lacks a name, and every one drawn under 44 points, apart from a name inside a sentence, has a wider touch area. The README and the mobile reference were read against the app. Measured on the Android emulator: first screen 1.05 s (limit 2 s), memory 290 to 390 MB while a long chat scrolls (limit 450 MB), installed file 107 MB (limit 120 MB), code download 17 MB (limit 20 MB). Half of the frames of a long scroll took 32 ms or more on a busy computer, which says nothing about a phone.
 
 Not run yet: The suite after a build with no earlier output, the iPad since the latest fixes, both screen readers, the largest text on every primary action, scrolling on a real phone, and one `pnpm run ci` on the pushed commit.
+
+Specs changed or added since then, on simulated phones, each passed on the system named:
+
+- iPhone and Android: `duty`, `follows`, `member`, `menu`, `published`, `shelf`.
+- Android only: `groups`, `topics`, `outcome`, `offers`, `reading`, `moving`. On the iPhone `outcome`, `offers`, `reading` and `moving` failed on faults of the specs, which 6eaf85a2 corrects.
+
+Open for the next run: `outcome`, `offers`, `reading`, `moving`, `groups` and `topics` on the iPhone; `network` on Android, for the words of a chat first opened offline (93436fe6). `groups` and `topics` passed on Android before a3987e06 was committed, with the same change in the tree.
 
 ## Notes
 
