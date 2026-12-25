@@ -363,10 +363,14 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     setOwner: owner,
     webhooksLeft: owner,
   },
+  // `look` reads only for the Bot whose turn it is, under the rules its hand-overs are read by.
   documents: {
     state: account,
     setUp: owner,
     save: account,
+    look: account,
+    looking: manage,
+    setLooking: manage,
   },
   // The working folder is one folder every Bot on the server writes to, and nothing in it says whose
   // conversation a file came from, so whoever browses it reads all of it.

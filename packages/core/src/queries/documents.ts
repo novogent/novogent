@@ -109,3 +109,26 @@ export function useSaveDocument(keep: (file: File) => void) {
     },
   });
 }
+
+/** Whether a Bot looks at its documents before it hands them over, and the switch for it. */
+export function useLooking(botId: string) {
+  const { t } = useTranslation();
+  const { client, orpc, tell } = useApi();
+  const queryClient = useQueryClient();
+  const input = { botId };
+  const looking = useQuery({
+    ...orpc.documents.looking.queryOptions({ input }),
+    meta: { ownErrorState: true },
+  });
+  const change = useMutation({
+    mutationFn: (on: boolean) => client.documents.setLooking({ botId, on }),
+    onSuccess: (saved) =>
+      queryClient.setQueryData(orpc.documents.looking.queryKey({ input }), saved),
+    onError: () => tell({ tone: "error", text: t("botSettings.looksError") }),
+  });
+  return {
+    on: looking.data?.on ?? null,
+    busy: change.isPending,
+    change: (on: boolean) => change.mutate(on),
+  };
+}

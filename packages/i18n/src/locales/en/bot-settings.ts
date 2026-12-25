@@ -14,6 +14,10 @@ export const botSettings = {
     speed: "Speed",
     channels: "In messaging apps",
   },
+  looks: "Look at documents before handing them over",
+  looksNote:
+    "It looks at every page of finished slides, Word and PDF files and repairs what it finds. This takes a little longer and uses more of the model.",
+  looksError: "Couldn’t save this. Check that Hermes is running, then try again.",
   summaryNote: "Changes here start with the next message.",
   helpersNote: "Helpers are copies of the Bot that work on parts of a big task at the same time.",
   known: {

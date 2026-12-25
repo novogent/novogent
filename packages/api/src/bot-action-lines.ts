@@ -634,12 +634,16 @@ export const ACTION_LINES: {
   },
   documents: {
     about:
-      "Word, PDF and PowerPoint files: saving a text as Word or PDF, and what this server can draw.",
+      "Word, PDF and PowerPoint files: checking your own finished document before you hand it over, and saving a text as Word or PDF.",
     actions: {
       state: "Read whether this server can write Word files and draw slides and PDF files.",
       setUp:
         "Set up what writes Word and PDF files and draws slides: a download of several hundred megabytes.",
       save: "Save a report or a Markdown text as a Word or PDF file on a person's device.",
+      look: "Look at your finished slides, Word or PDF file page by page before you hand it over: empty pages, leftover placeholder words, missing pictures, then pictures of the pages.",
+      looking: "Read whether a Bot looks at its finished documents before it hands them over.",
+      setLooking:
+        "Turn on or off that a Bot looks at its finished documents before it hands them over.",
     },
   },
   pages: {
@@ -1073,6 +1077,7 @@ export const ACTION_LINES: {
 
 /** The guide's reference a Bot reads before it runs an action that needs more than its input. */
 export const READ_FIRST: Readonly<Record<string, string>> = {
+  "documents.look": "references/novogent.md",
   "abilities.createSkill": "references/skills.md",
   "abilities.saveSkill": "references/skills.md",
   "abilities.shareSkill": "references/skills.md",

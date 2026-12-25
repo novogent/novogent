@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { mkdtemp, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 
@@ -8,12 +9,14 @@ import { HermesHub } from "@novogent/hermes";
 import { call, ORPCError } from "@orpc/server";
 
 import { testPerson } from "../access/access.fixtures";
+import { botIdOf } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
 import type { Context } from "../context";
 import { appRouter } from "./index";
 
 let store: TestDatabase;
 let hub: HermesHub;
+let ada: string;
 /** The texts Hermes was given to write. */
 let written: string[];
 
@@ -21,6 +24,7 @@ beforeEach(async () => {
   store = createTestDatabase();
   hub = new HermesHub({ install: { home: "/unused", agentDir: "unused", bin: "unused" } });
   await bindTestProfiles(store.db, hub, ["default", "ada"]);
+  ada = botIdOf(hub, "ada");
   written = [];
   Object.assign(hub.api, {
     request: async (_method: string, path: string, options: { body?: Record<string, string> }) => {
@@ -64,7 +68,7 @@ test("a person saves a text they read as a Word file named after it", async () =
   assert.deepEqual(leftOut, { pictures: 1, drawings: 0 });
 });
 
-test("nobody reads the working folder's pictures or sets the server up without the right", async () => {
+test("nobody reads the working folder's pictures, sets the server up or switches a Bot's check without the right", async () => {
   const { documents } = appRouter;
   const deniz = as(await testPerson(store.db, "deniz"));
   const text = { name: "Report", text: "![A](a.png)", format: "docx" as const };
@@ -73,5 +77,16 @@ test("nobody reads the working folder's pictures or sets the server up without t
     refusedAs("FORBIDDEN"),
   );
   await assert.rejects(call(documents.setUp, undefined, deniz), refusedAs("FORBIDDEN"));
+  await assert.rejects(call(documents.setLooking, { botId: ada, on: false }, deniz), ORPCError);
   assert.deepEqual(written, []);
+});
+
+test("a person has no document of a Bot's turn to look at", async () => {
+  const home = await mkdtemp(join(tmpdir(), "novogent-look-"));
+  const deniz = as(await testPerson(store.db, "deniz", { on: [ada] }));
+  await assert.rejects(
+    call(appRouter.documents.look, { path: join(home, "plan.pdf") }, deniz),
+    refusedAs("BAD_REQUEST"),
+  );
+  await rm(home, { recursive: true, force: true });
 });

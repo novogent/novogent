@@ -72,3 +72,33 @@ export const savedDocumentSchema = z.object({
   /** What the text shows in the app and a document cannot hold. */
   leftOut: z.object({ pictures: z.number().int(), drawings: z.number().int() }),
 });
+
+/** What the check by code found on a page of a Bot's document; `page` is null for the whole file. */
+export const lookFindingSchema = z.object({
+  page: z.number().int().nullable(),
+  what: z.enum(["empty-page", "placeholder", "missing-picture"]),
+  text: z.string(),
+});
+export type LookFinding = z.infer<typeof lookFindingSchema>;
+
+/** The most times a Bot looks at one document before it hands it over with what is left. */
+export const LOOK_ROUNDS = 3;
+
+export const lookSchema = z.discriminatedUnion("looked", [
+  z.object({
+    looked: z.literal(true),
+    pages: z.number().int(),
+    round: z.number().int(),
+    roundsLeft: z.number().int(),
+    found: z.array(lookFindingSchema),
+    /** Pictures of the pages, several to one, to open with `vision_analyze`. */
+    pictures: z.array(z.object({ path: z.string(), pages: z.string() })),
+    next: z.string(),
+  }),
+  z.object({
+    looked: z.literal(false),
+    reason: z.enum(["off", "rounds", "cannot-draw", "failed", "elsewhere"]),
+    next: z.string(),
+  }),
+]);
+export type Look = z.infer<typeof lookSchema>;

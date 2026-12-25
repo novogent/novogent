@@ -15,6 +15,10 @@ export const botSettings: Catalog["botSettings"] = {
     speed: "Hız",
     channels: "Mesajlaşma uygulamalarında",
   },
+  looks: "Teslim etmeden önce belgelere bak",
+  looksNote:
+    "Biten slaytların, Word ve PDF dosyalarının her sayfasına bakar ve bulduğunu düzeltir. Biraz daha uzun sürer ve modeli daha çok kullanır.",
+  looksError: "Bu kaydedilemedi. Hermes’in çalıştığına bak, sonra yeniden dene.",
   summaryNote: "Buradaki değişiklikler bir sonraki mesajla başlar.",
   helpersNote: "Yardımcılar, büyük bir işin parçalarını aynı anda yapan Bot kopyalarıdır.",
   known: {

@@ -6,6 +6,9 @@ config_schema:
   answer_style:
     type: object
     description: How the Bot answers, as set on its page in Novogent (tone, length and rules).
+  look_at_documents:
+    type: boolean
+    description: Whether the Bot looks at finished slides and documents before it hands them over. On unless false.
 provides_tools:
   - set_up_bot
   - record_decision

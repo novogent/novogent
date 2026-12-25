@@ -1,17 +1,30 @@
-import { documents } from "@novogent/hermes";
+import { deliverables, documents, looks } from "@novogent/hermes";
 import { findOffice } from "@novogent/installer/documents";
 import { ORPCError } from "@orpc/server";
+import { z } from "zod";
 
+import { BindingError } from "../company/bindings";
+import { companyBot, profileName } from "../company/identity";
+import { lookAt } from "../documents/look";
 import { drawPdf } from "../documents/office";
 import { exportWord, fileNameOf } from "../documents/save";
 import { documentsState, setUpDocuments } from "../documents/setup";
 import { protectedProcedure, superadminProcedure } from "../index";
-import { documentsStateSchema, saveDocumentSchema, savedDocumentSchema } from "../schemas/documents";
+import { botIdSchema } from "../schemas/bots";
+import {
+  documentsStateSchema,
+  lookSchema,
+  saveDocumentSchema,
+  savedDocumentSchema,
+} from "../schemas/documents";
 
 const TYPES = {
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   pdf: "application/pdf",
 };
+
+const botInput = z.object({ botId: botIdSchema });
+const lookingSchema = z.object({ on: z.boolean() });
 
 export const documentsRouter = {
   /** What the server can write and draw, and how a set-up goes. */
@@ -56,5 +69,63 @@ export const documentsRouter = {
         type: TYPES[input.format],
       });
       return { file, leftOut };
+    }),
+
+  /**
+   * Shows the Bot whose turn it is one of its finished files as its reader will see it: what code
+   * finds wrong first, then pictures of the pages.
+   */
+  look: protectedProcedure
+    .input(
+      z.object({
+        /** The file's absolute path. */
+        path: z.string().min(1).max(4096),
+        /** Shows the pages although code found something on them. */
+        anyway: z.boolean().default(false),
+      }),
+    )
+    .output(lookSchema)
+    .handler(async ({ context, input }) => {
+      const botId = context.bot?.profile;
+      if (!botId)
+        throw new ORPCError("BAD_REQUEST", { message: "A Bot looks at its own documents." });
+      try {
+        const hub = await context.hermes(botId);
+        return await lookAt(hub, companyBot(hub, botId), context.installation, input);
+      } catch (error) {
+        if (error instanceof BindingError)
+          return {
+            looked: false as const,
+            reason: "elsewhere" as const,
+            next: "You run on another computer than the company's own, where Novogent draws no pages. Use your document tools, and do not claim a check you did not make.",
+          };
+        if (
+          error instanceof deliverables.DeliverableRefused ||
+          (error instanceof Error && "code" in error && error.code === "ENOENT")
+        )
+          throw new ORPCError("NOT_FOUND", {
+            message: "No such file in your own folder or Hermes's caches. Name its absolute path.",
+          });
+        throw error;
+      }
+    }),
+
+  /** Whether a Bot looks at its finished documents before it hands them over. */
+  looking: protectedProcedure
+    .input(botInput)
+    .output(lookingSchema)
+    .handler(async ({ context, input }) => {
+      const hub = await context.hermes(input.botId);
+      return { on: await looks.readLooks(hub.api, profileName(hub, input.botId)) };
+    }),
+
+  /** Sets it, from the Bot's next document on. */
+  setLooking: protectedProcedure
+    .input(botInput.extend(lookingSchema.shape))
+    .output(lookingSchema)
+    .handler(async ({ context, input }) => {
+      const hub = await context.hermes(input.botId);
+      await looks.saveLooks(hub.api, profileName(hub, input.botId), input.on);
+      return { on: input.on };
     }),
 };

@@ -5,6 +5,7 @@ import { History } from "lucide-react";
 
 import { BotGate } from "@/components/bot-page/rights";
 import { AdvancedSettings } from "@/components/bot-page/settings/advanced";
+import { LooksSetting } from "@/components/bot-page/settings/looks";
 import { PlainSettings } from "@/components/bot-page/settings/plain";
 import { BotSubpage, useBotOf } from "@/components/connections/bot-subpage";
 import { LinkRow, ListGroup, Tile } from "@/components/settings/list";
@@ -34,6 +35,7 @@ function BotSettings({ botId, title }: { botId: string; title: string }) {
         {(data) => (
           <>
             <PlainSettings botId={botId} settings={data.settings} />
+            <LooksSetting botId={botId} />
             <ListGroup>
               <LinkRow
                 to="/settings/changes"
