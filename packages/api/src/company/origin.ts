@@ -30,7 +30,7 @@ import { notesFolder, requireApart } from "./apart";
 import { holdsBotChat } from "./routine-results";
 import { activeBinding } from "./bindings";
 import type { Run, Sender } from "./callbacks";
-import { BOT_CHAT, holderOf, solePerson } from "@novogent/auth/conversations";
+import { BOT_CHAT, deletedTopics, holderOf, solePerson } from "@novogent/auth/conversations";
 import { seesCard, worksWith } from "../access/filters";
 import { isMemoryReview } from "../memory/review";
 import { CardGone, CardRefused } from "./board";
@@ -273,12 +273,13 @@ export async function chatStands(
   session: string,
 ): Promise<boolean> {
   const { db } = source;
-  const [held, topics] = await Promise.all([
+  const [held, topics, deleted] = await Promise.all([
     db
       .select({ id: botConversation.session, userId: botConversation.userId })
       .from(botConversation)
       .where(eq(botConversation.botId, botId)),
     sharedTopicsOf(db, botId),
+    deletedTopics(db),
   ]);
   const may = new Map<string, boolean>();
   for (const { userId } of held)
@@ -287,6 +288,8 @@ export async function chatStands(
   // Losing the right to share ends a person's part, so a topic with a reader left goes on.
   for (const { id, people } of (await readShared(db, [...topics])).values())
     stands.set(id, people.length > 0);
+  // Work a deleted topic started stops with it, though its people come back when it is restored.
+  for (const id of deleted) if (stands.has(id)) stands.set(id, false);
   const known = stands.get(session);
   if (known !== undefined) return known;
   // Hermes knows the Bot Chat, and a chat it compacted, by another id. Asked only when it matters.

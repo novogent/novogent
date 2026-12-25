@@ -148,13 +148,18 @@ export async function provisionBot(
  * sees that Bot, so the caller cannot know the name is taken. A retry gets the same one.
  */
 async function apartFromDeleted(db: Database, installationId: string, name: string) {
-  const [kept] = await db
-    .select({ id: trash.id })
+  const rows = await db
+    .select({ id: trash.id, profile: trash.profile })
     .from(trash)
-    .where(
-      and(eq(trash.kind, "bot"), eq(trash.installationId, installationId), eq(trash.profile, name)),
-    );
-  return kept ? newProfileNameSchema.parse(`${name}-${parseInt(kept.id.slice(0, 6), 16)}`) : name;
+    .where(and(eq(trash.kind, "bot"), eq(trash.installationId, installationId)));
+  const deleted = new Map(rows.map((row) => [row.profile, row.id]));
+  let free = name;
+  // The numbered one may be deleted by now too. A profile name has at most 64 characters.
+  for (let id = deleted.get(free); id !== undefined; id = deleted.get(free)) {
+    const number = `-${parseInt(id.slice(0, 6), 16)}`;
+    free = newProfileNameSchema.parse(`${name.slice(0, 64 - number.length)}${number}`);
+  }
+  return free;
 }
 
 async function create(

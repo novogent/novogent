@@ -112,6 +112,13 @@ export async function recordDeparture(
     .onConflictDoUpdate({ target: botDeparture.botId, set: values });
 }
 
+/** The routines that were on when the Bot's departure was written down. */
+export const runningRoutines = ({ routines }: Pick<Row, "routines">): string[] =>
+  z
+    .array(keptRoutine)
+    .parse(routines)
+    .flatMap(({ routine }) => (routine.status === "on" ? [routine.id] : []));
+
 /** The Bot was not deleted after all. */
 export async function forgetDeparture(db: Database, botId: string): Promise<void> {
   await db.delete(botDeparture).where(eq(botDeparture.botId, botId));

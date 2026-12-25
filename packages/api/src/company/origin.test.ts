@@ -8,6 +8,7 @@ import { boardRoute, goal } from "@novogent/db/schema/goals";
 import { botBinding } from "@novogent/db/schema/installations";
 import { userAppearance } from "@novogent/db/schema/appearance";
 import { memoryService } from "@novogent/db/schema/memory";
+import { trash } from "@novogent/db/schema/trash";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import { HermesHub, routineHooks } from "@novogent/hermes";
 import { z } from "zod";
@@ -504,6 +505,11 @@ test("a conversation starts no more turns once its person may not talk with the 
   for (const session of ["s-chat", "s-olga", "s-both"])
     assert.deepEqual(await stands(session), { allowed: true });
   assert.equal(reached, 0, "Hermes is asked only once somebody lost the Bot");
+  await store.db
+    .insert(trash)
+    .values({ id: "gone", kind: "topic", botId: ada, topic: "s-olga", name: "Olga's" });
+  assert.deepEqual(await stands("s-olga"), { allowed: false, withdrawn: true }, "it is deleted");
+  await store.db.delete(trash);
 
   await testGrant(store.db, "mert", ada);
   hermesChats("s-chat");

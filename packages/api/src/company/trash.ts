@@ -17,12 +17,19 @@ import { askerId, standingBehind, type Asker } from "../access/authority";
 import { rosterWatch } from "../live/roster";
 import { TRASH_DAYS, type TrashItem } from "../schemas/trash";
 import type { Topic } from "../schemas/topics";
+import { runRoutineAction } from "./ability-dispatch";
 import { BindingError } from "./bindings";
 import { budgetDesk } from "./budget";
 import { runChat } from "./chat-dispatch";
 import { assignCard, companyBoard, moveCard } from "./company-board";
 import { decisionDesk } from "./decisions";
-import { forgetDeparture, recordDeparture, settleDeparture, type Moved } from "./departures";
+import {
+  forgetDeparture,
+  recordDeparture,
+  runningRoutines,
+  settleDeparture,
+  type Moved,
+} from "./departures";
 import { directoryOf, discoverBots } from "./identity";
 import { companyDirectory, companyHomes, type CompanySource } from "./installations";
 import { atProfile, type ProfileAction } from "./profile-actions";
@@ -118,6 +125,23 @@ async function takeCardsBack(source: CompanySource, botId: string, asker: Asker)
   }
 }
 
+/** Has a parked Bot that was not deleted after all work as before, with the routines it ran. */
+async function workAgain(source: CompanySource, botId: string, asker: Asker): Promise<void> {
+  const { db } = source;
+  const [left] = await db.select().from(botDeparture).where(eq(botDeparture.botId, botId));
+  await runProfile(source, botId, { op: "unpark" }).catch(() => undefined);
+  for (const routineId of left ? runningRoutines(left) : [])
+    await runRoutineAction(source, botId, { op: "setOn", routineId, on: true }).catch(
+      () => undefined,
+    );
+  await takeCardsBack(source, botId, asker).catch(() => undefined);
+  await forgetDeparture(db, botId);
+  // Unparking lifted every stop, and a budget's or a pause's still stands.
+  await budgetDesk(source)
+    .applyNow()
+    .catch(() => undefined);
+}
+
 /**
  * Deletes a Bot so that it can come back: everything it does stops, and it leaves every list. Its
  * routines, cards and team go to `successor` as before.
@@ -131,19 +155,26 @@ export async function deleteBot(
 ): Promise<{ id: string; moved: Moved | null }> {
   const { db } = source;
   const person = askerId(by.asker);
-  const target = await locateProfile(source, botId);
-  const { bots } = await companyDirectory(source);
-  const name = bots.find((bot) => bot.id === botId)?.name ?? target.bot.profile.name;
-  await recordDeparture(source, botId, person, successor);
-  const row = await runProfile(source, botId, { op: "park" }, signal)
-    .then(async () => {
-      await leaveCards(source, botId, by.asker).catch(() => undefined);
-      return directoryOf(db).putAway(botId, { name, deletedBy: person });
-    })
-    .catch(async (error: unknown) => {
+  // A second owner deleting it meanwhile finds no Bot, and leaves the first one's record alone.
+  const { row, target } = await inTurn(db, async () => {
+    const target = await locateProfile(source, botId);
+    const { bots } = await companyDirectory(source);
+    const name = bots.find((bot) => bot.id === botId)?.name ?? target.bot.profile.name;
+    await recordDeparture(source, botId, person, successor);
+    try {
+      await runProfile(source, botId, { op: "park" }, signal);
+    } catch (error) {
       await forgetDeparture(db, botId);
       throw error;
-    });
+    }
+    try {
+      await leaveCards(source, botId, by.asker).catch(() => undefined);
+      return { row: await directoryOf(db).putAway(botId, { name, deletedBy: person }), target };
+    } catch (error) {
+      await workAgain(source, botId, by.asker);
+      throw error;
+    }
+  });
   if (target.kind === "local") rosterWatch(target.hub).forget(botId);
   // The Bot is gone by now, so a computer that stops answering here changes nothing.
   await homeOf(source, row.installationId)
