@@ -13,6 +13,8 @@ import { DayPicker, Field } from "./controls";
 import { StartFields } from "./start-fields";
 import { EveryField, HoursField, LineField, MonthDayField, YearDayField } from "./rhythm-fields";
 
+const NO_GROUP = "none";
+
 /**
  * When a routine runs and how its results arrive, shared by the new-routine and edit sheets.
  * `kinds` are the rhythms offered: a ready-made routine runs at a time; the person's own may have
@@ -31,6 +33,7 @@ export function WhenFields({
   botName,
   owner,
   channels,
+  groups,
   review,
   past,
   notify = false,
@@ -45,6 +48,7 @@ export function WhenFields({
   botName: string;
   owner: boolean;
   channels: RoutineChoices["channels"];
+  groups: RoutineChoices["groups"];
   review: boolean;
   past: boolean;
   notify?: boolean;
@@ -55,6 +59,7 @@ export function WhenFields({
   const days = useId();
   const date = useId();
   const dateLabel = useId();
+  const group = useId();
   const set = (change: Partial<RoutineDraft>) => onChange({ ...draft, ...change });
   const kindLabel: Record<WhenKind, string> = {
     time: t("routines.form.atTime"),
@@ -204,6 +209,29 @@ export function WhenFields({
             );
           })}
         </ul>
+      ) : null}
+
+      {groups.length > 0 || draft.groupId ? (
+        <Field
+          label={t("routines.group.label")}
+          labelId={group}
+          note={draft.groupId ? t("routines.group.note") : undefined}
+        >
+          <Select
+            name="routine-group"
+            aria-labelledby={group}
+            value={draft.groupId ?? NO_GROUP}
+            onValueChange={(id) => set({ groupId: id === NO_GROUP ? null : id })}
+            className="h-12"
+            options={[
+              { value: NO_GROUP, label: t("routines.group.none") },
+              ...groups.map(({ id, name }) => ({ value: id, label: name })),
+              ...(draft.groupId && !groups.some(({ id }) => id === draft.groupId)
+                ? [{ value: draft.groupId, label: t("routines.group.notYours") }]
+                : []),
+            ]}
+          />
+        </Field>
       ) : null}
 
       {notify ? (

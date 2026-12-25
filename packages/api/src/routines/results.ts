@@ -8,7 +8,7 @@ import type { Routine, RoutineResult, RoutineRun, RunDecision } from "../schemas
 import { routineWaits } from "../waiting/holds";
 
 /** What Novogent keeps of a routine: how its results show, who checks them and why it waits. */
-interface Stored extends Pick<Routine, "reportsTo" | "report" | "waits"> {
+interface Stored extends Pick<Routine, "reportsTo" | "report" | "waits" | "group"> {
   result: "card" | "list";
 }
 export type StoredResults = ReadonlyMap<string, Stored>;
@@ -24,8 +24,13 @@ export async function readResults(db: Database): Promise<StoredResults> {
     routineWaits(db),
   ]);
   const stored = new Map<string, Stored>();
-  for (const { botId, routineId, result, reportsTo } of settings)
-    stored.set(key(botId, routineId), { ...DEFAULTS, result, reportsTo });
+  for (const { botId, routineId, result, reportsTo, groupId, groupMiss } of settings)
+    stored.set(key(botId, routineId), {
+      ...DEFAULTS,
+      result,
+      reportsTo,
+      ...(groupId ? { group: { id: groupId, miss: groupMiss } } : {}),
+    });
   for (const { botId, routineId, status, reviewer, note } of reports) {
     const at = key(botId, routineId);
     if (status !== "clear" && reviewer)
@@ -48,6 +53,10 @@ export function reportOf(
   const { reportsTo, report } = stored.get(key(botId, routineId)) ?? DEFAULTS;
   return { reportsTo, report };
 }
+
+/** The group a routine's results go to too, if any. */
+export const groupOf = (stored: StoredResults, botId: string, routineId: string) =>
+  stored.get(key(botId, routineId))?.group;
 
 /**
  * A routine's result mode: `review` when Hermes hands each result to the Bot (its delivery names

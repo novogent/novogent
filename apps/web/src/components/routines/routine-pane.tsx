@@ -168,6 +168,7 @@ export function RoutinePane({
       ) : null}
 
       {routine.report ? <ReportNote report={routine.report} /> : null}
+      {routine.group ? <GroupNote routine={routine} group={routine.group} /> : null}
 
       {sent ? (
         <p

@@ -51,7 +51,7 @@ import { useFailureText, useRoutineWords } from "./routines.ts";
 
 // After Run now the runs are read every few seconds for this long, so the new run shows up.
 const FAST_AFTER_RUN_MS = 90_000;
-const CHOICES_STALE_MS = 10 * 60_000;
+const CHOICES_STALE_MS = 60_000;
 
 /** What a Bot's routines can be made of and sent to, read once a form opens. */
 function useRoutineChoices(botId: string, open: boolean) {
@@ -62,6 +62,16 @@ function useRoutineChoices(botId: string, open: boolean) {
     staleTime: CHOICES_STALE_MS,
     meta: { ownErrorState: true },
   });
+}
+
+/**
+ * The name of the group a routine posts into; null for one the person does not take part in, whose
+ * name they do not get, and undefined until that was read.
+ */
+export function useRoutineGroup({ botId, group }: Pick<Routine, "botId" | "group">) {
+  const choices = useRoutineChoices(botId, group !== undefined);
+  if (!group || !choices.data) return choices.isError ? null : undefined;
+  return choices.data.groups.find(({ id }) => id === group.id)?.name ?? null;
 }
 
 /** Whether the person is the superadmin, who alone sets what runs on the server itself. */
@@ -371,6 +381,7 @@ export function useNewRoutine({
     problem,
     owner,
     channels: choices.data?.channels ?? [],
+    groups: choices.data?.groups ?? [],
     review: choices.data?.review === true,
     title:
       view.page === "pick"
@@ -459,6 +470,7 @@ export function useEditRoutine({
     problem,
     owner,
     channels: choices.data?.channels ?? [],
+    groups: choices.data?.groups ?? [],
     review: choices.data?.review === true,
     failure,
     footnote:

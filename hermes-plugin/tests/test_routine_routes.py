@@ -61,6 +61,20 @@ class RoutineRoutesTest(unittest.TestCase):
         self.assertEqual(ask("0" * 64).json(), {"routine": None})
         self.assertEqual(ask("not-a-key").status_code, 422)
 
+    def test_a_result_is_posted_to_its_group_by_run_and_a_missing_group_says_so(self):
+        client = self.client()
+        from cron import scheduler_delivery_room
+
+        post = lambda room: client.post("/routines/post", json={
+            "room": room, "routine": "job1", "run": "run1", "name": "Numbers", "text": "@bora 3 left",
+        }).json()
+        with mock.patch.object(scheduler_delivery_room, "deliver_to_room", return_value=None) as deliver:
+            self.assertEqual(post("g-one"), {"error": None})
+        job = {"id": "job1", "name": "Numbers", "execution_id": "run1"}
+        deliver.assert_called_once_with(job, "@bora 3 left", "g-one")
+        # The server knows a group that is gone by these words.
+        self.assertIn("no live Group Chat", post("g-gone")["error"])
+
 
 if __name__ == "__main__":
     unittest.main()

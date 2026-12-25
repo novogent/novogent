@@ -15,6 +15,7 @@ export const ROUTINE_EDIT_FIELDS = [
   "remembers",
   "startsFrom",
   "check",
+  "groupId",
   "on",
 ] as const;
 export const routineEditFieldSchema = z.enum(ROUTINE_EDIT_FIELDS);

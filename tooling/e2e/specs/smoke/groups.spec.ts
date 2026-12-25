@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 
+import { rpc } from "../../src/account.ts";
 import { expectWritten } from "../../src/chat.ts";
 import { unreached } from "../../src/capture.ts";
 import { choose, selectNamed } from "../../src/controls.ts";
@@ -328,6 +329,52 @@ test("Stop ends a running round, and the group's sheet renames it", async ({ pag
       timeout: 60_000,
     });
   });
+});
+
+test("a routine posts its result into the group, and only the Bot it mentions answers", async ({
+  page,
+  owner,
+  stack,
+}) => {
+  const { cookies } = await owner.session();
+  const ref = { botId: fixtures.ada };
+  const words = `Numbers ${tag}`;
+  const made = (await rpc(
+    stack,
+    "routines/create",
+    {
+      ...ref,
+      name: `Smoke numbers ${tag}`,
+      when: { kind: "every", minutes: 10_000 },
+      from: { kind: "own", instruction: `[[scenario: tools @bora ${words}]]` },
+    },
+    cookies,
+    60_000,
+  )) as { id: string };
+  try {
+    await page.goto(`/bots/${fixtures.ada}/routines/${made.id}`);
+    await page.locator('[data-action="edit"]').click();
+    const form = page.locator("dialog[open]");
+    await choose(page, selectNamed(form, "routine-group"), groupId);
+    await form.locator('button[type="submit"]').click();
+    await expect(page.locator('[data-routine-group="in"]')).toContainText(RENAMED, {
+      timeout: 60_000,
+    });
+    await page.locator('[data-action="run"]').click();
+
+    await openGroup(page);
+    const card = log(page).locator("article", { hasText: `Smoke numbers ${tag}` });
+    // The server looks for finished runs once a minute.
+    await expect(card).toContainText(words, { timeout: 180_000 });
+    const answers = (bot: string) =>
+      card.locator(`xpath=following::section[@data-speaker="${bot}"]`);
+    await expect(answers(fixtures.bora)).toHaveCount(1, { timeout: 120_000 });
+    await settled(page);
+    await expect(answers(fixtures.ada)).toHaveCount(0);
+    await expect(answers(fixtures.main)).toHaveCount(0);
+  } finally {
+    await rpc(stack, "routines/remove", { ...ref, routineId: made.id }, cookies);
+  }
 });
 
 test("deleting the group asks once, and the group is gone", async ({ page, capture }, info) => {

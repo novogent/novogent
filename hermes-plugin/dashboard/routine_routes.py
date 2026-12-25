@@ -5,6 +5,8 @@ result into the Bot Chat under a delivery id made from the routine and its run
 (`cron/scheduler_delivery.py`). The Novogent server asks here, so that the turn acts for the person
 the routine runs for. `due` says when each run was due, so that a late one and a missed one can say so.
 `events/preview` reads an app as a routine that starts by itself would, and keeps nothing of it.
+`post` hands a finished run's result to a group. Hermes's own delivery there does not know the people
+of a group, so the server checks them before each one and asks for the post here.
 """
 
 import asyncio
@@ -77,6 +79,27 @@ def _due(asked: Routine) -> list[dict]:
 async def due(asked: Routine) -> dict:
     """The runs that had a time, newest first; one started by hand or by a webhook has none."""
     return {"runs": await asyncio.to_thread(_due, asked)}
+
+
+class Post(BaseModel):
+    room: str = Field(max_length=200)
+    routine: str = Field(max_length=200)
+    run: str = Field(max_length=300)
+    name: str = Field(max_length=400)
+    text: str = Field(min_length=1)
+
+
+def _post(asked: Post) -> str | None:
+    from cron.scheduler_delivery_room import deliver_to_room
+
+    job = {"id": asked.routine, "name": asked.name, "execution_id": asked.run}
+    return deliver_to_room(job, asked.text, asked.room)
+
+
+@router.post("/routines/post")
+async def post(asked: Post) -> dict:
+    """Why the group did not take the result, or no error. A run that was posted is not posted again."""
+    return {"error": await asyncio.to_thread(_post, asked)}
 
 
 class Preview(BaseModel):

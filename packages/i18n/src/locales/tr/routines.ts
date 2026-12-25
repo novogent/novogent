@@ -589,6 +589,21 @@ export const routines: Catalog["routines"] = {
       undelivered: "Hermes yanıt vermedi.",
     },
   },
+  /** The group whose people get a routine's results too. */
+  group: {
+    label: "Bir grupta da",
+    none: "Grup yok",
+    note: "Her sonuç orada rutinin adıyla görünür. Yalnızca @ ile andığı Bot’lar yanıt verir. Başarısız olursa yalnızca sen haber alırsın.",
+    notYours: "Üyesi olmadığın bir grup",
+    to: "Sonuçlar {{group}} grubuna da gider.",
+    toOther: "Sonuçlar, üyesi olmadığın bir gruba da gider.",
+    miss: {
+      person:
+        "Son sonuç gruba gitmedi, çünkü bu rutinin adına çalıştığı kişi artık grupta değil. Sonuç {{bot}} ile sohbette.",
+      bot: "Son sonuç gruba gitmedi, çünkü {{bot}} artık grupta değil. Sonuç {{bot}} ile sohbette.",
+      gone: "Son sonuç gruba gitmedi, çünkü grup artık yok. Sonuç {{bot}} ile sohbette.",
+    },
+  },
   /** One run that reads as usual and neither sends nor changes anything. */
   trial: {
     try: "Dene",

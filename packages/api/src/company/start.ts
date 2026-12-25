@@ -23,10 +23,11 @@ import { followOverdue } from "./overdue";
 import { followPlans } from "./work-plans";
 import { followTrash } from "./trash";
 import { organizationDesk, type OrganizationFile } from "./organization";
-import { heldSendsFile, readPolicy, renderConduct, renderPolicy } from "./policy";
+import { checkSendsFile, heldSendsFile, readPolicy, renderConduct, renderPolicy } from "./policy";
 import { rewordReviews } from "./review-prompts";
 import { reminderDesk } from "./reminders";
 import { waitDesk } from "../waits/start";
+import { followGroupPosts } from "../routines/group-posts";
 import { followRoutineReports } from "./routine-reports";
 import { followStandingWork } from "./standing-work";
 import type { TurnMoment } from "./turn";
@@ -163,6 +164,7 @@ export function startCompany(
       const lookForDepartures = followDepartures(options, options.log);
       const lookAtTrash = followTrash(options, options.log);
       const lookAtRoutines = followRoutineReports(options, options.log);
+      const postToGroups = followGroupPosts(options, options.log);
       const waiting = repairDesk(options);
       const lookAtData = followData(options, options.log);
       const lookForOverdue = followOverdue(options, options.log);
@@ -173,6 +175,7 @@ export function startCompany(
         await writePromptFile(hub, "operating-policy.md", renderPolicy(policy));
         await writePromptFile(hub, "conduct.md", renderConduct(policy));
         await writePromptFile(hub, "held-sends.json", heldSendsFile(policy));
+        await writePromptFile(hub, "check-sends.json", checkSendsFile(policy));
         if (await publishWorkPlace(options.db, hub))
           options.log(
             "company: the rule that Bots work only on their own computer also stands for another installation on this Hermes, and was left in place",
@@ -292,6 +295,7 @@ export function startCompany(
             options.log(`company: what waits was not looked at (${String(error)})`);
           });
           await lookAtRoutines();
+          await postToGroups();
           await lookAtData();
           await lookForOverdue();
           await lookForFinished();

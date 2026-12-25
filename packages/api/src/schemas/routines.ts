@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { botIdSchema } from "./bots";
 import { cronFields, isMonthDay } from "./cron-line";
+import { GROUP_ID_PATTERN } from "./group-id.ts";
 import { previewRefSchema } from "./file-ref";
 import { modelPickSchema, thinkingSchema } from "./models";
 import { routineWaitSchema } from "./repairs";
@@ -153,6 +154,9 @@ export type RoutineCheck = z.input<typeof routineCheckSchema>;
 /** A web page a routine watches: its Bot wakes only for a run that finds the page changed. */
 export const routineWatchSchema = z.url({ protocol: /^https?$/ }).max(2000);
 
+/** The group a routine's results also go to. */
+export const routineGroupSchema = z.string().regex(GROUP_ID_PATTERN);
+
 export const routineSchema = z.object({
   id: routineIdSchema,
   botId: botIdSchema,
@@ -196,6 +200,14 @@ export const routineSchema = z.object({
    */
   delivery: z.object({ chat: z.boolean(), channels: z.array(z.string()) }),
   result: routineResultSchema,
+  /**
+   * The group whose people get each result too, for whoever takes part in it by name. `miss` says why
+   * the newest one stayed out: the `person` the routine runs for or its `bot` left, or the group is
+   * `gone` or did not take it.
+   */
+  group: z
+    .object({ id: routineGroupSchema, miss: z.enum(["person", "bot", "gone"]).nullable() })
+    .optional(),
   /**
    * The Bot that checks every result; null when only what goes wrong is checked, by the nearest Bot
    * above this one in the chart, else the main Bot.
@@ -328,6 +340,8 @@ export const listedRunSchema = routineRunSchema.extend({
   /** The routine's name as a person reads it. */
   routine: z.string(),
   result: routineResultSchema,
+  /** Why this newest result stayed out of the routine's group; absent when it did not. */
+  groupMiss: z.enum(["person", "bot", "gone"]).optional(),
 });
 export type ListedRun = z.infer<typeof listedRunSchema>;
 
@@ -372,6 +386,8 @@ export const routineChoicesSchema = z.object({
   presets: z.array(presetSchema),
   /** Connected messaging platforms that can carry results too. */
   channels: z.array(z.object({ id: channelIdSchema, name: z.string() })),
+  /** The groups the caller and the Bot are both in, which can get results too. */
+  groups: z.array(z.object({ id: routineGroupSchema, name: z.string() })),
   /** Whether the Bot can review results in the caller's chat: Hermes delivers to the Bot Chat alone. */
   review: z.boolean(),
 });
@@ -386,6 +402,11 @@ export const createRoutineInputSchema = z.object({
   /** The zone the time is read in; the company's without one. */
   timezone: timezoneSchema.optional(),
   channels: z.array(channelIdSchema).max(8).default([]),
+  /**
+   * A group the caller and the Bot are both in, which gets each result too. Only the Bots the result
+   * mentions there answer it. A failure never goes there.
+   */
+  groupId: routineGroupSchema.optional(),
   result: routineResultSchema.default("card"),
   /** Read this page first, and wake the Bot only when it changed since the last run. */
   watch: routineWatchSchema.optional(),
@@ -430,6 +451,8 @@ export const updateRoutineInputSchema = routineRefSchema.extend({
   when: whenSchema.optional(),
   timezone: timezoneSchema.optional(),
   channels: z.array(channelIdSchema).max(8).optional(),
+  /** The group that gets each result too, as in `create`; null for none. */
+  groupId: routineGroupSchema.nullable().optional(),
   result: routineResultSchema.optional(),
   /** null runs it on the Bot's own model again. */
   model: modelPickSchema.nullable().optional(),

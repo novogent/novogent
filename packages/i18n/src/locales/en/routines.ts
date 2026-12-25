@@ -588,6 +588,21 @@ export const routines = {
       undelivered: "Hermes didn’t answer.",
     },
   },
+  /** The group whose people get a routine's results too. */
+  group: {
+    label: "Also in a group",
+    none: "No group",
+    note: "Each result shows there under the routine’s name. Only the Bots it mentions with @ answer. If it fails, only you hear of it.",
+    notYours: "A group you’re not in",
+    to: "Results also go to the group {{group}}.",
+    toOther: "Results also go to a group you’re not in.",
+    miss: {
+      person:
+        "The last result stayed out of the group, because the person this routine runs for is no longer in it. It is in the chat with {{bot}}.",
+      bot: "The last result stayed out of the group, because {{bot}} is no longer in it. It is in the chat with {{bot}}.",
+      gone: "The last result stayed out of the group, because the group is gone. It is in the chat with {{bot}}.",
+    },
+  },
   /** One run that reads as usual and neither sends nor changes anything. */
   trial: {
     try: "Try it",

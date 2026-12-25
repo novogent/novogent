@@ -126,6 +126,7 @@ export function NewRoutineSheet({
           botId={botId}
           botName={botName}
           channels={form.channels}
+          groups={form.groups}
           review={form.review}
           checks={form.owner}
           past={problem === "past"}
@@ -212,6 +213,7 @@ function PageForm({
   botId,
   botName,
   channels,
+  groups,
   review,
   checks,
   past,
@@ -226,6 +228,7 @@ function PageForm({
   botId: string;
   botName: string;
   channels: { id: string; name: string }[];
+  groups: { id: string; name: string }[];
   review: boolean;
   /** Only an owner sets a check, which runs on the server itself. */
   checks: boolean;
@@ -322,6 +325,7 @@ function PageForm({
             botName={botName}
             owner={checks}
             channels={channels}
+            groups={groups}
             review={review}
             past={past}
             notify

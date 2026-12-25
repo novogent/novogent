@@ -70,6 +70,8 @@ export interface RoutineDraft {
   zone: string | null;
   /** Messaging platforms that receive the result besides the Bot's chat. */
   channels: string[];
+  /** The group whose people get the result too; null for none. */
+  groupId: string | null;
   /** A file of the working folder to run first, with its arguments, as one line; empty for none. */
   check: string;
   /** How its results reach people: a card in the chat, the Bot's review, or the list alone. */
@@ -214,6 +216,7 @@ const blank = (now: number, zone: string = readerZone()): RoutineDraft => {
     onceDate: dayKey(next, zone),
     zone,
     channels: [],
+    groupId: null,
     check: "",
     result: "card",
     notify: "needs",
@@ -254,6 +257,7 @@ export function editDraft(routine: Routine, now: number): RoutineDraft {
     starts: startDraft(routine),
     instruction: routine.instruction,
     channels: [...routine.delivery.channels],
+    groupId: routine.group?.id ?? null,
     check: checkLine(routine.check),
     result: routine.result,
   };
@@ -409,6 +413,7 @@ export function createInput(
     when,
     timezone: draftZone(draft),
     channels: draft.channels,
+    ...(draft.groupId ? { groupId: draft.groupId } : {}),
     result: draft.result,
     notify: draft.notify,
     // A check already compares what is there now with what was there before.
@@ -478,6 +483,7 @@ export function updateInput(
       ? { when, ...(draft.zone ? { timezone: draft.zone } : {}) }
       : {}),
     ...(sameChannels ? {} : { channels: draft.channels }),
+    ...(draft.groupId === (routine.group?.id ?? null) ? {} : { groupId: draft.groupId }),
     ...(draft.result === routine.result ? {} : { result: draft.result }),
     ...(startKey(startsWhen) === startKey(routine.startsWhen) ? {} : { startsWhen }),
     ...(watch === routine.watch ? {} : { watch }),

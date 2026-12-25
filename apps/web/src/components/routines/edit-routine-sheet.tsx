@@ -99,6 +99,7 @@ export function EditRoutineSheet({
           botName={botName}
           owner={form.owner}
           channels={form.channels}
+          groups={form.groups}
           review={form.review}
           past={problem === "past"}
         />

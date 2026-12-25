@@ -660,6 +660,26 @@ export async function listRooms(hub: HermesHub): Promise<HermesRoom[]> {
   return rooms;
 }
 
+const postedSchema = z.object({ error: z.string().nullable() });
+
+/**
+ * Posts a routine's result to a group under the routine's name, by Hermes's own delivery there, so
+ * only the Bots it mentions answer. The same run is posted once however often this is called. False
+ * when this Hermes keeps no such group.
+ */
+export async function postRoutineResult(
+  hub: HermesHub,
+  said: { room: string; routine: string; run: string; name: string; text: string },
+): Promise<boolean> {
+  const { error } = await hub.api.request("POST", "/api/plugins/novogent/routines/post", {
+    body: said,
+    schema: postedSchema,
+  });
+  if (error === null) return true;
+  if (error.includes("no live Group Chat")) return false;
+  throw new Error(error);
+}
+
 export interface NewRoomMember {
   /** The permanent seat in the room log, independent of the profile name used for execution. */
   memberId: string;

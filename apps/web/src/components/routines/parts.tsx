@@ -1,6 +1,6 @@
 import type { Routine, RoutineList } from "@novogent/api/schemas/routines";
 import type { GalleryKey } from "@novogent/core";
-import { useBotOf, useRoutineWait, useSkipWaiting } from "@novogent/core/queries";
+import { useBotOf, useRoutineGroup, useRoutineWait, useSkipWaiting } from "@novogent/core/queries";
 import { joinList, useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Field } from "@novogent/ui/components/field";
@@ -119,6 +119,32 @@ export function ReportNote({ report }: { report: NonNullable<Routine["report"]> 
       <p className="font-semibold">{t(`routines.detail.report.${report.status}`, { name })}</p>
       {report.note ? <p className="mt-1 break-words text-ink-2">{report.note}</p> : null}
     </div>
+  );
+}
+
+/** The group a routine's results also go to, or why the newest one stayed out of it. */
+export function GroupNote({
+  routine,
+  group,
+}: {
+  routine: Routine;
+  group: NonNullable<Routine["group"]>;
+}) {
+  const { t } = useTranslation();
+  const name = useRoutineGroup(routine);
+  const { name: bot } = useBotOf(routine.botId);
+  if (name === undefined && !group.miss) return null;
+  return (
+    <p
+      data-routine-group={group.miss ?? "in"}
+      className="mt-3 rounded-xl bg-fill-1 px-3.5 py-3 text-footnote break-words compact:text-subhead"
+    >
+      {group.miss
+        ? t(`routines.group.miss.${group.miss}`, { bot })
+        : name
+          ? t("routines.group.to", { group: name })
+          : t("routines.group.toOther")}
+    </p>
   );
 }
 

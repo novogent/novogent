@@ -136,6 +136,12 @@ export function RoutineResult({
         <p className="text-subhead text-pretty break-words text-ink-2">{line}</p>
       ) : null}
 
+      {run?.groupMiss ? (
+        <p className="text-footnote text-pretty text-ink-2">
+          {t(`routines.group.miss.${run.groupMiss}`, { bot: ctx.botName })}
+        </p>
+      ) : null}
+
       {waiting > 0 ? (
         <p className="w-fit rounded-full bg-warning-soft px-2.5 py-0.5 text-footnote font-medium text-ink">
           {t("chat.run.needsYou", { count: waiting })}
