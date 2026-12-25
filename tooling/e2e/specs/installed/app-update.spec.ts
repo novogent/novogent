@@ -35,7 +35,12 @@ test.beforeEach(async ({ stack }) => {
       new URL(path, stack.web),
       {
         method: incoming.method,
-        headers: { ...asked, "accept-encoding": "identity" },
+        headers: {
+          ...asked,
+          "accept-encoding": "identity",
+          // The server runs a call only for its own pages, and this proxy is not one of them.
+          ...(asked.origin ? { origin: stack.web } : {}),
+        },
       },
       (from) => {
         const page = from.headers["content-type"]?.includes("text/html");
