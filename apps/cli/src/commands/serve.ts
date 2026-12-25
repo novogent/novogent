@@ -1,4 +1,11 @@
 import { recoverInstalledRestore } from "@novogent/installer/backup";
+import {
+  containerData,
+  DATA_LOST_WARNING,
+  holdInstallation,
+  requireCompanyData,
+  START_NEW,
+} from "@novogent/installer/company-data";
 import { createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -129,15 +136,19 @@ function redirectOutput(file: string) {
   process.stderr.write = write;
 }
 
+const say = (line: string) => console.error(`[novogent] ${line}`);
+
 /** `novogent serve`: runs the server of the installation at `home` in this process. */
 export async function serve(options: { home: string; log?: string }): Promise<void> {
   if (options.log) redirectOutput(options.log);
   const layout = layoutOf(options.home);
+  // First of all: a second server would close the running one's remote access below.
+  await holdInstallation(layout.home, say);
   // While the port is not ours, nothing may send the company's visitors to it: before the start,
   // where a server that was killed left the ways open, and after one that failed.
   const closeRemote = () =>
     abandonServer(layout).catch((problem: Error) =>
-      console.error(`[novogent] Remote access did not close: ${problem.message}`),
+      say(`Remote access did not close: ${problem.message}`),
     );
   // A service manager's own PATH may not reach `tailscale`; the server takes this one too.
   process.env.PATH = readEnvFile(layout.env).PATH || process.env.PATH;
@@ -150,9 +161,7 @@ export async function serve(options: { home: string; log?: string }): Promise<vo
   }
   // The server made its database just now; the folder kept it closed until here.
   securePrivate(layout);
-  await announceServer(layout, Number(process.env.PORT), (line) =>
-    console.error(`[novogent] ${line}`),
-  );
+  await announceServer(layout, Number(process.env.PORT), say);
 }
 
 async function startServer(layout: Layout): Promise<void> {
@@ -161,6 +170,15 @@ async function startServer(layout: Layout): Promise<void> {
   const pkg = packageParts(root);
   const env = serverEnvironment(layout, pkg, process.env);
   assertOwnHome(layout.home, env.HERMES_HOME);
+  // Before a secret or a database is made, which would look like a company's.
+  for (const line of requireCompanyData({
+    home: layout.home,
+    url: env.DATABASE_URL ?? "",
+    hermesRoot: hermesRoot({ home: env.HERMES_HOME || undefined }),
+    startNew: env[START_NEW],
+  }))
+    say(line);
+  if (containerData(layout.home) === "lost") say(DATA_LOST_WARNING);
   // Before the server opens its files, so an installation made open is closed at its next start.
   securePrivate(layout);
   env.BETTER_AUTH_SECRET ||= ensureSecret(layout.secret);
@@ -178,9 +196,7 @@ async function startServer(layout: Layout): Promise<void> {
     await ensurePlugin(layout, env, pluginSource(layout, root));
   } catch (error) {
     // The server still runs: Bots work without the plugin's company tools until it is fixed.
-    console.error(
-      `[novogent] Novogent's Hermes plugin could not be turned on: ${(error as Error).message}`,
-    );
+    say(`Novogent's Hermes plugin could not be turned on: ${(error as Error).message}`);
   }
 
   // varlock reads the server's schema from the working directory when the server loads.

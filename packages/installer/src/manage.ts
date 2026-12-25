@@ -12,6 +12,8 @@ import {
   runRestore,
   type RestoreStage,
 } from "./backup";
+import { databaseOf } from "./backup/make";
+import { newerMigrations } from "./company-data";
 import { commitAccess } from "./access-change";
 import { defaultHermesHome, detectHermes, hermesHomeRoot, inspectHome } from "./detect/hermes";
 import { detectSystem } from "./detect/system";
@@ -343,6 +345,21 @@ export async function rollback(ui: Ui, home: string): Promise<number> {
     return 1;
   }
   const children = installedWorkspaces(layout, state);
+  // The older version refuses a database a newer one changed, so say it while this one still runs.
+  const undo = join(layout.home, "updates", active ?? "");
+  const changed = [
+    { file: databaseOf(layout), saved: join(undo, "novogent.db") },
+    ...children.map((child) => ({
+      file: child.layout.database,
+      saved: join(undo, "workspaces", child.record.id, "novogent.db"),
+    })),
+  ].filter(({ file }) => newerMigrations(file, join(root, "migrations")).length > 0);
+  if (changed.length > 0) {
+    ui.fail(ui.t("rollback.newerData"));
+    for (const paths of changed.filter(({ saved }) => existsSync(saved)))
+      ui.info(ui.t("rollback.savedData", paths));
+    return 1;
+  }
   const { version, folder, workspaces } = readPackage(root);
   if (children.length && workspaces !== 1) {
     ui.fail(ui.t("update.incompatible"));

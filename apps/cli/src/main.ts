@@ -29,6 +29,7 @@ import {
   type Translate,
 } from "@novogent/installer";
 import { trustSystemCertificates } from "@novogent/installer/certificates";
+import { isStartRefused } from "@novogent/installer/company-data";
 import { installRelease } from "@novogent/installer/release";
 
 import { onboard } from "./commands/onboard";
@@ -315,7 +316,9 @@ main(process.argv.slice(2)).then(
   },
   (error: unknown) => {
     process.stderr.write(
-      `${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`,
+      isStartRefused(error)
+        ? `${error.message}\n`
+        : `${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`,
     );
     process.exitCode = 1;
   },

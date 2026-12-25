@@ -596,6 +596,10 @@ export const installer: Catalog["installer"] = {
   rollback: {
     incompatible:
       "Bu sürüm çalışma alanının Bot kimliklerini okuyamaz. Önceki sürüm kendi veritabanı ve çalışma klasörleriyle birlikte geri yüklenmelidir.",
+    newerData:
+      "Hiçbir şey değiştirilmedi. Şu an çalışan sürüm veritabanını değiştirdi, bu yüzden önceki sürüm onu açamaz.",
+    savedData:
+      "Veritabanının o güncellemeden önceki hâli {{saved}} yolunda duruyor. Ona dönmek için novogent stop çalıştır, {{file}} dosyasını ve yanındaki -wal, -shm ve -journal ile biten dosyaları başka bir klasöre taşı, saklanan veritabanını {{file}} yoluna kopyala ve novogent rollback komutunu yeniden çalıştır. Güncellemeden sonra Novogent’e kaydedilenler o zaman eksik kalır.",
     none: "Geri dönülecek daha eski bir sürüm yok.",
     done: "{{folder}} sürümüne dönüldü.",
   },

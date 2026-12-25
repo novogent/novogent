@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
 import { DEFAULT_PORT, layoutOf, packageParts } from "@novogent/installer";
-import { assertOwnHome, serverEnvironment } from "./serve.ts";
+import { isStartRefused, markCompanyStarted } from "@novogent/installer/company-data";
+import { assertOwnHome, serve, serverEnvironment } from "./serve.ts";
 
 const home = mkdtempSync(join(tmpdir(), "novogent-serve-"));
 const layout = layoutOf(home);
@@ -86,4 +87,17 @@ test("an installation folder inside the Hermes home's company folder is refused"
   assert.throws(() => assertOwnHome("/opt/data/novogent/server", "/opt/data"), /company folder/);
   assertOwnHome("/opt/data/.novogent", "/opt/data");
   assertOwnHome("/opt/data/novogent-two", "/opt/data");
+});
+
+test("a start without the company's database refuses before it makes a secret or an owner code", async (t) => {
+  const lost = mkdtempSync(join(tmpdir(), "novogent-serve-lost-"));
+  t.after(() => rmSync(lost, { recursive: true, force: true }));
+  const files = layoutOf(lost);
+  markCompanyStarted(lost);
+  await assert.rejects(
+    serve({ home: lost }),
+    (error: unknown) => isStartRefused(error) && error.message.includes(files.database),
+  );
+  for (const file of [files.secret, files.ownerCode, files.database])
+    assert.equal(existsSync(file), false, file);
 });

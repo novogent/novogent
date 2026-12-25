@@ -37,6 +37,8 @@ Each app declares its variables in a committed varlock schema with empty values;
 
 Empty Hermes settings fall back to Hermes's own defaults (the `hermes` on `PATH` and its home). For development, `HERMES_HOME` points at `.dev/hermes`, `HERMES_GATEWAY_LOCK_DIR` at `.dev/locks` and `NOVOGENT_WORKSPACE` at `.dev/workspace` ([development Hermes](development-hermes.md)). The server starts its own Hermes API host (`hermes serve`) on 127.0.0.1 at a port the OS picks, so the host takes none of the block's ports. The maintainer enters secrets; agents never type them (AGENTS.md "Keep credentials and personal data out").
 
+`novogent serve` also reads `NOVOGENT_START_NEW`, from the process or `novogent.env`: `yes` lets it start a new company where an earlier one's data is missing, which it refuses otherwise ([deploy](../../deploy/README.md#keep-the-data)). Remove it once the new owner account exists.
+
 ## Command notes
 
 - `pnpm hermes:contract` sets `HERMES_HOME`, `HERMES_GATEWAY_LOCK_DIR` and `NOVOGENT_WORKSPACE` to the development home itself and needs `pnpm dev:fake-model` running; [the contract script](../../packages/hermes/scripts/contract.ts) refuses any other Hermes home, because it starts a turn.

@@ -218,6 +218,24 @@ test("a clean trial switches to the new version and keeps the database as it was
   );
 });
 
+test("going back stops while the older version could not open the database, and names the saved one", async (t) => {
+  const { home, layout, nextRoot } = installation(
+    t,
+    'console.log(JSON.stringify({ applied: ["20261210000000_note"], problems: [] }));\n',
+  );
+  const { ui, said } = await recordingUi();
+  assert.equal(await update(ui, home, nextRoot, false), 0, said.join("\n"));
+  const database = new DatabaseSync(layout.database);
+  database.exec(
+    "CREATE TABLE __drizzle_migrations (id INTEGER PRIMARY KEY, name TEXT); INSERT INTO __drizzle_migrations (name) VALUES ('20261210000000_note');",
+  );
+  database.close();
+  assert.equal(await rollback(ui, home), 1);
+  assert.equal(realpathSync(layout.current), realpathSync(nextRoot));
+  const saved = join(home, "updates", folderOf("0.0.2", "2026-12-10T00:00:00.000Z"), "novogent.db");
+  assert.ok(said.at(-1)?.includes(saved), said.join("\n"));
+});
+
 /** Every file and link under the installation with its content, to show that nothing changed. */
 const filesIn = (home: string) =>
   readdirSync(home, { recursive: true, withFileTypes: true })

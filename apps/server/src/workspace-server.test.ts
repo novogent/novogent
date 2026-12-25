@@ -184,8 +184,11 @@ if (!["profile list","plugins enable novogent"].includes(process.argv.slice(2).j
     await server.close();
     rmSync(home, { recursive: true, force: true });
   });
+  const mark = join(home, "company-started");
+  assert.equal(existsSync(mark), false);
   const primary = await signUp(host, env.NOVOGENT_OWNER_CODE);
   assert.equal(primary.status, 200);
+  assert.ok(existsSync(mark), "the first account marks the installation as a company's");
   assert.ok(primary.cookie);
   const status = "/api-reference/access/status";
   const list = "/api-reference/workspaces/list";

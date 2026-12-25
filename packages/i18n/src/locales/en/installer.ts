@@ -595,6 +595,10 @@ export const installer = {
   rollback: {
     incompatible:
       "This version cannot read workspace Bot IDs. Restore the earlier version with its own database and workspace folders.",
+    newerData:
+      "Nothing was changed. The version you run now has changed the database, so the earlier version cannot open it.",
+    savedData:
+      "The database as it was before that update is at {{saved}}. To go back to it, run novogent stop, move {{file}} and the files beside it that end in -wal, -shm and -journal to another folder, copy the saved database to {{file}}, and run novogent rollback again. What was recorded in Novogent since the update is then missing.",
     none: "There is no earlier version to go back to.",
     done: "Back on {{folder}}.",
   },

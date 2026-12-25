@@ -37,7 +37,9 @@ import { NOVOGENT_VERSION } from "@novogent/api/version";
 import { trustedOriginsFor } from "@novogent/auth";
 import { APP_BRIDGE } from "@novogent/core/app-bridge";
 import { markdownReport } from "@novogent/core/markdown";
+import { hasAccount } from "@novogent/auth/access";
 import { requireCompatibleStore, startMigrations } from "@novogent/db/migrate";
+import { markCompanyStarted } from "@novogent/installer/company-data";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
 import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
 import { onError } from "@orpc/server";
@@ -118,6 +120,15 @@ export async function workspaceApplication(
       if (saved) log(`The database as it was before this version is kept at ${saved}`);
     } else await requireCompatibleStore(db.$client);
 
+    // Kept beside the database, so a later start that finds no account knows one is missing.
+    let started = !ENV.NOVOGENT_HOME;
+    const markStarted = async () => {
+      if (started || !ENV.NOVOGENT_HOME || !(await hasAccount(db))) return;
+      markCompanyStarted(ENV.NOVOGENT_HOME);
+      started = true;
+    };
+    await markStarted();
+
     const app = new Hono();
     const development = ENV.NODE_ENV === "development";
     const apiHandler = apiHandlerFor(development);
@@ -159,13 +170,16 @@ export async function workspaceApplication(
 
     const proxies = trustedProxies(ENV.TRUSTED_PROXIES);
     app.use("/api/auth/*", limitBody(SIGNED_OUT_BODY));
-    app.on(["POST", "GET"], "/api/auth/*", async (c) =>
-      signIn.handler(
+    app.on(["POST", "GET"], "/api/auth/*", async (c) => {
+      const answer = await signIn.handler(
         c.req.raw,
         clientAddress(c.req.raw.headers, getConnInfo(c).remote.address, proxies),
         reachedAddress(c.env),
-      ),
-    );
+      );
+      // The account exists by now, so a mark that fails must not turn its answer into an error.
+      await markStarted().catch((error: unknown) => log(`company mark: ${String(error)}`));
+      return answer;
+    });
 
     // What an installer, a container's health check or a proxy asks to learn the server is up.
     app.get("/api/health", (c) => c.json({ ok: true, version: NOVOGENT_VERSION }));

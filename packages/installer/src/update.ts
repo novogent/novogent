@@ -68,7 +68,7 @@ export function pendingUpdate(home: string, source: string): { from: string; to:
 
 type Workspaces = ReturnType<typeof installedWorkspaces>;
 
-/** Room an update needs beside the database's two copies: the new version's own packages. */
+/** Room an update needs beside the database's copies: the new version's own packages. */
 const VERSION_ROOM = 512 * 1024 * 1024;
 /**
  * How long the new version has to answer, beyond what its migrations took on the copy; its start
@@ -230,8 +230,9 @@ function pruneUndo(layout: Layout): void {
 }
 
 /**
- * Whether the disk holds what the update writes: two copies of each database, the new version, and
- * each Honcho's dump with the reserve a dump leaves free.
+ * Whether the disk holds what the update writes: three copies of each database (the saved one, and
+ * the two the new version's first start makes), the new version, and each Honcho's dump with the
+ * reserve a dump leaves free.
  */
 async function hasRoom(ui: Ui, layout: Layout, workspaces: Workspaces): Promise<boolean> {
   const companies = [
@@ -241,7 +242,7 @@ async function hasRoom(ui: Ui, layout: Layout, workspaces: Workspaces): Promise<
   let needed = VERSION_ROOM;
   let memory = 0;
   for (const { home, database } of companies) {
-    needed += 2 * databaseBytes(database);
+    needed += 3 * databaseBytes(database);
     memory += await honchoBytes(home);
   }
   if (memory > 0) needed += memory + KEEP_FREE_BYTES;

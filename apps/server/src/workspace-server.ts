@@ -23,6 +23,7 @@ import {
   type WorkspaceSource,
 } from "@novogent/installer";
 import { recoverInstalledRestore } from "@novogent/installer/backup";
+import { isStartRefused, requireCompanyData } from "@novogent/installer/company-data";
 
 import { workspaceApplication, type WorkspaceApplication } from "./application";
 import type { CoercedEnvSchema } from "./env";
@@ -170,6 +171,8 @@ export async function startWorkspaceServer(env: CoercedEnvSchema) {
     if (targets.has(local)) throw new Error("Duplicate workspace host");
     if (!fresh) {
       await recoverInstalledRestore(layout.home);
+      for (const line of requireCompanyData({ home: layout.home, url: `file:${layout.database}` }))
+        console.log(`[${record.id}] ${line}`);
       if (!statSync(layout.database).size || !existsSync(layout.hermesHome))
         throw new Error("Workspace data missing");
     }
@@ -294,8 +297,12 @@ export async function startWorkspaceServer(env: CoercedEnvSchema) {
         const layout = workspaceLayout(source.home, record.id, source.protectedPaths);
         const workspace = await prepare(record, layout, false);
         workspace.publish();
-      } catch {
-        console.error(`Workspace ${record.id} is offline. Check its files, migrations and ports.`);
+      } catch (error) {
+        console.error(
+          isStartRefused(error)
+            ? `Workspace ${record.id} is offline. ${error.message}`
+            : `Workspace ${record.id} is offline. Check its files, migrations and ports.`,
+        );
       }
     }
   }
