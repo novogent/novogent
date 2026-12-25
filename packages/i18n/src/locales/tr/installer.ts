@@ -556,6 +556,10 @@ export const installer: Catalog["installer"] = {
     missingMemory: "Belleğin veritabanı bu yedekte yok: Honcho’su çalışmıyordu.",
     missingHermesFiles:
       "Hermes kendi bölümünden bazı dosyaları dışarıda bıraktı; geri kalanı yedekte.",
+    missingMemoryElsewhere:
+      "Belleğin veritabanı bu yedekte yok: servisi Novogent’ten ayrı çalışıyor. Onu çalıştığı yerde yedekle.",
+    otherUser:
+      "Bu komut Novogent’i çalıştıran kullanıcıyla çalışmalı, yoksa Novogent’in okuyamadığı dosyalar bırakır. Konteynerde docker exec ya da docker compose exec’ten hemen sonra --user hermes ekle.",
     folderFailed: "Yedek klasörüne kopyalanamadı.",
     s3Failed: "Depoya yüklenemedi.",
   },
@@ -569,6 +573,14 @@ export const installer: Catalog["installer"] = {
     opened: "{{date}} tarihli yedek açıldı",
     wrongKey: "Bu kurtarma anahtarı yedeği açmıyor.",
     notABackup: "Bu dosya bir Novogent yedeği değil ya da bozuk.",
+    otherVersion:
+      "Bu yedeği Novogent’in ya da Hermes’in başka bir sürümü almış, bu yüzden hiçbir şey değiştirilmedi. Yedeği onu alan sürümle geri yükle, sonra güncelle.",
+    otherAccess:
+      "Bu Novogent’te yedektekilerden farklı hesaplar var, bu yüzden hiçbir şey değiştirilmedi. Yedeği yeni ve boş bir Novogent’e, orada kimse hesap oluşturmadan geri yükle.",
+    nextStart:
+      "Yedek denetlendi ve hazır. Novogent şimdi duruyor ve yedeği konteyneri yeniden başlarken yerine koyacak. Konteyner bir dakika içinde kendiliğinden başlamazsa onu başlat. Geri yüklemenin bittiği konteynerin günlüğünde yazar.",
+    nextStartUndo:
+      "Sonradan geri almak için {{file}} yedeğini aynı kurtarma anahtarıyla geri yükle.",
     summaryTitle: "Yedekte olanlar",
     summary: "{{date}} tarihinde Novogent {{novogent}} ve Hermes {{hermes}} ile alındı.",
     summaryMemory: "Belleğin veritabanı içinde.",

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   closeSync,
+  existsSync,
   fsyncSync,
   lstatSync,
   mkdirSync,
@@ -19,7 +20,7 @@ import { basename, dirname, join, resolve, sep } from "node:path";
 import { z } from "zod";
 
 import { BackupError } from "./errors";
-import { alive } from "./running";
+import { markAlive, processMark } from "./running";
 import { backupFiles } from "./settings";
 
 interface Change {
@@ -84,8 +85,9 @@ function validatePaths(home: string, changes: readonly Change[]) {
     add(live);
     for (const path of [aside, staged]) {
       if (path === null) continue;
-      requireSafe(dirname(path) === dirname(live));
       add(path);
+      // Every move is one rename, which only a single file system does whole.
+      requireSafe(lstatSync(dirname(path)).dev === lstatSync(dirname(live)).dev);
     }
   }
 }
@@ -215,6 +217,9 @@ function finish(folder: string, name: string, journal: Journal, commit: boolean)
   rmdirSync(retired);
 }
 
+/** Whether a switch began that neither its commit nor a rollback closed. */
+export const switchOpen = (home: string): boolean => existsSync(journalFolder(home));
+
 /** Run before opening any company database or starting a gateway. */
 export function recoverSwitch(home: string, commit = false): void {
   if (!lstatSync(home, { throwIfNoEntry: false })) return;
@@ -226,18 +231,18 @@ export function recoverSwitch(home: string, commit = false): void {
   const files = readdirSync(folder);
   const [name] = files;
   if (files.length !== 1 || !name) throw new Error("Invalid restore journal");
-  const owner = /^([1-9]\d*)-[a-f0-9-]{36}\.json$/.exec(name);
-  if (!owner || Number(owner[1]) > 0x7fffffff) throw new Error("Invalid restore owner");
+  const [, owner] = /^([1-9]\d*(?:\.\d+)?)-[a-f0-9-]{36}\.json$/.exec(name) ?? [];
+  if (!owner || Number.parseInt(owner) > 0x7fffffff) throw new Error("Invalid restore owner");
   const file = join(folder, name);
   checkOwner(file);
   requireSafe(identity(file)?.startsWith("f:") === true);
   const journal = journalSchema.parse(JSON.parse(readFileSync(file, "utf8")));
   requireSafe(journal.home === home);
-  if (alive(Number(owner[1]))) throw new BackupError("busy", "A generation switch is running");
+  if (markAlive(owner)) throw new BackupError("busy", "A generation switch is running");
   completed(journal);
   // Only one startup can claim this exact dead owner's file. A later startup can
   // repeat the claim if this process itself dies in the middle of rollback.
-  const mine = `${process.pid}-${randomUUID()}.json`;
+  const mine = `${processMark()}-${randomUUID()}.json`;
   renameSync(file, join(folder, mine));
   finish(folder, mine, journal, commit);
 }
@@ -273,7 +278,7 @@ export function switchGeneration(
   directory(parent);
   checkOwner(parent, 0o022);
   const temporary = mkdtempSync(join(parent, ".switch-"));
-  const name = `${process.pid}-${randomUUID()}.json`;
+  const name = `${processMark()}-${randomUUID()}.json`;
   writeFileSync(join(temporary, name), JSON.stringify(journal), {
     flag: "wx",
     mode: 0o600,

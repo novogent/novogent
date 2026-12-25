@@ -554,6 +554,10 @@ export const installer = {
       "This backup is missing data from one or more Hermes installations. Check their connections in Settings > Server and back up again.",
     missingMemory: "Memory's database isn't in this backup: its Honcho wasn't running.",
     missingHermesFiles: "Hermes left some files out of its part; the rest is in the backup.",
+    missingMemoryElsewhere:
+      "Memory's database isn't in this backup: its service runs apart from Novogent. Back it up where it runs.",
+    otherUser:
+      "This command must run as the user Novogent runs as, or it leaves files Novogent can't read. In a container, add --user hermes right after docker exec or docker compose exec.",
     folderFailed: "Copying into the backup folder failed.",
     s3Failed: "Uploading to the storage failed.",
   },
@@ -567,6 +571,13 @@ export const installer = {
     opened: "Opened the backup made {{date}}",
     wrongKey: "This recovery key doesn't open the backup.",
     notABackup: "This file isn't a Novogent backup, or it is damaged.",
+    otherVersion:
+      "Another version of Novogent or Hermes made this backup, so nothing was changed. Restore it with the version that made it, and update after that.",
+    otherAccess:
+      "This Novogent already has accounts, and they differ from the ones in the backup, so nothing was changed. Restore the backup into a new, empty Novogent before anyone creates an account there.",
+    nextStart:
+      "The backup is checked and ready. Novogent stops now and puts it in place when its container starts again. If the container doesn't start by itself in a minute, start it. Its log says when the restore is done.",
+    nextStartUndo: "To undo it afterwards, restore {{file}} with the same recovery key.",
     summaryTitle: "In the backup",
     summary: "Made {{date}} by Novogent {{novogent}}, with Hermes {{hermes}}.",
     summaryMemory: "Memory's database is in it.",

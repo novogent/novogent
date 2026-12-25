@@ -124,6 +124,23 @@ export function serverSocket(layout: Layout): string | null {
   return process.platform === "win32" || Buffer.byteLength(path) > SOCKET_PATH_MAX ? null : path;
 }
 
+/**
+ * The `novogent` package the running command belongs to, from its own `bin/novogent.mjs`; what an
+ * image runs, where no `current` link names a version. Null when another program runs this code.
+ */
+export function runningPackage(program = process.argv[1]): string | null {
+  try {
+    const root = dirname(dirname(realpathSync(program ?? "")));
+    return existsSync(join(root, "bin", "novogent.mjs")) ? root : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The package this installation runs: its `current` version, else the running program's own. */
+export const packageOf = (layout: Layout): string =>
+  existsSync(layout.current) ? layout.current : (runningPackage() ?? layout.current);
+
 /** The parts of a `novogent` package the server and Hermes read. */
 export function packageParts(root: string) {
   return {

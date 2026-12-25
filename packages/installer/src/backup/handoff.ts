@@ -10,7 +10,7 @@ import { BackupError } from "./errors";
 import { makeBackup, type FindPeer } from "./make";
 import { runBackup } from "./run-backup";
 import { alive, holdRunning } from "./running";
-import { backupProblemSchema, lastBackupSchema, BACKUP_NAME } from "./schemas";
+import { backupProblemSchema, lastBackupSchema, BACKUP_NAME, isIncomplete } from "./schemas";
 import { backupFiles } from "./settings";
 
 const command = z.strictObject({
@@ -72,7 +72,7 @@ export function listenForBackup(home: string, peer: FindPeer) {
           label: "before-restore",
           peer,
         });
-        if (made.manifest.missing.length)
+        if (isIncomplete(made.manifest.missing))
           throw new BackupError("archive", "The undo point is incomplete");
         reply = { kind: "undo", name: made.name };
       } else {
@@ -96,6 +96,14 @@ export function listenForBackup(home: string, peer: FindPeer) {
   };
   writeAtomic(owner, JSON.stringify({ server, pid: process.pid }), 0o600);
   return stop;
+}
+
+/** The process id of the server that listens in this installation, or null when none runs. */
+export function listeningServer(home: string): number | null {
+  const { owner } = mailbox(home);
+  if (!existsSync(owner)) return null;
+  const { pid } = ready.parse(read(owner));
+  return alive(pid) ? pid : null;
 }
 
 export async function serverBackup(home: string, undo: string | null) {

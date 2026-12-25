@@ -12,19 +12,27 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { isAbsolute, join, relative, resolve } from "node:path";
 import { backup as backupDatabase, DatabaseSync } from "node:sqlite";
 
 import { z } from "zod";
 
-import { defaultHermesHome } from "../detect/hermes";
-import { layoutOf, serviceHome, type Layout } from "../layout";
+import { defaultHermesHome, hermesHomeRoot, hermesVersion } from "../detect/hermes";
+import {
+  DEFAULT_PORT,
+  layoutOf,
+  physicalPath,
+  runningPackage,
+  serviceHome,
+  type Layout,
+} from "../layout";
 import { readEnvFile, readInstallation, type InstallState } from "../state";
+import { readPackage } from "../steps/app";
 import { dumpHoncho, honchoFiles, honchoInstalled, honchoRunning } from "../steps/honcho";
 import { dumpLeavingRoom, freeBytes, requireRoom, sealArchive } from "./archive";
 import { BackupError } from "./errors";
 import { holdRunning } from "./running";
-import { backupMissingSchema, BACKUP_NAME, type BackupMissing } from "./schemas";
+import { backupMissingSchema, BACKUP_NAME, isIncomplete, type BackupMissing } from "./schemas";
 import { backupFiles } from "./settings";
 
 import { recoveryHomeSchema, recoveryLedger } from "./ledger";
@@ -44,6 +52,14 @@ import {
 } from "./snapshot";
 
 const BACKUP_FORMAT = 3;
+
+/** A path that stays inside the folder it is read against. */
+const nestedPathSchema = z
+  .string()
+  .min(1)
+  .refine(
+    (path) => !isAbsolute(path) && !path.split(/[\\/]/).some((part) => /^\.{0,2}$/.test(part)),
+  );
 
 /** Only the encrypted manifest carries machine identities and original paths. */
 export const manifestSchema = z.object({
@@ -67,6 +83,8 @@ export const manifestSchema = z.object({
     home: z.string(),
     /** The Bots whose Novogent plugin links Hermes's own backup leaves out. */
     links: linksSchema,
+    /** Folders inside that home that are no part of Hermes (`nestedFolders`). */
+    nested: z.array(nestedPathSchema).default([]),
   }),
   /** The company's working folder where it was taken. */
   workspace: z.string(),
@@ -127,15 +145,25 @@ export interface MadeBackup {
   manifest: BackupManifest;
 }
 
-/**
- * Whether `home` holds an installation `novogent onboard` made, which backups need: a container's
- * server has an installation folder but no installation, and the platform backs its volume up.
- */
-export const canBackUp = (home: string): boolean => readInstallation(layoutOf(home)) !== null;
+/** What a backup and a restore need to know of the Novogent they work on. */
+export interface RecoveryState extends Pick<
+  InstallState,
+  "version" | "port" | "workspace" | "service" | "gatewayService" | "hermes"
+> {
+  /** `novogent onboard` made it; without that the server's own environment describes it (an image). */
+  installed: boolean;
+}
+
+/** Whether `home` holds a Novogent whose data can be found, which backups and restores need. */
+export const canBackUp = (home: string): boolean => recoveryState(layoutOf(home)) !== null;
 
 /** The Hermes home an installation's Bots live in. */
-export const hermesHomeOf = (state: InstallState): string =>
+export const hermesHomeOf = (state: Pick<RecoveryState, "hermes">): string =>
   state.hermes.home ?? defaultHermesHome();
+
+/** The Hermes version a state's Bots run on: recorded by the installer, else asked of Hermes. */
+export const hermesVersionOf = async (state: RecoveryState): Promise<string | null> =>
+  state.installed ? state.hermes.version : hermesVersion(state.hermes);
 
 /** Only the first workspace takes overrides from the service environment. */
 function recoveryEnv(layout: Layout) {
@@ -144,13 +172,48 @@ function recoveryEnv(layout: Layout) {
     : {};
 }
 
+/**
+ * A Novogent no installer recorded, read from the environment `novogent serve` runs with, with that
+ * command's defaults. Null unless the environment names this very home and its Hermes home, so no
+ * other folder is ever taken for a company's.
+ */
+function describedByEnvironment(layout: Layout): RecoveryState | null {
+  const env = recoveryEnv(layout);
+  const hermesHome = hermesHomeRoot(env);
+  if (
+    existsSync(layout.state) ||
+    !process.env.NOVOGENT_HOME ||
+    resolve(process.env.NOVOGENT_HOME) !== layout.home ||
+    !hermesHome
+  )
+    return null;
+  const program = runningPackage();
+  return {
+    installed: false,
+    version: program ? readPackage(program).version : "source",
+    port: Number(env.PORT || DEFAULT_PORT),
+    workspace: env.NOVOGENT_WORKSPACE || join(layout.home, "workspace"),
+    service: "none",
+    gatewayService: false,
+    hermes: {
+      mode: "existing",
+      bin: env.HERMES_BIN || "hermes",
+      agentDir: env.HERMES_AGENT_DIR || "",
+      home: hermesHome,
+      lockDir: env.HERMES_GATEWAY_LOCK_DIR || null,
+      version: null,
+    },
+  };
+}
+
 /** Use the same effective data paths for capture, validation, gateway control and cutover. */
-export function recoveryState(layout: Layout) {
+export function recoveryState(layout: Layout): RecoveryState | null {
   const state = readInstallation(layout);
-  if (!state) return null;
+  if (!state) return describedByEnvironment(layout);
   const env = recoveryEnv(layout);
   return {
     ...state,
+    installed: true,
     workspace: env.NOVOGENT_WORKSPACE || state.workspace,
     hermes: {
       ...state.hermes,
@@ -179,6 +242,28 @@ function secretOf(layout: Layout): string | null {
   const set = recoveryEnv(layout).BETTER_AUTH_SECRET;
   if (set) return set;
   return existsSync(layout.secret) ? readFileSync(layout.secret, "utf8").trim() : null;
+}
+
+/**
+ * Novogent's own folder and the working folder where they lie inside the Hermes home, by their path
+ * in it. An image keeps all three in one volume; Hermes's backup then holds both a second time,
+ * which a restore throws away for the parts the backup keeps of them itself.
+ */
+export function nestedFolders(hermesHome: string, folders: readonly string[]): string[] {
+  const root = physicalPath(hermesHome);
+  return folders
+    .map((folder) => relative(root, physicalPath(folder)))
+    .filter((path) => nestedPathSchema.safeParse(path).success);
+}
+
+/** Whether this company's memory is on a service it does not run here, read from its database. */
+function memoryElsewhere(databaseFile: string): boolean {
+  const database = new DatabaseSync(databaseFile, { readOnly: true });
+  try {
+    return database.prepare("SELECT 1 FROM memory_service WHERE enabled = 1").get() !== undefined;
+  } finally {
+    database.close();
+  }
 }
 
 /** Copies Novogent's database while the server writes to it, through SQLite's own online backup. */
@@ -278,6 +363,7 @@ async function makeOnce(home: string, options: MakeOptions): Promise<MadeBackup>
     const source = state.workspace;
     if (!existsSync(source)) throw new BackupError("archive", "The working folder is unavailable");
     const workspace = realpathSync(source);
+    const nested = nestedFolders(hermesHome, [home, workspace]);
     const generation = randomUUID();
     options.step?.("database");
     let registry: ReturnType<typeof recoveryLedger>;
@@ -289,7 +375,7 @@ async function makeOnce(home: string, options: MakeOptions): Promise<MadeBackup>
     options.step?.("hermes");
     const primary = registry.find((h) => h.primary) ?? null;
     if (primary) await directoryProofs(hermesHome, primary);
-    const before = await recoveryMark(hermesHome, workspace);
+    const before = await recoveryMark(hermesHome, workspace, nested);
     const machines: BackupManifest["machines"] = [];
     const checkpoints: Array<() => Promise<void>> = [];
     for (const machine of registry) {
@@ -354,12 +440,12 @@ async function makeOnce(home: string, options: MakeOptions): Promise<MadeBackup>
         if (error instanceof BackupError) throw error;
         missing.push("memory");
       }
-    }
+    } else if (memoryElsewhere(join(staging, PARTS.database))) missing.push("memoryElsewhere");
 
     // A machine that changed since its part was taken loses only that part, never the company's.
     for (const verify of checkpoints) await verify();
     if (machines.some((machine) => !machine.digest)) missing.unshift("machines");
-    if (before !== (await recoveryMark(hermesHome, workspace)))
+    if (before !== (await recoveryMark(hermesHome, workspace, nested)))
       throw new BackupError("changed", "Hermes changed while creating the recovery point");
     if (primary) await directoryProofs(hermesHome, primary);
     const manifest: BackupManifest = {
@@ -370,7 +456,12 @@ async function makeOnce(home: string, options: MakeOptions): Promise<MadeBackup>
       format: BACKUP_FORMAT,
       createdAt: now.toISOString(),
       novogent: state.version,
-      hermes: { version: state.hermes.version, home: hermesHome, links: pluginLinks(hermesHome) },
+      hermes: {
+        version: await hermesVersionOf(state),
+        home: hermesHome,
+        links: pluginLinks(hermesHome),
+        nested,
+      },
       workspace: source,
       port: state.port,
       honcho,
@@ -381,7 +472,7 @@ async function makeOnce(home: string, options: MakeOptions): Promise<MadeBackup>
       mode: 0o600,
     });
 
-    const partial = missing.length > 0;
+    const partial = isIncomplete(missing);
     let stamp = now;
     while (existsSync(join(files.folder, backupName(stamp, partial, options.label))))
       stamp = new Date(stamp.getTime() + 1000);

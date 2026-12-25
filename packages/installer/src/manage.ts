@@ -10,9 +10,10 @@ import {
   runBackup,
   serverBackup,
   runRestore,
+  backupProblemSchema,
   type RestoreStage,
 } from "./backup";
-import { databaseOf } from "./backup/make";
+import { databaseOf, recoveryState, type RecoveryState } from "./backup/make";
 import { newerMigrations } from "./company-data";
 import { commitAccess } from "./access-change";
 import { defaultHermesHome, detectHermes, hermesHomeRoot, inspectHome } from "./detect/hermes";
@@ -432,10 +433,29 @@ export const sizeOf = (bytes: number) =>
     ? `${Math.max(1, Math.round(bytes / 1024))} KB`
     : `${Math.round(bytes / (1 << 20))} MB`;
 
+/**
+ * What a backup and a restore need to know of the Novogent at `home`, or null after saying why it
+ * cannot be: none is there, or another user runs the command (root in a container), whose files the
+ * server could not read afterwards.
+ */
+function recoverable(ui: Ui, home: string): RecoveryState | null {
+  const state = recoveryState(layoutOf(home));
+  const folder = statSync(home, { throwIfNoEntry: false });
+  if (!state || !folder) {
+    ui.fail(ui.t("manage.notInstalled", { home }));
+    return null;
+  }
+  if (!state.installed && process.getuid && process.getuid() !== folder.uid) {
+    ui.fail(ui.t("backup.otherUser"));
+    return null;
+  }
+  return state;
+}
+
 /** `novogent backup`: a backup now, with the settings Settings, Backups keeps. */
 export async function backupNow(ui: Ui, home: string): Promise<number> {
   const { t } = ui;
-  if (!installed(ui, home)) return 1;
+  if (!recoverable(ui, home)) return 1;
   if (!readBackupSettings(home).recipient) {
     ui.fail(t("backup.off"));
     return 1;
@@ -452,6 +472,7 @@ export async function backupNow(ui: Ui, home: string): Promise<number> {
     if (last.missing.includes("machines")) ui.warn(t("backup.missingMachines"));
     if (last.missing.includes("memory")) ui.warn(t("backup.missingMemory"));
     if (last.missing.includes("hermesFiles")) ui.warn(t("backup.missingHermesFiles"));
+    if (last.missing.includes("memoryElsewhere")) ui.warn(t("backup.missingMemoryElsewhere"));
     if (last.folder === "failed") ui.warn(t("backup.folderFailed"));
     if (last.s3 === "failed") ui.warn(t("backup.s3Failed"));
     for (const note of notes) ui.info(note);
@@ -459,13 +480,9 @@ export async function backupNow(ui: Ui, home: string): Promise<number> {
     ui.outro(t("backup.done", { file, size: sizeOf(last.size ?? 0) }));
     return 0;
   } catch (error) {
-    if (
-      !(error instanceof BackupError) ||
-      error.problem === "wrongKey" ||
-      error.problem === "notABackup"
-    )
-      throw error;
-    ui.fail(t(`backup.problems.${error.problem}`));
+    const problem = backupProblemSchema.safeParse(error instanceof BackupError && error.problem);
+    if (!problem.success) throw error;
+    ui.fail(t(`backup.problems.${problem.data}`));
     return 1;
   }
 }
@@ -473,13 +490,14 @@ export async function backupNow(ui: Ui, home: string): Promise<number> {
 /**
  * `novogent restore <file>`: puts a backup in place of this installation's data, here or on another
  * computer after `novogent onboard`, through the restore Settings, Backups runs too (`runRestore`);
- * the undo is restoring the backup it takes of this installation first.
+ * the undo is restoring the backup it takes of this installation first. In a container it leaves the
+ * opened backup for the next start and ends the server.
  */
 export async function restore(ui: Ui, home: string, file: string, key?: string): Promise<number> {
   const { t } = ui;
-  const found = installed(ui, home);
-  if (!found) return 1;
-  const { state } = found;
+  const state = recoverable(ui, home);
+  if (!state) return 1;
+  const language = readInstallation(layoutOf(home))?.language ?? "en";
   if (!existsSync(file) || !statSync(file).isFile()) {
     ui.fail(t("restore.noFile", { file }));
     return 1;
@@ -490,8 +508,8 @@ export async function restore(ui: Ui, home: string, file: string, key?: string):
     (await ui.secret(t("restore.askKey"), (value) =>
       isRecoveryKey(value) ? undefined : t("restore.notAKey"),
     ));
-  const date = (iso: string) =>
-    new Date(iso).toLocaleString(state.language, { calendar: "gregory" });
+  const date = (iso: string) => new Date(iso).toLocaleString(language, { calendar: "gregory" });
+  const undoFile = (name: string) => join(backupFiles(home).folder, name);
   const end = await runRestore(home, { place: "file", file }, recoveryKey, {
     stage: (stage) => ui.step(t(RESTORE_STAGES[stage])),
     opened: (manifest) => {
@@ -508,16 +526,26 @@ export async function restore(ui: Ui, home: string, file: string, key?: string):
         t("restore.summaryTitle"),
       );
     },
-    undoMade: (made) => ui.ok(t("restore.undoPointMade", { file: made.file })),
+    undoMade: (made) => {
+      ui.ok(t("restore.undoPointMade", { file: made.file }));
+      // Said before the server ends, which in a container ends this command too.
+      if (!state.installed)
+        ui.note(
+          [t("restore.nextStart"), t("restore.nextStartUndo", { file: made.file })].join("\n"),
+        );
+    },
     memoryFailed: (problem) =>
       ui.warn(t("restore.memoryFailed", { problem: t(`memory.problems.${problem}`) })),
   });
-  const undoFile = (name: string) => join(backupFiles(home).folder, name);
+  if (!end) return 0;
 
   if (end.outcome === "failed") {
-    if (end.problem === "wrongKey" || end.problem === "notABackup")
+    if (end.problem === "wrongKey" || end.problem === "notABackup" || end.problem === "otherAccess")
       ui.fail(t(`restore.${end.problem}`));
-    else if (end.problem === "busy") ui.fail(t("backup.problems.busy"));
+    else if (end.problem === "otherVersion") {
+      ui.fail(t("restore.otherVersion"));
+      if (end.detail) ui.info(end.detail);
+    } else if (end.problem === "busy") ui.fail(t("backup.problems.busy"));
     else if (end.problem === "undoPoint" && end.backupProblem)
       ui.fail(t(`backup.problems.${end.backupProblem}`));
     else if (end.problem === "hermesRefused") {

@@ -25,8 +25,9 @@ export {
   type BackupStep,
   type MadeBackup,
 } from "./make";
+export { recoverInstalledRestore } from "./next-start";
+export { lastRestore, runningRestore } from "./restore-record";
 export {
-  recoverInstalledRestore,
   movePaths,
   openBackup,
   restoreOpened,
@@ -35,11 +36,9 @@ export {
   type RestoreStep,
 } from "./restore";
 export {
-  lastRestore,
   restorableBackups,
   restoreAsked,
   restoreWay,
-  runningRestore,
   runRestore,
   startRestore,
   type RestorableBackup,
@@ -52,6 +51,7 @@ export { checkS3, S3Error } from "./s3";
 export { DEFAULT_SCHEDULE, dueAt, isSchedule, scheduleRuns } from "./schedule";
 export {
   backupMissingSchema,
+  isIncomplete,
   backupProblemSchema,
   lastBackupSchema,
   s3TargetSchema,

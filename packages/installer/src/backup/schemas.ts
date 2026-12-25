@@ -24,9 +24,16 @@ export const s3TargetSchema = z.object({
 });
 export type S3Target = z.infer<typeof s3TargetSchema>;
 
-/** A part of the installation a backup could not hold, which the owner is told about. */
-export const backupMissingSchema = z.enum(["memory", "hermesFiles", "machines"]);
+/**
+ * A part of the installation a backup could not hold, which the owner is told about.
+ * `memoryElsewhere`: a memory service Novogent uses but does not run, whose data no run can reach.
+ */
+export const backupMissingSchema = z.enum(["memory", "hermesFiles", "machines", "memoryElsewhere"]);
 export type BackupMissing = z.infer<typeof backupMissingSchema>;
+
+/** Whether what a backup lacks keeps it from being restored; memory kept elsewhere stays there. */
+export const isIncomplete = (missing: readonly BackupMissing[]): boolean =>
+  missing.some((part) => part !== "memoryElsewhere");
 
 /** Why a backup did not happen. `changed`: Hermes wrote something while each try was made. */
 export const backupProblemSchema = z.enum([
@@ -90,7 +97,8 @@ export type RestoreStage = z.infer<typeof restoreStageSchema>;
 /**
  * Why a restore did not happen. `noService` and `updating` are the server's own refusals: nothing
  * restarts it, or Hermes is being updated. `undoPoint`: this installation could not be backed up
- * first. `lost`: the restore's process ended without saying how.
+ * first. `otherVersion`: another Novogent or Hermes made the backup. `otherAccess`: the people here
+ * are not those of the backup. `lost`: the restore's process ended without saying how.
  */
 export const restoreProblemSchema = z.enum([
   "notInstalled",
@@ -101,6 +109,8 @@ export const restoreProblemSchema = z.enum([
   "fetch",
   "wrongKey",
   "notABackup",
+  "otherVersion",
+  "otherAccess",
   "undoPoint",
   "hermesRefused",
   "failed",
@@ -147,6 +157,8 @@ export const restoreRecordSchema = z.object({
   startedAt: z.iso.datetime(),
   /** The process running it; a record without an end whose process is gone was lost. */
   pid: z.number().int().positive(),
+  /** That process by its id and start (`processMark`), so a later one is not taken for it. */
+  mark: z.string().optional(),
   stage: restoreStageSchema,
   backupAt: z.iso.datetime().nullable(),
   undo: z.string().nullable(),

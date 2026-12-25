@@ -264,7 +264,7 @@ async function main(argv: string[]): Promise<number> {
         if (values.stdin) {
           let asked = "";
           for await (const chunk of process.stdin.setEncoding("utf8")) asked += chunk;
-          return (await restoreAsked(home, asked)).outcome === "done" ? 0 : 1;
+          return (await restoreAsked(home, asked))?.outcome === "failed" ? 1 : 0;
         }
         const file = positionals[1];
         if (!file) {

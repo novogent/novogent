@@ -9,7 +9,8 @@ import { lastBackupSchema, s3TargetSchema } from "./schemas";
 
 /**
  * Where an installation keeps its backups, their settings, the mark of a backup running, the
- * record of its last restore and a backup file a person uploaded to restore.
+ * record of its last restore, the restore that waits for the server's next start, the gateways
+ * that one stopped and a backup file a person uploaded to restore.
  */
 export function backupFiles(home: string) {
   const folder = join(home, "backups");
@@ -18,6 +19,8 @@ export function backupFiles(home: string) {
     settings: join(home, "backup.json"),
     running: join(folder, ".running"),
     restore: join(folder, ".restore.json"),
+    waiting: join(home, "restore-next.json"),
+    gateways: join(folder, ".stopped-gateways.json"),
     upload: (id: string) => join(folder, `.upload-${id}.age`),
   };
 }

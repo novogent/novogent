@@ -308,19 +308,34 @@ export async function stopOwnGateway(choice: HermesChoice) {
   return stopGatewayOf(choice);
 }
 
+/** One gateway serves the home; a profile a person set apart has one of its own. */
+const ofProfile = (profile: string) => (profile === "default" ? [] : ["-p", profile]);
+
 /**
  * Stops the gateway of any Hermes home, live turns included: a restore replaces the whole home,
  * and Hermes refuses to import into a home whose gateway runs.
  */
-export const stopGatewayOf = (choice: Pick<HermesChoice, "bin" | "home" | "lockDir">) =>
-  run(choice.bin, ["gateway", "stop", "--yes"], { env: envOf(choice), timeoutMs: 120_000 });
+export const stopGatewayOf = (
+  choice: Pick<HermesChoice, "bin" | "home" | "lockDir">,
+  profile = "default",
+) =>
+  run(choice.bin, [...ofProfile(profile), "gateway", "stop", "--yes"], {
+    env: envOf(choice),
+    timeoutMs: 120_000,
+  });
 
 /**
  * Starts the gateway service `hermes gateway install` made. Hermes first rewrites a service
  * definition an older Hermes left behind, which its attach refuses as unverified.
  */
-export const startGatewayService = (choice: Pick<HermesChoice, "bin" | "home" | "lockDir">) =>
-  run(choice.bin, ["gateway", "start"], { env: envOf(choice), timeoutMs: 120_000 });
+export const startGatewayService = (
+  choice: Pick<HermesChoice, "bin" | "home" | "lockDir">,
+  profile = "default",
+) =>
+  run(choice.bin, [...ofProfile(profile), "gateway", "start"], {
+    env: envOf(choice),
+    timeoutMs: 120_000,
+  });
 
 /** The one JSON line a Hermes command answers with, or null when it printed none. */
 function jsonLine(stdout: string): unknown {

@@ -15,6 +15,33 @@ export const alive = (pid: number): boolean => {
   }
 };
 
+/** When Linux started a process, in the kernel's own ticks; null where there is no `/proc`. */
+function startOf(pid: number): string | null {
+  try {
+    const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
+    // The name before the last bracket can hold spaces; the start is the 20th field after it.
+    return stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Names a process so that no later one is taken for it. A container gives the same few ids out
+ * again at each start, so its id alone would make a mark a dead process left look held for good.
+ */
+export function processMark(pid = process.pid): string {
+  const start = startOf(pid);
+  return start ? `${pid}.${start}` : String(pid);
+}
+
+/** Whether the process a mark names still runs. */
+export function markAlive(mark: string): boolean {
+  const [id, start] = mark.trim().split(".");
+  const pid = Number(id);
+  return alive(pid) && (!start || startOf(pid) === start);
+}
+
 const serviceMark = (home: string) => join(serviceHome(home), ".service-change");
 
 /** A restore, software update or workspace creation changes the shared service. */
@@ -25,7 +52,7 @@ export function holdService(home: string) {
 /** Whether a running process holds the mark at `file`. */
 export function isHeld(file: string): boolean {
   try {
-    return alive(Number(readFileSync(file, "utf8").trim()));
+    return markAlive(readFileSync(file, "utf8"));
   } catch {
     return false;
   }
@@ -41,13 +68,13 @@ export const serviceHeld = (home: string): boolean => isHeld(serviceMark(home));
  */
 export function holdRunning(file: string): () => void {
   try {
-    writeFileSync(file, String(process.pid), { flag: "wx", mode: 0o600 });
+    writeFileSync(file, processMark(), { flag: "wx", mode: 0o600 });
   } catch {
-    const holder = Number(readFileSync(file, "utf8").trim());
-    if (alive(holder))
+    const holder = readFileSync(file, "utf8").trim();
+    if (markAlive(holder))
       throw new BackupError("busy", `A backup or restore runs (process ${holder})`);
     rmSync(file, { force: true });
-    writeFileSync(file, String(process.pid), { flag: "wx", mode: 0o600 });
+    writeFileSync(file, processMark(), { flag: "wx", mode: 0o600 });
   }
   return () => rmSync(file, { force: true });
 }

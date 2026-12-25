@@ -11,6 +11,7 @@ import {
   lstatSync,
   mkdirSync,
   mkdtempSync,
+  realpathSync,
   statfsSync,
   symlinkSync,
   rmSync,
@@ -18,11 +19,13 @@ import {
 } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
-import { dirname, join, isAbsolute, relative, sep } from "node:path";
+import { basename, dirname, join, isAbsolute, relative, sep } from "node:path";
 
+import { profileDirectory } from "@novogent/hermes";
 import { PLUGIN, linkPlugin } from "@novogent/hermes/plugin-links";
 
-import { layoutOf, type Layout } from "../layout";
+import { newerMigrations } from "../company-data";
+import { layoutOf, packageOf, type Layout } from "../layout";
 import { parseEnv, type HermesChoice, writeAtomic } from "../state";
 import { importHermes } from "../steps/hermes";
 import { prepareHonchoRestore, recoverHonchoRestore, type HonchoProblem } from "../steps/honcho";
@@ -33,19 +36,24 @@ import {
   databaseOf,
   recoveryState,
   hermesHomeOf,
+  hermesVersionOf,
   manifestSchema,
   integrityOf,
+  nestedFolders,
   PARTS,
   type BackupManifest,
+  type RecoveryState,
 } from "./make";
+import { isIncomplete } from "./schemas";
 import {
   companionFile,
   directoryProofs,
   fileDigest,
   invalidBackup,
   openCompanion,
+  staysInHome,
 } from "./snapshot";
-import { recoverSwitch, switchGeneration } from "./switch";
+import { recoverSwitch, switchGeneration, switchOpen } from "./switch";
 import { holdRunning } from "./running";
 import { backupFiles } from "./settings";
 
@@ -90,10 +98,13 @@ export async function openBackup(
     await verifySet(folder, manifest, only);
     const target = only ? null : recoveryState(layoutOf(home));
     if (!only && target) {
-      if (manifest.novogent !== target.version || manifest.hermes.version !== target.hermes.version)
-        invalidBackup();
-      checkLiveTrust(databaseOf(layoutOf(home)), join(folder, PARTS.database));
-      checkCapacity(dirname(hermesHomeOf(target)), join(folder, PARTS.hermes));
+      await requireSameVersions({ folder, manifest }, target, layoutOf(home));
+      requireSameAccess(databaseOf(layoutOf(home)), join(folder, PARTS.database));
+      const hermesHome = hermesHomeOf(target);
+      checkCapacity(
+        ownVolume(home, hermesHome) ? home : dirname(hermesHome),
+        join(folder, PARTS.hermes),
+      );
       checkCapacity(dirname(databaseOf(layoutOf(home))), join(folder, PARTS.database));
     }
     if (!only) return { folder, manifest, machine: null };
@@ -106,14 +117,69 @@ export async function openBackup(
       generation: manifest.generation,
     });
     return { folder, manifest, machine };
-  } catch {
+  } catch (error) {
     rmSync(folder, { recursive: true, force: true });
+    if (
+      error instanceof BackupError &&
+      (error.problem === "otherVersion" || error.problem === "otherAccess")
+    )
+      throw error;
     throw new BackupError(
       "notABackup",
       "The backup needs a compatible manifest and company database",
     );
   }
 }
+
+/** `checkLiveTrust`, whose refusal says nothing about the backup itself. */
+function requireSameAccess(live: string, saved: string): void {
+  try {
+    checkLiveTrust(live, saved);
+  } catch {
+    throw new BackupError(
+      "otherAccess",
+      "This Novogent has accounts or Bots with other access than the backup holds",
+    );
+  }
+}
+
+/** A backup goes back only under the versions that wrote it; an update comes after the restore. */
+async function requireSameVersions(
+  { folder, manifest }: Pick<OpenedBackup, "folder" | "manifest">,
+  target: RecoveryState,
+  layout: Layout,
+) {
+  const hermes = await hermesVersionOf(target);
+  // Two builds can carry one version number; a start refuses a database with unknown migrations.
+  const migrations = join(packageOf(layout), "migrations");
+  const newer = newerMigrations(join(folder, PARTS.database), migrations).length > 0;
+  if (manifest.novogent === target.version && manifest.hermes.version === hermes && !newer) return;
+  const named = (novogent: string, version: string | null) =>
+    `Novogent ${novogent} with Hermes ${version ?? "?"}`;
+  throw new BackupError(
+    "otherVersion",
+    `The backup was made by ${named(manifest.novogent, manifest.hermes.version)}${newer ? ", a later build" : ""}. This is ${named(target.version, hermes)}.`,
+  );
+}
+
+/**
+ * Whether Novogent's folder lies inside the Hermes home, as an image keeps them in one volume. That
+ * home is then a mount point nothing can rename, so a restore changes what is in it instead.
+ */
+const ownVolume = (home: string, hermesHome: string): boolean =>
+  nestedFolders(hermesHome, [home]).length > 0;
+
+/**
+ * Where a restore inside one volume keeps the parts on their way in and the ones they replaced.
+ * Hermes's own backup leaves every folder of this name out, so neither reaches a later backup.
+ */
+const HELD = "state-snapshots";
+/** The Hermes home's part in there. */
+const HOME_PART = "hermes-home";
+
+/** Removes what restores inside one volume left behind; only while no switch is open. */
+export const dropHeld = (home: string): void =>
+  rmSync(join(home, HELD), { recursive: true, force: true });
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -165,7 +231,7 @@ async function verifySet(folder: string, manifest: BackupManifest, only?: string
     )
   )
     invalidBackup();
-  if (!only && (manifest.missing.length || !manifest.integrity.workspace)) invalidBackup();
+  if (!only && (isIncomplete(manifest.missing) || !manifest.integrity.workspace)) invalidBackup();
   const work = part(WORKSPACE_ENTRY);
   if (existsSync(work) && !lstatSync(work).isDirectory()) invalidBackup();
   if (
@@ -194,6 +260,7 @@ export async function stageImport(
   file: string,
   staged: string,
   moves: ReadonlyArray<[string, string]>,
+  nested: readonly string[] = [],
 ) {
   const sandbox = mkdtempSync(join(dirname(staged), ".hermes-import-"));
   try {
@@ -205,7 +272,8 @@ export async function stageImport(
       throw new BackupError("hermes", "Hermes refused part of the backup");
     // The launcher may bootstrap a runtime inside the scratch home. Only this
     // computer's installed code may occupy these paths when the data moves.
-    for (const entry of ["hermes-agent", "installs"])
+    // `nested` is Novogent's own folder and the working folder, which the backup holds as parts.
+    for (const entry of ["hermes-agent", "installs", ...nested])
       rmSync(join(staged, entry), { force: true, recursive: true });
     movePaths(staged, moves);
     // Keep the managed policy marker. Without it a disconnected gateway could start work.
@@ -224,7 +292,7 @@ export async function activateLinks(
   if (links.default?.includes(PLUGIN)) {
     mkdirSync(dirname(main), { recursive: true, mode: 0o700 });
     symlinkSync(
-      join(layout.current, "hermes-plugin"),
+      join(packageOf(layout), "hermes-plugin"),
       main,
       process.platform === "win32" ? "junction" : "dir",
     );
@@ -247,7 +315,8 @@ export interface RestoreResult {
 /**
  * Puts an opened backup in place of this installation's data: Hermes's home through Hermes's own
  * import, Novogent's database and secret, the working folder (the one here is moved aside, never
- * deleted) and memory's Honcho. The server and the gateway must be stopped first.
+ * deleted) and memory's Honcho. The server and the gateway must be stopped first. Everything goes in
+ * with one journalled switch, so a process killed at any point leaves the old data or the new, whole.
  */
 export async function restoreOpened(
   home: string,
@@ -256,6 +325,10 @@ export async function restoreOpened(
     step?: (step: RestoreStep) => void;
     now?: Date;
     afterMove?: (index: number) => void;
+    /** A file that goes with the same switch: the request of a restore that waited for a start. */
+    waiting?: string;
+    /** Told once the new data is in place and proven, before the switch is final. */
+    carriedOut?: (result: RestoreResult) => void;
   } = {},
 ): Promise<RestoreResult> {
   const layout = layoutOf(home);
@@ -268,9 +341,13 @@ export async function restoreOpened(
   const token = randomUUID();
   const changes: { live: string; staged: string | null; aside: string; retainRuntime?: boolean }[] =
     [];
-  const aside = (path: string) => `${path}-before-restore-${token}`;
+  const hermesHome = hermesHomeOf(state);
+  // Inside one volume the parts wait in, and leave for, a folder of Novogent's own.
+  const held = ownVolume(home, hermesHome) ? join(home, HELD, `restore-${token}`) : null;
+  const aside = (path: string) =>
+    held ? join(held, "before", basename(path)) : `${path}-before-restore-${token}`;
   const target = (live: string, retainRuntime = false) => {
-    const staged = `${live}.import-${token}`;
+    const staged = held ? join(held, "in", basename(live)) : `${live}.import-${token}`;
     if (lstatSync(staged, { throwIfNoEntry: false })) invalidBackup();
     changes.push({ live, staged, aside: aside(live), retainRuntime });
     return staged;
@@ -281,11 +358,12 @@ export async function restoreOpened(
   let decided = false;
   try {
     await verifySet(folder, manifest);
+    await requireSameVersions(opened, state, layout);
     const database = databaseOf(layout);
     checkLiveTrust(database, part(PARTS.database));
-    const hermesHome = hermesHomeOf(state);
     const inside = relative(hermesHome, state.hermes.agentDir);
     if (
+      state.hermes.agentDir &&
       !isAbsolute(inside) &&
       inside !== ".." &&
       !inside.startsWith(".." + sep) &&
@@ -296,14 +374,28 @@ export async function restoreOpened(
         "Recover onto a separate Hermes data home before switching the installed code",
       );
     options.step?.("hermes");
-    const staged = target(hermesHome, true);
-    await stageImport(state.hermes, part(PARTS.hermes), staged, [
-      [manifest.hermes.home, hermesHome],
-      [manifest.workspace, state.workspace],
-    ]);
+    if (held)
+      for (const folder of ["in", join("before", HOME_PART)])
+        mkdirSync(join(held, folder), { recursive: true, mode: 0o700 });
+    const staged = held ? join(held, "in", HOME_PART) : target(hermesHome, true);
+    await stageImport(
+      state.hermes,
+      part(PARTS.hermes),
+      staged,
+      [
+        [manifest.hermes.home, hermesHome],
+        [manifest.workspace, state.workspace],
+      ],
+      manifest.hermes.nested,
+    );
     const proofs = manifest.primary
       ? await directoryProofs(staged, manifest.primary, true)
       : new Map<string, string>();
+    if (held && proofs.has("default")) {
+      // This home keeps its own folder, which is what proves the main Bot's.
+      const root = await profileDirectory(realpathSync(hermesHome), "default");
+      proofs.set("default", root?.proof ?? invalidBackup());
+    }
     options.step?.("database");
     const next = target(database);
     copyFileSync(part(PARTS.database), next);
@@ -312,11 +404,21 @@ export async function restoreOpened(
     const known = closeEndedAccess(next, database);
     const closed = closeEndedSenders(staged, known ? hermesHome : null);
     if (closed) recordClosedSenders(next, closed);
+    if (held)
+      changes.push(
+        ...homeEntries(
+          hermesHome,
+          staged,
+          join(held, "before", HOME_PART),
+          nestedFolders(hermesHome, [home, state.workspace]),
+        ),
+      );
     for (const suffix of ["-wal", "-shm", "-journal"]) omit(database + suffix);
     const secret = target(layout.secret);
     copyFileSync(part(PARTS.secret), secret);
     chmodSync(secret, 0o600);
     omit(layout.ownerCode);
+    if (options.waiting) omit(options.waiting);
     options.step?.("workspace");
     const workspaceAside =
       existsSync(state.workspace) && readdirSync(state.workspace).length
@@ -331,7 +433,8 @@ export async function restoreOpened(
         verbatimSymlinks: true,
       });
     } else mkdirSync(work, { mode: 0o700 });
-    if (manifest.honcho) {
+    // An image holds no Docker to run memory's service in; everything else still goes back.
+    if (manifest.honcho && state.installed) {
       options.step?.("memory");
       memory = await prepareHonchoRestore(home, {
         settings: parseEnv(readFileSync(part(PARTS.honchoEnv), "utf8")),
@@ -351,21 +454,31 @@ export async function restoreOpened(
       };
       await directoryProofs(hermesHome, adjusted);
     }
+    const result: RestoreResult = {
+      hermesNote: null,
+      workspaceAside,
+      memory: memory ? "restored" : manifest.honcho ? "unsupported" : "absent",
+    };
     if (memory) writeAtomic(marker, token, 0o600);
     decided = !!memory;
+    options.carriedOut?.(result);
     pending.commit();
     decided = true;
     if (memory) {
       await memory.commit();
       rmSync(marker);
     }
-    return { hermesNote: null, workspaceAside, memory: memory ? "restored" : "absent" };
+    if (held) rmSync(join(held, "in"), { recursive: true, force: true });
+    return result;
   } catch (error) {
     if (!decided) {
       pending?.rollback();
       await memory?.rollback();
-      for (const { staged } of changes)
-        if (staged) rmSync(staged, { recursive: true, force: true });
+      if (held) {
+        if (!switchOpen(home)) rmSync(held, { recursive: true, force: true });
+      } else
+        for (const { staged } of changes)
+          if (staged) rmSync(staged, { recursive: true, force: true });
     }
     throw error;
   } finally {
@@ -374,9 +487,50 @@ export async function restoreOpened(
   }
 }
 
+/**
+ * The changes that turn one Hermes home into another without moving the home's own folder: each top
+ * entry of the two goes in or out on its own. `kept` names folders inside it that are not Hermes's.
+ */
+function homeEntries(live: string, staged: string, before: string, kept: readonly string[]) {
+  const others = new Set(kept.map((path) => path.split(sep)[0]));
+  const changes: { live: string; staged: string | null; aside: string }[] = [];
+  for (const name of new Set([...readdirSync(live), ...readdirSync(staged)])) {
+    if (staysInHome(name) || others.has(name)) continue;
+    const [now, next] = [live, staged].map((home) =>
+      lstatSync(join(home, name), { throwIfNoEntry: false }),
+    );
+    // A socket or a link no backup holds belongs to what runs here, not to the company's data.
+    if (!next && !now?.isFile() && !now?.isDirectory()) continue;
+    changes.push({
+      live: join(live, name),
+      staged: next ? join(staged, name) : null,
+      aside: join(before, name),
+    });
+  }
+  return changes;
+}
+
+/**
+ * Refuses a Novogent without an installer whose folders cannot be exchanged by a rename: its Hermes
+ * home, working folder and own folder must be in one volume, and none of them a volume by itself.
+ */
+export function requireMovable(home: string, state: RecoveryState): void {
+  const hermesHome = hermesHomeOf(state);
+  const device = (path: string) => lstatSync(path).dev;
+  const movable = ownVolume(home, hermesHome)
+    ? [home, state.workspace].every((path) => device(path) === device(hermesHome))
+    : [hermesHome, state.workspace].every((path) => device(path) === device(dirname(path)));
+  if (!movable)
+    throw new BackupError(
+      "archive",
+      "Novogent's folder, the Hermes home and the working folder must be in one volume for a restore",
+    );
+}
+
 const commitPoint = (home: string) => join(backupFiles(home).folder, ".commit-memory");
 
-export async function recoverInstalledRestore(home: string) {
+/** Settles a restore whose process ended partway: back to the old data, or on to the new. */
+export async function recoverInterrupted(home: string) {
   const marker = commitPoint(home);
   const commit = existsSync(marker);
   recoverSwitch(home, commit);

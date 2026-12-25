@@ -114,9 +114,32 @@ function databaseDigest(path: string) {
   }
 }
 
+/**
+ * The large folders `hermes backup` leaves out: at any depth, at the top of the home or of one
+ * profile, and at the top of the home alone. A name missing here only asks for more room.
+ */
+const NEVER_BACKED_UP = new Set(
+  (
+    "backups state-snapshots checkpoints browser-profiles browser-profile node_modules " +
+    "__pycache__ .git .venv venv site-packages .cache"
+  ).split(" "),
+);
+const NOT_OF_A_PROFILE = new Set("installs tools models runtimes node browser_profiles".split(" "));
+const NOT_OF_THE_HOME = new Set([...NOT_OF_A_PROFILE, "hermes-agent"]);
+const NONE: ReadonlySet<string> = new Set();
+
+/**
+ * Whether a restore that changes a Hermes home entry by entry leaves the top one called `name` as
+ * it is: no backup holds it, or the machine and the gateway's log writer keep it for themselves.
+ */
+export const staysInHome = (name: string): boolean =>
+  NEVER_BACKED_UP.has(name) ||
+  NOT_OF_THE_HOME.has(name) ||
+  ["logs", "lost+found", "portal-recovery"].includes(name);
+
 // Hermes snapshots SQLite online. Detect cross-store writes across that window, including
 // writes to a WAL. PID files, readers' shared memory, locks and logs are not durable state.
-async function treeDigest(root: string, hermes: boolean) {
+async function treeDigest(root: string, hermes: boolean, leftOut: readonly string[] = []) {
   const hash = createHash("sha256");
   async function visit(relative: string) {
     const path = join(root, relative);
@@ -127,17 +150,15 @@ async function treeDigest(root: string, hermes: boolean) {
         if (hermes) {
           const file = join(relative, name);
           if (
+            NEVER_BACKED_UP.has(name) ||
+            leftOut.includes(file) ||
             [
               "logs",
               "cache",
-              "backups",
               "gateway.pid",
               "cron.pid",
               "gateway_state.json",
-              "__pycache__",
-              "browser-profiles",
               "hermes-agent",
-              ".git",
             ].includes(name) ||
             [
               "installs",
@@ -192,25 +213,16 @@ async function treeDigest(root: string, hermes: boolean) {
 }
 
 export const workspaceDigest = (path: string) => treeDigest(path, false);
-export async function recoveryMark(home: string, workspace: string) {
-  const first = await treeDigest(realpathSync(home), true);
+/** `leftOut` names folders of the Hermes home, by their path in it, that are no part of Hermes. */
+export async function recoveryMark(
+  home: string,
+  workspace: string,
+  leftOut: readonly string[] = [],
+) {
+  const first = await treeDigest(realpathSync(home), true, leftOut);
   const second = await workspaceDigest(realpathSync(workspace));
   return createHash("sha256").update(first).update(second).digest("hex");
 }
-
-/**
- * The large folders `hermes backup` leaves out: at any depth, at the top of the home or of one
- * profile, and at the top of the home alone. A name missing here only asks for more room.
- */
-const NEVER_BACKED_UP = new Set(
-  (
-    "backups state-snapshots checkpoints browser-profiles browser-profile node_modules " +
-    "__pycache__ .git .venv venv site-packages .cache"
-  ).split(" "),
-);
-const NOT_OF_A_PROFILE = new Set("installs tools models runtimes node browser_profiles".split(" "));
-const NOT_OF_THE_HOME = new Set([...NOT_OF_A_PROFILE, "hermes-agent"]);
-const NONE: ReadonlySet<string> = new Set();
 
 /** The bytes of the files `hermes backup` reads from a home. */
 async function homeBytes(home: string): Promise<number> {

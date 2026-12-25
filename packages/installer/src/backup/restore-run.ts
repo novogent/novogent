@@ -1,14 +1,13 @@
-import { serverBackup } from "./handoff";
+import { listeningServer, serverBackup } from "./handoff";
 import { spawn } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 
 import { z } from "zod";
 
 import { waitForServer } from "../finish";
-import { layoutOf, serviceHome } from "../layout";
+import { layoutOf, packageOf, serviceHome } from "../layout";
 import { restartServer, stopServer } from "../listening";
-import { readInstallation, writeAtomic } from "../state";
 import { startGatewayService, stopGatewayOf } from "../steps/hermes";
 import type { HonchoProblem } from "../steps/honcho";
 import { serverService, servicesFor } from "../steps/service";
@@ -26,18 +25,25 @@ import {
 } from "./make";
 import {
   openBackup,
-  recoverInstalledRestore,
+  recoverInterrupted,
+  requireMovable,
   restoreOpened,
   type OpenedBackup,
   type RestoreResult,
 } from "./restore";
-import { alive } from "./running";
+import {
+  failedRestore,
+  newRestoreRecord,
+  runningRestore,
+  writeRestoreRecord,
+  writeWaitingRestore,
+  type WaitingRestore,
+} from "./restore-record";
 import { downloadFromS3, listS3 } from "./s3";
 import {
   backupProblemSchema,
-  restoreRecordSchema,
+  isIncomplete,
   restoreSourceSchema,
-  restoreStageSchema,
   type RestoreEnd,
   type RestoreProblem,
   type RestoreRecord,
@@ -50,52 +56,16 @@ import { backupFiles, readBackupSettings } from "./settings";
 // the app runs it in a process of its own (`startRestore`) and reads how it goes from the record
 // that process writes, before and after the server's restart.
 
-/** The installation's record of its last restore, or null when it never ran one. */
-export function readRestoreRecord(home: string): RestoreRecord | null {
-  const file = backupFiles(home).restore;
-  if (!existsSync(file)) return null;
-  try {
-    return restoreRecordSchema.parse(JSON.parse(readFileSync(file, "utf8")));
-  } catch {
-    return null;
-  }
-}
-
-function writeRecord(home: string, record: RestoreRecord): void {
-  writeAtomic(backupFiles(home).restore, JSON.stringify(record), 0o600);
-}
-
-/** The restore running in the installation now, or null. */
-export function runningRestore(home: string): RestoreRecord | null {
-  const record = readRestoreRecord(home);
-  return record && !record.end && alive(record.pid) ? record : null;
-}
-
-const CHANGES_FROM = restoreStageSchema.options.indexOf("hermes");
-
-/** How the installation's last restore ended; one whose process is gone without an end was lost. */
-export function lastRestore(home: string): RestoreEnd | null {
-  const record = readRestoreRecord(home);
-  if (!record || record.end) return record?.end ?? null;
-  if (alive(record.pid)) return null;
-  return {
-    outcome: "failed",
-    at: record.startedAt,
-    problem: "lost",
-    backupProblem: null,
-    changed: restoreStageSchema.options.indexOf(record.stage) >= CHANGES_FROM,
-    undo: record.undo,
-    detail: null,
-  };
-}
-
 /**
- * Whether a restore asked from the app can run: it stops the server that asked, so a service has
- * to start it again. `notInstalled` is a container's server, whose platform keeps its volume.
+ * How a restore can run. `here`: it stops the server and has its service start it again.
+ * `noService`: a person starts the server, so only the command restores. `restart`: no installer
+ * made this Novogent (an image), so the restore ends the server and its next start carries it out
+ * (`next-start.ts`).
  */
-export function restoreWay(home: string): "here" | "noService" | "notInstalled" {
-  const state = readInstallation(layoutOf(home));
+export function restoreWay(home: string): "here" | "noService" | "restart" | "notInstalled" {
+  const state = recoveryState(layoutOf(home));
   if (!state) return "notInstalled";
+  if (!state.installed) return "restart";
   return servicesFor(state.service) ? "here" : "noService";
 }
 
@@ -131,7 +101,7 @@ function listed(
     at: manifest?.createdAt ?? (backupTimeOf(name) ?? new Date(0)).toISOString(),
     size: file ? statSync(file).size : null,
     memory: manifest?.honcho ?? null,
-    complete: name.includes("-partial") ? false : manifest ? manifest.missing.length === 0 : null,
+    complete: name.includes("-partial") ? false : manifest ? !isIncomplete(manifest.missing) : null,
     beforeRestore: name.endsWith("-before-restore.age"),
   };
 }
@@ -220,12 +190,36 @@ async function fileOf(
   return { file, fetched: true };
 }
 
+/** Leaves an opened backup for the server's next start and ends the server that runs now. */
+function endServerFor(
+  home: string,
+  opened: OpenedBackup,
+  request: Pick<WaitingRestore, "startedAt" | "undo" | "upload">,
+): void {
+  try {
+    const server = listeningServer(home);
+    writeWaitingRestore(home, {
+      ...request,
+      folder: basename(opened.folder),
+      backupAt: opened.manifest.createdAt,
+      attempts: 0,
+    });
+    if (server) process.kill(server, "SIGTERM");
+  } catch (error) {
+    // A server that goes on would have its later work replaced by whichever restart comes next.
+    rmSync(backupFiles(home).waiting, { force: true });
+    rmSync(opened.folder, { recursive: true, force: true });
+    throw error;
+  }
+}
+
 /**
  * Puts a backup in place of the installation's data: opens it with the recovery key, backs this
  * installation up first with the same key (the undo), stops Novogent and its Bots, restores, and
  * starts them again. A wrong key or a file that is no backup ends it before anything stops, and
  * whatever stops it later, Novogent is started again. Every step goes into the installation's
- * record of the restore, which the app follows.
+ * record of the restore, which the app follows. Null when all is ready and the server's next start
+ * carries the restore out (`restoreWay` "restart").
  */
 export async function runRestore(
   home: string,
@@ -233,38 +227,18 @@ export async function runRestore(
   keyText: string,
   report: RestoreReport = {},
   options: { serverWaitMs?: number } = {},
-): Promise<RestoreEnd> {
+): Promise<RestoreEnd | null> {
   const layout = layoutOf(home);
   const service = layoutOf(serviceHome(home));
   const state = recoveryState(layout);
-  const failed = (
-    problem: RestoreProblem,
-    more: Partial<Extract<RestoreEnd, { outcome: "failed" }>> = {},
-  ): RestoreEnd => ({
-    outcome: "failed",
-    at: new Date().toISOString(),
-    problem,
-    backupProblem: null,
-    changed: false,
-    undo: null,
-    detail: null,
-    ...more,
-  });
-  if (!state) return failed("notInstalled");
+  if (!state) return failedRestore("notInstalled");
   const other = runningRestore(home);
-  if (other && other.pid !== process.pid) return failed("busy");
+  if (other && other.pid !== process.pid) return failedRestore("busy");
 
-  let record: RestoreRecord = {
-    startedAt: new Date().toISOString(),
-    pid: process.pid,
-    stage: "opening",
-    backupAt: null,
-    undo: null,
-    end: null,
-  };
+  let record = newRestoreRecord();
   const keep = (change: Partial<RestoreRecord>) => {
     record = { ...record, ...change };
-    writeRecord(home, record);
+    writeRestoreRecord(home, record);
   };
   const stage = (next: RestoreStage) => {
     keep({ stage: next });
@@ -278,14 +252,14 @@ export async function runRestore(
   try {
     release = holdService(home);
   } catch (error) {
-    if (error instanceof BackupError && error.problem === "busy") return end(failed("busy"));
+    if (error instanceof BackupError && error.problem === "busy") return end(failedRestore("busy"));
     throw error;
   }
   const services = servicesFor(state.service);
   const start = async (): Promise<Extract<RestoreEnd, { outcome: "done" }>["server"]> => {
     stage("starting");
     try {
-      await recoverInstalledRestore(home);
+      await recoverInterrupted(home);
       if (state.gatewayService) await startGatewayService(state.hermes);
       if (!services) return "startYourself";
       await restartServer(services, service, serverService(service));
@@ -311,6 +285,11 @@ export async function runRestore(
         (error.problem === "wrongKey" || error.problem === "notABackup")
       )
         throw new Stopped(error.problem);
+      if (
+        error instanceof BackupError &&
+        (error.problem === "otherVersion" || error.problem === "otherAccess")
+      )
+        throw new Stopped(error.problem, { detail: error.message });
       throw error;
     } finally {
       if (fetched) rmSync(file, { force: true });
@@ -319,9 +298,10 @@ export async function runRestore(
     keep({ backupAt: manifest.createdAt });
     report.opened?.(manifest);
 
-    stage("undoPoint");
     let undo: Pick<MadeBackup, "name" | "file">;
     try {
+      if (!state.installed) requireMovable(home, state);
+      stage("undoPoint");
       const asked = await serverBackup(home, manifest.recipient);
       if (asked?.kind === "undo")
         undo = { name: asked.name, file: join(backupFiles(home).folder, asked.name) };
@@ -330,7 +310,7 @@ export async function runRestore(
           recipient: manifest.recipient,
           label: "before-restore",
         });
-        if (saved.manifest.missing.length)
+        if (isIncomplete(saved.manifest.missing))
           throw new BackupError("archive", "The undo point is incomplete");
         undo = saved;
       }
@@ -346,6 +326,11 @@ export async function runRestore(
     report.undoMade?.(undo);
 
     stage("stopping");
+    if (!state.installed) {
+      const upload = source.place === "upload" ? source.id : null;
+      endServerFor(home, opened, { startedAt: record.startedAt, undo: undo.name, upload });
+      return null;
+    }
     let result: RestoreResult;
     let restoring = false;
     try {
@@ -384,9 +369,9 @@ export async function runRestore(
       server,
     });
   } catch (error) {
-    if (error instanceof Stopped) return end(failed(error.problem, error.more));
+    if (error instanceof Stopped) return end(failedRestore(error.problem, error.more));
     const words = error instanceof Error ? error.message : String(error);
-    return end(failed("failed", { detail: words.trim() || null }));
+    return end(failedRestore("failed", { detail: words.trim() || null }));
   } finally {
     release();
   }
@@ -400,7 +385,7 @@ export const restoreRequestSchema = z.object({
 export type RestoreRequest = z.infer<typeof restoreRequestSchema>;
 
 /** `novogent restore --stdin`: the restore the app asked for, told only through its record. */
-export async function restoreAsked(home: string, text: string): Promise<RestoreEnd> {
+export async function restoreAsked(home: string, text: string): Promise<RestoreEnd | null> {
   let request: RestoreRequest;
   try {
     request = restoreRequestSchema.parse(JSON.parse(text));
@@ -421,21 +406,14 @@ export function startRestore(home: string, request: RestoreRequest): boolean {
   const layout = layoutOf(home);
   const child = spawn(
     process.execPath,
-    [join(layout.current, "bin", "novogent.mjs"), "restore", "--stdin", "--home", layout.home],
+    [join(packageOf(layout), "bin", "novogent.mjs"), "restore", "--stdin", "--home", layout.home],
     { detached: true, stdio: ["pipe", "ignore", "ignore"], windowsHide: true },
   );
   // A process that fails after it started leaves a record whose process is gone: a lost restore.
   child.once("error", () => undefined);
   child.stdin.once("error", () => undefined);
   if (child.pid === undefined) return false;
-  writeRecord(home, {
-    startedAt: new Date().toISOString(),
-    pid: child.pid,
-    stage: "opening",
-    backupAt: null,
-    undo: null,
-    end: null,
-  });
+  writeRestoreRecord(home, newRestoreRecord(child.pid));
   child.stdin.end(JSON.stringify(request));
   child.unref();
   return true;

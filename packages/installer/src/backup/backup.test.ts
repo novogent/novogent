@@ -45,7 +45,8 @@ import { PARTS, makeBackup, sidecarOf, type BackupPeer } from "./make.ts";
 import { BackupError } from "./errors.ts";
 import { makeRecoveryKey } from "./keys.ts";
 import { openBackup, restoreOpened } from "./restore.ts";
-import { lastRestore, restorableBackups, runRestore, startRestore } from "./restore-run.ts";
+import { lastRestore } from "./restore-record.ts";
+import { restorableBackups, runRestore, startRestore } from "./restore-run.ts";
 import { beyondKeep, runBackup } from "./run-backup.ts";
 import { checkS3, downloadFromS3, listS3, S3Error, uploadToS3, deleteFromS3 } from "./s3.ts";
 import { writeState } from "../state.ts";
@@ -812,11 +813,10 @@ test("an incompatible archive is refused before creating an undo or stopping a s
     const result = await runRestore(company.home, { place: "here", name }, key, {
       stage: (stage) => stages.push(stage),
     });
-    assert.deepEqual(result.outcome === "failed" && [result.problem, result.changed, result.undo], [
-      "notABackup",
-      false,
-      null,
-    ]);
+    assert.deepEqual(
+      result?.outcome === "failed" && [result.problem, result.changed, result.undo],
+      ["notABackup", false, null],
+    );
     assert.deepEqual(stages, ["opening"]);
     assert.equal(companyIn(company.layout.database), "active");
     assert.ok(!existsSync(join(company.root, "gateway-calls")));
@@ -844,7 +844,7 @@ test("restoring a sibling workspace leaves the installation's first database, fi
   db.close();
   writeFileSync(join(second.workspace, "notes", "plan.md"), "later");
   const result = await runRestore(second.home, { place: "here", name: last.name }, key);
-  assert.equal(result.outcome, "done");
+  assert.equal(result?.outcome, "done");
   assert.equal(companyIn(first.layout.database), "main");
   assert.equal(companyIn(second.layout.database), "studio");
   assert.equal(readFileSync(join(first.workspace, "notes", "plan.md"), "utf8"), "plan of main");
@@ -873,7 +873,7 @@ test("a restore with the wrong key ends before anything stops, and the right key
     { stage: (stage) => stages.push(stage) },
   );
   assert.deepEqual(
-    refused.outcome === "failed" && [refused.problem, refused.changed, refused.undo],
+    refused?.outcome === "failed" && [refused.problem, refused.changed, refused.undo],
     ["wrongKey", false, null],
   );
   assert.deepEqual(stages, ["opening"]);
@@ -882,8 +882,7 @@ test("a restore with the wrong key ends before anything stops, and the right key
   assert.ok(!readdirSync(backups).some((file) => file.endsWith("-before-restore.age")));
 
   const done = await runRestore(company.home, { place: "here", name }, key);
-  assert.equal(done.outcome, "done");
-  if (done.outcome !== "done") return;
+  assert.ok(done?.outcome === "done");
   assert.equal(readFileSync(gatewayCalls, "utf8"), "stop\n");
   assert.equal(companyIn(company.layout.database), "first");
   // Nothing starts this installation's server, which the end says.
