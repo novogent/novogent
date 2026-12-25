@@ -27,10 +27,11 @@ const accountPart = z.string().min(1).max(256);
 /** The service and model a Bot's own turns run on, and the services that step in when it fails. */
 const botAccountSchema = z.strictObject({
   service: z.string(),
+  aliases: z.array(z.string()),
   name: z.string(),
   model: z.string().nullable(),
   signInExpired: z.boolean(),
-  backups: z.array(z.string()),
+  backups: z.array(z.strictObject({ service: z.string(), model: z.string() })),
 });
 export type BotAccount = z.infer<typeof botAccountSchema>;
 
@@ -71,8 +72,11 @@ export const healthResult = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("serverLog"), value: z.array(z.string()) }),
   z.strictObject({ op: z.literal("securityAudit"), value: securityAuditSchema }),
   z.strictObject({ op: z.literal("runSecurityAudit"), value: securityAuditSchema }),
-  z.strictObject({ op: z.literal("account"), value: botAccountSchema.nullable() }),
-  z.strictObject({ op: z.literal("tryAccount"), value: z.enum(["works", "refused", "unknown"]) }),
+  z.strictObject({ op: z.literal("account"), value: botAccountSchema }),
+  z.strictObject({
+    op: z.literal("tryAccount"),
+    value: z.enum(["works", "busy", "refused", "unknown"]),
+  }),
 ]);
 export type HealthResult = z.infer<typeof healthResult>;
 
@@ -153,7 +157,9 @@ export async function maintenanceResources(install: HermesHub["install"]) {
 }
 
 /** The answers with which a service says that this account or model will not do. */
-const REFUSALS = new Set([400, 401, 402, 403, 404, 409]);
+const REFUSALS = new Set([401, 402, 403, 404, 409]);
+/** Room for a model that thinks first: some services refuse a call whose thinking does not fit. */
+const TRY_TOKENS = 512;
 
 /** One tiny call on the account; no backup takes over, so its answer is the account's own. */
 async function tryAccount(hub: HermesHub, service: string, model: string) {
@@ -161,13 +167,15 @@ async function tryAccount(hub: HermesHub, service: string, model: string) {
     await memoryModel.chat(
       hub.api,
       { service, model },
-      { messages: [{ role: "user", content: "Answer with the word yes." }], max_tokens: 16 },
+      {
+        messages: [{ role: "user", content: "Answer with the word yes." }],
+        max_tokens: TRY_TOKENS,
+      },
     );
     return "works" as const;
   } catch (error) {
     if (!(error instanceof HermesApiError)) return "unknown" as const;
-    // A busy account has credit and a good key; it only has to wait.
-    if (error.status === 429) return "works" as const;
+    if (error.status === 429) return "busy" as const;
     return REFUSALS.has(error.status) ? ("refused" as const) : ("unknown" as const);
   }
 }

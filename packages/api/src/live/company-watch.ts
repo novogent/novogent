@@ -12,7 +12,7 @@ import { companyRoster } from "./company-roster";
 import { groupsWatch } from "./group-live";
 import { streamFrom } from "./stream";
 import type { WatchSources } from "./watch";
-import { withSources } from "../waiting/runs";
+import { askedToRead, withSources } from "../waiting/runs";
 import { repairDesk } from "../waiting/start";
 
 /** How far back a finished turn's own message is looked for: a long turn stores many steps after it. */
@@ -103,7 +103,7 @@ export function companyWatch(source: CompanySource): WatchSources {
           : null;
       const [checked] = await withSources(source.db, [run], () => ({
         usedTools: newest.usedTools,
-        instruction: asked?.op === "get" ? (asked.value.job.prompt ?? null) : null,
+        instruction: asked?.op === "get" ? askedToRead(asked.value.job) : null,
       }));
       return checked ?? run;
     },

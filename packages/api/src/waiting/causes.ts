@@ -2,6 +2,7 @@ import type { botAction } from "@novogent/db/schema/actions";
 import type { REPAIR_CAUSES } from "@novogent/db/schema/waiting";
 import type { routines as hermesRoutines } from "@novogent/hermes";
 
+import type { BotAccount } from "../company/health-actions";
 import { failureFix, type FailureFix } from "../schemas/turn-failure";
 
 export type AccountCause = Exclude<(typeof REPAIR_CAUSES)[number], "down">;
@@ -23,6 +24,25 @@ export function accountCause(failure: Failure, reason: string): AccountCause | "
   if (fix === "limit") return "limit";
   if (fix) return ACCOUNT_CAUSE[fix] ?? null;
   return NOTHING_CONNECTED.test(reason) ? "none" : null;
+}
+
+/**
+ * The account a failed run was on, as the Bot's model list names it: the routine's own (`pinned`),
+ * the Bot's, or a backup of the Bot. A run may name it another way, and every model server is
+ * `custom` there. Null when the run was on none of these, so nothing is held for it.
+ */
+export function failedService(
+  said: string | undefined,
+  pinned: string | null,
+  account: Pick<BotAccount, "service" | "aliases" | "backups"> | null,
+): string | null {
+  const own = pinned ?? account?.service ?? null;
+  if (own === null || !said) return own;
+  const names = own === account?.service ? [own, ...account.aliases] : [own];
+  if (names.includes(said)) return own;
+  if (said === "custom" && names.some((name) => name.startsWith("custom:"))) return own;
+  const backup = pinned === null && account?.backups.some(({ service }) => service === said);
+  return backup ? said : null;
 }
 
 /** What two failures share when they have one cause: Hermes's code, else its words without numbers. */

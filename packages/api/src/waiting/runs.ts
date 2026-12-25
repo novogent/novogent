@@ -1,6 +1,7 @@
 import type { Database } from "@novogent/db";
 import { botAction } from "@novogent/db/schema/actions";
 import { connectionState } from "@novogent/db/schema/waiting";
+import { routines as hermesRoutines } from "@novogent/hermes";
 import { asc, inArray } from "drizzle-orm";
 
 import type { RoutineRun } from "../schemas/routines";
@@ -12,6 +13,17 @@ export interface Looked {
   /** Null where it was not read; the run is then judged by its calls alone. */
   instruction: string | null;
 }
+
+/**
+ * The instruction by which a run that used no tool is judged; null where Hermes hands the run what it
+ * reads: a watched page, the answer of its check or another routine's result.
+ */
+export const askedToRead = (
+  job: Pick<hermesRoutines.CronJob, "id" | "prompt" | "monitor_url" | "script" | "context_from">,
+): string | null =>
+  job.monitor_url || job.script || hermesRoutines.readsFirst(job).others.length > 0
+    ? null
+    : (job.prompt ?? null);
 
 /**
  * Marks each quiet run that could not read a source, so "nothing new" is only said when it looked:

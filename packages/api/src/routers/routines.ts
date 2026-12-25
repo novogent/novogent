@@ -49,7 +49,7 @@ import {
   type StoredResults,
 } from "../routines/results";
 import { forgetWaits } from "../waiting/holds";
-import { withSources, type Looked } from "../waiting/runs";
+import { askedToRead, withSources, type Looked } from "../waiting/runs";
 import { repairDesk } from "../waiting/start";
 import { botIdSchema } from "../schemas/bots";
 import { cronFields } from "../schemas/cron-line";
@@ -585,6 +585,13 @@ async function change(
   return toRoutine(botId, job, value, await readResults(context.db));
 }
 
+/** Whoever has a routine run is who it acts for; a Bot takes over none that another person set. */
+async function standBehind(context: Context, botId: string, routineId: string): Promise<void> {
+  if (context.bot && (await anothersRoutine(context, context.bot, botId, routineId)))
+    throw refusedToBot(ANOTHERS);
+  await recordAuthority(context.db, { kind: "routine", botId, routineId }, standingOf(context));
+}
+
 /** Does what a person asked of a routine, whose own word ends a wait; a failed try puts it back. */
 async function personTurns<T>(
   context: Context,
@@ -669,7 +676,7 @@ export const routinesRouter = {
         value.map((run) => ({ ...toRun(run), botId })),
         (run) => ({
           usedTools: value.find(({ id }) => id === run.id)?.usedTools ?? null,
-          instruction: asked?.value.job.prompt ?? null,
+          instruction: asked ? askedToRead(asked.value.job) : null,
         }),
       );
       return withDecisions(context.db, await withPages(context, botId, read));
@@ -716,7 +723,7 @@ export const routinesRouter = {
           for (const run of item.runs) {
             looked.set(`${botId}\n${run.id}`, {
               usedTools: run.usedTools,
-              instruction: job.prompt ?? null,
+              instruction: askedToRead(job),
             });
             out.push({
               ...toRun(run),
@@ -882,8 +889,12 @@ export const routinesRouter = {
     .handler(async ({ context, input, signal }) => {
       const { botId, routineId } = input;
       const { value: found } = await request(context, botId, { op: "get", routineId }, signal);
+      const { enabled, schedule } = found.job;
+      const over = schedule?.kind === "once" && (ms(schedule.run_at) ?? 0) <= Date.now();
       return personTurns(context, botId, routineId, "run", async (held) => {
-        if (found.job.enabled === false)
+        // Hermes does not turn on a one-off whose time passed; starting it does that.
+        if (enabled === false && over) await standBehind(context, botId, routineId);
+        else if (enabled === false)
           await change(
             context,
             botId,

@@ -13,10 +13,17 @@ import { useShell } from "@/components/shell/shell-context";
  * again only offers to run things.
  */
 function useWithOwn<T extends { count: number }>(waiting: T) {
-  const repairs = useRepairs();
+  const { repairs, unread: repairsUnread, reread: rereadRepairs } = useRepairs();
   const open = repairs.filter((repair) => !repair.fixed).length;
   const reminders = useReminders();
-  return { ...waiting, repairs, reminders, count: waiting.count + open + reminders.due.length };
+  return {
+    ...waiting,
+    repairs,
+    repairsUnread,
+    rereadRepairs,
+    reminders,
+    count: waiting.count + open + reminders.due.length,
+  };
 }
 
 /** What waits for the person, as For you lists it. */

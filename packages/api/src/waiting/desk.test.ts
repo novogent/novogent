@@ -8,6 +8,7 @@ import { auditEntry } from "@novogent/db/schema/company";
 import { createTestDatabase } from "@novogent/db/testing";
 import type { routines as hermesRoutines } from "@novogent/hermes";
 
+import { BindingError } from "../company/bindings";
 import type { RepairCheck } from "../schemas/repairs";
 import type { Routine } from "../schemas/routines";
 import { EQUAL_FAILURES, RepairDesk, type WaitingSources } from "./desk";
@@ -36,6 +37,9 @@ async function setup(t: TestContext) {
     connection: "ok" as "ok" | "signIn",
     account: "refused" as RepairCheck,
     readable: true,
+    /** What differs in the Bot's account, and whether the Bot was deleted. */
+    own: {} as { service?: string; name?: string },
+    gone: false,
   };
   const listed = async () => {
     const waits = await routineWaits(db);
@@ -56,8 +60,11 @@ async function setup(t: TestContext) {
     db,
     now: () => now,
     routines: async () => ({ routines: await listed(), offline: [] }),
-    bots: async () => [BOT],
-    installation: async () => "home",
+    bots: async () => (world.gone ? [] : [BOT]),
+    installation: async () => {
+      if (world.gone) throw new BindingError("removed");
+      return "home";
+    },
     latest: async (_botId, id) => {
       const job = jobs.get(id);
       const at = job?.routine.lastRun?.at;
@@ -80,7 +87,15 @@ async function setup(t: TestContext) {
     },
     account: async () => {
       readable();
-      return { service: "openai", name: "OpenAI", model: "m", signInExpired: false, backups: [] };
+      return {
+        service: "openai",
+        aliases: [],
+        name: "OpenAI",
+        model: "m",
+        signInExpired: false,
+        backups: [],
+        ...world.own,
+      };
     },
     tryAccount: async () => world.account,
     connections: async () => {
@@ -249,6 +264,37 @@ test("a routine is paused after five equal failures, and another cause starts th
 
   assert.equal((await w.desk.personActs(BOT, "r1", "on")).held, true);
   assert.equal((await routineWaits(w.db)).size, 0);
+});
+
+test("a Bot without an account asks for one, and its routine goes on once there is one", async (t) => {
+  const w = await setup(t);
+  w.add("r1", "Stock check");
+  w.world.own = { service: "", name: "" };
+  w.ran("r1", "[blocked_config] provider credential missing: No provider is set up");
+  await w.later(MINUTE);
+  assert.deepEqual(
+    w.told.map((fact) => fact.kind === "repair" && fact.cause),
+    ["none"],
+  );
+  assert.deepEqual(w.switched, ["r1 off"]);
+  // Its next run is tomorrow, at its own time.
+  assert.equal(await w.desk.skip(BOT, "r1", true), false);
+
+  w.world.own = {};
+  await w.later(MINUTE);
+  assert.deepEqual(w.switched, ["r1 off", "r1 on"]);
+  const [offer] = await w.desk.list("owner");
+  assert.deepEqual([offer?.fixed, offer?.routines.length], [true, 1]);
+});
+
+test("a deleted Bot's lost sign-in waits for nobody", async (t) => {
+  const w = await setup(t);
+  w.world.connection = "signIn";
+  await w.later(MINUTE);
+  assert.equal((await w.desk.list("owner")).length, 1);
+  w.world.gone = true;
+  await w.later(DAY);
+  assert.deepEqual(await w.desk.list("owner"), []);
 });
 
 test("nothing waits while Hermes cannot say how the account and the connections stand", async (t) => {

@@ -6,8 +6,8 @@ import { connectionState } from "@novogent/db/schema/waiting";
 import { createTestDatabase } from "@novogent/db/testing";
 
 import type { RoutineRun } from "../schemas/routines";
-import { accountCause, failureCause } from "./causes";
-import { withSources } from "./runs";
+import { accountCause, failedService, failureCause } from "./causes";
+import { askedToRead, withSources } from "./runs";
 
 const quiet = (id: string): RoutineRun & { botId: string } => ({
   id,
@@ -55,6 +55,26 @@ test("a quiet run that could not read its source says so, and one that got throu
       ["quiet", undefined],
     ],
   );
+});
+
+test("a run that is handed what it reads is not asked whether it looked", () => {
+  const job = { id: "j", prompt: "Say what is new on https://example.test" };
+  assert.equal(askedToRead(job), job.prompt);
+  assert.equal(askedToRead({ ...job, monitor_url: "https://example.test" }), null);
+  assert.equal(askedToRead({ ...job, context_from: ["other"] }), null);
+});
+
+test("a failed run's account is told by any name Hermes has for it, and a strange one holds nothing", () => {
+  const account = {
+    service: "shop-ai",
+    aliases: ["custom:shop-ai"],
+    backups: [{ service: "openrouter", model: "m" }],
+  };
+  assert.equal(failedService("custom", null, account), "shop-ai");
+  assert.equal(failedService(undefined, null, account), "shop-ai");
+  assert.equal(failedService("openrouter", null, account), "openrouter");
+  assert.equal(failedService("openrouter", "anthropic", account), null);
+  assert.equal(failedService("anthropic", null, account), null);
 });
 
 test("a failure is the account's own, a limit that passes, or a cause that numbers do not change", () => {

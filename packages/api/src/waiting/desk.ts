@@ -12,15 +12,23 @@ import {
   type FailedRoutine,
 } from "@novogent/db/schema/waiting";
 import type { routines as hermesRoutines } from "@novogent/hermes";
-import { and, asc, eq, gt, isNull, ne } from "drizzle-orm";
+import { and, asc, eq, gt, isNotNull, isNull, lte, ne, or } from "drizzle-orm";
 
+import { BindingError } from "../company/bindings";
 import type { BotPlan } from "../company/budget-actions";
 import { CompanyDesk } from "../company/desk";
 import type { BotAccount } from "../company/health-actions";
 import type { NoteFact } from "../schemas/notifications";
 import type { Repair, RepairCheck } from "../schemas/repairs";
 import type { Routine } from "../schemas/routines";
-import { accountCause, failureCause, readSources, WEB, type AccountCause } from "./causes";
+import {
+  accountCause,
+  failedService,
+  failureCause,
+  readSources,
+  WEB,
+  type AccountCause,
+} from "./causes";
 import { holdAt, type HoldRow, type RepairRow } from "./holds";
 
 // Work that cannot succeed waits instead of failing again and again (ADR-004: each wait has a record
@@ -65,7 +73,7 @@ export interface WaitingSources {
   /** The routine's newest run that started; null when it has none. */
   latest(botId: string, routineId: string): Promise<CronRun | null>;
   account(botId: string): Promise<BotAccount | null>;
-  tryAccount(botId: string, service: string, model: string): Promise<RepairCheck>;
+  tryAccount(botId: string, service: string, model: string): Promise<RepairCheck | "busy">;
   connections(
     botId: string,
   ): Promise<{ name: string; state: "ok" | "signIn" | "down" | "off" | "unknown" }[]>;
@@ -142,6 +150,7 @@ export class RepairDesk extends CompanyDesk {
     if (this.now() - this.connectionsRead >= READ_EVERY_MS) {
       this.connectionsRead = this.now();
       await this.readConnections(await this.sources.bots());
+      await this.each(await this.open(), (row) => this.closeOfGone(row));
     }
     const began = this.now();
     const { routines, offline } = await this.sources.routines();
@@ -168,7 +177,10 @@ export class RepairDesk extends CompanyDesk {
     const [known] = await this.db.select().from(repair).where(eq(repair.id, values.id));
     if (known && !known.closedAt) {
       if (known.cause === values.cause) return;
-      await this.db.update(repair).set({ cause: values.cause }).where(eq(repair.id, known.id));
+      await this.db
+        .update(repair)
+        .set({ cause: values.cause, forUser: values.forUser ?? null })
+        .where(eq(repair.id, known.id));
       return this.changed();
     }
     const again = {
@@ -189,8 +201,11 @@ export class RepairDesk extends CompanyDesk {
     this.changed();
   }
 
-  /** It works again. What failed over it and has no run waiting is offered to be run. */
-  private async close(id: string): Promise<void> {
+  /**
+   * It works again. What failed over it and has no run waiting is offered to be run, unless the
+   * thing itself is `gone`.
+   */
+  private async close(id: string, gone = false): Promise<void> {
     const [row] = await this.db.select().from(repair).where(eq(repair.id, id));
     if (!row || row.closedAt) return;
     const now = this.now();
@@ -200,12 +215,27 @@ export class RepairDesk extends CompanyDesk {
         .filter((hold) => hold.state === "held" && hold.dueAt && hold.dueAt.getTime() <= now)
         .map((hold) => routineKey(hold.botId, hold.workId)),
     );
-    const failed = row.failed.filter((each) => !runs.has(routineKey(each.botId, each.routineId)));
+    const failed = gone
+      ? []
+      : row.failed.filter((each) => !runs.has(routineKey(each.botId, each.routineId)));
     await this.db
       .update(repair)
       .set({ closedAt: new Date(now), failed })
       .where(eq(repair.id, id));
     this.changed();
+  }
+
+  /** A deleted Bot's connection needs nobody any more; one that is only out of reach keeps its repair. */
+  private async closeOfGone({ id, kind, botId }: RepairRow): Promise<void> {
+    if (kind !== "connection") return;
+    const gone = await this.sources.installation(botId).then(
+      () => false,
+      (error: unknown) =>
+        error instanceof BindingError && (error.reason === "unknown" || error.reason === "removed"),
+    );
+    if (!gone) return;
+    await this.db.delete(connectionState).where(eq(connectionState.botId, botId));
+    await this.close(id, true);
   }
 
   private async addFailed(id: string, routine: Routine): Promise<void> {
@@ -335,8 +365,33 @@ export class RepairDesk extends CompanyDesk {
 
   private async tryOne(row: RepairRow): Promise<RepairCheck> {
     if (row.kind === "connection") return this.sources.tryConnection(row.botId, row.subject);
-    const model = row.model ?? (await this.accountOf(row.botId))?.model;
-    return model ? this.sources.tryAccount(row.botId, row.subject, model) : "unknown";
+    // No service to ask: the look before this one closes the repair once an account is connected.
+    if (!row.subject) return "unknown";
+    const on = await this.modelOn(row);
+    if (!on) return "unknown";
+    const state = await this.sources.tryAccount(on.botId, row.subject, on.model);
+    if (state !== "busy") return state;
+    // A busy account has a good key, but some services answer one without credit the same way.
+    return row.cause === "credit" ? "unknown" : "works";
+  }
+
+  /** A model of the account to ask, and a Bot whose work runs on it. */
+  private async modelOn(row: RepairRow): Promise<{ botId: string; model: string } | null> {
+    if (row.model) return { botId: row.botId, model: row.model };
+    const { routines } = await this.sources.routines();
+    for (const botId of new Set([row.botId, ...routines.map((routine) => routine.botId)])) {
+      if ((await this.sources.installation(botId).catch(() => null)) !== row.installationId)
+        continue;
+      const account = await this.accountOf(botId);
+      const pinned = routines.flatMap((each) =>
+        each.botId === botId && each.model ? [each.model] : [],
+      );
+      const model = [...(account ? [account, ...account.backups] : []), ...pinned].find(
+        (each) => each.service === row.subject && each.model,
+      )?.model;
+      if (model) return { botId, model };
+    }
+    return null;
   }
 
   /** An owner changed an account: every open repair of it is checked. */
@@ -352,7 +407,7 @@ export class RepairDesk extends CompanyDesk {
     const gone = await this.db
       .update(repair)
       .set({ failed: [] })
-      .where(and(eq(repair.id, id), ne(repair.failed, [])))
+      .where(and(eq(repair.id, id), isNotNull(repair.closedAt), ne(repair.failed, [])))
       .returning({ closedAt: repair.closedAt });
     if (gone.length > 0) this.changed();
     return gone.length > 0;
@@ -387,7 +442,7 @@ export class RepairDesk extends CompanyDesk {
       for (const { name } of rows)
         if (!read.some((each) => each.name === name)) {
           await this.db.delete(connectionState).where(at(name));
-          await this.close(connectionRepair(botId, name));
+          await this.close(connectionRepair(botId, name), true);
         }
       await this.repairConnections(botId);
     });
@@ -451,7 +506,8 @@ export class RepairDesk extends CompanyDesk {
 
   /** Accounts whose sign-in ended, by Hermes's own word or because a backup model had to answer. */
   private async readAccounts(routines: readonly Routine[]): Promise<void> {
-    const bots = new Set(routines.map((routine) => routine.botId));
+    // A Bot without routines has cards, which wait for its account too.
+    const bots = new Set(await this.sources.bots());
     const open = (await this.open()).filter((row) => row.kind === "account");
     // While something is out, a changed model or backup must count at once.
     if (open.length > 0) this.accounts.clear();
@@ -511,7 +567,11 @@ export class RepairDesk extends CompanyDesk {
       if (uses(account.service, account.model)) {
         if ((await this.outFor(botId, null)) !== null) return "waits";
         found = "covered";
-      } else if (account.backups.includes(row.subject)) found = "covered";
+      } else if (account.backups.some(({ service, model }) => uses(service, model))) {
+        // A run that failed on a backup had no working model left.
+        if (row.failed.some((each) => each.botId === botId)) return "waits";
+        found = "covered";
+      }
     }
     return found;
   }
@@ -531,7 +591,7 @@ export class RepairDesk extends CompanyDesk {
     if (pinned) return out(pinned.service, pinned.model)?.id ?? null;
     const account = await this.accountOf(botId);
     const own = account && out(account.service, account.model);
-    if (!own || account.backups.some((service) => !out(service, null))) return null;
+    if (!own || account.backups.some(({ service, model }) => !out(service, model))) return null;
     return own.id;
   }
 
@@ -571,8 +631,12 @@ export class RepairDesk extends CompanyDesk {
       await save({});
       return false;
     }
-    const run = await this.sources.latest(botId, routineId).catch(() => null);
-    if ((!run || run.running) && now - lastRun.at < HISTORY_MS) return null;
+    const newest = await this.sources.latest(botId, routineId).catch(() => null);
+    // A run Hermes refused before it began may have no history, and the one before says nothing of it.
+    const past = newest?.endedAt != null && lastRun.at - newest.endedAt * 1000 >= HISTORY_MS;
+    const run = past ? null : newest;
+    const refused = failed && accountCause(null, failing.reason) !== null;
+    if ((!run || run.running) && !refused && now - lastRun.at < HISTORY_MS) return null;
     const calls = run
       ? await this.db
           .select({ tool: botAction.tool, outcome: botAction.outcome })
@@ -601,26 +665,33 @@ export class RepairDesk extends CompanyDesk {
     }
     const reason = failing.reason;
     const cause = accountCause(run?.failure ?? null, reason);
-    const counts = !explained && cause === null;
     if (!explained && cause !== null && cause !== "limit") {
       const account = await this.accountOf(botId);
-      const service = run?.failure?.provider ?? routine.model?.service ?? account?.service;
-      if (service) {
+      const service = failedService(
+        run?.failure?.provider,
+        routine.model?.service ?? null,
+        account,
+      );
+      if (service !== null) {
+        const own = account?.service === service ? account : null;
+        const backup = account?.backups.find((each) => each.service === service);
         const id = await this.openAccount(
           botId,
           {
             service,
-            name:
-              (service === account?.service && account.name) || run?.failure?.service || service,
-            model: run?.failure?.model ?? routine.model?.model ?? account?.model ?? null,
+            name: own?.name || run?.failure?.service || service,
+            model:
+              routine.model?.model ?? own?.model ?? backup?.model ?? run?.failure?.model ?? null,
           },
-          cause,
+          // Before a run Hermes says the same of a sign-in that ended as of an account never connected.
+          cause === "none" && own?.signInExpired ? "signIn" : cause,
         );
         await this.addFailed(id, routine);
         explained = true;
       }
     }
-    if (!counts) {
+    // A limit passes by itself; anything else nobody was asked to repair counts.
+    if (explained || cause === "limit") {
       await save({ explained });
       await this.failedAgain(routine, reason, null);
       return explained;
@@ -776,7 +847,7 @@ export class RepairDesk extends CompanyDesk {
       if (limits.size === 0 || nextRunAt === null) return;
       const account = await this.accountOf(botId);
       const service = model?.service ?? account?.service;
-      if (!service || (!model && account?.backups.length)) return;
+      if (!service || (!model && account?.backups.some((each) => each.service !== service))) return;
       const until = limits.get(`${await this.sources.installation(botId)}:${service}`);
       if (until && nextRunAt < until.getTime())
         return this.hold(routine, { cause: "limit", until });
@@ -951,7 +1022,10 @@ export class RepairDesk extends CompanyDesk {
     return true;
   }
 
-  /** Whether the run that waits is left out when the limit ends; false when none waits. */
+  /**
+   * Whether the run that waits is left out when the wait ends; false when none waits. A run that is
+   * not due yet happens at its own time if the wait ends before, so only a limit's can be left out.
+   */
   async skip(botId: string, routineId: string, skip: boolean): Promise<boolean> {
     const changed = await this.db
       .update(workHold)
@@ -961,6 +1035,7 @@ export class RepairDesk extends CompanyDesk {
           holdAt({ botId, kind: "routine", workId: routineId }),
           eq(workHold.state, "held"),
           ne(workHold.cause, "failures"),
+          or(eq(workHold.cause, "limit"), lte(workHold.dueAt, new Date(this.now()))),
         ),
       )
       .returning({ id: workHold.workId });

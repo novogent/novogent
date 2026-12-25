@@ -167,30 +167,37 @@ export async function botProvider(
 
 /** What a Bot's own turns run on, and the services that step in when that one fails. */
 export interface BotAccount {
+  /** Empty while the Bot is set to none. */
   service: string;
+  /** Other names Hermes has for the same service. */
+  aliases: string[];
   name: string;
   model: string | null;
   signInExpired: boolean;
-  backups: string[];
+  backups: { service: string; model: string }[];
 }
 
-/** The account behind a Bot's own model; null when Hermes names none, which is not proof of a fault. */
-export async function botAccount(hub: HermesHub, profile: string): Promise<BotAccount | null> {
+/** The account behind a Bot's own model, also one that is not connected any more. */
+export async function botAccount(hub: HermesHub, profile: string): Promise<BotAccount> {
   assertProfileName(profile);
-  const { model, providers } = await hub.api.request("GET", "/api/model/options", {
+  const { model, provider, providers } = await hub.api.request("GET", "/api/model/options", {
     profile,
     query: CONNECTED_ONLY,
     schema: modelOptionsSchema,
   });
   const row = providers.find((each) => each.is_current);
-  if (!row) return null;
+  // Hermes leaves a service nobody connected out of the list, though the Bot may still be set to it.
+  const service = row?.slug ?? (provider && provider !== "auto" ? provider : "");
   const { entries } = await readBackups(hub, profile);
   return {
-    service: row.slug,
-    name: serviceName(row.slug, row.name),
+    service,
+    aliases: row?.aliases ?? [],
+    name: serviceName(service, row?.name ?? service),
     model: model || null,
-    signInExpired: signInExpired(row),
-    backups: entries.map((entry) => entry.provider).filter((service) => service !== row.slug),
+    signInExpired: row !== undefined && signInExpired(row),
+    backups: entries
+      .map((entry) => ({ service: entry.provider, model: entry.model }))
+      .filter((entry) => entry.service !== service || entry.model !== model),
   };
 }
 

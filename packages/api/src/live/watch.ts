@@ -552,7 +552,10 @@ export class BotWatch {
     // A result delivered to the Bot Chat is told as the Bot's reply there; one sent to a messaging
     // platform already reached the person there.
     const elsewhere = routine.delivery.chat || routine.delivery.channels.length > 0;
-    if (!run || run.outcome === "running") return elsewhere;
+    if (!run || run.outcome === "running") {
+      if (elsewhere) memory.failing = false;
+      return elsewhere;
+    }
     if (memory.lastRunId === run.id) return true;
     memory.lastRunId = run.id;
     if (run.outcome === "unchecked") {

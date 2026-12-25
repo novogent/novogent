@@ -83,8 +83,10 @@ type Opened = Waits | { type: "decision"; key: string; id: string; view?: Decisi
 export function ForYouScreen({ open }: { open?: string }) {
   const { t } = useTranslation();
   const wide = useWide();
+  const waiting = useWaitItems();
   const { decisions, loading, boardUnread, count, asks, items, later, repairs, reminders } =
-    useWaitItems();
+    waiting;
+  const { repairsUnread, rereadRepairs } = waiting;
   const [filter, setFilter] = useState<Filter>("all");
 
   // An ask answered here stays in the list as answered, so today's answers leave it out.
@@ -154,10 +156,13 @@ export function ForYouScreen({ open }: { open?: string }) {
         <SettledWaits />
         <Repairs repairs={repairs} />
         <DueReminders reminders={reminders.due} />
-        {decisions.isError ? (
+        {decisions.isError || repairsUnread ? (
           <LoadError
             message={t("company.hub.waitingError")}
-            onRetry={() => void decisions.refetch()}
+            onRetry={() => {
+              if (decisions.isError) void decisions.refetch();
+              if (repairsUnread) rereadRepairs();
+            }}
           />
         ) : null}
         {boardUnread ? (
@@ -169,6 +174,7 @@ export function ForYouScreen({ open }: { open?: string }) {
           <ListSkeleton rows={3} />
         ) : nothing ? (
           decisions.isError ||
+          repairsUnread ||
           boardUnread ||
           repairs.length > 0 ||
           reminders.due.length > 0 ? null : (

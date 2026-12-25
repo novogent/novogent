@@ -22,7 +22,7 @@ import { useRoutineWords } from "./routines.ts";
 const NONE: Repair[] = [];
 
 /** What waits for this owner to put it right, oldest first; empty for anyone else. */
-export function useRepairs(): Repair[] {
+export function useRepairs(): { repairs: Repair[]; unread: boolean; reread: () => void } {
   const { orpc } = useApi();
   const { owner } = useAccessStatus();
   const list = useQuery({
@@ -30,7 +30,11 @@ export function useRepairs(): Repair[] {
     enabled: owner,
     meta: { ownErrorState: true },
   });
-  return list.data ?? NONE;
+  return {
+    repairs: list.data ?? NONE,
+    unread: list.isError,
+    reread: () => void list.refetch(),
+  };
 }
 
 /** One repair in words, with its check, its sign-in and the end of its offer. */
@@ -92,7 +96,9 @@ export function useRepair(
       ].filter(Boolean);
   return {
     title: repair.fixed
-      ? t("shell.forYou.repair.works", { name: repairName(repair) })
+      ? name
+        ? t("shell.forYou.repair.works", { name: repairName(repair) })
+        : t("shell.forYou.repair.worksAccount")
       : repairTitle(repair, say),
     lines,
     asked:
@@ -161,8 +167,11 @@ export function useRoutineWait() {
       if (wait.dueAt !== null && wait.skip) return t("routines.waits.skipped");
       return t(`routines.waits.${wait.cause}Help`);
     },
-    /** Whether the run that waits can be left out. */
-    skippable: (wait: RoutineWait): boolean => wait.cause !== "failures" && wait.dueAt !== null,
+    /** Whether the run that waits can be left out; one not due yet may still come at its own time. */
+    skippable: (wait: RoutineWait): boolean =>
+      wait.cause !== "failures" &&
+      wait.dueAt !== null &&
+      (wait.cause === "limit" || wait.dueAt <= Date.now()),
   };
 }
 
