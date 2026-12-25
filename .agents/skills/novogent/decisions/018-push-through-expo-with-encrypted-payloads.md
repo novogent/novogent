@@ -2,12 +2,12 @@
 
 > Status: Accepted
 > Date: 2026-12-23
-> Basis: A company's data stays on the company's machine, so a push service carries only what the company's server encrypted. Android and browsers share one sender. The iPhone's needs an Apple Developer account and is open.
-> Evidence: Source review; the library's documentation for Android
+> Basis: A company's data stays on the company's machine, so a push service carries only what the company's server encrypted. Every device gets Web Push from the company's server. Only Apple's service reaches a closed iPhone, so Novogent's relay carries those notes, encrypted, with the publisher's key.
+> Evidence: Source review; the library's documentation for Android; Apple's documentation of APNs
 
 ## Context
 
-A notification to an app distributed through the stores can only be sent with the publisher's Apple and Google keys, and those keys cannot be given to every installation. Each company runs its own server ([ADR-005](005-self-hosted-installation-per-company.md)), and Novogent must not operate a relay that sees notification content.
+A notification to an app distributed through the stores can only be sent with the publisher's Apple and Google keys, and those keys cannot be given to every installation. Each company runs its own server ([ADR-005](005-self-hosted-installation-per-company.md)), and Novogent must not operate a relay that can read a notification.
 
 ## Decision
 
@@ -15,11 +15,13 @@ A notification to an app distributed through the stores can only be sent with th
 
 - Browsers, the PWA and Android receive Web Push (VAPID, RFC 8291) directly from the Novogent server, signed with the installation's own key. On Android the message travels through Google Play services with no Firebase project and no relay. Whether that holds is proven before the rest of the phone's notifications are built. If it does not, choose between a connection an Android foreground service keeps open and a Firebase project, and amend this record.
 - The desktop shell uses Electron's native notifications.
-- An iPhone or iPad shows notifications while the app is connected. Only Apple's service can wake a closed app, and its key belongs to the publisher and cannot be given to installations. The sender for that is **open** until an Apple Developer account exists: Expo's push service, or a small relay of Novogent's that forwards encrypted notes. The settings page says that a closed app stays silent until then.
+- An iPhone or iPad gets the same Web Push through **Novogent's relay** ([apps/relay](../../../../apps/relay)), because only Apple's service (APNs) wakes a closed app and its key belongs to the publisher and cannot be given to installations. To a company's server the relay is one more Web Push service: the phone makes the keys, signs up at the relay for one server's public key and gives its server the address it gets. The server encrypts and signs as for a browser. The relay checks the signature, puts the encrypted note into an APNs message with a general text around it and forgets it.
+- The relay keeps no phone, no address and no note. An address holds the phone's own address at Apple and the one public key that may send to it, sealed with a key derived from the publisher's push key. Losing or replacing that key ends every address, and each phone signs up again when its app opens.
+- The relay sees the phone's address at Apple, the company server's public key, contact address and network address, the time and the size of a note. It cannot read a note. It costs one small process and a public https address, and Apple's yearly fee for the publisher's account.
 - A device's push address is stored only on the server it paired with.
 - The server encrypts content for the device, and only the device decrypts it: the browser, the Android app or an iOS notification service extension (Swift). A notification that cannot be decrypted shows a generic text. No push service sees the content. It does see the device's address and when a note was sent.
 - An address the push service reports as gone is deleted.
-- If the iPhone goes through Expo's service, its limit of 600 notifications per second is shared by all installations, so the server applies a limit of its own.
+- The relay takes at most 60 notes a minute for one phone and refuses a note larger than Apple carries. A fault of its own key never reaches a server as a refusal, because the server would forget the phone.
 - Decision options appear as action buttons that answer without opening the app. The default per Bot is "tell me when done or when waiting for me", with quiet hours, device choice and a "hide content" option.
 - A Bot may call a person inside their open web and desktop apps, never on a phone number and not through push. Nothing rings until the person switches calls on, and every other case leaves an ordinary notification. A Bot calls on its own judgment only where the person chose that Bot for it. The server owns each call, in memory, and the first device to answer gets it.
 - The publisher's Apple account and push key are the maintainer's.
@@ -29,8 +31,8 @@ A notification to an app distributed through the stores can only be sent with th
 | Option                                        | Benefit                                             | Cost or reason not selected                                |
 | --------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------- |
 | Web Push to browsers and Android (selected)   | One sender, already built; no account and no relay. | A phone without Google Play services needs another way.    |
+| A Novogent-run relay for iPhones (selected)   | The servers' sender stays as it is; nothing stored. | Novogent operates one small service for every company.     |
 | Expo's push service for every phone           | One path for both systems.                          | Needs an Expo project, a Firebase project and Apple's key. |
-| A Novogent-run push relay                     | Full control of limits.                             | Novogent operates infrastructure for every company.        |
 | Each company brings its own APNs and FCM keys | No shared service.                                  | Impossible for an app distributed through the stores.      |
 
 ## Implementation and evidence
@@ -53,4 +55,4 @@ An encrypted notification shows readable text on a locked iPhone and Android pho
 
 ## Revisit conditions
 
-Decide the iPhone's sender when an Apple Developer account exists. Revisit Android if Google stops accepting Web Push without a project.
+Revisit the relay if Apple lets an app take Web Push itself. Revisit Android if Google stops accepting Web Push without a project.

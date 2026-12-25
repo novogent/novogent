@@ -48,6 +48,7 @@ This is a logical map. The diagram shows the initial local home. A server hosts 
 | `apps/web` | Current | [web-ui](../web-ui.md) |
 | `apps/native` | Current; scaffold screens only | [mobile](../mobile.md) |
 | `apps/desktop` | Current; Linux, macOS verified | [desktop](../desktop.md) |
+| `apps/relay` | Current; run by the publisher, not by installations | [mobile](../mobile.md), ADR-018 |
 | `apps/cli` | Current; Linux, macOS verified | [operations](../operations.md) |
 | `packages/installer` | Current; Linux, macOS verified | [operations](../operations.md) |
 | `packages/api` | Current | [api](../api.md) |

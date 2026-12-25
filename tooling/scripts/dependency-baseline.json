@@ -3,8 +3,6 @@
   "apps/native/package.json dependencies react-dom 19.3.0",
   "apps/native/package.json devDependencies @types/react ~19.3.0",
   "apps/native/package.json devDependencies typescript ~6.0.3",
-  "apps/server/package.json dependencies @hono/node-server ^2.1.8",
-  "apps/server/package.json dependencies hono ^4.13.18",
   "apps/server/package.json dependencies tsx ^4.23.15",
   "apps/server/package.json devDependencies tsdown ^0.23.7",
   "apps/server/package.json devDependencies typescript ^6.0.3",
