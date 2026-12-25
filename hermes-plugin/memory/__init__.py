@@ -57,6 +57,23 @@ def _load_module(name):
 channel = _load_module("channel")
 files = _load_module("files")
 
+# How long a fact holds, as memory_save and memory_update take it.
+_LAST_DAY = {
+    "until": {
+        "type": "string",
+        "description": (
+            "The last day the fact holds, as YYYY-MM-DD, when its words have one (closed until 6 "
+            "January, away this week). From the next day on it is not recalled. Leave it out for a "
+            "fact that stays; in memory_update leaving it out keeps the day and an empty text "
+            "removes it."
+        ),
+    },
+    "guessed": {
+        "type": "boolean",
+        "description": "True when you worked the last day out and nobody said it.",
+    },
+}
+
 
 def _memory(description: str, *, reading: bool, memory_bot: bool) -> dict:
     # A team's key depends on the chart, which changes while a session runs, so the names are not
@@ -119,6 +136,7 @@ def _tools(memory_bot: bool) -> list[dict[str, Any]]:
                         "description": "The fact, as one sentence that makes sense without this conversation.",
                     },
                     "memory": _memory(which, reading=False, memory_bot=memory_bot),
+                    **_LAST_DAY,
                 },
                 "required": ["fact", "memory"],
                 "additionalProperties": False,
@@ -132,6 +150,7 @@ def _tools(memory_bot: bool) -> list[dict[str, Any]]:
                 "properties": {
                     "id": {"type": "string", "description": "The fact's id from memory_search."},
                     "fact": {"type": "string", "description": "The fact as it should read now."},
+                    **_LAST_DAY,
                 },
                 "required": ["id", "fact"],
                 "additionalProperties": False,

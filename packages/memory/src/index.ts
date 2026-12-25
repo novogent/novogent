@@ -25,6 +25,7 @@ export {
   type MemoryRef,
   type TurnAuthor,
 } from "./names.ts";
+export { isHealthFact } from "./health.ts";
 export { KEEPER_STEPS } from "./keeper.ts";
 export { DEFAULT_RECALL_TOKENS, formatCards, formatRecall } from "./recall.ts";
 export {
@@ -33,10 +34,13 @@ export {
   MemoryService,
   MemoryUnavailable,
   TEAM_LEARNING,
+  endKey,
+  unchangedWrite,
   type ActiveSession,
   type Behind,
   type BotPlace,
   type CallSession,
+  type EndedSource,
   type FactState,
   type LinkedMemorySpace,
   type MemoryFact,

@@ -331,6 +331,37 @@ test("memory turned on keeps a company fact that is found, forgotten, brought ba
   });
 });
 
+test("a fact whose last day has passed moves to Ended, and Bring back returns it", async ({
+  page,
+  stack,
+  owner,
+}, info) => {
+  if (!devHoncho()) {
+    unreached(info, "ended-fact", "no development Honcho: run `pnpm dev:honcho` once");
+    test.skip();
+    return;
+  }
+  const { cookies } = await owner.session();
+  const text = `The ${tag} office is closed for the holidays.`;
+  await rpc(stack, "memory/saveFact", { memory: "company", text, until: "2020-01-05" }, cookies);
+  await page.goto("/company/memory");
+  const ended = company(page).locator("[data-ended]");
+  await expect(ended).toBeVisible({ timeout: 60_000 });
+  await expect(facts(page).filter({ hasText: text })).toHaveCount(0);
+  await ended.locator("summary").click(ACT);
+  const row = ended.locator("li").filter({ hasText: text });
+  await row.locator('[data-action="bring-back"]').click(ACT);
+  await expect(facts(page).filter({ hasText: text })).toHaveCount(1, { timeout: 60_000 });
+
+  // The same fact takes a last day again from its editor.
+  await facts(page).filter({ hasText: text }).locator("[data-fact]").click(ACT);
+  await company(page).locator('[data-action="add-last-day"]').click(ACT);
+  await company(page).locator('form button[type="submit"]').last().click(ACT);
+  await expect(facts(page).filter({ hasText: text }).locator("[data-until]")).toBeVisible({
+    timeout: 60_000,
+  });
+});
+
 test("what a person saves in their chat is found in their turns and not in another person's", async ({
   page,
   browser,

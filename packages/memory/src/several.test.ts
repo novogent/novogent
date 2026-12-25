@@ -3,7 +3,8 @@ import { test } from "node:test";
 
 import { Honcho, type Conclusion } from "./honcho.ts";
 import { peerOf } from "./names.ts";
-import { MemoryRefusal, MemoryService, type Behind, type CallSession } from "./service.ts";
+import { isHealthFact } from "./health.ts";
+import { endKey, MemoryRefusal, MemoryService, type Behind, type CallSession } from "./service.ts";
 
 // Several people have accounts: what Ece told a Bot must not reach Mert, whichever way he asks.
 
@@ -86,6 +87,36 @@ test("a recall names the memory that did not answer, and says nothing when all d
   assert.match(partly, /"Ships\."/);
   assert.match(partly, /Part of memory \(.+\) did not answer in time/);
   assert.doesNotMatch(await recall(fake.honcho), /did not answer/);
+});
+
+test("a fact whose last day has passed is neither recalled nor found, and one like it still is", async () => {
+  const company = peerOf({ kind: "company" });
+  const fake = fakeHoncho([
+    [company, company, "Closed until 6 January."],
+    [company, company, "Closed on Sundays."],
+  ]);
+  const memory = new MemoryService(
+    { company: fake.honcho, private: fake.honcho, linked: [] },
+    { memoryBot: KEEPER, recallTokens: 1200, teamLearning: "off", several: true },
+    async () => [],
+    async () => ({ teams: [], below: [] }),
+    async () => new Set([endKey("company", "c1"), endKey("bot:other", "c2")]),
+  );
+  const recalled = await memory.recall(BOT, chat(of("ece")), "Are we closed?", null);
+  assert.doesNotMatch(recalled, /6 January/);
+  assert.match(recalled, /Closed on Sundays/);
+  const found = await memory.search(BOT, chat(of("ece")), "closed", "company");
+  assert.deepEqual(
+    found.map((fact) => fact.id),
+    ["c2"],
+  );
+});
+
+test("a fact about health or an allergy is told by its words in both languages", () => {
+  for (const text of ["Ayla is allergic to nuts.", "Mert'in fındık alerjisi var.", "İlaç saati 9."])
+    assert.equal(isHealthFact(text), true, text);
+  for (const text of ["Invoices go out on Fridays.", "Ofis 6 Ocak'a kadar kapalı."])
+    assert.equal(isHealthFact(text), false, text);
 });
 
 test("what a person told a Bot comes back to them and to nobody else", async () => {

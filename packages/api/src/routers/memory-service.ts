@@ -21,6 +21,8 @@ import {
   memoryKey,
   parseMemoryKey,
   refOfPeer,
+  unchangedWrite,
+  type Conclusion,
   type MemoryFact,
   type MemoryRef,
   type MemoryService,
@@ -44,6 +46,7 @@ import {
   tryEmbeddingModel,
   type ModelRow,
 } from "../memory/model";
+import { companyDay, endedIn, isOver, readEnds, type FactEnd } from "../memory/ends";
 import { followSetup, memoryHost } from "../memory/host";
 import {
   MEMORY_ROW,
@@ -77,6 +80,7 @@ import {
   addLinkedMemorySpaceSchema,
   embeddingModelsInputSchema,
   embeddingModelsSchema,
+  factUntilSchema,
   learnedFactSchema,
   learnedFactTextSchema,
   memoryChangeSchema,
@@ -101,6 +105,8 @@ import { makeBot, type Maker } from "../company/provision";
 // recorded and can be undone.
 
 const PAGE_SIZE = 30;
+/** The most ended facts a page lists, the latest first. */
+const ENDED_SHOWN = 100;
 
 const memoryOff = { MEMORY_OFF: { status: 409 } } as const;
 
@@ -162,12 +168,30 @@ async function onFact<T>(
   context: Parameters<typeof openable>[0],
   input: { memory: string; id: string },
   off: () => Error,
-  change: (memory: MemoryService) => Promise<T>,
+  change: (memory: MemoryService, fact: { ref: MemoryRef; conclusion: Conclusion }) => Promise<T>,
 ): Promise<T> {
   const ref = await openable(context, input.memory);
   return withMemory(context, off, async (memory) => {
-    await factOf(memory, ref, input.id, context.person?.id ?? "");
-    return change(memory);
+    const conclusion = await factOf(memory, ref, input.id, context.person?.id ?? "");
+    return change(memory, { ref, conclusion });
+  });
+}
+
+/** One memory's facts for a screen, with their last days; `ended` keeps the ended ones, else leaves them out. */
+async function dated(
+  db: Database,
+  memory: string,
+  facts: MemoryFact[],
+  { ended = false }: { ended?: boolean } = {},
+): Promise<LearnedFact[]> {
+  const ids = facts.map((fact) => fact.id);
+  const [ends, today] = await Promise.all([readEnds(db, memory, ids), companyDay(db)]);
+  const shown = facts.filter((fact) => isOver(ends.get(fact.id), today) === ended);
+  return (await toLearned(db, shown)).map((fact) => {
+    const end = ends.get(fact.id);
+    if (!end) return fact;
+    const { until, guessed, asks } = end;
+    return { ...fact, until, guessed, asks: asks && until < today };
   });
 }
 
@@ -204,6 +228,9 @@ async function toLearned(db: Database, facts: MemoryFact[]): Promise<LearnedFact
             name: ref?.kind === "person" ? (names.get(ref.userId) ?? null) : null,
           }
         : null,
+      until: null,
+      guessed: false,
+      asks: false,
     };
   });
 }
@@ -214,7 +241,7 @@ async function factOf(
   ref: MemoryRef,
   id: string,
   reader: string,
-): Promise<void> {
+): Promise<Conclusion> {
   const found = await memory.factMemory(id);
   if (
     !found ||
@@ -222,7 +249,12 @@ async function factOf(
     !memory.opens(reader, found.conclusion.observed_id)
   )
     throw new ORPCError("NOT_FOUND");
+  return found.conclusion;
 }
+
+/** The last day a person sets, which ends the fact without asking anybody. */
+const endBy = (until: string | null | undefined): FactEnd | null | undefined =>
+  until ? { until, guessed: false, asks: false } : until;
 
 /** The models as the settings screen shows them, with what Honcho is set up with to reach them. */
 function modelView(context: Pick<Context, "serverPort">, row: ModelRow): MemoryModel {
@@ -580,7 +612,31 @@ export const memoryServiceProcedures = {
       const ref = await openable(context, input.memory);
       return withMemory(context, errors.MEMORY_OFF, async (memory) => {
         const page = await memory.list(ref, input.page, PAGE_SIZE, context.person?.id ?? null);
-        return { facts: await toLearned(context.db, page.facts), pages: page.pages };
+        const facts = await dated(context.db, memoryKey(ref), page.facts);
+        return { facts, pages: page.pages };
+      });
+    }),
+
+  /** One memory's facts whose last day has passed, which no Bot is given any more. */
+  endedFacts: protectedProcedure
+    .input(memoryInput)
+    .output(z.object({ facts: z.array(learnedFactSchema) }))
+    .errors(memoryOff)
+    .handler(async ({ context, input, errors }) => {
+      const ref = await openable(context, input.memory);
+      const key = memoryKey(ref);
+      return withMemory(context, errors.MEMORY_OFF, async (memory) => {
+        const held = await Promise.all(
+          (await endedIn(context.db, key, ENDED_SHOWN)).map((id) => memory.factMemory(id)),
+        );
+        const facts = held.flatMap((found) => {
+          if (!found || memoryKey(found.ref) !== key) return [];
+          const { id, content, created_at, observer_id, observed_id } = found.conclusion;
+          if (!memory.opens(context.person?.id ?? null, observed_id)) return [];
+          const about = observed_id === observer_id ? null : observed_id;
+          return [{ id, memory: key, text: content, createdAt: created_at, about, source: null }];
+        });
+        return { facts: await dated(context.db, key, facts, { ended: true }) };
       });
     }),
 
@@ -592,7 +648,7 @@ export const memoryServiceProcedures = {
     .handler(async ({ context, input, errors }) => {
       const ref = await openable(context, input.memory);
       return withMemory(context, errors.MEMORY_OFF, async (memory) => ({
-        facts: await toLearned(context.db, await memory.searchIn(ref, input.query)),
+        facts: await dated(context.db, memoryKey(ref), await memory.searchIn(ref, input.query)),
       }));
     }),
 
@@ -629,29 +685,45 @@ export const memoryServiceProcedures = {
       }));
     }),
 
-  /** Adds a fact to a memory; the Bots recall it from their next turn. */
+  /**
+   * Adds a fact to a memory; the Bots recall it from their next turn, and until the day after
+   * `until` when it has a last day.
+   */
   saveFact: protectedProcedure
-    .input(memoryInput.extend({ text: learnedFactTextSchema }))
+    .input(memoryInput.extend({ text: learnedFactTextSchema, until: factUntilSchema.optional() }))
     .output(written)
     .errors(memoryOff)
     .handler(async ({ context, input, errors }) => {
       const ref = await openable(context, input.memory);
       return withMemory(context, errors.MEMORY_OFF, async (memory) => {
         const write = await memory.save(ref, input.text);
-        const change = await recordMemoryWrite(context.db, context.actor, write);
+        const end = endBy(input.until);
+        const change = await recordMemoryWrite(context.db, context.actor, write, { end });
         return { id: write.id, change };
       });
     }),
 
-  /** Changes a fact's text; the fact gets a new id. */
+  /**
+   * Changes a fact's text, its last day or both. A changed text gives the fact a new id. Without
+   * `until` the last day stays; null takes it away, which brings an ended fact back.
+   */
   editFact: protectedProcedure
-    .input(factInput.extend({ text: learnedFactTextSchema }))
+    .input(
+      factInput.extend({
+        text: learnedFactTextSchema,
+        until: factUntilSchema.nullable().optional(),
+      }),
+    )
     .output(written)
     .errors(memoryOff)
     .handler(({ context, input, errors }) =>
-      onFact(context, input, errors.MEMORY_OFF, async (memory) => {
-        const write = await memory.update(null, { id: null }, input.id, input.text);
-        const change = await recordMemoryWrite(context.db, context.actor, write);
+      onFact(context, input, errors.MEMORY_OFF, async (memory, { ref, conclusion }) => {
+        const write =
+          input.text === conclusion.content && input.until !== undefined
+            ? unchangedWrite(ref, conclusion)
+            : await memory.update(null, { id: null }, input.id, input.text);
+        const end = endBy(input.until);
+        const change = await recordMemoryWrite(context.db, context.actor, write, { end });
         return { id: write.id, change };
       }),
     ),

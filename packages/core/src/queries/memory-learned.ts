@@ -1,4 +1,5 @@
 import type { LearnedFact, MemoryChange } from "@novogent/api/schemas/memory";
+import { dayStart } from "@novogent/api/schemas/time-zone";
 import { useTranslation } from "@novogent/i18n";
 import {
   type InfiniteData,
@@ -11,7 +12,7 @@ import {
 } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { memberOf, orgOrder } from "../index.ts";
+import { dateFormat, dayKey, memberOf, orgOrder } from "../index.ts";
 import { errorCode } from "../voice/problems.ts";
 import { type Api, useApi } from "./api.ts";
 import type { NameOfBot } from "./decisions.ts";
@@ -133,6 +134,7 @@ export function useFactsFailure(from: "learned" | "linked"): (error: unknown) =>
 export function rereadMemories(orpc: Api["orpc"], queryClient: QueryClient) {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: orpc.memory.facts.key() }),
+    queryClient.invalidateQueries({ queryKey: orpc.memory.endedFacts.key() }),
     queryClient.invalidateQueries({ queryKey: orpc.memory.searchFacts.key() }),
     queryClient.invalidateQueries({ queryKey: orpc.memory.changes.key() }),
     queryClient.invalidateQueries({ queryKey: orpc.memory.summary.key() }),
@@ -155,8 +157,69 @@ export function useChangeWords(botName: NameOfBot) {
         ? ("added" as const)
         : change.after === null
           ? ("forgot" as const)
-          : ("changed" as const),
+          : change.dated
+            ? change.until
+              ? ("dated" as const)
+              : ("undated" as const)
+            : ("changed" as const),
   });
+}
+
+/** A fact's last day in words, with the year once it is another one than now. */
+export function useDayName(): (day: string) => string {
+  const { i18n } = useTranslation();
+  return (day) => {
+    const other = day.slice(0, 4) !== dayKey(Date.now()).slice(0, 4);
+    return dateFormat(i18n.language, {
+      day: "numeric",
+      month: "long",
+      ...(other ? { year: "numeric" } : {}),
+      timeZone: "UTC",
+    }).format(dayStart(day, "UTC"));
+  };
+}
+
+/** The facts of a memory whose last day has passed; no Bot is given them. */
+export function useEndedFacts(memory: string) {
+  const { orpc } = useApi();
+  return useQuery({
+    ...orpc.memory.endedFacts.queryOptions({ input: { memory } }),
+    retry: PAGED.retry,
+    meta: PAGED.meta,
+  });
+}
+
+/**
+ * Settles a fact's last day: `keep` takes the day away, so an ended fact comes back and one that
+ * asks stays; `end` lets the fact end on the day it has.
+ */
+export function useSettleFact(memory: string, fact: LearnedFact) {
+  const { t } = useTranslation();
+  const { client, orpc, tell } = useApi();
+  const queryClient = useQueryClient();
+  const undo = useUndoMemoryChange();
+  const [busy, setBusy] = useState<"keep" | "end" | null>(null);
+  const settle = async (choice: "keep" | "end") => {
+    if (busy) return;
+    setBusy(choice);
+    try {
+      const { change } = await client.memory.editFact({
+        memory,
+        id: fact.id,
+        text: fact.text,
+        until: choice === "keep" ? null : fact.until,
+      });
+      tell({
+        text: t(`memory.learned.settled.${choice}`),
+        action: { label: t("memory.undo"), onPress: () => void undo(change) },
+      });
+      await rereadMemories(orpc, queryClient);
+    } catch {
+      tell({ tone: "error", text: t("memory.learned.failed") });
+    }
+    setBusy(null);
+  };
+  return { busy, settle: (choice: "keep" | "end") => void settle(choice) };
 }
 
 /** Whom a Bot's fact is about: a person by name, a Bot by the roster's name, anyone else as such. */
@@ -260,16 +323,23 @@ export function useEditFact(memory: string, fact: LearnedFact, onDone: () => voi
   const queryClient = useQueryClient();
   const undo = useUndoMemoryChange();
   const [text, setText] = useState(fact.text);
+  const [until, setUntil] = useState(fact.until);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const empty = text.trim().length === 0;
   const save = async () => {
     if (saving || empty) return;
-    if (text.trim() === fact.text) return onDone();
+    const moved = until !== fact.until;
+    if (text.trim() === fact.text && !moved) return onDone();
     setSaving(true);
     setFailed(false);
     try {
-      const saved = await client.memory.editFact({ memory, id: fact.id, text });
+      const saved = await client.memory.editFact({
+        memory,
+        id: fact.id,
+        text,
+        ...(moved ? { until } : {}),
+      });
       tell({
         text: t("memory.saved"),
         action: { label: t("memory.undo"), onPress: () => void undo(saved.change) },
@@ -285,6 +355,11 @@ export function useEditFact(memory: string, fact: LearnedFact, onDone: () => voi
     text,
     setText: (next: string) => {
       setText(next);
+      setFailed(false);
+    },
+    until,
+    setUntil: (next: string | null) => {
+      setUntil(next);
       setFailed(false);
     },
     empty,

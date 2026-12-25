@@ -6,6 +6,7 @@ import { MemoryUnavailable } from "@novogent/memory";
 import { asc, eq, sql } from "drizzle-orm";
 
 import { memoryOf } from "../memory/runtime";
+import { readEnds, type FactEnd } from "../memory/ends";
 import { MemoryChangeNotUndoable, recordMemoryWrite, undoMemoryWrite } from "../memory/writes";
 import { autonomyValuesSchema, budgetValuesSchema, memberValuesSchema } from "../schemas/company";
 import { EntryNotFound, latestOf, NotUndoable } from "./audit";
@@ -140,8 +141,14 @@ export async function handOver(
   const memory = await memoryOf(context);
   const facts = memory
     ? await memory.moveTeam(from, to, async (writes) => {
-        for (const write of writes)
-          await recordMemoryWrite(db, actor, write, { partOf: moved.entry });
+        // Each fact comes as its forget and its save; the last day goes over from one to the other.
+        let end: FactEnd | null = null;
+        for (const write of writes) {
+          if (write.before)
+            end =
+              (await readEnds(db, write.memory, [write.before.id])).get(write.before.id) ?? null;
+          await recordMemoryWrite(db, actor, write, { partOf: moved.entry, end });
+        }
       })
     : { moved: 0, left: 0 };
   return {

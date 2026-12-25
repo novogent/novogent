@@ -28,6 +28,7 @@ import {
   teamsUnder,
 } from "../company/organization";
 import type { Context } from "../context";
+import { endedFrom } from "./ends";
 import { refuseBotWrite } from "./writes";
 
 // The installation's memory while the server runs (ADR-026): the connection row, the service built
@@ -278,6 +279,7 @@ export async function memoryOf(
     },
     sessionsFrom(context, row.memoryBot),
     placesFrom(context),
+    endedFrom(context.db),
   );
   if (Service === MemoryService) services.set(context.db, { signature, service });
   return service;

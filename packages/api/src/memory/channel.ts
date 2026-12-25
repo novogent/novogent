@@ -11,6 +11,7 @@ import { COMPANY_BOT_ID } from "../schemas/bot-id";
 import { groups, NoSuchBot, ROOM_SOURCE, unlabelled } from "@novogent/hermes";
 import {
   groupOfTitle,
+  isHealthFact,
   MemoryRefusal,
   MemoryUnavailable,
   memoryKey,
@@ -26,7 +27,9 @@ import { ToolRefusal } from "../company/desk";
 
 import type { Run } from "../company/callbacks";
 import type { BotCaller } from "../context";
+import { companyDay, type FactEnd } from "./ends";
 import { isMemoryReview } from "./review";
+import { refuseReviewForget } from "./review-limit";
 import { accessOf, currentPerson } from "../access/access";
 import { readNote } from "../lookout/mark";
 import { runMemoryAction } from "../company/ability-dispatch";
@@ -108,6 +111,7 @@ export const MEMORY_OPS: ReadonlySet<string> = new Set(
 );
 
 const memoryName = z.string().min(1).max(200);
+const untilSchema = z.union([z.iso.date(), z.literal("")]);
 
 /** The Bots' memory tools, each with its arguments, as the company channel's tool route takes them. */
 export const memoryToolCalls = [
@@ -117,11 +121,22 @@ export const memoryToolCalls = [
   }),
   z.object({
     name: z.literal("memory_save"),
-    args: z.object({ fact: z.string().min(1).max(2000), memory: memoryName }),
+    args: z.object({
+      fact: z.string().min(1).max(2000),
+      memory: memoryName,
+      until: untilSchema.optional(),
+      guessed: z.boolean().default(false),
+    }),
   }),
   z.object({
     name: z.literal("memory_update"),
-    args: z.object({ id: z.string().min(1).max(100), fact: z.string().min(1).max(2000) }),
+    args: z.object({
+      id: z.string().min(1).max(100),
+      fact: z.string().min(1).max(2000),
+      /** Left out keeps the last day; "" takes it away. */
+      until: untilSchema.optional(),
+      guessed: z.boolean().default(false),
+    }),
   }),
   z.object({
     name: z.literal("memory_forget"),
@@ -237,6 +252,22 @@ async function checkedSession(
   return { ...session, title: null };
 }
 
+/**
+ * The last day a Bot gives a fact; undefined when it gives none. One about somebody's health waits
+ * for a person once that day has passed.
+ */
+async function endByBot(
+  options: Options,
+  { fact, until, guessed }: { fact: string; until?: string | undefined; guessed: boolean },
+): Promise<FactEnd | null | undefined> {
+  if (!until) return until === "" ? null : undefined;
+  if (until < (await companyDay(options.db)))
+    throw new ToolRefusal(
+      `${until} has passed. Forget a fact that no longer holds, or give the last day it still does.`,
+    );
+  return { until, guessed, asks: isHealthFact(fact) };
+}
+
 async function connected(options: Options) {
   const memory = await memoryOf(options);
   if (!memory)
@@ -274,17 +305,21 @@ export async function runMemoryTool(
         };
       }
       case "memory_save": {
+        const end = await endByBot(options, call.args);
         const ref = await memory.writeTarget(botId, session, call.args.memory);
         const write = await memory.save(ref, call.args.fact, session);
-        await recordMemoryWrite(options.db, actor, write);
+        await recordMemoryWrite(options.db, actor, write, { end });
         return { saved: true, id: write.id, memory: write.memory };
       }
       case "memory_update": {
+        const end = await endByBot(options, call.args);
         const write = await memory.update(botId, session, call.args.id, call.args.fact);
-        await recordMemoryWrite(options.db, actor, write);
+        await recordMemoryWrite(options.db, actor, write, { end });
         return { updated: true, id: write.id, memory: write.memory };
       }
       case "memory_forget": {
+        if (behind.kind === "review")
+          await refuseReviewForget(options.db, memory, botId, call.args.id);
         const write = await memory.forget(botId, session, call.args.id);
         await recordMemoryWrite(options.db, actor, write);
         return { forgotten: true, memory: write.memory };

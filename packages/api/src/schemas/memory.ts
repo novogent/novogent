@@ -255,10 +255,18 @@ export const learnedFactSchema = z.object({
   createdAt: z.string(),
   /** Whom the fact is about, as a memory key, with a person's name; null when about the memory itself. */
   about: z.object({ key: z.string(), name: z.string().nullable() }).nullable(),
+  /** The last day it holds, on the company's clock; null for one that stays. */
+  until: z.iso.date().nullable().default(null),
+  /** A Bot inferred that day from the words rather than read it in them. */
+  guessed: z.boolean().default(false),
+  /** That day has passed, and the fact is in use until a person says it is over: it is about health. */
+  asks: z.boolean().default(false),
 });
 export type LearnedFact = z.infer<typeof learnedFactSchema>;
 
 export const learnedFactTextSchema = z.string().trim().min(1).max(2000);
+/** A fact's last day, `2027-01-06`. */
+export const factUntilSchema = z.iso.date();
 
 /** One recorded change to a memory, newest first, with what it replaced. */
 export const memoryChangeSchema = z.object({
@@ -271,6 +279,10 @@ export const memoryChangeSchema = z.object({
   }),
   before: z.string().nullable(),
   after: z.string().nullable(),
+  /** The last day the change left the fact with. */
+  until: z.string().nullable().default(null),
+  /** Only the last day changed, not the words. */
+  dated: z.boolean().default(false),
   undone: z.boolean(),
   undoes: z.string().nullable(),
   /** Only a fact's latest change can be undone. */

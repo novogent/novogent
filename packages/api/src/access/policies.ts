@@ -225,6 +225,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     embeddingModels: owner,
     setModel: owner,
     facts: filtered(MEMORY),
+    endedFacts: filtered(MEMORY),
     searchFacts: filtered(MEMORY),
     linkedFacts: owner,
     linkedSearch: owner,

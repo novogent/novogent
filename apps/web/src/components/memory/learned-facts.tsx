@@ -3,6 +3,9 @@ import {
   type LearnedKind,
   useAboutName,
   useAddFact,
+  useDayName,
+  useEndedFacts,
+  useSettleFact,
   useChangeWords as useChangeWordsWith,
   useEditFact,
   useFactsFailure,
@@ -11,6 +14,7 @@ import {
   useMemoryChanges,
   useUndoMemoryChange,
 } from "@novogent/core/queries";
+import { dayKey } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton, buttonVariants } from "@novogent/ui/components/button";
 import { Input } from "@novogent/ui/components/field";
@@ -21,6 +25,7 @@ import { ArrowUp, CircleAlert, X } from "lucide-react";
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { toast } from "sonner";
 
+import { DateField } from "@/components/date-field";
 import { useRosterWords } from "@/components/roster/words";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
 import { useBotNames } from "@/lib/use-bot-names";
@@ -115,6 +120,7 @@ export function LearnedFacts({
               {t("memory.learned.older")}
             </Button>
           ) : null}
+          <Ended memory={memory} />
           <History memory={memory} />
         </>
       )}
@@ -206,6 +212,8 @@ function FactCard({ memory, fact }: { memory: string; fact: LearnedFact }) {
   const { t } = useTranslation();
   const finePointer = useFinePointer();
   const aboutName = useAboutName(useBotNames());
+  const dayName = useDayName();
+  const { busy, settle } = useSettleFact(memory, fact);
   const [editing, setEditing] = useState(false);
   const viewRef = useRef<HTMLButtonElement>(null);
   const { forgetting, forget } = useForgetFact(memory, fact, (undo) =>
@@ -247,7 +255,27 @@ function FactCard({ memory, fact }: { memory: string; fact: LearnedFact }) {
           </span>
         ) : null}
         {fact.text}
+        {fact.until && !fact.asks ? (
+          <span className="mt-0.5 block text-footnote text-ink-2" data-until={fact.until}>
+            {t(fact.guessed ? "memory.learned.untilGuessed" : "memory.learned.until", {
+              day: dayName(fact.until),
+            })}
+          </span>
+        ) : null}
       </button>
+      {fact.until && fact.asks ? (
+        <div className="flex flex-wrap items-center gap-2 px-4 pb-3" data-asks-end>
+          <p className="min-w-0 flex-1 basis-48 text-footnote text-pretty text-ink-2">
+            {t("memory.learned.asksEnd", { day: dayName(fact.until) })}
+          </p>
+          <Button size="sm" busy={busy === "keep"} onClick={() => settle("keep")}>
+            {t("memory.learned.stillTrue")}
+          </Button>
+          <Button size="sm" busy={busy === "end"} onClick={() => settle("end")}>
+            {t("memory.learned.isOver")}
+          </Button>
+        </div>
+      ) : null}
       <IconButton
         size="md"
         onClick={forget}
@@ -278,7 +306,11 @@ function FactEditor({
   onDone: () => void;
 }) {
   const { t } = useTranslation();
-  const { text, setText, empty, saving, failed, save } = useEditFact(memory, fact, onDone);
+  const { text, setText, until, setUntil, empty, saving, failed, save } = useEditFact(
+    memory,
+    fact,
+    onDone,
+  );
   const ref = useRef<HTMLTextAreaElement>(null);
 
   useEditField(ref, text);
@@ -322,6 +354,33 @@ function FactEditor({
         onKeyDown={onKeyDown}
         className="block w-full resize-none bg-transparent text-body text-ink outline-none [overflow-wrap:anywhere] disabled:opacity-60"
       />
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        {until ? (
+          <>
+            <span id={`${field}-until`} className="text-footnote text-ink-2">
+              {t("memory.learned.lastDay")}
+            </span>
+            <DateField
+              labelledBy={`${field}-until`}
+              value={until}
+              onChange={setUntil}
+              className="h-11 min-w-44 flex-1 rounded-full px-3.5"
+            />
+            <Button size="sm" variant="quiet" onClick={() => setUntil(null)} disabled={saving}>
+              {t("memory.learned.noLastDay")}
+            </Button>
+          </>
+        ) : (
+          <Button
+            size="sm"
+            onClick={() => setUntil(dayKey(Date.now()))}
+            disabled={saving}
+            data-action="add-last-day"
+          >
+            {t("memory.learned.addLastDay")}
+          </Button>
+        )}
+      </div>
       {failed ? (
         <p
           id={`${field}-notice`}
@@ -341,6 +400,64 @@ function FactEditor({
         </Button>
       </div>
     </form>
+  );
+}
+
+/** The facts whose last day has passed, each to bring back or remove; nothing while there is none. */
+function Ended({ memory }: { memory: string }) {
+  const { t } = useTranslation();
+  const ended = useEndedFacts(memory);
+  const facts = ended.data?.facts ?? [];
+  if (facts.length === 0) return null;
+  return (
+    <details className="px-2 text-footnote text-ink-2" data-ended>
+      <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-2 font-medium text-ink-2 select-none hover:text-ink">
+        {t("memory.learned.ended.title", { count: facts.length })}
+      </summary>
+      <p className="px-2 pb-1 text-pretty">{t("memory.learned.ended.note")}</p>
+      <ul className="mt-1 flex flex-col gap-1">
+        {facts.map((fact) => (
+          <EndedRow key={fact.id} memory={memory} fact={fact} />
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+function EndedRow({ memory, fact }: { memory: string; fact: LearnedFact }) {
+  const { t } = useTranslation();
+  const dayName = useDayName();
+  const { busy, settle } = useSettleFact(memory, fact);
+  const { forgetting, forget } = useForgetFact(memory, fact, (undo) =>
+    toast(t("memory.learned.forgotten"), {
+      description: t("memory.learned.undoLater"),
+      action: { label: t("memory.undo"), onClick: undo },
+    }),
+  );
+  return (
+    <li className="flex flex-wrap items-center gap-2 rounded-xl px-2 py-2">
+      <div className="min-w-0 flex-1 basis-52">
+        <p className="text-subhead text-pretty text-ink [overflow-wrap:anywhere]">{fact.text}</p>
+        {fact.until ? (
+          <p className="mt-0.5 text-ink-2">
+            {t("memory.learned.ended.on", { day: dayName(fact.until) })}
+          </p>
+        ) : null}
+      </div>
+      <Button
+        size="sm"
+        busy={busy === "keep"}
+        onClick={() => settle("keep")}
+        data-action="bring-back"
+      >
+        {t("memory.learned.ended.bringBack")}
+        <span className="sr-only"> {fact.text}</span>
+      </Button>
+      <Button size="sm" variant="quiet" busy={forgetting} onClick={forget}>
+        {t("memory.learned.ended.remove")}
+        <span className="sr-only"> {fact.text}</span>
+      </Button>
+    </li>
   );
 }
 
@@ -378,6 +495,7 @@ function ChangeRow({ change }: { change: MemoryChange }) {
   const { t } = useTranslation();
   const words = useRosterWords();
   const changeWords = useChangeWords();
+  const dayName = useDayName();
   const undo = useUndoMemoryChange();
   const [busy, setBusy] = useState(false);
   const { who, what } = changeWords(change);
@@ -390,6 +508,9 @@ function ChangeRow({ change }: { change: MemoryChange }) {
         <p className="mt-0.5 text-pretty [overflow-wrap:anywhere]">
           <span className={change.after === null ? "line-through" : undefined}>{text}</span>
         </p>
+        {change.until ? (
+          <p className="mt-0.5">{t("memory.learned.until", { day: dayName(change.until) })}</p>
+        ) : null}
         <p className="mt-0.5 text-ink-3">{words.time(change.at, Date.now())}</p>
       </div>
       {change.undone ? (

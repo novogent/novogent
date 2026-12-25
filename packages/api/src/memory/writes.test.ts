@@ -3,8 +3,10 @@ import { afterEach, beforeEach, test } from "node:test";
 
 import { user } from "@novogent/db/schema/auth";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
+import { endKey } from "@novogent/memory";
 
 import { listAudit } from "../company/audit";
+import { endedFrom, endedIn } from "./ends";
 import {
   MemoryChangeNotUndoable,
   memoryChangesSince,
@@ -92,6 +94,47 @@ test("a forgotten fact comes back, and a memory's history holds none of another'
       ["Ada drafts the newsletter.", null],
     ],
   );
+});
+
+test("a fact's last day moves with an edit, ends it, and comes back with an undo", async () => {
+  const past = { until: "2020-01-05", guessed: false, asks: false };
+  await recordMemoryWrite(
+    store.db,
+    bot,
+    { memory: "company", before: null, after: fact("c1", "Closed until 5 January.") },
+    { end: past },
+  );
+  assert.deepEqual([...(await endedFrom(store.db)())], [endKey("company", "c1")]);
+  await recordMemoryWrite(store.db, person, {
+    memory: "company",
+    before: fact("c1", "Closed until 5 January."),
+    after: fact("c2", "The shop is closed until 5 January."),
+  });
+  assert.deepEqual(await endedIn(store.db, "company", 10), ["c2"], "the day went to the new id");
+
+  const same = fact("c2", "The shop is closed until 5 January.");
+  const kept = await recordMemoryWrite(
+    store.db,
+    person,
+    { memory: "company", before: same, after: same },
+    { end: null },
+  );
+  assert.deepEqual(await endedIn(store.db, "company", 10), [], "brought back");
+  assert.equal((await recentMemoryWrites(store.db, "company", 1, null))[0]?.dated, true);
+  const memory = fakeMemory();
+  await undoMemoryWrite(store.db, memory, person, kept);
+  assert.deepEqual(memory.calls, [], "the fact itself was never touched");
+  assert.deepEqual(await endedIn(store.db, "company", 10), ["c2"]);
+});
+
+test("a health fact a Bot dated stays in use after its last day", async () => {
+  await recordMemoryWrite(
+    store.db,
+    bot,
+    { memory: "company", before: null, after: fact("c1", "Ayla takes insulin this month.") },
+    { end: { until: "2020-01-31", guessed: true, asks: true } },
+  );
+  assert.equal((await endedFrom(store.db)()).size, 0);
 });
 
 test("the same fact ID in another workspace cannot join a Bot's audit history", async () => {

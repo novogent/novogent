@@ -167,6 +167,15 @@ export type PlaceSource = (profile: string) => Promise<BotPlace>;
 
 const NOWHERE: BotPlace = { teams: [], below: [] };
 
+/**
+ * The facts whose last day has passed, each as {@link endKey} names it. The company keeps the days,
+ * because Honcho holds none.
+ */
+export type EndedSource = () => Promise<ReadonlySet<string>>;
+
+/** How an ended fact is named: its memory and its id there, since two workspaces may share an id. */
+export const endKey = (memory: string, factId: string): string => `${memory}|${factId}`;
+
 /** A memory a Bot reads, with the heading it reads it under. */
 interface Reading {
   ref: MemoryRef;
@@ -227,6 +236,17 @@ export interface MemoryWrite {
   after: FactState | null;
 }
 
+/** The change that leaves a fact's words alone, for a write that only moves its last day. */
+export const unchangedWrite = (
+  ref: MemoryRef,
+  conclusion: Conclusion,
+): MemoryWrite & { id: string } => ({
+  id: conclusion.id,
+  memory: memoryKey(ref),
+  before: stateOf(conclusion),
+  after: stateOf(conclusion),
+});
+
 const FACT_MAX = 2000;
 /** Facts a search takes from each memory, and from all of them together. */
 const SEARCH_PER_MEMORY = 8;
@@ -246,6 +266,8 @@ const MOVE_PARALLEL = 8;
 const KNOWN_MAX = 5000;
 /** Recall sits before the Bot's turn: one memory that is slow is left out by name, not waited for. */
 const RECALL_TIMEOUT_MS = 3_000;
+/** Facts asked for beyond the usual, so ended ones near the words do not leave a place empty. */
+const ENDED_SPARE = 20;
 /** A Bot that asked for a search waits for it: Honcho embeds the words before it looks. */
 const SEARCH_TIMEOUT_MS = 25_000;
 /** `memory_ask` runs a model on Honcho's side; the provider waits a minute for the answer. */
@@ -361,17 +383,30 @@ export class MemoryService {
   private readonly policy: MemoryPolicy;
   private readonly sessions: SessionSource;
   private readonly places: PlaceSource;
+  private readonly ended: EndedSource;
 
   constructor(
     spaces: MemorySpaces,
     policy: MemoryPolicy,
     sessions: SessionSource,
     places: PlaceSource = async () => NOWHERE,
+    ended: EndedSource = async () => new Set(),
   ) {
     this.spaces = spaces;
     this.policy = policy;
     this.sessions = sessions;
     this.places = places;
+    this.ended = ended;
+  }
+
+  /** Leaves out the facts of a memory that ended, and says how many more to ask for in their place. */
+  private async current() {
+    const ended = await this.ended();
+    return {
+      spare: Math.min(ended.size, ENDED_SPARE),
+      holds: (ref: MemoryRef | null, id: string) =>
+        ref === null || !ended.has(endKey(memoryKey(ref), id)),
+    };
   }
 
   /** The Honcho workspace a memory key belongs to: company in the shared workspace, the rest local. */
@@ -714,18 +749,24 @@ export class MemoryService {
       }
     }
     const missed: string[] = [];
+    const current = await this.current();
     const sections: RecalledSection[] = await Promise.all(
       sources.map(async (source) => ({
         title: source.title,
         facts: await source.honcho
           .queryConclusions({
             query: text,
-            topK: RECALL_PER_MEMORY,
+            topK: RECALL_PER_MEMORY + current.spare,
             distance: RECALL_DISTANCE,
             observer: source.observer,
             observed: source.observed,
           })
-          .then((found) => found.map((each) => ({ id: each.id, text: each.content })))
+          .then((found) =>
+            found
+              .filter((each) => current.holds(refOfPeer(source.observer), each.id))
+              .slice(0, RECALL_PER_MEMORY)
+              .map((each) => ({ id: each.id, text: each.content })),
+          )
           .catch(() => {
             missed.push(source.title);
             return [];
@@ -834,6 +875,7 @@ export class MemoryService {
   ): Promise<MemoryFact[]> {
     const refs = await this.readTargets(profile, session, memory);
     const person = privateTo(session)?.peer;
+    const current = await this.current();
     return available(async () => {
       const own = memoryKey({ kind: "bot", profile });
       const pairs = refs.flatMap((ref) => [
@@ -848,13 +890,14 @@ export class MemoryService {
             .within(SEARCH_TIMEOUT_MS)
             .queryConclusions({
               query: query.slice(0, 2000),
-              topK: SEARCH_PER_MEMORY,
+              topK: SEARCH_PER_MEMORY + current.spare,
               observer: peer,
               observed,
             });
-          return facts.map((each) =>
-            toFact(each, memoryKey(ref), observed === peer ? null : observed),
-          );
+          return facts
+            .filter((each) => current.holds(ref, each.id))
+            .slice(0, SEARCH_PER_MEMORY)
+            .map((each) => toFact(each, memoryKey(ref), observed === peer ? null : observed));
         }),
       );
       const linked: MemoryFact[][] = [];

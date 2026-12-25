@@ -252,6 +252,7 @@ export const ACTION_LINES: {
       embeddingModels: "List the embedding models memory's search can use.",
       setModel: "Set the memory service's chat model or embedding model.",
       facts: "List the facts in the memory of the company, a team, a person or a Bot.",
+      endedFacts: "List the facts of a memory whose last day has passed.",
       searchFacts: "Search the facts in a memory.",
       linkedFacts: "List the facts in a linked memory.",
       linkedSearch: "Search the facts in a linked memory.",

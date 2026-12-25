@@ -29,7 +29,7 @@ Memory is for facts you or others need again. Keep a fact when leaving it out wo
 It is optional, and a Bot has it only while an owner has it on. `memory.service` says whether it is. With it you have:
 
 - `memory_search`: look before you answer from what you believe you know, and before you save.
-- `memory_save`: one fact as one sentence that makes sense alone, to `own`, `team`, `group` or `company`. Choose the smallest that reaches those who need it. `company` is read by every Bot on every computer of the company.
+- `memory_save`: one fact as one sentence that makes sense alone, to `own`, `team`, `group` or `company`. Choose the smallest that reaches those who need it. `company` is read by every Bot on every computer of the company. When the words say how long it holds ("closed until 6 January"), give that last day as `until`, and `guessed` when you worked it out yourself: from the next day on no Bot is given the fact, and the person finds it under Ended on the memory page.
 - `memory_update` and `memory_forget`: correct or remove a fact by its id. Update the old one instead of adding a second.
 - `memory_ask`: a question over many facts. It is slow and costs a model call, so use it only when a search does not answer.
 

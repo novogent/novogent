@@ -25,7 +25,10 @@ import { submissionAt } from "../company/turn";
 import type { BotCaller, ServerContext } from "../context";
 import { appRouter } from "../routers";
 import { runMemoryOp, runMemoryTool, type TurnBehind } from "./channel";
+import { readEnds } from "./ends";
 import { isMemoryReview, REVIEW_PROMPT } from "./review";
+import { refuseReviewForget } from "./review-limit";
+import { recordMemoryWrite } from "./writes";
 import { MEMORY_ROW, memoryOf } from "./runtime";
 
 // Whose words a turn carries, as Hermes and the records say it, decides which memory it may write.
@@ -336,6 +339,64 @@ test("the review's words in a member's routine or beside a check give it no revi
   assert.equal(await isMemoryReview(server(), ada, run), true, "its own last report");
   jobs = [{ ...review, context_from: ["feed"] }];
   assert.equal(await isMemoryReview(server(), ada, run), false);
+});
+
+test("a Bot gives a fact its last day, and none that has passed", async (t) => {
+  const olga = await testPerson(store.db, "olga", { owner: true });
+  const stored = keepsFacts(t);
+  const behind = turn({ person: olga.user });
+  const saveUntil = (until: string) =>
+    runMemoryTool(
+      server(),
+      ada,
+      {
+        name: "memory_save",
+        args: { memory: "own", fact: "Mert is allergic to nuts.", until, guessed: true },
+      },
+      { id: "s1", title: null },
+      behind,
+    );
+  await assert.rejects(saveUntil("2020-01-05"), ToolRefusal);
+  assert.equal(stored.length, 0);
+  const { id, memory } = await saveUntil("2999-01-05");
+  const end = (await readEnds(store.db, String(memory), [String(id)])).get(String(id));
+  assert.deepEqual(end, { until: "2999-01-05", guessed: true, asks: true });
+});
+
+test("a review forgets at most a fifth of a memory, and nothing about health", async () => {
+  const fact = (content: string) => ({
+    factMemory: async () => ({
+      ref: { kind: "company" as const },
+      conclusion: {
+        id: "f1",
+        content,
+        observer_id: "company",
+        observed_id: "company",
+        level: "explicit",
+        created_at: "2026-12-01T00:00:00Z",
+      },
+    }),
+    noteCount: async () => 9,
+  });
+  const plain = fact("Invoices go out on Fridays.");
+  const forget = (id: string) =>
+    recordMemoryWrite(
+      store.db,
+      { kind: "bot", id: ada },
+      {
+        memory: "company",
+        before: { id, text: "Old.", observer: "company", observed: "company" },
+        after: null,
+      },
+    );
+  await assert.rejects(
+    refuseReviewForget(store.db, fact("Ayla has asthma."), ada, "f1"),
+    ToolRefusal,
+  );
+  await forget("a");
+  await refuseReviewForget(store.db, plain, ada, "f1");
+  await forget("b");
+  await assert.rejects(refuseReviewForget(store.db, plain, ada, "f1"), ToolRefusal);
 });
 
 test("a Bot cannot change shared memory through a person's actions once others have accounts", async (t) => {

@@ -8,7 +8,6 @@ import {
   parseMemoryKey,
   peerOf,
   PERSON_PEER,
-  type FactState,
   type MemoryRef,
   type MemoryService,
   type MemoryWrite,
@@ -18,6 +17,7 @@ import { and, count, desc, eq, gte, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import type { Actor } from "@novogent/db/audit";
+import { readEnds, writeEndIn, type FactEnd } from "./ends";
 
 // The audit trail of memory writes (ADR-004, ADR-026). Honcho gives a fact a new id on every
 // change, so a record's subject id is `<memory>|<lineage>`: the memory, and the id the fact had
@@ -30,8 +30,14 @@ const factStateSchema = z.object({
   text: z.string(),
   observer: z.string(),
   observed: z.string(),
+  end: z
+    .object({ until: z.string(), guessed: z.boolean(), asks: z.boolean() })
+    .nullable()
+    .default(null),
 });
-const stateOf = (value: unknown): FactState | null =>
+/** A fact as a record keeps it: its words, who holds it and its last day. */
+type RecordedFact = z.infer<typeof factStateSchema>;
+const stateOf = (value: unknown): RecordedFact | null =>
   factStateSchema.nullable().catch(null).parse(value);
 
 const newId = () => randomBytes(12).toString("base64url");
@@ -59,27 +65,38 @@ async function lineageOf(
   return row?.subjectId ?? `${memory}|${factId}`;
 }
 
-/** Records a write a person or a Bot made; returns the entry's id. */
+/**
+ * Records a write a person or a Bot made; returns the entry's id. A changed fact keeps its last day,
+ * which moves to its new id, unless `end` sets another or takes it away.
+ */
 export async function recordMemoryWrite(
   db: Database,
   actor: Actor,
   write: MemoryWrite,
-  options: { undoes?: string; partOf?: string } = {},
+  options: { undoes?: string; partOf?: string; end?: FactEnd | null | undefined } = {},
 ): Promise<string> {
   const known = write.before ?? write.after;
   const subjectId = known
     ? await lineageOf(db, write.memory, write.before?.id ?? known.id)
     : `${write.memory}|`;
+  const { before, after } = write;
+  const held = before ? await readEnds(db, write.memory, [before.id]) : null;
+  const kept = (before && held?.get(before.id)) ?? null;
+  const end = options.end === undefined ? kept : options.end;
   const id = newId();
   await db.transaction(async (tx) => {
+    if (kept && before && before.id !== after?.id)
+      await writeEndIn(tx, write.memory, before.id, null);
+    if (after && (end || before?.id === after.id))
+      await writeEndIn(tx, write.memory, after.id, end);
     await tx.insert(auditEntry).values({
       id,
       actorKind: actor.kind,
       actorId: actor.id,
       subject: MEMORY_SUBJECT,
       subjectId,
-      before: write.before,
-      after: write.after,
+      before: before && { ...before, end: kept },
+      after: after && { ...after, end },
       undoes: options.undoes ?? null,
       partOf: options.partOf ?? null,
     });
@@ -135,15 +152,18 @@ export async function undoMemoryWrite(
     refuseBotWrite(parseMemoryKey(key));
   const before = stateOf(entry.before);
   const after = stateOf(entry.after);
-  if (after) await memory.removeFact(after.id);
-  const back = before
-    ? { ...before, id: (await memory.restore(before.observer, before.observed, before.text)).id }
-    : null;
+  // A change of the last day alone left the fact itself in place.
+  const sameFact = before !== null && before.id === after?.id;
+  if (after && !sameFact) await memory.removeFact(after.id);
+  const back =
+    before && !sameFact
+      ? { ...before, id: (await memory.restore(before.observer, before.observed, before.text)).id }
+      : before;
   await recordMemoryWrite(
     db,
     actor,
     { memory: key, before: after, after: back },
-    { undoes: entry.id, ...options },
+    { undoes: entry.id, end: before?.end ?? null, ...options },
   );
   return { memory: key };
 }
@@ -165,7 +185,8 @@ const readableBy = (reader: string | null) =>
 export const readerOf = async (db: Database, userId: string | null): Promise<string | null> =>
   (await severalPeople(db)) ? (userId ?? "") : null;
 
-const inMemory = (memory: string) =>
+/** The recorded writes to one memory. */
+export const inMemory = (memory: string) =>
   sql`substr(${auditEntry.subjectId}, 1, ${memory.length + 1}) = ${`${memory}|`}`;
 
 /** The memory a recorded write changed, or null when `reader` may open no memory write by that id. */
@@ -214,6 +235,13 @@ export async function memoryChangesSince(
   return { today: today?.changes ?? 0, latest: latest[0] ?? null };
 }
 
+/** Whether a write moved a fact's last day and left its words as they were. */
+const isDateChange = (before: RecordedFact | null, after: RecordedFact | null): boolean =>
+  before !== null &&
+  after !== null &&
+  before.text === after.text &&
+  before.end?.until !== after.end?.until;
+
 /** The latest recorded writes to one memory, newest first, with who made them. */
 export async function recentMemoryWrites(
   db: Database,
@@ -240,6 +268,8 @@ export async function recentMemoryWrites(
     },
     before: stateOf(entry.before)?.text ?? null,
     after: stateOf(entry.after)?.text ?? null,
+    until: stateOf(entry.after)?.end?.until ?? null,
+    dated: isDateChange(stateOf(entry.before), stateOf(entry.after)),
     undone: entry.undoneBy !== null,
     undoes: entry.undoes,
     undoable: latest.get(entry.subjectId) === entry.id,
