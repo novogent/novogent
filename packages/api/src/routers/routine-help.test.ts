@@ -96,6 +96,27 @@ test("what a person's look left out is theirs alone, and raising it gives them t
   assert.equal(after.leftOut.find(({ id }) => id === line.id)?.raised, true);
 });
 
+test("nobody else runs a person's look or has its results read", async (t) => {
+  const { db, ada, as, mert } = await company(t);
+  const { routines } = appRouter;
+  const look = { botId: ada, routineId: "look1" };
+  assert.equal(await recordLook(db, "deniz", look), true);
+  // A second device's start does not take the place of the first.
+  assert.equal(await recordLook(db, "deniz", { ...look, routineId: "look2" }), false);
+
+  const reading = {
+    botId: ada,
+    name: "Read it",
+    from: { kind: "own" as const, instruction: "Say what the look found." },
+    when: { kind: "time" as const, hour: 8, minute: 0, days: [1] },
+    startsFrom: look.routineId,
+  };
+  const refused = { code: "FORBIDDEN" };
+  await assert.rejects(call(routines.runNow, look, as(mert)), refused);
+  await assert.rejects(call(routines.create, reading, as(mert)), refused);
+  await assert.rejects(call(routines.setReportsTo, { ...look, to: ada }, as(mert)), refused);
+});
+
 test("only a look or the morning brief keeps what it left out", async (t) => {
   const { bot, deniz } = await company(t);
   await assert.rejects(

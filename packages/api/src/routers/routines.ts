@@ -620,7 +620,7 @@ export async function undoRoutineEdit(
   return true;
 }
 
-/** Refuses a change to another person's look, which would read their accounts for somebody else. */
+/** Refuses to change, run or read another person's look, which reads their accounts for them alone. */
 async function requireOwnLook(context: Context, botId: string, routineId: string): Promise<void> {
   const looker = await lookerOf(context.db, botId, routineId);
   if (looker !== null && looker !== askerId(standingOf(context))) throw new ORPCError("FORBIDDEN");
@@ -646,6 +646,9 @@ export async function change(
     throw refusedToBot(ANOTHERS);
   if (action.op !== "create" && !(action.op === "setOn" && !action.on))
     await requireOwnLook(context, botId, action.routineId);
+  // A routine that starts from a look reads its newest result.
+  if (action.op !== "setOn" && action.startsFrom)
+    await requireOwnLook(context, botId, action.startsFrom);
   if (context.bot && action.op !== "setOn") await requireInterval(context, botId, action, signal);
   if (groupId) await requirePostGroup(context, botId, groupId);
   // What a Bot changes is in the change log with its undo.
@@ -979,6 +982,7 @@ export const routinesRouter = {
       if (to !== null) context.access.require(to, "assign");
       if (context.bot && (await anothersRoutine(context, context.bot, botId, routineId)))
         throw refusedToBot(ANOTHERS);
+      await requireOwnLook(context, botId, routineId);
       const { value } = await request(context, botId, { op: "get", routineId }, signal);
       await saveReportsTo(context.db, botId, routineId, to === botId ? null : to);
       return toRoutine(botId, value.job, value, await readResults(context.db));
@@ -1063,6 +1067,7 @@ export const routinesRouter = {
     .errors(errors)
     .handler(async ({ context, input, signal }) => {
       const { botId, routineId } = input;
+      await requireOwnLook(context, botId, routineId);
       const { value: found } = await request(context, botId, { op: "get", routineId }, signal);
       const { enabled, schedule } = found.job;
       const over = schedule?.kind === "once" && (ms(schedule.run_at) ?? 0) <= Date.now();

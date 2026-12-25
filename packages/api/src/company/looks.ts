@@ -61,7 +61,8 @@ export async function lookerOf(
 
 /**
  * Whose look raises a card: null for any other work. A look whose person is gone raises nothing,
- * because nobody else gave it a yes to read those accounts for them.
+ * because nobody else gave it a yes to read those accounts for them. Nor does a run whose routine is
+ * deleted: ending a look deletes it, and its card would then show to everyone who works with the Bot.
  */
 export async function lookRaising(
   source: CompanySource,
@@ -72,8 +73,8 @@ export async function lookRaising(
   const looker = await lookerOf(source.db, botId, run.id);
   if (looker !== null) return looker;
   const found = await runRoutineAction(source, botId, { op: "get", routineId: run.id });
-  if (found.op === "get" && jobOf(found.value.job.prompt) === "look")
-    throw new ToolRefusal("The person this look was for has ended it, so it raises nothing.");
+  if (found.op !== "get" || jobOf(found.value.job.prompt) === "look")
+    throw new ToolRefusal("The routine of this run was ended, so it raises nothing.");
   return null;
 }
 
@@ -89,11 +90,18 @@ export async function othersLooks(
   return (botId, routineId) => theirs.has(`${botId}\n${routineId}`);
 }
 
-export async function recordLook(db: Database, userId: string, look: Omit<Look, "startedAt">) {
-  await db
+/** Keeps the person's look; false when they have one, which another device of theirs started. */
+export async function recordLook(
+  db: Database,
+  userId: string,
+  look: Omit<Look, "startedAt">,
+): Promise<boolean> {
+  const kept = await db
     .insert(personalLook)
     .values({ userId, ...look })
-    .onConflictDoUpdate({ target: personalLook.userId, set: { ...look, startedAt: new Date() } });
+    .onConflictDoNothing()
+    .returning({ userId: personalLook.userId });
+  return kept.length > 0;
 }
 
 type Line = typeof leftOut.$inferSelect;

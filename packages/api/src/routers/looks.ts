@@ -100,7 +100,13 @@ export const looksRouter = {
         // It runs often and only sorts, so it thinks as little as its model allows.
         const lighter = { op: "update", routineId: made.id, thinking: "low" } as const;
         await change(context, botId, lighter, signal);
-        await recordLook(db, userId, routine);
+        if (!(await recordLook(db, userId, routine))) {
+          // Two devices started one at the same moment: the first stands, and this one goes.
+          await endLook(context, routine);
+          const standing = await lookOf(db, userId);
+          if (!standing) throw new ORPCError("CONFLICT");
+          return standing;
+        }
         await call(routinesRouter.runNow, routine, { context });
       } catch (error) {
         await endLook(context, routine).catch(() => undefined);
