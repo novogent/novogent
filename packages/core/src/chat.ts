@@ -148,6 +148,13 @@ export interface PendingMessage {
   rowId?: number;
 }
 
+/**
+ * The newest message sent from this app that is still on its way. It takes the reader to it; one from
+ * another device or another person leaves them where they read.
+ */
+export const lastSentHere = (pending: readonly PendingMessage[]): string | undefined =>
+  pending.findLast((message) => message.author === undefined)?.id;
+
 /** One emoji on a message with who gave it: `"user"` is a person, `"agent"` the Bot. */
 export interface Reaction {
   emoji: string;

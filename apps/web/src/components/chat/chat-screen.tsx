@@ -4,6 +4,7 @@ import {
   bySomeoneElse,
   withQuotes,
   findIn,
+  lastSentHere,
   lastUserRow,
   looseAsks,
   looseConnections,
@@ -337,13 +338,13 @@ export function ChatScreen({
 
   // Stick to the end while the reader is there; otherwise offer "Latest".
   const { atEnd, scrolled, onScroll, toEnd, stick } = useFollowEnd(scroller);
-  const sentCount = chat.pending.length;
+  const sentHere = lastSentHere(chat.pending);
   useEffect(() => {
-    if (sentCount > 0) {
+    if (sentHere) {
       stick();
       toEnd();
     }
-  }, [sentCount, stick, toEnd]);
+  }, [sentHere, stick, toEnd]);
 
   // Find in chat.
   const [findQuery, setFindQuery] = useState("");

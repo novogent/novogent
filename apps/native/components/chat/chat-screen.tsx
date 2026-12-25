@@ -1,6 +1,7 @@
 import { noteQuote } from "@novogent/api/schemas/lookout";
 import {
   bySomeoneElse,
+  lastSentHere,
   lastUserRow,
   looseAsks,
   looseConnections,
@@ -246,11 +247,11 @@ export function ChatScreen({
   const find = useFind(entries, () => thread.current?.reading() ?? null);
   const found = useSeek(seek, entries, chat.loaded);
 
-  // A message on its way takes the reader to it.
-  const sentCount = chat.pending.length;
+  // A message sent here takes the reader to it.
+  const sentHere = lastSentHere(chat.pending);
   useEffect(() => {
-    if (sentCount > 0) thread.current?.toEnd();
-  }, [sentCount]);
+    if (sentHere) thread.current?.toEnd();
+  }, [sentHere]);
   const stick = useCallback(() => thread.current?.stick(), []);
 
   // What the thread's rows take is kept stable, so a streaming reply redraws only itself.
