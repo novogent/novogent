@@ -94,6 +94,37 @@ test("history resolves names and escalation steps on the verified home at the ti
   }
 });
 
+test("a helper's steps come from the chat it was sent off in, and one of another chat has none", async (t) => {
+  const { context, second, botId } = await setup(t);
+  second.bot("ada").helperTranscript = async (id, topic) => {
+    assert.equal(topic, "orders");
+    if (id !== "sa-1") return null;
+    return {
+      rows: [
+        { role: "user", text: "Find three ideas", timestamp: 1 },
+        {
+          role: "tool",
+          name: "search_files",
+          text: "3 files",
+          args: { pattern: "x" },
+          timestamp: 2,
+        },
+        { role: "assistant", text: "Found them", timestamp: 3 },
+      ],
+      running: false,
+      more: false,
+    };
+  };
+  const read = (id: string) =>
+    call(chatHistoryRouter.helperSteps, { botId, topic: "orders", helper: { id } }, { context });
+  const found = await read("sa-1");
+  assert.deepEqual(
+    found?.steps.map(({ tool, ok }) => [tool, ok]),
+    [["search_files", true]],
+  );
+  assert.equal(await read("sa-other"), null);
+});
+
 test("export forwards the chosen topic, format and redaction and retains typed refusals", async (t) => {
   const { context, second, botId } = await setup(t);
   const bot = second.bot("ada");

@@ -178,6 +178,8 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     aside: chat,
     react: chat,
     stopHelper: chat,
+    tellHelper: chat,
+    helperSteps: chat,
     processes: chat,
     stopProcess: chat,
     commands: chat,

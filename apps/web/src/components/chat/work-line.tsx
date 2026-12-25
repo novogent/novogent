@@ -186,15 +186,15 @@ function Images({ group, botId, botName }: { group: WorkGroup; botId: string; bo
  * The steps of a run, under its thoughts. `compact` is the live line's list: no thoughts, and
  * without the step the line itself shows (`shown`).
  */
-function StepList({
+export function StepList({
   group,
   id,
   botName,
   compact = false,
   shown,
 }: {
-  group: WorkGroup;
-  id: string;
+  group: Pick<WorkGroup, "steps" | "reasoning">;
+  id?: string;
   botName: string;
   compact?: boolean;
   shown?: string;

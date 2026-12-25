@@ -84,6 +84,7 @@ export {
   type DeviceRequest,
 } from "./device-connection";
 export { readHelperReports, type HelperReport } from "./delegations";
+export * as helpers from "./helpers";
 export { isFailureNotice, isRestartNotice, isStopNotice, storedFailure } from "./turn-failure";
 export { profileDirectory } from "./discovery";
 export type { DiscoveredHome, DiscoveredProfile } from "./discovery";

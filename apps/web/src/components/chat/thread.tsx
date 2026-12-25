@@ -229,7 +229,16 @@ export const Thread = memo(function Thread({
                 />
               ) : null;
             if (entry.origin === "helpers" && entry.helpers?.length)
-              return <HelpersBack key={entry.id} helpers={entry.helpers} dimmed={dimmed} />;
+              return (
+                <HelpersBack
+                  key={entry.id}
+                  botId={ctx.botId}
+                  topic={ctx.topic ?? null}
+                  botName={ctx.botName}
+                  helpers={entry.helpers}
+                  dimmed={dimmed}
+                />
+              );
             return (
               <p
                 key={entry.id}

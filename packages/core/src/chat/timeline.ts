@@ -209,7 +209,8 @@ function mergePlan(plan: PlanItem[] | null, next: PlanItem[]): PlanItem[] {
   return [...byId.values()];
 }
 
-function stepOf(item: Extract<HistoryItem, { kind: "step" }>): Step {
+/** A stored step as the chat draws it. */
+export function stepOf(item: Extract<HistoryItem, { kind: "step" }>): Step {
   return {
     id: item.id,
     tool: item.tool,
@@ -333,8 +334,9 @@ function fromHistory(items: HistoryItem[]): TimelineEntry[] {
                   helpers: item.helpers.map((report, index) => ({
                     ...report,
                     id: `${item.id}-${index}`,
-                    index,
+                    index: report.index ?? index,
                     count,
+                    reported: true as const,
                     turnAt: ms(item.at) ?? 0,
                   })),
                 }

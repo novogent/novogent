@@ -1,3 +1,5 @@
+import type { HelperRef } from "@novogent/api/schemas/chat";
+
 import type { Helper } from "../chat.ts";
 
 export interface HelperNode {
@@ -9,6 +11,12 @@ export interface HelperNode {
 /** Whether the helper has not come back yet. */
 export const helperOut = (helper: Pick<Helper, "status">): boolean =>
   helper.status === "running" || helper.status === "queued";
+
+/** What the server finds the helper's steps by; null for a report that does not say. */
+export function helperRef({ id, batch, index, reported }: Helper): HelperRef | null {
+  if (!reported) return { id };
+  return batch ? { batch, index } : null;
+}
 
 /**
  * The helpers as they sent each other, in the order they were sent. One whose sender is not among

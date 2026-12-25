@@ -78,6 +78,8 @@ export interface Helper {
   seconds?: number;
   /** The start of the turn that sent it. */
   turnAt: number;
+  /** Read from a stored report, which names its batch and place there but not its id. */
+  reported?: true;
 }
 
 /** The parts of a reply in the order they happened: text paragraphs, thinking, steps and asks. */

@@ -123,6 +123,26 @@ export const chatControlsRouter = {
       return { ok: true };
     }),
 
+  /**
+   * Says something to a helper at work, which reads it at its next step. `taken` is false when the
+   * helper had ended before, and nothing was said.
+   */
+  tellHelper: protectedProcedure
+    .input(chatInput.extend(controlFields.tellHelper))
+    .output(z.object({ taken: z.boolean() }))
+    .handler(async ({ context, input, signal }) => {
+      const { botId, topic, ...fields } = input;
+      const reply = await runChat(
+        context,
+        botId,
+        { kind: "control", action: { op: "tellHelper", topic: topic ?? null, ...fields } },
+        signal,
+      );
+      if (reply.kind !== "control" || reply.result.op !== "tellHelper")
+        throw new BindingError("mismatch");
+      return { taken: reply.result.taken };
+    }),
+
   /** Commands the Bot left running in the background. */
   processes: protectedProcedure
     .input(chatInput)

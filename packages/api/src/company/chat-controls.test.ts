@@ -155,6 +155,23 @@ test("helper cancellation, goal control and ask-first changes address the select
   ]);
 });
 
+test("words for a helper reach the one named, and one that has ended says so", async () => {
+  const { hub, bot } = home();
+  bot.steerHelper = async (id, text, topic) => {
+    assert.deepEqual([text, topic], ["Only vegetarian ones", "topic"]);
+    return id === "at-work";
+  };
+  const tell = (helperId: string) =>
+    executeControl(hub, "ada", {
+      op: "tellHelper",
+      helperId,
+      text: "Only vegetarian ones",
+      topic: "topic",
+    });
+  assert.deepEqual(await tell("at-work"), { op: "tellHelper", taken: true });
+  assert.deepEqual(await tell("ended"), { op: "tellHelper", taken: false });
+});
+
 test("ask-first reads the selected runtime session and honors a profile-wide refusal", async () => {
   const { hub, bot } = home();
   bot.open = async (topic) => {

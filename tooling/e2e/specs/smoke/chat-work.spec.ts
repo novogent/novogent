@@ -250,6 +250,15 @@ test("helpers show what each one does, can be stopped, and leave what they broug
     await expect(each.locator("[data-helper]")).toHaveCount(2, { timeout: 60_000 });
   });
 
+  // Its row opens the steps it took and a line that reaches it while it works.
+  const first = helpers.first().locator("xpath=..");
+  await helpers.first().locator("button[aria-expanded]").click();
+  await expect(first.locator("[data-helper-steps]")).toBeVisible({ timeout: 30_000 });
+  await first.getByRole("textbox").fill("Only vegetarian ones");
+  await first.getByRole("textbox").press("Enter");
+  await expect(first.locator('[data-helper-told="taken"]')).toBeVisible({ timeout: 30_000 });
+  await expect(first.getByRole("textbox")).toHaveValue("");
+
   // Stopping one helper leaves the other one out; stopping that one too brings them both back.
   const stops = helpers.locator("button:not([aria-expanded])");
   await stops.first().click();
@@ -322,6 +331,7 @@ test("a helper that fails says so beside the ones that came back", async ({ page
   const done = page.locator('[data-helper][data-status="done"]').first();
   await done.locator("button[aria-expanded]").click();
   await expect(done.locator("xpath=..")).toContainText("Found what was asked for");
+  await expect(done.locator("xpath=..").locator("[data-helper-steps]")).toBeVisible();
 });
 
 test("thinking streams before the reply and folds into one line", async ({ page }) => {

@@ -155,6 +155,8 @@ export const ACTION_LINES: {
       summarize: "Summarize a Bot's chat now to make room (compact the conversation).",
       export: "Export a Bot's chat as a file: Markdown, HTML or JSON.",
       stopHelper: "Stop one helper (subagent) a Bot sent off.",
+      tellHelper: "Say something to a helper (subagent) that is still at work.",
+      helperSteps: "Read what a helper (subagent) of a chat did, step by step.",
       processes: "List the commands a Bot left running in the background.",
       stopProcess: "Stop a command a Bot left running.",
       commands: "List the slash commands a Bot's chat offers.",

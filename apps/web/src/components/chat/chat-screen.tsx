@@ -890,8 +890,16 @@ export function ChatScreen({
               {firstWork && unasked && !empty && !drawing && !busy ? (
                 <Starters starters={starters} onStarter={startWith} />
               ) : null}
-              <HelperCards helpers={helpers.turn} onStop={chat.stopHelper} />
-              <HelperCards helpers={helpers.background} onStop={chat.stopHelper} />
+              {[helpers.turn, helpers.background].map((each, index) => (
+                <HelperCards
+                  key={index}
+                  botId={botId}
+                  topic={topic}
+                  botName={name}
+                  helpers={each}
+                  onStop={chat.stopHelper}
+                />
+              ))}
               {!carrying && tellsStop(chat, entries) ? (
                 <QuietNote>{t("chat.stopped")}</QuietNote>
               ) : null}

@@ -1,4 +1,4 @@
-import { ChatNotExported, NoSuchTopic, type HermesHub } from "@novogent/hermes";
+import { ChatNotExported, helpers, NoSuchTopic, type HermesHub } from "@novogent/hermes";
 import { z } from "zod";
 
 import { toHistoryItems, withDeliverables } from "../live/mapping";
@@ -6,6 +6,8 @@ import { profileNameSchema } from "../schemas/bots";
 import {
   boardEventSchema,
   chatExportFormatSchema,
+  helperRefSchema,
+  helperStepsSchema,
   historyItemSchema,
   historyPageSchema,
 } from "../schemas/chat";
@@ -24,6 +26,7 @@ export const historyFields = {
     until: z.number().int().positive().optional(),
   },
   finds: { cursor: z.string().max(4096).optional() },
+  helperSteps: { helper: helperRefSchema },
 };
 
 const topic = topicIdSchema.nullable();
@@ -38,17 +41,19 @@ export const historyAction = z.discriminatedUnion("op", [
     ...historyFields.asked,
   }),
   z.strictObject({ op: z.literal("finds"), topic, ...historyFields.finds }),
+  z.strictObject({ op: z.literal("helperSteps"), topic, ...historyFields.helperSteps }),
 ]);
 
 // Only the company can resolve historical profile names and match steps to its decisions.
 const [message, step, compaction] = historyItemSchema.options;
 const boardEvent = boardEventSchema.strict().extend({ bot: profileNameSchema.optional() });
+const storedStep = step.strict().omit({ decision: true });
 const storedItem = z.discriminatedUnion("kind", [
   message.strict().extend({
     teammate: profileNameSchema.optional(),
     board: z.array(boardEvent).optional(),
   }),
-  step.strict().omit({ decision: true }),
+  storedStep,
   compaction.strict(),
 ]);
 export const historyResult = z.discriminatedUnion("op", [
@@ -66,6 +71,14 @@ export const historyResult = z.discriminatedUnion("op", [
   }),
   z.strictObject({ op: z.literal("asked"), outcome: askedResult.or(z.literal("NO_SUCH_TOPIC")) }),
   z.strictObject({ op: z.literal("finds"), outcome: findsResult.or(z.literal("NO_SUCH_TOPIC")) }),
+  z.strictObject({
+    op: z.literal("helperSteps"),
+    outcome: helperStepsSchema
+      .extend({ steps: z.array(storedStep) })
+      .strict()
+      .nullable()
+      .or(z.literal("NO_SUCH_TOPIC")),
+  }),
 ]);
 
 export async function executeHistory(
@@ -95,6 +108,19 @@ export async function executeHistory(
     }
   }
   try {
+    if (op === "helperSteps") {
+      const { helper } = action;
+      const id = "id" in helper ? helper.id : await helpers.reportedHelper(hub, profile, helper);
+      const page = id ? await bot.helperTranscript(id, topic) : null;
+      if (!page) return { op, outcome: null };
+      const steps = page.rows.flatMap(toHistoryItems).flatMap((item) => {
+        if (item.kind !== "step") return [];
+        // The list shows no pictures, whose addresses only a chat's own files are signed for.
+        const { image: _image, ...step } = item;
+        return [step];
+      });
+      return { op, outcome: { steps, running: page.running, more: page.more } };
+    }
     if (op === "asked") {
       const { cursor, asker, until = null } = action;
       return { op, outcome: await askedIn(bot, { topic, cursor, asker, until }) };

@@ -31,9 +31,18 @@ Operation interrupted: waiting for model response (10.8s elapsed).${INTERNAL}`;
       status: "done",
       summary: "Two hosts fit.\n\n- One",
       seconds: 12.55,
+      batch: "deleg_1",
+      index: 0,
     },
-    { goal: "Read the bill", status: "failed", summary: "No access to the bill", seconds: 3.2 },
-    { goal: "Call the shop", status: "stopped", seconds: 14.79 },
+    {
+      goal: "Read the bill",
+      status: "failed",
+      summary: "No access to the bill",
+      seconds: 3.2,
+      batch: "deleg_1",
+      index: 1,
+    },
+    { goal: "Call the shop", status: "stopped", seconds: 14.79, batch: "deleg_1", index: 2 },
   ]);
 });
 
@@ -45,15 +54,29 @@ Status: completed   API calls: 1   Duration: 4s
 --- RESULT ---
 Oat${INTERNAL}`;
   assert.deepEqual(readHelperReports(single), [
-    { goal: "Find a name", status: "done", summary: "Oat", seconds: 4 },
+    {
+      goal: "Find a name",
+      status: "done",
+      summary: "Oat",
+      seconds: 4,
+      batch: "deleg_2",
+      index: 0,
+    },
   ]);
-  const early = `[ASYNC DELEGATION TASK FAILED — deleg_3, task 1/2]
+  const early = `[ASYNC DELEGATION TASK FAILED — deleg_3, task 2/2]
 Task: Find a name
 Status: timeout   Duration: 60s
 Error: No answer in time
 Live transcript: /home/x/task-0.log`;
   assert.deepEqual(readHelperReports(early), [
-    { goal: "Find a name", status: "failed", summary: "No answer in time", seconds: 60 },
+    {
+      goal: "Find a name",
+      status: "failed",
+      summary: "No answer in time",
+      seconds: 60,
+      batch: "deleg_3",
+      index: 1,
+    },
   ]);
   assert.deepEqual(readHelperReports("Helpers finished."), []);
 });

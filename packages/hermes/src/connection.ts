@@ -1155,6 +1155,39 @@ export class BotConnection {
       z.unknown(),
     );
   }
+  /**
+   * Says something to a helper at work, which reads it after the tools it runs now. False when Hermes
+   * took nothing: the helper has ended or belongs to another chat.
+   */
+  async steerHelper(helperId: string, text: string, topic: string | null = null): Promise<boolean> {
+    const chat = await this.open(topic);
+    const { status } = await this.request(
+      "subagent.steer",
+      { session_id: chat.sessionId, subagent_id: helperId, text },
+      z.object({ status: z.enum(["queued", "rejected"]) }),
+    );
+    return status === "queued";
+  }
+
+  /**
+   * The newest stored rows of a helper this chat sent off, at work or finished; null when Hermes
+   * keeps none for it here. Hermes proves that the helper descends from the chat.
+   */
+  async helperTranscript(
+    helperId: string,
+    topic: string | null = null,
+    limit = 200,
+  ): Promise<{ rows: TranscriptPage["rows"]; running: boolean; more: boolean } | null> {
+    const chat = await this.open(topic);
+    const page = await this.request(
+      "session.transcript",
+      { session_id: chat.sessionId, subagent_id: helperId, limit, order: "latest" },
+      transcriptSchema.extend({ available: z.boolean(), running: z.boolean() }),
+    );
+    if (!page.available) return null;
+    return { rows: page.rows, running: page.running, more: Boolean(page.next_cursor) };
+  }
+
 
   /** The ids of the helpers Hermes runs for this chat now. */
   async runningHelpers(topic: string | null = null): Promise<string[]> {

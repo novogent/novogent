@@ -5,7 +5,12 @@ export interface HelperReport {
   /** What it found, or for one that did not finish what stopped it and what it had so far. */
   summary?: string;
   seconds?: number;
+  /** The batch it was sent off with and its place in it, by which its stored steps are found. */
+  batch?: string;
+  index?: number;
 }
+
+const HEAD = /^\[ASYNC DELEGATION [A-Z ]+ — ([^\s,\]]+)(?:, task (\d+)\/)?/gm;
 
 const BATCH =
   /^--- [^\w\s]+ TASK \d+\/\d+(?:: ([\s\S]*?))? {2}\(status=([\w?-]+)([^)\n]*)\) ---$/gm;
@@ -35,7 +40,10 @@ export function readHelperReports(text: string): HelperReport[] {
   const heads = [BATCH, SINGLE, EARLY]
     .map((form) => [...text.matchAll(form)])
     .find((found) => found.length > 0);
+  const batches = [...text.matchAll(HEAD)];
   return (heads ?? []).map((head, at) => {
+    const batch = batches.findLast((each) => each.index < head.index);
+    const place = /^--- [^\w\s]+ TASK (\d+)\//.exec(head[0])?.[1] ?? batch?.[2] ?? "1";
     const next = heads?.[at + 1]?.index ?? text.length;
     const after = `${text.slice(head.index + head[0].length, next)}\n`;
     const said = after.slice(0, END.exec(after)?.index ?? after.length).trim();
@@ -54,6 +62,7 @@ export function readHelperReports(text: string): HelperReport[] {
       // A stopped helper leaves only the machine's words for the stop.
       ...(summary && status !== "stopped" ? { summary } : {}),
       ...(seconds ? { seconds: Number(seconds) } : {}),
+      ...(batch?.[1] ? { batch: batch[1], index: Number(place) - 1 } : {}),
     };
   });
 }

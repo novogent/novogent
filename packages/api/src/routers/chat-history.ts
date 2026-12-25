@@ -12,7 +12,7 @@ import { attributeHistory } from "../company/identity";
 import { prepareSlides } from "../documents/slides";
 import { chatPlace, FileSeal } from "../files/refs";
 import { protectedProcedure } from "../index";
-import { historyPageSchema } from "../schemas/chat";
+import { helperStepsSchema, historyPageSchema } from "../schemas/chat";
 import { askedPageSchema, chatFindsSchema, type ChatFinds } from "../schemas/chat-finds";
 import { personId } from "../schemas/person";
 
@@ -116,6 +116,30 @@ export const chatHistoryRouter = {
       }
       made.sort((a, b) => b.rowId - a.rowId);
       return { made, sent, links: outcome.links, pages: outcome.pages, cursor: outcome.cursor };
+    }),
+
+  /**
+   * What a helper the Bot sent off in this chat did, step by step, while it works and after. Null when
+   * Hermes no longer keeps it, or it belongs to another chat.
+   */
+  helperSteps: protectedProcedure
+    .input(chatInput.extend(historyFields.helperSteps))
+    .output(helperStepsSchema.nullable())
+    .handler(async ({ context, input, signal }) => {
+      const { botId, topic, helper } = input;
+      const reply = await runChat(
+        context,
+        botId,
+        { kind: "history", action: { op: "helperSteps", topic: topic ?? null, helper } },
+        signal,
+      );
+      if (reply.kind !== "history" || reply.result.op !== "helperSteps")
+        throw new BindingError("mismatch");
+      const { outcome } = reply.result;
+      if (outcome === "NO_SUCH_TOPIC") throw new NoSuchTopic();
+      if (!outcome) return null;
+      const steps = await markFailedSteps(context.db, botId, outcome.steps);
+      return { ...outcome, steps: steps.filter((item) => item.kind === "step") };
     }),
 
   /** The chat as Hermes renders it for saving, with recognized secrets hidden when requested. */

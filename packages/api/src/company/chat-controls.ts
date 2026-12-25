@@ -21,6 +21,10 @@ export const controlFields = {
     emoji: z.string().min(1).max(16).nullable(),
   },
   stopHelper: { helperId: z.string().min(1).max(256) },
+  tellHelper: {
+    helperId: z.string().min(1).max(256),
+    text: z.string().trim().min(1).max(4000),
+  },
   stopProcess: { processId: z.string().min(1).max(256) },
   command: {
     name: z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/i),
@@ -57,6 +61,7 @@ const topic = topicIdSchema.nullable();
 export const controlAction = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("react"), topic, ...controlFields.react }),
   z.strictObject({ op: z.literal("stopHelper"), topic, ...controlFields.stopHelper }),
+  z.strictObject({ op: z.literal("tellHelper"), topic, ...controlFields.tellHelper }),
   z.strictObject({ op: z.literal("processes"), topic }),
   z.strictObject({ op: z.literal("stopProcess"), topic, ...controlFields.stopProcess }),
   z.strictObject({ op: z.literal("commands"), topic }),
@@ -84,6 +89,7 @@ const commandReply = z.discriminatedUnion("action", [
 export const controlResult = z.discriminatedUnion("op", [
   reactionResult.extend({ op: z.literal("react") }),
   z.strictObject({ op: z.literal("stopHelper") }),
+  z.strictObject({ op: z.literal("tellHelper"), taken: z.boolean() }),
   z.strictObject({ op: z.literal("processes"), processes: processList }),
   z.strictObject({ op: z.literal("stopProcess"), stopped: z.boolean() }),
   z.strictObject({
@@ -118,6 +124,8 @@ export async function executeControl(
     case "stopHelper":
       await bot.interruptHelper(action.helperId, topic);
       return { op };
+    case "tellHelper":
+      return { op, taken: await bot.steerHelper(action.helperId, action.text, topic) };
     case "processes": {
       const processes = await bot.runningProcesses(topic);
       return {

@@ -59,6 +59,7 @@ export const HERMES_CALLS = {
     "session.transcript",
     "subagent.interrupt",
     "subagent.list",
+    "subagent.steer",
     "GET /api/sessions",
     "GET /api/sessions/search",
     "GET /api/sessions/{}",

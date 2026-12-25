@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { chatReducer, initialChatState, type ChatState, type Helper } from "../chat.ts";
-import { helperSeconds, helperTree } from "./helpers.ts";
+import { helperRef, helperSeconds, helperTree } from "./helpers.ts";
 import { timeline } from "./timeline.ts";
 
 const helper = (id: string, more: Partial<Helper> = {}): Helper => ({
@@ -32,6 +32,33 @@ test("helpers stand under the one that sent them, and one without a known sender
       ["e", []],
     ],
   );
+});
+
+test("a stored report leads to its helper's steps by batch and place, and an old one to none", () => {
+  const read = (report: { batch?: string; index?: number }) => {
+    const state = chatReducer(initialChatState, {
+      type: "history",
+      items: [
+        {
+          kind: "message",
+          id: "m",
+          rowId: 1,
+          role: "user",
+          text: "",
+          at: 1,
+          via: "helpers",
+          helpers: [{ goal: "a", status: "done", ...report }],
+        },
+      ],
+      cursor: null,
+    });
+    const wake = timeline(state).find((entry) => entry.kind === "wake");
+    const [back] = wake?.helpers ?? [];
+    return back ? helperRef(back) : undefined;
+  };
+  assert.deepEqual(read({ batch: "deleg_1", index: 2 }), { batch: "deleg_1", index: 2 });
+  assert.equal(read({}), null);
+  assert.deepEqual(helperRef(helper("sa-1")), { id: "sa-1" });
 });
 
 test("a helper's time runs from its start and stands still once it is back", () => {

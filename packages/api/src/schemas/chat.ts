@@ -177,6 +177,9 @@ export const helperReportSchema = z.object({
   /** What it found, or why it did not finish. */
   summary: z.string().optional(),
   seconds: z.number().optional(),
+  /** The batch it was sent off with and its place in it, by which `bots.helperSteps` finds it. */
+  batch: z.string().optional(),
+  index: z.number().int().nonnegative().optional(),
 });
 export type HelperReport = z.infer<typeof helperReportSchema>;
 
@@ -638,6 +641,24 @@ export const historyPageSchema = z.object({
   cursor: z.string().nullable(),
 });
 export type HistoryPage = z.infer<typeof historyPageSchema>;
+
+/** A helper by its live id, or as a stored report names it. */
+export const helperRefSchema = z.union([
+  z.strictObject({ id: z.string().min(1).max(256) }),
+  z.strictObject({
+    batch: z.string().min(1).max(200),
+    index: z.number().int().min(0).max(10_000),
+  }),
+]);
+export type HelperRef = z.infer<typeof helperRefSchema>;
+
+/** The steps of one helper, oldest first; `more` when Hermes keeps earlier ones that are left out. */
+export const helperStepsSchema = z.object({
+  steps: z.array(historyItemSchema.options[1]),
+  running: z.boolean(),
+  more: z.boolean(),
+});
+export type HelperSteps = z.infer<typeof helperStepsSchema>;
 
 /**
  * A file staged for the next message by `bots.upload`. `ref` goes into the message text, where
