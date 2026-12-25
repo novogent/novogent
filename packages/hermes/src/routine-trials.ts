@@ -97,6 +97,17 @@ const json = (value: string): unknown => {
   }
 };
 
+/**
+ * A tool's answer as Hermes stores it. The answer of a connection or the browser, a refused one too,
+ * sits in a block that marks it as outside text, and Hermes may add notes below any answer.
+ */
+const answerIn = (content: string): unknown => {
+  const inside = content.replace(/^<untrusted_tool_result [^\n]*\n[^\n]*\n\n/, "");
+  const end = inside.lastIndexOf("\n</untrusted_tool_result>");
+  const body = end < 0 ? inside : inside.slice(0, end);
+  return json(body) ?? json(body.split("\n", 1)[0] ?? "");
+};
+
 const kindOf = (value: unknown): Kind | null => {
   const answer = answeredSchema.safeParse(value).data?.error;
   const words = typeof answer === "string" ? answer : answer?.message;
@@ -119,7 +130,7 @@ export function heldCalls(
       .filter(({ role, tool_call_id }) => role === "tool" && tool_call_id)
       .map(({ tool_call_id, content }) => [
         tool_call_id,
-        typeof content === "string" ? json(content) : null,
+        typeof content === "string" ? answerIn(content) : null,
       ]),
   );
   const held = new Map<string, { kind: Kind; tool: string; args: Record<string, unknown> }>();
