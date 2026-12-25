@@ -50,6 +50,7 @@ import { installer } from "./installer";
 import { actions } from "./actions";
 import { readiness } from "./readiness";
 import { views } from "./views";
+import { data } from "./data";
 import { rules } from "./rules";
 import { phone } from "./phone";
 import { phonePermissions } from "./phone-permissions";
@@ -107,6 +108,7 @@ export const en = {
   readiness,
   views,
   rules,
+  data,
   phone,
   phonePermissions,
 } as const;

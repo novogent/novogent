@@ -192,6 +192,7 @@ export type CompanyAreaPath =
   | "/company/policy"
   | "/company/rules"
   | "/company/memory"
+  | "/company/data"
   | "/company/views"
   | "/company/apps"
   | "/company/plan"
@@ -279,6 +280,8 @@ export function useCompanyAreas({
   const views = useQuery({ ...orpc.views.list.queryOptions(), ...quiet });
   const apps = useQuery({ ...orpc.apps.list.queryOptions(), ...quiet });
   const rules = useQuery({ ...orpc.rules.list.queryOptions(), ...quiet });
+  const data = useQuery({ ...orpc.data.list.queryOptions(), ...quiet });
+  const stale = data.data?.filter((row) => row.stale).length ?? 0;
 
   const waiting = pending.data?.decisions;
   const decidedThisWeek = settled.data?.counts.settled;
@@ -415,6 +418,17 @@ export function useCompanyAreas({
       to: "/company/memory",
       title: t("memory.company.row"),
       line: t("memory.company.rowDetail"),
+    },
+    {
+      id: "company-data",
+      to: "/company/data",
+      title: t("data.title"),
+      line:
+        stale > 0
+          ? t("data.countStale", { count: stale })
+          : data.data?.length
+            ? t("data.count", { count: data.data.length })
+            : t("data.rowDetail"),
     },
     {
       id: "company-views",

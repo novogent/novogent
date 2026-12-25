@@ -2,6 +2,7 @@ import { openOwner } from "@novogent/auth/people";
 import type { Database } from "@novogent/db";
 import type { Actor } from "@novogent/db/audit";
 import { user } from "@novogent/db/schema/auth";
+import { dataset } from "@novogent/db/schema/data";
 import { botDeparture } from "@novogent/db/schema/departures";
 import { botBinding, hermesInstallation } from "@novogent/db/schema/installations";
 import { routineSetting } from "@novogent/db/schema/routines";
@@ -291,6 +292,7 @@ async function move(
     .update(routineSetting)
     .set({ reportsTo: to })
     .where(and(eq(routineSetting.reportsTo, botId), ne(routineSetting.botId, to)));
+  await db.update(dataset).set({ keeper: to, asks: 0 }).where(eq(dataset.keeper, botId));
   let cards = 0;
   for (const card of openCardsOn(await companyBoard(source), botId)) {
     const behind = await standingBehind(db, { kind: "card", cardId: card.id });
@@ -304,7 +306,7 @@ async function move(
 }
 
 /** The first owner, for whom the company's own upkeep runs when nobody asked for it. */
-async function ownerOf(db: Database): Promise<string | null> {
+export async function firstOwner(db: Database): Promise<string | null> {
   const [row] = await db
     .select({ id: user.id })
     .from(user)
@@ -340,7 +342,7 @@ async function settle(
   const { db } = source;
   const [row] = await db.select().from(botDeparture).where(eq(botDeparture.botId, botId));
   if (!row) return null;
-  const asker = row.askedBy ?? (await ownerOf(db));
+  const asker = row.askedBy ?? (await firstOwner(db));
   const moved = successor ? await move(source, actor, botId, successor, asker) : null;
   const mentions = await around.mentions(row);
   const waiting = successor

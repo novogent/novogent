@@ -23,6 +23,7 @@ export type RailPage = {
     | "/company/policy"
     | "/company/rules"
     | "/company/memory"
+    | "/company/data"
     | "/company/views"
     | "/company/apps"
     | "/company/plan"
@@ -77,6 +78,7 @@ const byId: Record<MenuPage, RailPage> = {
     section: "guide",
     label: "memory.company.title",
   },
+  data: { to: "/company/data", section: "guide", label: "data.title" },
   views: { to: "/company/views", section: "build", label: "views.title" },
   apps: { to: "/company/apps", section: "build", label: "apps.title" },
   plan: { to: "/company/plan", section: "build", label: "plan.title" },

@@ -38,6 +38,7 @@ export const PAGE_TITLES = {
   "company-report": "company.reports.kind.report",
   "company-scorecard": "company.reports.scorecard.title",
   "company-memory": "memory.company.title",
+  "company-data": "data.title",
   "company-memory-team": "memory.team.plain",
   "company-views": "views.title",
   "company-apps": "apps.title",

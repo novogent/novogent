@@ -41,6 +41,7 @@ import { groupsRouter } from "./groups";
 import { hermesSettingsRouter } from "./hermes-settings";
 import { companyRouter } from "./company";
 import { budgetRouter } from "./budget";
+import { dataRouter } from "./data";
 import { goalsRouter } from "./goals";
 import { organizationRouter } from "./organization";
 import { hubRouter } from "./hub";
@@ -78,6 +79,7 @@ const company = {
   drafts: draftsRouter,
   roster: rosterRouter,
   routines: routinesRouter,
+  data: dataRouter,
   cards: cardsRouter,
   lookout: lookoutRouter,
   templates: templatesRouter,

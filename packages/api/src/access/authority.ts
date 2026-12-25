@@ -12,7 +12,9 @@ import type { Context } from "../context";
 export type Work =
   | { kind: "card"; cardId: string }
   | { kind: "routine"; botId: string; routineId: string }
-  | { kind: "reviews"; botId: string };
+  | { kind: "reviews"; botId: string }
+  /** What the server asks of the Bot that keeps a dataset. */
+  | { kind: "data"; id: string };
 
 function keyOf(work: Work): string {
   switch (work.kind) {
@@ -22,6 +24,8 @@ function keyOf(work: Work): string {
       return `routine:${work.botId}/${work.routineId}`;
     case "reviews":
       return `reviews:${work.botId}`;
+    case "data":
+      return `data:${work.id}`;
   }
 }
 
@@ -31,6 +35,7 @@ export function workOfKey(key: string): Work | null {
   const id = rest.join(":");
   if (kind === "card") return { kind, cardId: id };
   if (kind === "reviews") return { kind, botId: id };
+  if (kind === "data") return { kind, id };
   const slash = id.indexOf("/");
   return kind === "routine" && slash > 0
     ? { kind, botId: id.slice(0, slash), routineId: id.slice(slash + 1) }

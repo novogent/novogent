@@ -37,6 +37,7 @@ Send the person to a page with a Markdown link to its path, such as [Model setti
 - `/company/policy`: the operating policy.
 - `/company/rules`: the working rules: the person's own, their teams' and everyone's.
 - `/company/memory`: what the company remembers. `/company/memory/team/<lead>`: what one team remembers.
+- `/company/data`: the data the company relies on, who keeps it and what is out of date.
 - `/company/views`: the views Bots registered, and the ready-made ones to add.
 - `/company/apps`: the company's apps, with their versions, record collections and problems.
 - `/company/plan`: the company's plan, where the owner reads it and sets it up. `/company/templates`: the ready-made companies it starts from.

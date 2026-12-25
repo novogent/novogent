@@ -16,7 +16,9 @@ import { cardDesk } from "./cards";
 import { executePlugin, openToolChannel, type PluginServices, type ToolChannel } from "./channel";
 import { decisionDesk } from "./decisions";
 import { workspaceFile, writePromptFile } from "./files";
+import { followData } from "./data";
 import { goalDesk } from "./goals";
+import { followOverdue } from "./overdue";
 import { organizationDesk, type OrganizationFile } from "./organization";
 import { heldSendsFile, readPolicy, renderConduct, renderPolicy } from "./policy";
 import { rewordReviews } from "./review-prompts";
@@ -92,6 +94,8 @@ export interface CompanyLayer {
  * rather than another program's login, and every Bot made outside Novogent given its plugin; the decision desk, which applies the deadlines
  * that passed while the server was away; the budget desk, which reads spend and keeps the stops;
  * the look at every routine's newest run, which gives what went wrong to the Bot that answers for it;
+ * the look at the data the company relies on, whose keeper gets what is out of date or new, and at
+ * goals and cards that went quiet;
  * the card desk, which shows postponed cards again when their time comes; and the watch that stops
  * work whose person may no longer give it. A Hermes that cannot be
  * reached leaves the channel closed; the plugin's tools then tell the Bot the server cannot be
@@ -143,6 +147,8 @@ export function startCompany(
       const newBots = followNewBots(options, hub, { log: options.log });
       const lookForDepartures = followDepartures(options, options.log);
       const lookAtRoutines = followRoutineReports(options, options.log);
+      const lookAtData = followData(options, options.log);
+      const lookForOverdue = followOverdue(options, options.log);
       const writePrompts = async () => {
         const { policy } = await readPolicy(options.db);
         await writePromptFile(hub, "operating-policy.md", renderPolicy(policy));
@@ -261,6 +267,8 @@ export function startCompany(
           await newBots.look();
           await lookForDepartures();
           await lookAtRoutines();
+          await lookAtData();
+          await lookForOverdue();
         },
         log: options.log,
       });

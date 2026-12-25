@@ -46,6 +46,7 @@ const PAGES = {
   "/company/decisions": "company-decisions",
   "/company/reports": "company-reports",
   "/company/memory": "company-memory",
+  "/company/data": "company-data",
   "/company/views": "company-views",
   "/company/apps": "company-apps",
   "/company/plan": "company-plan",

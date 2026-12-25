@@ -197,6 +197,27 @@ export const projectValuesSchema = z.object({
 });
 export type ProjectValues = z.infer<typeof projectValuesSchema>;
 
+/** A dataset's values as the change log records them; an archived one is hidden, not deleted. */
+export const datasetValuesSchema = z.object({
+  title: goalTitleSchema,
+  /** What it holds and who uses it, in a sentence or two. */
+  about: z.string().trim().min(1).max(500),
+  /** A file or a folder of the working folder. */
+  file: sourceFileSchema.nullable(),
+  /** The app whose records it is, by its name. */
+  app: z.string().trim().min(1).max(64).nullable(),
+  /** Where its facts come from. */
+  source: z.string().trim().min(1).max(300),
+  /** The Bot that keeps it, by company ID. */
+  keeper: z.string().min(1).max(64),
+  /** The hours after which it is out of date; null when it does not age. */
+  validHours: z.number().int().min(1).max(8784).nullable(),
+  /** Its keeper gets a card when somebody else changes it. */
+  wakes: z.boolean(),
+  archived: z.boolean(),
+});
+export type DatasetValues = z.infer<typeof datasetValuesSchema>;
+
 /** Organization references belong to the same Bot ID namespace as policy and audit records. */
 export const memberKeySchema = z
   .string()
@@ -416,6 +437,13 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
     projectId: z.string(),
     before: projectValuesSchema.nullable(),
     after: projectValuesSchema.nullable(),
+  }),
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("dataset"),
+    datasetId: z.string(),
+    before: datasetValuesSchema.nullable(),
+    after: datasetValuesSchema.nullable(),
   }),
   z.object({
     ...auditEntryBase,
@@ -852,6 +880,7 @@ export const companyChangeSchema = z.object({
     "views",
     "apps",
     "rules",
+    "data",
     /** Who may work with which Bot, or which Bots write to each other: any list can be another. */
     "access",
   ]),

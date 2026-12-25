@@ -40,6 +40,7 @@ import { AnswerNotUndoable, undoAnswer } from "../company/answers";
 import { requireApart } from "../company/apart";
 import { joinCompany, joinFailed } from "../company/bots";
 import { budgetDesk } from "../company/budget";
+import { datasetDesk } from "../company/data";
 import { goalDesk } from "../company/goals";
 import { isHandOver, undoHandOver } from "../company/handover";
 import { changeInstructions, replacedInstructions } from "../company/instructions";
@@ -332,6 +333,7 @@ export const companyRouter = {
             "budget",
             "goal",
             "project",
+            "dataset",
             "member",
             "owner",
             "permissions",
@@ -540,6 +542,10 @@ export const companyRouter = {
       if (undone.subject === "appUpload") return { subject: undone.subject };
       if (undone.subject === "goal" || undone.subject === "project") {
         goalDesk(context).settled();
+        return { subject: undone.subject };
+      }
+      if (undone.subject === "dataset") {
+        datasetDesk(context).settled();
         return { subject: undone.subject };
       }
       const applied = undone.change.entry ? await publishCompany(context, undone.change) : null;

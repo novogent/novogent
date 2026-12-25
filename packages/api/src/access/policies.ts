@@ -506,6 +506,12 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     saveProject: filtered(WORK),
     archiveProject: filtered(WORK),
   },
+  data: {
+    list: filtered("the Bot that keeps it"),
+    save: filtered("the Bot that keeps it"),
+    remove: filtered("the Bot that keeps it"),
+    checked: filtered("the Bot that keeps it"),
+  },
   organization: {
     chart: filtered("the caller's visible Bots"),
     set: owner,

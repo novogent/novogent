@@ -18,6 +18,7 @@ export const MENU_PAGES = [
   "policy",
   "rules",
   "memory",
+  "data",
   "views",
   "apps",
   "plan",

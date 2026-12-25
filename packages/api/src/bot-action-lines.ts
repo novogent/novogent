@@ -769,6 +769,16 @@ export const ACTION_LINES: {
       archiveProject: "Archive (remove) a project.",
     },
   },
+  data: {
+    about:
+      "The data (datasets, lists, records) the company relies on: where each lives, its source, the Bot that keeps it and how old it may get.",
+    actions: {
+      list: "List the company's data with its place, source, keeper, age and whether it is out of date.",
+      save: "Put a list, table, folder or an app's records on the company's list of data, or change its keeper, source, how old it may get or whether its keeper is woken when it changes.",
+      remove: "Take data off the list; the file or records stay.",
+      checked: "Say that you compared data with its source and it is right as it stands.",
+    },
+  },
   organization: {
     about: "The organization chart: who reports to whom, people's titles and what each Bot keeps.",
     actions: {
@@ -940,6 +950,7 @@ export const READ_FIRST: Readonly<Record<string, string>> = {
   "plans.placement": "references/plan.md",
   "plans.apply": "references/plan.md",
   "templates.addBot": "references/bot.md",
+  "data.save": "references/request.md",
   "rules.save": "references/rules.md",
   "rules.propose": "references/rules.md",
   "rules.remove": "references/rules.md",

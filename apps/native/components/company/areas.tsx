@@ -33,6 +33,7 @@ const ICONS: Record<CompanyAreaPath, LucideIcon> = {
   "/company/policy": PAGE_ICONS.policy,
   "/company/rules": PAGE_ICONS.rules,
   "/company/memory": PAGE_ICONS.memory,
+  "/company/data": PAGE_ICONS.data,
   "/company/views": PAGE_ICONS.views,
   "/company/apps": PAGE_ICONS.apps,
   "/company/plan": PAGE_ICONS.plan,

@@ -6,6 +6,7 @@ import {
   useAppTicks,
   useBudgetTicks,
   useCardTicks,
+  useDataTicks,
   useDecisionTicks,
   useGoalTicks,
   useOrganizationTicks,
@@ -24,7 +25,7 @@ export function refreshDecisionLists(orpc: Api["orpc"], queryClient: QueryClient
 }
 
 /**
- * Reads the company's decisions, budgets, goals, organization chart, cards, rules, views and apps again
+ * Reads the company's decisions, budgets, goals, organization chart, cards, rules, data, views and apps again
  * whenever the server says one changed, so every open screen shows them current.
  */
 export function useCompanyLive(): void {
@@ -72,6 +73,10 @@ export function useCompanyLive(): void {
     void queryClient.invalidateQueries({ queryKey: orpc.rules.key() });
   }, [orpc, queryClient]);
   useRuleTicks({ client, onChange: rules });
+  const data = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: orpc.data.key() });
+  }, [orpc, queryClient]);
+  useDataTicks({ client, onChange: data });
   const apps = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: orpc.apps.key() });
   }, [orpc, queryClient]);

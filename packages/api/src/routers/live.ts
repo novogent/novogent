@@ -13,6 +13,7 @@ import { pageProofs } from "../company/page-proofs";
 import { reportDesk } from "../company/reports";
 import { viewDesk } from "../company/views";
 import { ruleDesk } from "../company/rules";
+import { datasetDesk } from "../company/data";
 import { hears } from "../apps/collections";
 import { appDesk } from "../apps/desk";
 import type { Context } from "../context";
@@ -45,6 +46,7 @@ function followCompany(context: Context, emit: Emit): () => void {
     viewDesk(db).subscribe(() => emit({ type: "company", topic: "views" })),
     appDesk(db).subscribe(() => emit({ type: "company", topic: "apps" })),
     ruleDesk(db).subscribe(() => emit({ type: "company", topic: "rules" })),
+    datasetDesk(context).subscribe(() => emit({ type: "company", topic: "data" })),
     followAccess(db, () => emit({ type: "company", topic: "access" })),
   ];
   return () => {

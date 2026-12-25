@@ -85,6 +85,14 @@ export function useChangeText({ botName, money, number, setting: known }: Change
         ? t("company.changes.projectArchived", { name, project })
         : t("company.changes.project", { name, project });
     }
+    if (entry.subject === "dataset") {
+      const dataset = (entry.after ?? entry.before)?.title ?? "";
+      if (entry.undoes) return t("company.changes.datasetUndo", { name, dataset });
+      if (!entry.before) return t("company.changes.datasetCreated", { name, dataset });
+      return entry.after?.archived && !entry.before.archived
+        ? t("company.changes.datasetArchived", { name, dataset })
+        : t("company.changes.dataset", { name, dataset });
+    }
     if (entry.subject === "owner") {
       const owner = entry.person ?? t("company.changes.someone");
       if (entry.undoes) return t("company.changes.ownerUndo", { name, owner });
@@ -307,6 +315,7 @@ export function useChangeText({ botName, money, number, setting: known }: Change
         : "";
     if (
       entry.subject === "project" ||
+      entry.subject === "dataset" ||
       entry.subject === "owner" ||
       entry.subject === "account" ||
       entry.subject === "channelOwner" ||

@@ -8,6 +8,7 @@ import { Link } from "@tanstack/react-router";
 import {
   Blocks,
   Brain,
+  Database,
   ChevronRight,
   ClipboardList,
   FileText,
@@ -39,6 +40,7 @@ const ICONS: Record<CompanyAreaPath, ReactNode> = {
   "/company/policy": <ScrollText />,
   "/company/rules": <NotebookPen />,
   "/company/memory": <Brain />,
+  "/company/data": <Database />,
   "/company/views": <LayoutTemplate />,
   "/company/apps": <Blocks />,
   "/company/plan": <ClipboardList />,

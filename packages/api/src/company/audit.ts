@@ -39,6 +39,7 @@ import {
   memberValuesSchema,
   ownerValuesSchema,
   operatingPolicySchema,
+  datasetValuesSchema,
   projectValuesSchema,
   viewValuesSchema,
   type AuditEntry,
@@ -51,6 +52,7 @@ import { SHARED_CONVERSATION } from "@novogent/auth/shared-conversations";
 import { settingRecordSchema } from "../schemas/hermes-settings";
 import { ANSWER_SUBJECT } from "./answers";
 import { scopeOfRule, writeRuleIn } from "./budget";
+import { writeDatasetIn } from "./data";
 import { writeGoalIn, writeProjectIn } from "./goals";
 import { accountOn, accountPerson, writeAccountIn } from "./messaging-accounts";
 import { writeMemberIn } from "./organization";
@@ -102,6 +104,7 @@ const recordKey = (entry: Pick<Entry, "subject" | "subjectId">) =>
 const budgetValues = (value: unknown) => budgetValuesSchema.nullable().catch(null).parse(value);
 const goalValues = (value: unknown) => goalValuesSchema.nullable().catch(null).parse(value);
 const projectValues = (value: unknown) => projectValuesSchema.nullable().catch(null).parse(value);
+const datasetValues = (value: unknown) => datasetValuesSchema.nullable().catch(null).parse(value);
 const memberValues = (value: unknown) => memberValuesSchema.nullable().catch(null).parse(value);
 const ownerValues = (value: unknown) => ownerValuesSchema.nullable().catch(null).parse(value);
 const viewValues = (value: unknown) => viewValuesSchema.nullable().catch(null).parse(value);
@@ -350,6 +353,14 @@ export async function listAudit(
           projectId: entry.subjectId,
           before: projectValues(entry.before),
           after: projectValues(entry.after),
+        };
+      case "dataset":
+        return {
+          ...base,
+          subject: "dataset",
+          datasetId: entry.subjectId,
+          before: datasetValues(entry.before),
+          after: datasetValues(entry.after),
         };
       case "owner":
         return {
@@ -651,6 +662,7 @@ export type UndoneChange =
   | ({ subject: "budget" } & BudgetScope)
   | { subject: "goal" }
   | { subject: "project" }
+  | { subject: "dataset" }
   | { subject: "member" }
   | { subject: "owner" }
   | { subject: "permissions" }
@@ -741,6 +753,13 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
         if (!back) throw new NotUndoable(id);
         await writeProjectIn(tx, actor, entry.subjectId, back, { undoes: entry.id });
         return { subject: "project" };
+      }
+      if (entry.subject === "dataset") {
+        const after = datasetValues(entry.after);
+        const back = datasetValues(entry.before) ?? (after ? { ...after, archived: true } : null);
+        if (!back) throw new NotUndoable(id);
+        await writeDatasetIn(tx, actor, entry.subjectId, back, { undoes: entry.id });
+        return { subject: "dataset" };
       }
       if (entry.subject === "owner") {
         const back = ownerValues(entry.before);
