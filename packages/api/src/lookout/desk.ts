@@ -1,6 +1,4 @@
 import type { CompanySource } from "../company/installations";
-import { runMessage } from "../company/chat-dispatch";
-import { BindingError } from "../company/bindings";
 import { randomBytes } from "node:crypto";
 
 import type { Database } from "@novogent/db";
@@ -13,6 +11,7 @@ import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 
 import type { ChatEvent } from "../schemas/chat";
 import type { LookoutAnswer, LookoutDepth, LookoutNote, LookoutTag } from "../schemas/lookout";
+import { askBeside } from "./ask";
 import { checkPrompt, explainPrompt, readCheck, readExplanation } from "./prompts";
 
 // The lookout follows each chat a person opened. When a longer piece of work for that person ends,
@@ -406,15 +405,7 @@ export function lookoutDesk(source: CompanySource): LookoutDesk {
   if (!desk) {
     desk = new LookoutDesk({
       db,
-      ask: async (botId, topic, text) => {
-        const result = await runMessage({ db, hermes, installations }, botId, {
-          op: "lookout",
-          topic,
-          text,
-        });
-        if (result.op !== "lookout") throw new BindingError("mismatch");
-        return result.text;
-      },
+      ask: (botId, topic, text) => askBeside({ db, hermes, installations }, botId, topic, text),
     });
     desks.set(db, desk);
   }

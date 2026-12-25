@@ -4,9 +4,8 @@ import { userAppearance } from "@novogent/db/schema/appearance";
 import { user } from "@novogent/db/schema/auth";
 import { and, eq } from "drizzle-orm";
 
-import { BindingError } from "../company/bindings";
-import { runMessage } from "../company/chat-dispatch";
 import type { CompanySource } from "../company/installations";
+import { askBeside } from "../lookout/ask";
 import type { ChatEvent } from "../schemas/chat";
 import { readSuggestion, suggestPrompt } from "./prompt";
 
@@ -145,15 +144,7 @@ export function suggestionDesk({ db, hermes, installations }: CompanySource): Su
         .where(and(eq(user.id, userId), openAccount, eq(userAppearance.suggestNext, true)));
       return row ?? null;
     },
-    async ask(botId, topic, text) {
-      const result = await runMessage({ db, hermes, installations }, botId, {
-        op: "lookout",
-        topic,
-        text,
-      });
-      if (result.op !== "lookout") throw new BindingError("mismatch");
-      return result.text;
-    },
+    ask: (botId, topic, text) => askBeside({ db, hermes, installations }, botId, topic, text),
   });
   desks.set(db, desk);
   return desk;
