@@ -450,7 +450,6 @@ export function useRoutineHook(botId: string, routineId: string) {
   const input = { botId, routineId };
   const hook = useQuery({
     ...orpc.routines.hook.queryOptions({ input }),
-    meta: { ownErrorState: true },
     refetchInterval: (query) =>
       query.state.data?.listener === "starting" ? STARTING_POLL_MS : false,
   });

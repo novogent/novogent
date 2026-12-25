@@ -460,10 +460,7 @@ export function useOnboardingProgress(onStarted: () => void) {
   const { t } = useTranslation();
   const { client, orpc, tell } = useApi();
   const queryClient = useQueryClient();
-  const setup = useQuery({
-    ...orpc.setup.onboarding.queryOptions(),
-    meta: { ownErrorState: true },
-  });
+  const setup = useQuery(orpc.setup.onboarding.queryOptions());
   const keep = (next: Onboarding | null) =>
     queryClient.setQueryData(orpc.setup.onboarding.queryKey(), next);
   const onError = () => tell({ tone: "error", text: t("readiness.onboarding.failed") });

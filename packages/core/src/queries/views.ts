@@ -15,10 +15,7 @@ export function useCompanyViews() {
   const language = useLanguage();
   const list = useQuery({ ...orpc.views.list.queryOptions(), meta: { ownErrorState: true } });
   const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
-  const readyMade = useQuery({
-    ...orpc.templates.views.queryOptions({ input: { language } }),
-    meta: { ownErrorState: true },
-  });
+  const readyMade = useQuery(orpc.templates.views.queryOptions({ input: { language } }));
   return {
     list,
     views: list.data ?? [],

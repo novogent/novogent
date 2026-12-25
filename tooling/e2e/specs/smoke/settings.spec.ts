@@ -38,6 +38,8 @@ const UPDATE_RUN = /\/rpc\/settings\/updateHermes/;
 const STOP_WORK = /\/rpc\/settings\/stopWorkForHermesUpdate/;
 const CANCEL_UPDATE = /\/rpc\/settings\/cancelHermesUpdate/;
 const REACH = /\/rpc\/settings\/hermesReach/;
+const ACCESS = /\/rpc\/access\/status/;
+const BUDGET = /\/rpc\/budget\/state/;
 
 /** An oRPC answer as the RPC link reads it; `meta` marks the fields that are dates. */
 const answer = (route: Route, json: unknown, meta?: unknown[]) =>
@@ -1498,6 +1500,28 @@ test("a picker in a sheet stays open when the press is held a moment, and the sh
   await options.nth(1).click();
   await expect(field).toHaveAttribute("data-value", second ?? "");
   await expect(page.locator("dialog[open] #way-key")).toBeVisible();
+});
+
+test("a read that fails is said with a retry, never as a missing right or as endless loading", async ({
+  page,
+}) => {
+  const broken = (route: Route) => refuse(route, 500, "INTERNAL_SERVER_ERROR");
+  await page.route(ACCESS, broken);
+  await page.goto("/people");
+  const retry = page.locator('main [role="alert"] button');
+  await expect(retry).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator("#people-forbidden")).toHaveCount(0);
+  // Pages that only leave an owner's part out have the failure told over them.
+  await expect(page.locator("[data-sonner-toast] button[data-action]").first()).toBeVisible();
+  await page.unroute(ACCESS, broken);
+  await retry.click();
+  await expect(page.locator("[data-invite]")).toBeVisible({ timeout: 60_000 });
+
+  await page.route(BUDGET, broken);
+  await page.goto("/company");
+  const tile = page.locator("#company-budget");
+  await expect(tile).toBeVisible({ timeout: 60_000 });
+  await expect(tile.locator(".animate-pulse")).toHaveCount(0, { timeout: 60_000 });
 });
 
 test("the parts of a settings page arrive together and do not push each other down", async ({

@@ -51,6 +51,9 @@ export function useAccessStatus() {
   return {
     isPending: access.isPending,
     data: access.data,
+    /** It could not be read, which is not the same as not being an owner. */
+    unread: access.isError && !access.data,
+    retry: () => void access.refetch(),
     owner: access.data?.superadmin === true,
     /** Whether the person may do this in the workspace; an owner may do all of it. */
     may: (permission: Permission) => access.data?.permissions[permission] === true,

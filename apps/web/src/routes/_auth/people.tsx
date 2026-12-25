@@ -19,6 +19,7 @@ import { InvitationList, InviteSheet } from "@/components/people/invitations";
 import { PersonSheet } from "@/components/people/person-sheet";
 import { PersonMark } from "@/components/person-mark";
 import { ButtonRow, LinkRow, ListGroup } from "@/components/settings/list";
+import { AccessUnread } from "@/components/settings/owner-only";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
 import { authClient } from "@/lib/auth-client";
 import { useBotNames } from "@/lib/use-bot-names";
@@ -34,7 +35,7 @@ export const Route = createFileRoute("/_auth/people")({
  */
 function PeopleScreen() {
   const { t } = useTranslation();
-  const { owner, may, isPending } = useAccessStatus();
+  const { owner, may, isPending, unread, retry } = useAccessStatus();
   const [inviting, setInviting] = useState(false);
   const invites = may("invite");
   return (
@@ -58,6 +59,8 @@ function PeopleScreen() {
     >
       {isPending ? (
         <ListSkeleton label={t("common.loading")} rows={4} />
+      ) : unread ? (
+        <AccessUnread retry={retry} />
       ) : !invites ? (
         <EmptyState id="people-forbidden">{t("people.forbidden")}</EmptyState>
       ) : (

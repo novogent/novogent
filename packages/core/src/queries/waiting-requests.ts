@@ -9,6 +9,8 @@ import { useApi } from "./api.ts";
  */
 export function useWaitingRequests(botId?: string): AccessRequestsState {
   const { client, orpc } = useApi();
-  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
+  // The app frame reads this on every page, and without `ownErrorState` a failure is told there:
+  // most pages only leave out what an owner sees.
+  const access = useQuery(orpc.access.status.queryOptions());
   return useAccessRequests({ client, enabled: access.data?.superadmin === true, botId });
 }

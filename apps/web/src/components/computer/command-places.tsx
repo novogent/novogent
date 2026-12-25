@@ -12,7 +12,7 @@ import { LoadError } from "@/components/states";
  */
 export function CommandPlaces({ botId, name }: { botId: string; name: string }) {
   const { t } = useTranslation();
-  const { places, owner, change, value, options } = useCommandPlaces(botId, name);
+  const { places, ownerOnly, change, value, options } = useCommandPlaces(botId, name);
 
   if (places.isPending) return null;
   if (!places.data) {
@@ -39,7 +39,7 @@ export function CommandPlaces({ botId, name }: { botId: string; name: string }) 
         onChange={(place) => change.mutate({ botId, place })}
       />
       <p className="px-1 pt-2 text-footnote text-ink-2">
-        {owner ? t("computer.commands.footer") : t("computer.commands.ownerOnly")}
+        {ownerOnly ? t("computer.commands.ownerOnly") : t("computer.commands.footer")}
       </p>
     </section>
   );

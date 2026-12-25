@@ -25,6 +25,7 @@ import { useKeptNote } from "@/components/memory/turning-on";
 import { useMemoryService } from "@/components/memory/use-memory-service";
 import { useRosterWords } from "@/components/roster/words";
 import { LinkRow, ListGroup, Row, Tile } from "@/components/settings/list";
+import { AccessUnread } from "@/components/settings/owner-only";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { EmptyState, Loaded } from "@/components/states";
 import { authClient } from "@/lib/auth-client";
@@ -42,7 +43,7 @@ export const Route = createFileRoute("/_auth/settings/memory")({
 function MemoryScreen() {
   const { t } = useTranslation();
   const service = useMemoryService();
-  const { owner: admin } = useAccessStatus();
+  const { owner: admin, unread, retry } = useAccessStatus();
   const session = authClient.useSession();
   const me = session.data?.user.id;
 
@@ -53,6 +54,7 @@ function MemoryScreen() {
           service.on ? (
             <>
               <MemoryOn data={service} admin={admin} />
+              {unread ? <AccessUnread retry={retry} /> : null}
               {admin ? <MemoryModels /> : null}
               {admin ? <OutsideConnection saved={service} /> : null}
               {admin ? <LinkedSpaces /> : null}
@@ -75,6 +77,8 @@ function MemoryScreen() {
               <MemoryHost />
               <OwnHoncho saved={service} />
             </>
+          ) : unread ? (
+            <AccessUnread retry={retry} />
           ) : (
             <EmptyState>{t("memory.setup.offNotAdmin")}</EmptyState>
           )

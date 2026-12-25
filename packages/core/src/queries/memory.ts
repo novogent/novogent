@@ -398,7 +398,6 @@ export function useLearning(botId: string) {
   const { orpc } = useApi();
   return useQuery({
     ...orpc.memory.learning.queryOptions({ input: { botId } }),
-    meta: { ownErrorState: true },
     refetchInterval: REFRESH_MS,
   });
 }

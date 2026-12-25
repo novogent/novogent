@@ -50,7 +50,6 @@ export function useHelperModels(home: string) {
   return useQuery({
     ...orpc.accounts.helpers.queryOptions({ input: { home } }),
     retry: retryTransient,
-    meta: { ownErrorState: true },
   });
 }
 

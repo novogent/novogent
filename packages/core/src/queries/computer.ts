@@ -297,6 +297,8 @@ export function useCommandPlaces(botId: string, name: string) {
   return {
     places,
     owner,
+    /** Known to be somebody who only reads the choice. */
+    ownerOnly: access.data?.superadmin === false,
     change,
     /** The choice follows the pick while it is saved, and falls back to the saved place on a refusal. */
     value: change.isPending ? change.variables.place : active,

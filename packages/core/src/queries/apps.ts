@@ -256,10 +256,7 @@ export function useAppAudience(app: AppSummary, open: boolean) {
 export function useAppAsking(name: string) {
   const { orpc } = useApi();
   const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
-  const state = useQuery({
-    ...orpc.apps.asking.queryOptions({ input: { name } }),
-    meta: { ownErrorState: true },
-  });
+  const state = useQuery(orpc.apps.asking.queryOptions({ input: { name } }));
   return { state: state.data, owner: access.data?.superadmin === true };
 }
 

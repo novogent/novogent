@@ -13,6 +13,7 @@ import { KeepAwake } from "@/components/settings/keep-awake";
 import { ListGroup, NoteRow, Row, Tile } from "@/components/settings/list";
 import { homeSearch, modelSearch } from "@/components/settings/model-home";
 import { NovogentUpdatePanel } from "@/components/settings/novogent-update";
+import { AccessUnread } from "@/components/settings/owner-only";
 import { ServerHealth, useServerHome } from "@/components/settings/server-health";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { Workspaces } from "@/components/settings/workspaces";
@@ -68,6 +69,7 @@ function ServerScreen() {
   const { owner } = access;
   return (
     <SettingsPage title={t("settings.server.title")} intro={t("settings.server.intro")}>
+      {access.unread ? <AccessUnread retry={access.retry} /> : null}
       {owner ? <Workspaces /> : null}
       <OwnComputerNotice />
       {owner ? <NovogentUpdatePanel /> : null}
@@ -82,7 +84,7 @@ function ServerScreen() {
       {!primary && !owner ? (
         access.isPending ? (
           <ListSkeleton />
-        ) : (
+        ) : access.unread ? null : (
           <EmptyState>{t("common.ownerOnly")}</EmptyState>
         )
       ) : primary || choice.available ? (

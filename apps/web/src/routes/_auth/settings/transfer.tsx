@@ -21,6 +21,7 @@ import { useBotOption } from "@/components/bot-options";
 import { HomeChoice, useHomeChoice } from "@/components/roster/home-choice";
 import { HermesOffline } from "@/components/settings/hermes-offline";
 import { ButtonRow, ListGroup, Row, Tile } from "@/components/settings/list";
+import { AccessUnread } from "@/components/settings/owner-only";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { useShell } from "@/components/shell/shell-context";
 import { ListSkeleton, LoadError, Notice } from "@/components/states";
@@ -38,7 +39,7 @@ export const Route = createFileRoute("/_auth/settings/transfer")({
  */
 function TransferScreen() {
   const { t } = useTranslation();
-  const { owner, isPending } = useAccessStatus();
+  const { owner, isPending, unread, retry } = useAccessStatus();
 
   return (
     <SettingsPage title={t("transfer.title")} intro={t("transfer.intro")}>
@@ -47,7 +48,9 @@ function TransferScreen() {
           <SettingsFile />
           <BotFiles />
         </>
-      ) : isPending ? null : (
+      ) : isPending ? null : unread ? (
+        <AccessUnread retry={retry} />
+      ) : (
         <Notice>{t("transfer.settings.ownerOnly")}</Notice>
       )}
     </SettingsPage>

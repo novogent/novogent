@@ -295,6 +295,9 @@ export function useCompanyAreas({
   const stopped = budget.data?.bots.filter((bot) => bot.stoppedBy !== null).length ?? 0;
   const top = topSpender(budget.data?.bots);
   const topics = policy.data?.policy.closedList.filter((item) => item.on).length;
+  /** The words for a read still on its way (none) or failed. */
+  const without = (read: { isError: boolean }) =>
+    read.isError ? t("company.summary.unread") : undefined;
 
   return [
     {
@@ -302,14 +305,14 @@ export function useCompanyAreas({
       to: "/company/decisions",
       title: t("company.decisionsRow"),
       line: !waiting
-        ? undefined
+        ? without(pending)
         : waiting[0]
           ? decisionLine(waiting[0])
           : t("company.decisionsRowNone"),
       wide: {
         line:
           decidedThisWeek === undefined
-            ? undefined
+            ? without(settled)
             : decidedThisWeek === 0
               ? t("company.hub.decidedWeekNone")
               : t("company.hub.decidedWeek", { count: decidedThisWeek }),
@@ -326,7 +329,7 @@ export function useCompanyAreas({
       to: "/company/goals",
       title: t("company.goalsRow"),
       line: !goalList
-        ? undefined
+        ? without(goals)
         : goalList.length === 0
           ? t("company.goalsRowNone")
           : read?.thisWeek
@@ -337,7 +340,7 @@ export function useCompanyAreas({
             : t("company.goalsRowCount", { count: goalList.length }),
       wide: {
         line: !goalList
-          ? undefined
+          ? without(goals)
           : goalList.length === 0
             ? t("company.goalsRowNone")
             : measured > 0
@@ -350,7 +353,7 @@ export function useCompanyAreas({
       to: "/company/organization",
       title: t("company.organizationRow"),
       line: !peopleFirst
-        ? undefined
+        ? without(chart)
         : team
           ? t("company.organizationRowTeam", {
               counts: peopleFirst,
@@ -366,7 +369,7 @@ export function useCompanyAreas({
       line: writing
         ? t(`company.reportsRowWriting.${writing.review}`, { bot: writing.bot.name })
         : !reports.data
-          ? undefined
+          ? without(reports)
           : latest
             ? t("company.reportsRowLatest", { title: latest.title })
             : t("company.reportsRowNone"),
@@ -377,7 +380,7 @@ export function useCompanyAreas({
       to: "/company/budget",
       title: t("company.budgetRow"),
       line: !budget.data
-        ? undefined
+        ? without(budget)
         : stopped > 0
           ? t("company.budgetRowStopped", { count: stopped })
           : top
@@ -388,7 +391,7 @@ export function useCompanyAreas({
             : t("company.budgetRowSpent", { spent: money(Math.round(budget.data.spent * 100)) }),
       wide: {
         line: !budget.data
-          ? undefined
+          ? without(budget)
           : stopped > 0
             ? t("company.budgetRowStopped", { count: stopped })
             : t("company.budgetRowCalm"),
@@ -398,11 +401,12 @@ export function useCompanyAreas({
       id: "company-policy",
       to: "/company/policy",
       title: t("company.policy.title"),
-      line: topics === undefined ? undefined : t("company.policyRowDetail", { count: topics }),
+      line:
+        topics === undefined ? without(policy) : t("company.policyRowDetail", { count: topics }),
       wide: {
         line: policy.data
           ? t("company.policyLimit", { limit: money(policy.data.policy.spendLimitCents) })
-          : undefined,
+          : without(policy),
       },
     },
     {

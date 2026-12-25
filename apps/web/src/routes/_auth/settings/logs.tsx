@@ -1,10 +1,9 @@
-import { isErrorLine, useServerLog } from "@novogent/core/queries";
+import { isErrorLine, useAccessStatus, useServerLog } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { IconButton } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
 import { Segmented } from "@novogent/ui/components/segmented";
 import { Select } from "@novogent/ui/components/select";
-import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { RefreshCw } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
@@ -12,11 +11,10 @@ import { useLayoutEffect, useRef } from "react";
 import { useBotOptions } from "@/components/bot-options";
 import { HomeChoice } from "@/components/roster/home-choice";
 import { homeSearch, modelSearch } from "@/components/settings/model-home";
-import { OwnerOnly } from "@/components/settings/owner-only";
+import { OwnerGate } from "@/components/settings/owner-only";
 import { useServerHome } from "@/components/settings/server-health";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { EmptyState } from "@/components/states";
-import { orpc } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/settings/logs")({
   validateSearch: modelSearch,
@@ -35,7 +33,7 @@ function LogsScreen() {
 function MachineLogs({ home }: { home: string }) {
   const { t } = useTranslation();
   const navigate = Route.useNavigate();
-  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
+  const access = useAccessStatus();
   const selection = useServerHome(home);
   const { choice, bots } = selection;
   const botOptions = useBotOptions(bots);
@@ -61,80 +59,78 @@ function MachineLogs({ home }: { home: string }) {
         ) : null
       }
     >
-      <OwnerOnly access={access} status={access}>
-        {() => (
-          <>
-            <HomeChoice
-              id="logs-home"
-              choice={choice}
-              className="max-w-80"
-              onChange={(next) => void navigate({ search: homeSearch(next), replace: true })}
-            />
-            {available ? (
-              <div className="space-y-6">
-                <div className="card space-y-4 p-4">
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <Field label={t("settings.logs.source")}>
-                      {({ id }) => (
-                        <Select
-                          id={id}
-                          name="source"
-                          value={page.source}
-                          options={page.sources}
-                          onValueChange={page.setSource}
-                        />
-                      )}
-                    </Field>
-                    {ofHermes ? (
-                      <Field label={t("settings.logs.bot")}>
-                        {({ id }) => (
-                          <Select
-                            id={id}
-                            name="bot"
-                            value={page.botId}
-                            options={botOptions}
-                            onValueChange={page.setBot}
-                          />
-                        )}
-                      </Field>
-                    ) : null}
-                  </div>
-                  {ofHermes ? (
-                    <Segmented
-                      legend={t("settings.logs.level")}
-                      value={page.level}
-                      onChange={page.setLevel}
-                      options={page.levels.map((each) => ({ ...each, name: each.label }))}
-                    />
-                  ) : null}
-                  <Field label={t("settings.logs.search")} hint={t("settings.logs.searchHint")}>
-                    {({ id, describedBy }) => (
-                      <Input
+      <OwnerGate access={access}>
+        <>
+          <HomeChoice
+            id="logs-home"
+            choice={choice}
+            className="max-w-80"
+            onChange={(next) => void navigate({ search: homeSearch(next), replace: true })}
+          />
+          {available ? (
+            <div className="space-y-6">
+              <div className="card space-y-4 p-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <Field label={t("settings.logs.source")}>
+                    {({ id }) => (
+                      <Select
                         id={id}
-                        type="search"
-                        name="search"
-                        value={page.typed}
-                        maxLength={200}
-                        aria-describedby={describedBy}
-                        onChange={(event) => page.setTyped(event.target.value)}
+                        name="source"
+                        value={page.source}
+                        options={page.sources}
+                        onValueChange={page.setSource}
                       />
                     )}
                   </Field>
+                  {ofHermes ? (
+                    <Field label={t("settings.logs.bot")}>
+                      {({ id }) => (
+                        <Select
+                          id={id}
+                          name="bot"
+                          value={page.botId}
+                          options={botOptions}
+                          onValueChange={page.setBot}
+                        />
+                      )}
+                    </Field>
+                  ) : null}
                 </div>
-                {page.failed ? (
-                  <EmptyState role="alert">{t("settings.logs.failed")}</EmptyState>
-                ) : log.data?.lines === null ? (
-                  <EmptyState>{t("settings.logs.noServerLog")}</EmptyState>
-                ) : log.data && log.data.lines.length === 0 ? (
-                  <EmptyState quiet>{t("settings.logs.empty")}</EmptyState>
-                ) : (
-                  <LogLines lines={log.data?.lines ?? []} busy={log.isPending} />
-                )}
+                {ofHermes ? (
+                  <Segmented
+                    legend={t("settings.logs.level")}
+                    value={page.level}
+                    onChange={page.setLevel}
+                    options={page.levels.map((each) => ({ ...each, name: each.label }))}
+                  />
+                ) : null}
+                <Field label={t("settings.logs.search")} hint={t("settings.logs.searchHint")}>
+                  {({ id, describedBy }) => (
+                    <Input
+                      id={id}
+                      type="search"
+                      name="search"
+                      value={page.typed}
+                      maxLength={200}
+                      aria-describedby={describedBy}
+                      onChange={(event) => page.setTyped(event.target.value)}
+                    />
+                  )}
+                </Field>
               </div>
-            ) : null}
-          </>
-        )}
-      </OwnerOnly>
+              {page.failed ? (
+                <EmptyState role="alert">{t("settings.logs.failed")}</EmptyState>
+              ) : log.data?.lines === null ? (
+                <EmptyState>{t("settings.logs.noServerLog")}</EmptyState>
+              ) : log.data && log.data.lines.length === 0 ? (
+                <EmptyState quiet>{t("settings.logs.empty")}</EmptyState>
+              ) : (
+                <LogLines lines={log.data?.lines ?? []} busy={log.isPending} />
+              )}
+            </div>
+          ) : null}
+        </>
+      </OwnerGate>
     </SettingsPage>
   );
 }
