@@ -49,6 +49,7 @@ An installed app takes newer code from the server it follows ([ADR-033](../../de
 ## Transport
 
 - [lib/server.ts](../../../../../apps/native/lib/server.ts): an `RPCLink` through `expo/fetch` to the open workspace's address. The rules of an address are [server-address.ts](../../../../../packages/core/src/server-address.ts) in core, the desktop app's too.
+- The server answers a file as a multipart form, which `expo/fetch` cannot read. [answer-file.ts](../../../../../apps/native/lib/answer-file.ts) (`withForm`) reads it for the link.
 - [babel-plugins/hermes-async-arrow-rest-params.js](../../../../../apps/native/babel-plugins/hermes-async-arrow-rest-params.js) works around a hermes-engine compile failure for async arrow functions with rest parameters in the oRPC client. The name refers to React Native's JavaScript engine, not Hermes Agent.
 
 ## Pages
