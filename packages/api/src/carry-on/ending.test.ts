@@ -39,5 +39,6 @@ test("a step that sends, or that nobody can read, may have reached somebody; one
   assert.ok(outside("frobnicate"));
   assert.ok(!outside("terminal", { command: "ls -la" }));
   assert.ok(!outside("read_file"));
+  assert.ok(!outside("memory_share"));
   assert.ok(!outside("gmail_search_messages"));
 });

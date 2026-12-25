@@ -6,7 +6,7 @@ import type { ToolArgs } from "@novogent/hermes";
 
 /** Hermes's and Novogent's own tools that read, or change only the workspace itself. */
 const INSIDE =
-  /^(?:read_file|write_file|patch|edit_file|str_replace|search_files|web_search|x_search|web_extract|vision_analyze|image_generate|video_(?:analyze|generate)|text_to_speech|delegate_task|todo|todo_list|clarify|memory|keep_notes|skill\w*|session_search|cronjob\w*|kanban_\w+|assign_work|process|process_manage|message_agent|ask_teammate|tool_(?:search|describe)|find_novogent_action|update_directory|manage_connections|ask_to_take_over|ask_review|request_(?:secret|scan)|offer_settings|check_reply|set_up_bot|record_decision|escalate|raise_card|find_precedent|report_metric|publish_report|react_(?:with_emoji|to_message))$/;
+  /^(?:read_file|write_file|patch|edit_file|str_replace|search_files|web_search|x_search|web_extract|vision_analyze|image_generate|video_(?:analyze|generate)|text_to_speech|delegate_task|todo|todo_list|clarify|memory(?:_\w+)?|keep_notes|skill\w*|session_search|cronjob\w*|kanban_\w+|assign_work|process|process_manage|message_agent|ask_teammate|tool_(?:search|describe)|find_novogent_action|update_directory|manage_connections|ask_to_take_over|ask_review|request_(?:secret|scan)|offer_settings|check_reply|set_up_bot|record_decision|escalate|raise_card|find_precedent|report_metric|publish_report|react_(?:with_emoji|to_message))$/;
 
 /** A command or a program that talks to another computer. */
 const NETWORK =
