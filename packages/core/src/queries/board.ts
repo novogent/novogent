@@ -531,8 +531,15 @@ export function useEditCard(id: string, onSaved: () => void) {
   return {
     pending: save.isPending,
     /** `check` only when it changed: whoever changes it stands behind the card from then on. */
-    save: ({ check, ...words }: { title: string; body: string; check?: CheckDraft }) =>
-      save.mutate({ id, ...words, ...(check ? checkInput(check) : {}) }),
+    save: ({
+      check,
+      ...words
+    }: {
+      title: string;
+      body: string;
+      handling?: CardHandling;
+      check?: CheckDraft;
+    }) => save.mutate({ id, ...words, ...(check ? checkInput(check) : {}) }),
   };
 }
 

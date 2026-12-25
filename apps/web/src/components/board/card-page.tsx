@@ -395,7 +395,8 @@ function EditSheet({
             ...(checkChanged ? { check } : {}),
           };
           if (running) task.save({ ...words, handling });
-          else edit.save(words);
+          // The run may end while the sheet is open, and the choice made in it still counts.
+          else edit.save(handling === card.handling ? words : { ...words, handling });
         }}
       >
         {running ? (
@@ -725,7 +726,8 @@ function Links({ card, place }: { card: CardView; place: Place }) {
   );
   return relations.map((relation) => {
     const links = card.links.filter((link) => link.relation === relation);
-    const done = links.filter((link) => link.status === "done").length;
+    // Finished work goes to the archive by itself and still counts.
+    const done = links.filter(({ status }) => status === "done" || status === "archived").length;
     const own = relation === "waitsOn";
     if (links.length === 0)
       return (
