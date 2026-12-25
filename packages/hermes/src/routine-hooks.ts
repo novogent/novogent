@@ -10,6 +10,7 @@ import { z } from "zod";
 
 import { HermesApiError } from "./api";
 import { writeInOrder } from "./file-writes";
+import { FIELD_PATH, toFilters, type HookRule } from "./hook-rules";
 import type { HermesHub } from "./hub";
 import { hermesProcessEnv, hermesRoot } from "./install";
 import { readGateway, startGateway } from "./messaging";
@@ -261,7 +262,17 @@ export interface RoutineHook {
   on: boolean;
   signer: Signer;
   events: string[];
+  /** What a call has to hold beside its event; every one of them. */
+  rules: HookRule[];
+  /** The most runs its calls start within an hour. */
+  perHour: number;
 }
+
+/** The most runs an hour for a webhook whose owner chose no number. */
+export const RUNS_PER_HOUR = 30;
+/** Calls that come this close together, or while a run is on, share one run. */
+const BATCH_SECONDS = 5;
+const BATCH_CALLS = 20;
 
 const description = (profile: string, jobId: string) =>
   `Starts routine ${jobId} of ${profile} (Novogent)`;
@@ -296,6 +307,7 @@ export async function readHook(
     on: row.enabled !== false,
     signer,
     events: row.events ?? [],
+    ...(await readLimits(hub, name)),
   };
 }
 
@@ -305,6 +317,9 @@ export interface HookFields {
   events: readonly string[];
   /** A new secret; omitted keeps the one the route has. */
   secret?: string;
+  /** What a call has to hold to start the routine. */
+  rules?: readonly HookRule[];
+  perHour?: number;
 }
 
 /** Hermes accepts this sentinel on loopback. A public company address always requires a signature. */
@@ -344,30 +359,71 @@ const storedHook = (name: string, store: string, profile: string, jobId: string)
 
 const storePath = (hub: HermesHub) => join(hermesRoot(hub.install), STORE);
 
+/** Novogent's own words on a route, beside the filters Hermes reads; Hermes keeps keys it does not know. */
+const limitsSchema = z.looseObject({
+  novogent: z.object({
+    rules: z.array(
+      z.object({
+        field: z.string().regex(FIELD_PATH).optional(),
+        test: z.enum(["has", "is", "not"]),
+        values: z.array(z.string()).min(1),
+      }),
+    ),
+    perHour: z.int().min(1),
+  }),
+});
+
+/** The conditions and the hourly limit of a route, which `/api/webhooks` leaves out. */
+async function readLimits(
+  hub: HermesHub,
+  name: string,
+): Promise<Pick<RoutineHook, "rules" | "perHour">> {
+  let hooks: unknown;
+  try {
+    hooks = JSON.parse(await readFile(storePath(hub), "utf8"));
+  } catch {
+    // A parse error may quote the store with every route's secret.
+    return { rules: [], perHour: RUNS_PER_HOUR };
+  }
+  const route = z.record(z.string(), z.unknown()).safeParse(hooks).data?.[name];
+  const found = limitsSchema.safeParse(route).data?.novogent;
+  return found ?? { rules: [], perHour: RUNS_PER_HOUR };
+}
+
 /**
- * Runs one change of the home's subscriptions after the one before it. `writeSecret` replaces the
+ * Runs one change of the home's subscriptions after the one before it. `writeRoute` replaces the
  * whole store, so a change of Novogent's own that Hermes made meanwhile would be lost with it.
  */
 const changeHooks = <T>(hub: HermesHub, change: () => Promise<T>): Promise<T> =>
   writeInOrder(storePath(hub), change);
 
 /**
- * Puts the secret into Hermes's own subscription store, which only its owner reads. `hermes webhook
- * subscribe` takes one on its command line alone, where every process of the machine can read it, and
- * the HTTP API binds no routine. Hermes reads the store on every call and writes it the same way: a
+ * Puts the secret and the filters into Hermes's own subscription store, which only its owner reads.
+ * `hermes webhook subscribe` takes a secret on its command line alone, where every process of the
+ * machine can read it, knows no filters, and the HTTP API binds no routine. Hermes reads the store on every call and writes it the same way: a
  * whole new file renamed over the old one. Call it inside `changeHooks`.
  */
-async function writeSecret(
+async function writeRoute(
   hub: HermesHub,
   profile: string,
   jobId: string,
-  secret: string,
+  {
+    secret,
+    rules,
+    perHour,
+  }: { secret?: string | undefined; rules: readonly HookRule[]; perHour: number },
 ): Promise<void> {
   const path = storePath(hub);
   const name = hookName(profile, jobId);
   const before = await readFile(path, "utf8");
   const { hooks, hook } = storedHook(name, before, profile, jobId);
-  const after = `${JSON.stringify({ ...hooks, [name]: { ...hook, secret } }, null, 2)}\n`;
+  const route = {
+    ...hook,
+    ...(secret ? { secret } : {}),
+    filters: toFilters(rules),
+    novogent: { rules, perHour },
+  };
+  const after = `${JSON.stringify({ ...hooks, [name]: route }, null, 2)}\n`;
   const next = `${path}.${randomUUID()}.tmp`;
   try {
     await writeFile(next, after, { flag: "wx", mode: 0o600 });
@@ -408,8 +464,13 @@ export async function saveHook(
     "--prompt",
     HOOK_PROMPT,
     ...(fields.events.length ? ["--events", fields.events.join(",")] : []),
+    // Without a queue Hermes drops a call that comes while the routine runs.
+    "--batch-window",
+    String(BATCH_SECONDS),
+    "--batch-max",
+    String(BATCH_CALLS),
   ];
-  const { secret } = fields;
+  const { secret, rules = [], perHour = RUNS_PER_HOUR } = fields;
   await changeHooks(hub, async () => {
     const { stdout } = await run(hub.install.bin, args, {
       env: hermesProcessEnv(hub.install),
@@ -417,7 +478,7 @@ export async function saveHook(
       maxBuffer: 1 << 20,
     });
     if (/^Error:/m.test(stdout)) throw new HookRefused();
-    if (secret) await writeSecret(hub, profile, jobId, secret);
+    await writeRoute(hub, profile, jobId, { secret, rules, perHour });
   }).catch(() => {
     // Neither the failed command line, the child's output nor a parse error, which may quote the
     // store with every route's secret, may leave this process.

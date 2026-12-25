@@ -9,8 +9,8 @@ const routineId = "shared";
 const read = { op: "read", routineId } as const;
 const save = { op: "save", routineId, signer: "github", events: [], newSecret: false } as const;
 const toggle = { op: "setOn", routineId, on: false } as const;
-const attempt = { op: "try", routineId, event: "push", sample: "{}" } as const;
-const forward = { op: "forward", routineId, headers: {}, body: "" } as const;
+const attempt = { op: "try", routineId, event: "push", sample: "{}", recent: 0 } as const;
+const forward = { op: "forward", routineId, recent: 0, headers: {}, body: "" } as const;
 
 test("only the binding chooses a destination and only save may return a generated secret", () => {
   for (const invalid of [
@@ -101,7 +101,11 @@ test("a static route or a foreign subscription cannot take over a routine's addr
   owned = true;
   assert.deepEqual(await setOff(), {
     op: "setOn",
-    result: { status: "ok", hook: { on: false, signer: "github", events: [] }, listener: "off" },
+    result: {
+      status: "ok",
+      hook: { on: false, signer: "github", events: [], rules: [], perHour: 30 },
+      listener: "off",
+    },
   });
   assert.deepEqual(changes, ["/api/webhooks/default-shared/enabled"]);
 });

@@ -1,5 +1,6 @@
 import type {
   CreateRoutineInput,
+  HookRule,
   HookSigner,
   Preset,
   Routine,
@@ -7,7 +8,13 @@ import type {
   RoutineResult,
   UpdateRoutineInput,
 } from "@novogent/api/schemas/routines";
-import { sampleOf } from "@novogent/api/schemas/routines";
+import {
+  HOOK_RULES_MAX,
+  HOOK_VALUES_MAX,
+  hookRuleSchema,
+  RUNS_PER_HOUR_MAX,
+  sampleOf,
+} from "@novogent/api/schemas/routines";
 import { useTranslation } from "@novogent/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -35,6 +42,7 @@ import {
 } from "../index.ts";
 import { useApi } from "./api.ts";
 import { useCompanyZone } from "./clock.ts";
+import { useCallWords } from "./routine-calls.ts";
 import { useFailureText, useRoutineWords } from "./routines.ts";
 
 // After Run now the runs are read every few seconds for this long, so the new run shows up.
@@ -523,7 +531,39 @@ export function useRoutineHook(botId: string, routineId: string) {
   };
 }
 
-/** The webhook's settings form: who calls it, for which events, and a secret the service gave. */
+/** One condition as the form holds it: its values are one line, set apart by commas. */
+interface RuleDraft {
+  key: number;
+  field: string;
+  test: HookRule["test"];
+  words: string;
+}
+
+let ruleKeys = 0;
+const draftRule = (rule?: HookRule): RuleDraft => ({
+  key: ++ruleKeys,
+  field: rule?.field ?? "",
+  test: rule?.test ?? "has",
+  words: rule?.values.join(", ") ?? "",
+});
+
+/** The condition a draft means: null for an empty one, "bad" for one that cannot be saved. */
+function ruleOf({ field, test, words }: RuleDraft): HookRule | "bad" | null {
+  const values = words
+    .split(",")
+    .map((word) => word.trim())
+    .filter(Boolean);
+  const path = field.trim();
+  if (!path && values.length === 0) return null;
+  return hookRuleSchema.safeParse({ ...(path ? { field: path } : {}), test, values }).data ?? "bad";
+}
+
+const RUNS_AT_FIRST = 30;
+
+/**
+ * The webhook's settings form: who calls it, for which events, what a call has to hold, how many
+ * runs an hour it may start, and a secret the service gave.
+ */
 export function useHookForm({
   botId,
   routineId,
@@ -543,6 +583,8 @@ export function useHookForm({
   const [signer, setSigner] = useState<HookSigner>("standard");
   const [events, setEvents] = useState("");
   const [secret, setSecret] = useState("");
+  const [rules, setRules] = useState<RuleDraft[]>([]);
+  const [perHour, setPerHour] = useState(String(RUNS_AT_FIRST));
   const [failure, setFailure] = useState<string | null>(null);
   const save = useMutation(orpc.routines.saveHook.mutationOptions());
 
@@ -551,6 +593,8 @@ export function useHookForm({
     setSigner(current?.signer ?? "standard");
     setEvents(current?.events.join(", ") ?? "");
     setSecret("");
+    setRules(current?.rules.length ? current.rules.map(draftRule) : [draftRule()]);
+    setPerHour(String(current?.perHour ?? RUNS_AT_FIRST));
     setFailure(null);
     // Only an opening resets the form; a refetch while it is open keeps the person's edits.
   }, [open]);
@@ -561,7 +605,24 @@ export function useHookForm({
     .filter(Boolean);
   const pasted = secret.trim();
   const badSecret = pasted !== "" && !/^[\x21-\x7e]{16,256}$/.test(pasted);
+  const meant = rules.map(ruleOf);
+  const runs = Number(perHour);
+  const badRuns = !Number.isInteger(runs) || runs < 1 || runs > RUNS_PER_HOUR_MAX;
+  const bad = badSecret || badRuns || meant.includes("bad");
   return {
+    rules: rules.map((rule, at) => ({ ...rule, bad: meant[at] === "bad" })),
+    valuesMax: HOOK_VALUES_MAX,
+    changeRule: (key: number, change: Partial<Omit<RuleDraft, "key">>) =>
+      setRules((all) => all.map((rule) => (rule.key === key ? { ...rule, ...change } : rule))),
+    /** Undefined once there are as many as a webhook takes. */
+    addRule:
+      rules.length < HOOK_RULES_MAX ? () => setRules((all) => [...all, draftRule()]) : undefined,
+    dropRule: (key: number) => setRules((all) => all.filter((rule) => rule.key !== key)),
+    perHour,
+    setPerHour,
+    badRuns,
+    runsMax: RUNS_PER_HOUR_MAX,
+    bad,
     signer,
     setSigner,
     events,
@@ -572,10 +633,18 @@ export function useHookForm({
     failure,
     pending: save.isPending,
     submit: () => {
-      if (badSecret || save.isPending) return;
+      if (bad || save.isPending) return;
       setFailure(null);
       save.mutate(
-        { botId, routineId, signer, events: list, ...(pasted ? { secret: pasted } : {}) },
+        {
+          botId,
+          routineId,
+          signer,
+          events: list,
+          rules: meant.filter((rule): rule is HookRule => rule !== null && rule !== "bad"),
+          perHour: runs,
+          ...(pasted ? { secret: pasted } : {}),
+        },
         {
           onSuccess: onSaved,
           onError: (error) => setFailure(failureText(error, t("routines.hook.saveFailed"))),
@@ -599,7 +668,9 @@ export function useHookTrial({
 }) {
   const { t } = useTranslation();
   const { orpc } = useApi();
+  const queryClient = useQueryClient();
   const failureText = useFailureText();
+  const words = useCallWords();
   const [picked, setPicked] = useState<string | null>(null);
   const [written, setWritten] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -622,8 +693,11 @@ export function useHookTrial({
       attempt.mutate(
         { botId, routineId, sample, ...(event ? { event } : {}) },
         {
-          onSuccess: ({ trial }) => {
+          onSuccess: ({ trial, rule }) => {
+            void queryClient.invalidateQueries({ queryKey: orpc.routines.calls.key() });
             if (trial === "started") onStarted();
+            else if (trial === "skipped" && rule)
+              setFailure(t("routines.hook.trial.missed", { rule: words.rule(rule) }));
             else setFailure(t(`routines.hook.trial.${trial}`));
           },
           onError: (error) => setFailure(failureText(error, t("routines.hook.trial.failed"))),

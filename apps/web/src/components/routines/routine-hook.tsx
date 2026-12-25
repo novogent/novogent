@@ -1,5 +1,6 @@
 import type { HookSigner, RoutineHook } from "@novogent/api/schemas/routines";
 import {
+  useCallWords,
   useRoutineHook,
   useHookForm,
   useHookTrial,
@@ -19,6 +20,8 @@ import { RestartMessaging } from "@/components/messaging/notices";
 import { SERVER_URL } from "@/lib/server-url";
 
 import { Choices, Field } from "./controls";
+import { HookRules } from "./hook-rules";
+import { RoutineCalls } from "./routine-calls";
 
 /** The full address a service calls: this client's server address with the webhook's path. */
 const addressOf = (path: string) => `${SERVER_URL}${path}`;
@@ -48,6 +51,7 @@ export function RoutineHookSection({
   const { t, i18n } = useTranslation();
   const hook = useRoutineHook(botId, routineId);
   const { superadmin, secret } = hook;
+  const words = useCallWords();
   const [editing, setEditing] = useState(false);
   const [trying, setTrying] = useState(false);
 
@@ -97,8 +101,21 @@ export function RoutineHookSection({
             {t("routines.hook.signedAs", { signer: t(`routines.hook.signers.${current.signer}`) })}
             {current.events.length
               ? ` ${t("routines.hook.events", { events: joinList(current.events, i18n.language) })}`
-              : ""}
+              : ""}{" "}
+            {t("routines.hook.perHour", { count: current.perHour })}
           </p>
+          {current.rules.length ? (
+            <div data-hook-rules className="text-footnote">
+              <p className="font-semibold">{t("routines.calls.onlyWhen")}</p>
+              <ul className="list-disc ps-5 text-ink-2">
+                {current.rules.map((rule, at) => (
+                  <li key={at} className="break-words">
+                    {words.rule(rule)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           {current.on ? (
             <ListenerNote state={listener} botId={botId} onRestarted={hook.reread} />
           ) : null}
@@ -129,6 +146,7 @@ export function RoutineHookSection({
               </Button>
             </div>
           ) : null}
+          <RoutineCalls botId={botId} routineId={routineId} />
         </div>
       )}
       {superadmin ? (
@@ -411,7 +429,7 @@ function HookSheet({
             data-action="hook-save"
             variant="primary"
             size="lg"
-            disabled={badSecret}
+            disabled={form.bad}
             busy={form.pending}
           >
             {form.pending ? t("routines.hook.sheet.saving") : t("routines.hook.sheet.save")}
@@ -456,6 +474,7 @@ function HookSheet({
             className="font-mono"
           />
         </Field>
+        <HookRules form={form} />
         <Field
           label={t("routines.hook.sheet.secret")}
           labelFor={secretId}

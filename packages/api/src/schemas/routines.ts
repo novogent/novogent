@@ -457,6 +457,26 @@ export type HookSigner = z.infer<typeof hookSignerSchema>;
  */
 export const hookListenerSchema = z.enum(["listening", "starting", "waiting", "off"]);
 
+/** The most conditions on a call, and the most words one of them lists. */
+export const HOOK_RULES_MAX = 10;
+export const HOOK_VALUES_MAX = 10;
+/** The most runs a routine's calls or events may start within an hour. */
+export const RUNS_PER_HOUR_MAX = 1800;
+export const runsPerHourSchema = z.int().min(1).max(RUNS_PER_HOUR_MAX);
+
+/** One condition on a call. `has`: one of the values is in it; `is`: it is one; `not`: none is in it. */
+export const hookRuleSchema = z.object({
+  /** The field's path in the call, such as `issue.title`; without one, anywhere in the call. */
+  field: z
+    .string()
+    .trim()
+    .regex(/^[\w-]{1,64}(?:\.[\w-]{1,64}){0,9}$/)
+    .optional(),
+  test: z.enum(["has", "is", "not"]),
+  values: z.array(z.string().trim().min(1).max(200)).min(1).max(HOOK_VALUES_MAX),
+});
+export type HookRule = z.infer<typeof hookRuleSchema>;
+
 /** A routine's webhook: a web address another service calls to start the routine. */
 export const routineHookSchema = z.object({
   hook: z
@@ -465,6 +485,10 @@ export const routineHookSchema = z.object({
       signer: hookSignerSchema,
       /** Event types the routine starts for; empty starts it for every call. */
       events: z.array(z.string()),
+      /** What a call has to hold to start the routine, all of them. */
+      rules: z.array(hookRuleSchema),
+      /** The most runs its calls start within an hour; a later call starts nothing. */
+      perHour: runsPerHourSchema,
       /** The address's path on this server; a client puts its own server address in front. */
       path: z.string(),
     })
@@ -474,7 +498,7 @@ export const routineHookSchema = z.object({
 export type RoutineHook = z.infer<typeof routineHookSchema>;
 
 /** An event type as GitHub, GitLab and Linear name them (`pull_request`, `Issue Hook`, `Issue`). */
-const hookEventSchema = z
+export const hookEventSchema = z
   .string()
   .trim()
   .regex(/^[\w .:-]{1,64}$/);
@@ -482,6 +506,10 @@ const hookEventSchema = z
 export const saveHookInputSchema = routineRefSchema.extend({
   signer: hookSignerSchema,
   events: z.array(hookEventSchema).max(20).default([]),
+  /** What a call has to hold, every one of them; left out, the conditions stay as they are. */
+  rules: z.array(hookRuleSchema).max(HOOK_RULES_MAX).optional(),
+  /** The most runs an hour, 30 for a new webhook; left out, it stays as it is. */
+  perHour: runsPerHourSchema.optional(),
   /**
    * The secret the calling service made (Linear and Standard Webhooks services make their own,
    * `whsec_…` included). Without it a new webhook, or `newSecret`, gets one made here.
@@ -514,8 +542,61 @@ export const tryHookInputSchema = routineRefSchema.extend({
     .max(100_000)
     .refine((text) => sampleOf(text) !== null),
 });
-/** `off`: Hermes does not listen yet or the webhook is off, so nothing was sent. */
-export const hookTrialSchema = z.enum(["started", "ignored", "off"]);
+/**
+ * `off`: Hermes does not listen yet or the webhook is off, so nothing was sent. `ignored`: not for
+ * this event. `skipped`: the call misses a condition. `limited`: the hour already had its most runs.
+ */
+export const hookTrialSchema = z.enum(["started", "ignored", "skipped", "limited", "off"]);
+export const hookTriedSchema = z.object({
+  trial: hookTrialSchema,
+  /** The condition a `skipped` call missed. */
+  rule: hookRuleSchema.nullable(),
+});
+
+/**
+ * What became of one event that could start a routine, a webhook's call or something a routine
+ * looks for, without a word of what it held.
+ */
+export const routineCallSchema = z.object({
+  id: z.string(),
+  at: z.number(),
+  /** The kind of event, as the service names it. */
+  event: z.string().nullable(),
+  /**
+   * It started a run, joined one with others, did not match (`skipped`), came twice, was refused,
+   * never reached Hermes, or came after the most runs of its hour (`limited`).
+   */
+  outcome: z.enum([
+    "started",
+    "joined",
+    "skipped",
+    "repeated",
+    "refused",
+    "undelivered",
+    "limited",
+  ]),
+  /** Why it started nothing. */
+  reason: z
+    .enum([
+      "event",
+      "rule",
+      "condition",
+      "signature",
+      "off",
+      "busy",
+      "form",
+      "signIn",
+      "unreadable",
+    ])
+    .nullable(),
+  /** The condition it missed, as it was then. */
+  rule: hookRuleSchema.nullable(),
+  /** Sent from the routine's page to try it. */
+  trial: z.boolean(),
+  /** Equal ones in a row are told as one. */
+  times: z.number(),
+});
+export type RoutineCall = z.infer<typeof routineCallSchema>;
 
 export const savedHookSchema = routineHookSchema.extend({
   /** A secret made here, shown this once; null when none was made. */

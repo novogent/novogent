@@ -100,6 +100,15 @@ function listOf(items: string[], locale: string) {
   }
 }
 
+/** The items as a choice between them: "a, b or c". */
+export function eitherOf(items: readonly string[], locale: string): string {
+  try {
+    return new Intl.ListFormat(locale, { style: "long", type: "disjunction" }).format(items);
+  } catch {
+    return items.join(", ");
+  }
+}
+
 /** Whether the language reads the clock in two halves of 12 hours ("8:30 AM") rather than 24. */
 export function twelveHourClock(locale: string): boolean {
   return (

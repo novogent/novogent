@@ -1052,6 +1052,8 @@ test("a routine's webhook is set up on its page, a signed call runs the routine,
   try {
     await page.goto(`/bots/${fixtures.bora}/routines/${made.id}`);
     await page.locator("[data-action=hook-set-up]").click({ timeout: 60_000 });
+    await sheet(page).locator("[data-field=rule-field]").fill("note");
+    await sheet(page).locator("[data-field=rule-words]").fill("finished, done");
     await sheet(page).locator("[data-action=hook-save]").click();
     const secret =
       (await page.locator("[data-hook-secret]").textContent({ timeout: 90_000 })) ?? "";
@@ -1074,8 +1076,10 @@ test("a routine's webhook is set up on its page, a signed call runs the routine,
       )
       .toBe("listening");
 
-    const body = JSON.stringify({ event_type: "smoke", note: "the build finished" });
-    const signed = () => {
+    await expect(page.locator("[data-hook-rules] li")).toHaveCount(1);
+
+    const signed = (note = "the build finished") => {
+      const body = JSON.stringify({ event_type: "smoke", note });
       const at = String(Math.floor(Date.now() / 1000));
       const signature = createHmac("sha256", secret).update(`${at}.${body}`).digest("hex");
       return fetch(address, {
@@ -1089,10 +1093,16 @@ test("a routine's webhook is set up on its page, a signed call runs the routine,
         body,
       });
     };
-    const unsigned = await fetch(address, { method: "POST", body });
+    const unsigned = await fetch(address, { method: "POST", body: "{}" });
     expect(unsigned.status, "Hermes answers an unsigned call as an unknown route").toBe(404);
+    expect((await signed("the build broke")).status, "a filtered call is no error").toBe(200);
     expect((await signed()).status).toBe(202);
     await page.reload();
+    const calls = page.locator("[data-routine-calls] li");
+    await expect(calls.nth(0)).toHaveAttribute("data-call", "started", { timeout: 30_000 });
+    await expect(calls.nth(1)).toHaveAttribute("data-call", "skipped");
+    await expect(calls.nth(1), "it names the condition the call missed").toContainText("finished");
+    await expect(calls.nth(2)).toHaveAttribute("data-call", "refused");
     await expect(runs.first(), "the webhook ran the routine on the fake model").toContainText(
       "Fake reply",
       { timeout: 120_000 },
@@ -1103,6 +1113,9 @@ test("a routine's webhook is set up on its page, a signed call runs the routine,
     await sheet(page).locator("textarea").fill("not JSON");
     await expect(sheet(page).locator("[data-action=hook-try-send]")).toBeDisabled();
     await sheet(page).locator("textarea").fill('{ "note": "a sample" }');
+    await sheet(page).locator("[data-action=hook-try-send]").click();
+    await expect(sheet(page).getByRole("alert")).toContainText("finished", { timeout: 30_000 });
+    await sheet(page).locator("textarea").fill('{ "note": "it finished" }');
     await sheet(page).locator("[data-action=hook-try-send]").click();
     await expect(sheet(page)).toBeHidden({ timeout: 30_000 });
     await expect(runs, "a trial call runs the routine").toHaveCount(ran + 1, { timeout: 120_000 });

@@ -302,6 +302,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     stop: assign,
     remove: assign,
     hook: assign,
+    calls: assign,
     saveHook: owner,
     setHookOn: owner,
     tryHook: owner,

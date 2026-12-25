@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 
 import {
   HermesApiError,
+  hookRules,
   routineHooks,
   routines,
   type BotConnection,
@@ -10,8 +11,11 @@ import {
 import { z } from "zod";
 
 import {
+  hookEventSchema,
   hookListenerSchema,
+  hookRuleSchema,
   hookTrialSchema,
+  routineCallSchema,
   routineHookSchema,
   sampleOf,
   saveHookInputSchema,
@@ -54,9 +58,12 @@ export function hookHeaders(input: Headers) {
 
 const routineId = z.string().regex(routineHooks.JOB_ID);
 const port = z.int().min(1).max(65535).optional();
+/** The runs this webhook started within the last hour, which only the company server knows. */
+const recent = z.int().min(0);
 const forward = z.strictObject({
   op: z.literal("forward"),
   routineId,
+  recent,
   headers: secret(
     z.record(
       z.string().refine((name) => headers.has(name)),
@@ -87,7 +94,7 @@ export const hookAction = z.discriminatedUnion("op", [
   tryHookInputSchema
     .omit({ botId: true })
     .strict()
-    .extend({ op: z.literal("try"), routineId }),
+    .extend({ op: z.literal("try"), routineId, recent }),
   forward,
 ]);
 export type HookAction = z.infer<typeof hookAction>;
@@ -106,25 +113,45 @@ const saved = current.extend({
       .nullable(),
   ),
 });
-const delivery = z.object({ status: z.enum(["accepted", "duplicate", "ignored", "coalesced"]) });
+const delivery = z.object({
+  status: z.enum(["accepted", "queued", "duplicate", "ignored", "coalesced"]),
+  /** Set when a filter, not the event's kind, left the call out. */
+  reason: z.string().optional().catch(undefined),
+  /** The calls that wait for one run with this one. */
+  pending: z.number().optional().catch(undefined),
+});
+/** What became of the call, for the routine's list of calls. No word of the call is in it. */
+const fate = z.strictObject({
+  event: z.string().max(64).nullable(),
+  outcome: routineCallSchema.shape.outcome,
+  reason: routineCallSchema.shape.reason,
+  rule: hookRuleSchema.strict().nullable(),
+});
+export type CallFate = z.infer<typeof fate>;
 export const hookResult = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("read"), result: z.union([current, refused]) }),
   z.strictObject({ op: z.literal("save"), result: z.union([saved, refused]) }),
   z.strictObject({ op: z.literal("setOn"), result: z.union([current, refused]) }),
   z.strictObject({
     op: z.literal("try"),
-    result: z.union([z.strictObject({ status: z.literal("ok"), trial: hookTrialSchema }), refused]),
+    result: z.union([
+      z.strictObject({ status: z.literal("ok"), trial: hookTrialSchema, fate: fate.nullable() }),
+      refused,
+    ]),
   }),
   z.strictObject({
     op: z.literal("forward"),
     result: z.union([
       z.strictObject({
         code: z.union([z.literal(200), z.literal(202)]),
-        status: delivery.shape.status,
+        status: z.enum(["accepted", "duplicate", "ignored", "coalesced"]),
+        fate,
       }),
       z.strictObject({
         code: z.int().min(400).max(599),
         status: z.enum(["rejected", "unknown", "unavailable"]),
+        /** Null for a webhook that is not there, which has no list of calls. */
+        fate: fate.nullable(),
       }),
     ]),
   }),
@@ -150,14 +177,55 @@ export async function readHookBody(message: Request | Response, limit = MAX_BODY
   }
 }
 
+/** A call's body as Hermes reads it, JSON or a form; null when it is neither. */
+function callOf(body: string): Record<string, unknown> | null {
+  const text = Buffer.from(body, "base64").toString("utf8");
+  const read = sampleOf(text);
+  if (read) return read;
+  const form = Object.fromEntries(new URLSearchParams(text));
+  return Object.keys(form).length > 0 ? form : null;
+}
+
+/** The kind of event the call names, as Hermes reads it; null for none and for one no service names so. */
+function eventOf(headers: Record<string, string>, call: Record<string, unknown> | null) {
+  const named =
+    headers["x-github-event"] ||
+    headers["x-gitlab-event"] ||
+    call?.["event_type"] ||
+    call?.["type"];
+  return hookEventSchema.safeParse(named).data ?? null;
+}
+
+const nothing = (
+  outcome: CallFate["outcome"],
+  reason: CallFate["reason"],
+  event: string | null = null,
+): CallFate => ({ event, outcome, reason, rule: null });
+
+/** Why Hermes refused a call to a webhook that is there. It answers a wrong signature with 404. */
+const REFUSALS: Record<number, CallFate["reason"]> = {
+  400: "form",
+  403: "off",
+  404: "signature",
+  413: "form",
+  429: "busy",
+};
+
 async function deliver(
   hub: HermesHub,
   bot: BotConnection,
-  action: Pick<z.infer<typeof forward>, "routineId" | "headers" | "body">,
+  action: Pick<z.infer<typeof forward>, "routineId" | "headers" | "body" | "recent">,
+  hook: routineHooks.RoutineHook,
   listener: routineHooks.Listener,
 ): Promise<Extract<HookResult, { op: "forward" }>["result"]> {
+  const lost = nothing("undelivered", null);
   const address = await routineHooks.listenerAddress(hub, listener);
-  if (!address || !hub.isCurrent(bot)) return { code: 503, status: "unavailable" };
+  if (!address || !hub.isCurrent(bot)) return { code: 503, status: "unavailable", fate: lost };
+  const call = callOf(action.body);
+  const event = eventOf(action.headers, call);
+  // Hermes limits calls a minute, not runs an hour. A service that tries again later gets through.
+  if (hook.on && action.recent >= hook.perHour)
+    return { code: 429, status: "rejected", fate: nothing("limited", null) };
   const { profile } = bot;
   const name = routineHooks.hookName(profile, action.routineId);
   try {
@@ -171,19 +239,42 @@ async function deliver(
     const code = reply.status;
     if (code !== 200 && code !== 202) {
       await reply.body?.cancel();
-      if (code >= 400 && code < 500) return { code, status: "rejected" };
-      return { code: 503, status: "unknown" };
+      // The words of a call nobody vouched for are not kept, its event's name included.
+      if (code >= 400 && code < 500)
+        return { code, status: "rejected", fate: nothing("refused", REFUSALS[code] ?? null) };
+      return { code: 503, status: "unknown", fate: lost };
     }
     // Never return the listener's headers, event payload or delivery identity to a sender.
     const body = await readHookBody(reply, 16_384);
     if (body) {
       const result = delivery.safeParse(JSON.parse(body.toString("utf8")));
-      if (result.success) return { code, status: result.data.status };
+      if (result.success) {
+        const { status, reason, pending = 1 } = result.data;
+        const missed =
+          status === "ignored" && reason === "filter" && call
+            ? hookRules.failedRule(hook.rules, call)
+            : null;
+        const fates: Record<typeof status, CallFate> = {
+          accepted: nothing("started", null, event),
+          queued: nothing(pending > 1 ? "joined" : "started", null, event),
+          coalesced: nothing("joined", null, event),
+          duplicate: nothing("repeated", null, event),
+          ignored: {
+            ...nothing("skipped", reason === "filter" ? "rule" : "event", event),
+            rule: missed === null ? null : (hook.rules[missed] ?? null),
+          },
+        };
+        return {
+          code,
+          status: status === "queued" ? "accepted" : status,
+          fate: fates[status],
+        };
+      }
     }
   } catch {
     // The listener may already have fired the routine.
   }
-  return { code: 503, status: "unknown" };
+  return { code: 503, status: "unknown", fate: lost };
 }
 
 const starting = new WeakMap<HermesHub, number>();
@@ -204,7 +295,13 @@ async function show(
         : "waiting";
   return {
     status: "ok",
-    hook: hook && { on: hook.on, signer: hook.signer, events: hook.events },
+    hook: hook && {
+      on: hook.on,
+      signer: hook.signer,
+      events: hook.events,
+      rules: hook.rules,
+      perHour: hook.perHour,
+    },
     listener: state,
   };
 }
@@ -234,13 +331,13 @@ export async function executeHook(
       case "read":
         return { op, result: await show(hub, existing, listener) };
       case "forward":
-        if (!existing) return { op, result: { code: 404, status: "rejected" } };
-        return { op, result: await deliver(hub, bot, action, listener) };
+        if (!existing) return { op, result: { code: 404, status: "rejected", fate: null } };
+        return { op, result: await deliver(hub, bot, action, existing, listener) };
       case "try": {
         const payload = sampleOf(action.sample);
         if (!existing || !payload) return { op, result: { status: "missing" } };
         if (!existing.on || !(await routineHooks.listening(hub, listener)))
-          return { op, result: { status: "ok", trial: "off" } };
+          return { op, result: { status: "ok", trial: "off", fate: null } };
         const { headers, body } = await routineHooks.sampleCall(
           hub,
           profile,
@@ -252,15 +349,29 @@ export async function executeHook(
         const sent = await deliver(
           hub,
           bot,
-          { routineId, headers, body: Buffer.from(body).toString("base64") },
+          {
+            routineId,
+            headers,
+            body: Buffer.from(body).toString("base64"),
+            recent: action.recent,
+          },
+          existing,
           listener,
         );
-        if (sent.status === "unavailable") return { op, result: { status: "ok", trial: "off" } };
-        if (sent.status === "ignored") return { op, result: { status: "ok", trial: "ignored" } };
+        const { fate } = sent;
+        if (sent.status === "unavailable")
+          return { op, result: { status: "ok", trial: "off", fate: null } };
+        if (fate?.outcome === "limited")
+          return { op, result: { status: "ok", trial: "limited", fate } };
+        if (sent.status === "ignored")
+          return {
+            op,
+            result: { status: "ok", trial: fate?.reason === "rule" ? "skipped" : "ignored", fate },
+          };
         if (sent.status === "rejected") return { op, result: { status: "refused" } };
         // The listener may have started the routine without saying so.
         if (sent.status === "unknown") throw new BindingError("unreachable");
-        return { op, result: { status: "ok", trial: "started" } };
+        return { op, result: { status: "ok", trial: "started", fate } };
       }
       case "save": {
         routineHooks.assertSigningSecret(action.secret);
@@ -273,6 +384,8 @@ export async function executeHook(
         await routineHooks.saveHook(hub, profile, routineId, {
           signer: action.signer,
           events: action.events,
+          rules: action.rules ?? existing?.rules ?? [],
+          perHour: action.perHour ?? existing?.perHour ?? routineHooks.RUNS_PER_HOUR,
           ...(value ? { secret: value } : {}),
         });
         const hook = await routineHooks.readHook(hub, profile, routineId);
@@ -298,8 +411,8 @@ export async function executeHook(
       (error instanceof HermesApiError && [400, 409, 422].includes(error.status));
     if (op === "forward") {
       return missing || refused
-        ? { op, result: { code: 404, status: "rejected" } }
-        : { op, result: { code: 503, status: "unavailable" } };
+        ? { op, result: { code: 404, status: "rejected", fate: null } }
+        : { op, result: { code: 503, status: "unavailable", fate: nothing("undelivered", null) } };
     }
     if (missing || refused) return { op, result: { status: missing ? "missing" : "refused" } };
     if (error instanceof BindingError) throw error;

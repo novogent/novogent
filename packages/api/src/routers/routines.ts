@@ -34,6 +34,7 @@ import { CorrectedEnough, NoOpenReport, settleReport } from "../company/routine-
 import type { Context } from "../context";
 import { protectedProcedure, superadminProcedure } from "../index";
 import { notifierFor } from "../push/notifier";
+import { countedCall, forgetCalls, listCalls } from "../routines/calls";
 import { HOOK_PATH } from "../routines/hook-route";
 import { forgetHookSecret, recordHookSecret } from "../routines/hook-secrets";
 import { runsTooOften, TOO_OFTEN } from "../routines/least-interval";
@@ -63,7 +64,8 @@ import {
   routineHookSchema,
   routineRunSchema,
   routineSchema,
-  hookTrialSchema,
+  hookTriedSchema,
+  routineCallSchema,
   saveHookInputSchema,
   savedHookSchema,
   tryHookInputSchema,
@@ -932,6 +934,7 @@ export const routinesRouter = {
       await forgetResult(context.db, botId, routineId).catch(() => undefined);
       await forgetAuthority(context.db, { kind: "routine", botId, routineId });
       await forgetHookSecret(context.db, { botId, routineId });
+      await forgetCalls(context.db, { botId, routineId });
       await forgetWaits(context.db, botId, routineId);
       return value;
     }),
@@ -946,8 +949,8 @@ export const routinesRouter = {
     ),
 
   /**
-   * Gives the routine a webhook, or changes how its caller signs, which events start it and its
-   * secret. A secret made here (for a new webhook or `newSecret`) is returned this once. The superadmin only: it opens
+   * Gives the routine a webhook, or changes how its caller signs, which events start it, what a
+   * call has to hold, the most runs an hour and its secret. A secret made here (for a new webhook or `newSecret`) is returned this once. The superadmin only: it opens
    * a path anyone can call, though only a call signed with the secret starts the routine.
    */
   saveHook: superadminProcedure
@@ -975,16 +978,32 @@ export const routinesRouter = {
       companyHook(context, botId, { op: "setOn", ...fields, port: context.hookPort }, signal),
     ),
 
+  /**
+   * The newest calls of the routine's webhook, each with what became of it and why. What a call held
+   * is not kept, so none can be sent again from here.
+   */
+  calls: protectedProcedure
+    .input(routineRefSchema)
+    .output(z.object({ calls: z.array(routineCallSchema) }))
+    .handler(async ({ context, input }) => ({ calls: await listCalls(context.db, input) })),
+
   /** Sends the webhook a signed call with a sample in it, which runs the routine as a real one does. */
   tryHook: superadminProcedure
     .input(tryHookInputSchema)
-    .output(z.object({ trial: hookTrialSchema }))
+    .output(hookTriedSchema)
     .errors(errors)
     .handler(async ({ context, input: { botId, ...fields }, signal }) => {
       if (!routineHooks.JOB_ID.test(fields.routineId)) throw new ORPCError("NOT_FOUND");
-      const answer = await runHookAction(context, botId, { op: "try", ...fields }, signal);
+      const answer = await countedCall(
+        context.db,
+        { botId, routineId: fields.routineId },
+        true,
+        (recent) => runHookAction(context, botId, { op: "try", ...fields, recent }, signal),
+        (reply) => (reply.op === "try" && reply.result.status === "ok" ? reply.result.fate : null),
+      );
       if (answer.op !== "try") throw new BindingError("mismatch");
       if (answer.result.status !== "ok") throw hookRefusal(answer.result.status);
-      return { trial: answer.result.trial };
+      const { trial, fate } = answer.result;
+      return { trial, rule: fate?.rule ?? null };
     }),
 };

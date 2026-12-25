@@ -10,6 +10,7 @@ import { HermesHub } from "@novogent/hermes";
 import { enrollmentFixture } from "../company/enrollment.fixtures";
 import { botIdOf } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
+import { listCalls } from "./calls";
 import { forwardHook } from "./hook-route";
 
 /** Stands in for Hermes's webhook listener: records each call and accepts it as Hermes does. */
@@ -132,6 +133,8 @@ test("a call reaches the Bot's route on Hermes's listener with the sender's head
     assert.equal(seen?.headers.authorization, undefined);
     assert.equal(seen?.headers["x-api-key"], undefined);
     assert.equal(seen?.body, '{"event_type":"push"}');
+    const [logged] = await listCalls(source.db, { botId: bot, routineId: "332c455dad2a" });
+    assert.deepEqual([logged?.event, logged?.outcome, logged?.trial], ["push", "started", false]);
   } finally {
     hermes.close();
   }

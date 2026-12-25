@@ -368,8 +368,10 @@ export const ACTION_LINES: {
       runNow: "Run a routine now.",
       stop: "Stop a routine's run in progress; its schedule stays.",
       remove: "Delete a routine.",
-      hook: "Read a routine's webhook address.",
-      saveHook: "Give a routine a webhook another service calls to start it.",
+      hook: "Read a routine's webhook: its address, events, conditions and most runs an hour.",
+      calls: "Read what became of a routine's newest webhook calls, and why one started nothing.",
+      saveHook:
+        "Give a routine a webhook another service calls to start it, or change its events, conditions and most runs an hour.",
       setHookOn: "Turn a routine's webhook on or off.",
       tryHook: "Try a routine's webhook with a sample call, which runs the routine.",
     },
