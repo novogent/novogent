@@ -159,6 +159,8 @@ appId: com.novogent.bot
     direction: UP
     # Partly behind the header, a press on it would open the Bot's page.
     centerElement: true
+# A press on a list that still moves only stops it, and the words would go to the message box.
+- waitForAnimationToEnd
 - tapOn:
     id: "secret-0"
 - inputText: "phone-value-7319"
