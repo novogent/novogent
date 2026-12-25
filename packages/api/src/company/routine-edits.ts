@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { ROUTINE_EDIT_FIELDS, type RoutineEditField } from "../schemas/routine-edit";
 import { modelPickSchema, thinkingSchema } from "../schemas/models";
+import { startsWhenSchema } from "../schemas/routine-starts";
 import {
   routineCheckSchema,
   routineIfMissedSchema,
@@ -31,6 +32,7 @@ export const routineEditSchema = z.object({
   thinking: thinkingSchema,
   watch: z.string().nullable(),
   onlyAfterChanges: z.boolean(),
+  startsWhen: startsWhenSchema.nullable().default(null),
   ifMissed: routineIfMissedSchema,
   remembers: z.boolean(),
   startsFrom: z.string().nullable(),

@@ -8,7 +8,7 @@ import { routineHooks, routines as hermesRoutines } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
-import { runHookAction, runRoutineAction } from "../company/ability-dispatch";
+import { runHookAction, runHostedAppAction, runRoutineAction } from "../company/ability-dispatch";
 import { activeBinding, BindingError } from "../company/bindings";
 import { companyZone } from "../company/clock";
 import { anothersRoutine } from "../company/origin";
@@ -36,7 +36,7 @@ import { CorrectedEnough, NoOpenReport, settleReport } from "../company/routine-
 import type { Context } from "../context";
 import { protectedProcedure, superadminProcedure } from "../index";
 import { notifierFor } from "../push/notifier";
-import { countedCall, forgetCalls, listCalls } from "../routines/calls";
+import { CALLS_KEPT, countedCall, forgetCalls, listCalls } from "../routines/calls";
 import { HOOK_PATH } from "../routines/hook-route";
 import { forgetHookSecret, recordHookSecret } from "../routines/hook-secrets";
 import { runsTooOften, TOO_OFTEN } from "../routines/least-interval";
@@ -84,6 +84,14 @@ import {
   type Schedule,
   type Weekday,
 } from "../schemas/routines";
+import {
+  readyStartsSchema,
+  START_APPS,
+  startPreviewSchema,
+  startsWhenSchema,
+  type StartsWhen,
+  type StartTrouble,
+} from "../schemas/routine-starts";
 import { thinkingOf } from "../schemas/models";
 
 export {
@@ -184,7 +192,15 @@ const LAST_OUTCOME: Record<string, LastOutcome> = {
 export function toRoutine(
   botId: string,
   job: CronJob,
-  { check, waits: gated }: { check: Routine["check"]; waits?: true } = { check: null },
+  {
+    check,
+    waits: gated,
+    starts,
+  }: {
+    check: Routine["check"];
+    waits?: true;
+    starts?: { when: StartsWhen; trouble: StartTrouble | null };
+  } = { check: null },
   stored: StoredResults = new Map(),
 ): Routine {
   const off = job.enabled === false || job.state === "paused";
@@ -246,6 +262,8 @@ export function toRoutine(
         ? "run"
         : "skip",
     onlyAfterChanges: gated ?? false,
+    startsWhen: starts?.when ?? null,
+    startTrouble: starts?.trouble ?? null,
     remembers: reads.own,
     startsFrom: reads.others[0] ?? null,
     createdAt: ms(job.created_at),
@@ -528,18 +546,22 @@ async function requireInterval(
   signal?: AbortSignal,
 ) {
   if (action.op === "create") {
-    if (runsTooOften({ when: action.when, gated: Boolean(action.watch) }, null))
-      throw refusedToBot(TOO_OFTEN);
+    const gated = Boolean(action.watch || action.startsWhen);
+    if (runsTooOften({ when: action.when, gated }, null)) throw refusedToBot(TOO_OFTEN);
     return;
   }
-  const { routineId, when, watch, check } = action;
-  if (!when && watch === undefined && check === undefined) return;
+  const { routineId, when, watch, check, startsWhen } = action;
+  if (!when && watch === undefined && check === undefined && startsWhen === undefined) return;
   const { value } = await request(context, botId, { op: "get", routineId }, signal);
   const before = toRoutine(botId, value.job, value);
   const page = watch === undefined ? before.watch : watch;
   const file = check === undefined ? before.check : check;
-  const wanted = { when: when ?? before.schedule, gated: Boolean(page || file) };
-  const held = { when: before.schedule, gated: Boolean(before.watch || before.check) };
+  const starts = startsWhen === undefined ? before.startsWhen : startsWhen;
+  const wanted = { when: when ?? before.schedule, gated: Boolean(page || file || starts) };
+  const held = {
+    when: before.schedule,
+    gated: Boolean(before.watch || before.check || before.startsWhen),
+  };
   if (runsTooOften(wanted, held)) throw refusedToBot(TOO_OFTEN);
 }
 
@@ -1054,13 +1076,51 @@ export const routinesRouter = {
     ),
 
   /**
-   * The newest calls of the routine's webhook, each with what became of it and why. What a call held
-   * is not kept, so none can be sent again from here.
+   * What came in for the routine, at its webhook or at the app it waits for, each with what became of
+   * it and why. What it held is not kept, so none can be sent again from here.
    */
   calls: protectedProcedure
     .input(routineRefSchema)
     .output(z.object({ calls: z.array(routineCallSchema) }))
-    .handler(async ({ context, input }) => ({ calls: await listCalls(context.db, input) })),
+    .errors(errors)
+    .handler(async ({ context, input: { botId, routineId }, signal }) => {
+      const calls = await listCalls(context.db, { botId, routineId });
+      const { value } = await request(context, botId, { op: "events", routineId }, signal);
+      if (value.length === 0) return { calls };
+      return { calls: [...calls, ...value].sort((a, b) => b.at - a.at).slice(0, CALLS_KEPT) };
+    }),
+
+  /** The ready starts, and whether the Bot is connected to the app each of them reads. */
+  starts: protectedProcedure
+    .input(botInput)
+    .output(readyStartsSchema)
+    .handler(async ({ context, input, signal }) => {
+      const { value } = await runHostedAppAction(context, input.botId, { op: "list" }, signal);
+      const accounts = value.available ? value.accounts : [];
+      return {
+        starts: (["mail", "calendar", "row"] as const).map((kind) => ({
+          kind,
+          app: START_APPS[kind],
+          connected: accounts.some(
+            ({ app, state }) => app === START_APPS[kind] && state === "active",
+          ),
+        })),
+      };
+    }),
+
+  /**
+   * What the last seven days would have started, read from the app without a model. The condition in
+   * plain words is not judged here. It sets up nothing.
+   */
+  previewStart: protectedProcedure
+    .input(botInput.extend({ startsWhen: startsWhenSchema }))
+    .output(startPreviewSchema)
+    .errors(errors)
+    .handler(async ({ context, input: { botId, startsWhen }, signal }) => {
+      const { value } = await request(context, botId, { op: "previewStart", startsWhen }, signal);
+      // The titles are strangers' words, and the app may set terms for giving them to a model.
+      return context.bot ? { ...value, titles: [] } : value;
+    }),
 
   /** Sends the webhook a signed call with a sample in it, which runs the routine as a real one does. */
   tryHook: superadminProcedure

@@ -4,11 +4,15 @@
 result into the Bot Chat under a delivery id made from the routine and its run
 (`cron/scheduler_delivery.py`). The Novogent server asks here, so that the turn acts for the person
 the routine runs for. `due` says when each run was due, so that a late one and a missed one can say so.
+`events/preview` reads an app as a routine that starts by itself would, and keeps nothing of it.
 """
 
 import asyncio
 import hashlib
+import importlib.util
 import json
+import time
+from pathlib import Path
 
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
@@ -73,3 +77,33 @@ def _due(asked: Routine) -> list[dict]:
 async def due(asked: Routine) -> dict:
     """The runs that had a time, newest first; one started by hand or by a webhook has none."""
     return {"runs": await asyncio.to_thread(_due, asked)}
+
+
+class Preview(BaseModel):
+    profile: str = Field(max_length=200)
+    # The server checked it against its own schema.
+    spec: dict
+
+
+def _events():
+    place = Path(__file__).resolve().parent.parent / "events.py"
+    spec = importlib.util.spec_from_file_location("novogent_plugin_events", place)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _preview(asked: Preview) -> dict:
+    from hermes_cli.web_routers._common import _config_profile_scope
+
+    with _config_profile_scope(asked.profile, named=True):
+        try:
+            return _events().preview(asked.spec, time.time())
+        except Exception as error:
+            return {"trouble": "signIn" if getattr(error, "sign_in", False) else "unreadable"}
+
+
+@router.post("/routines/events/preview")
+async def preview_events(asked: Preview) -> dict:
+    """What the last seven days would have started, or why the app could not be read."""
+    return await asyncio.to_thread(_preview, asked)

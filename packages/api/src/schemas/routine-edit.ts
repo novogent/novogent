@@ -10,6 +10,7 @@ export const ROUTINE_EDIT_FIELDS = [
   "thinking",
   "watch",
   "onlyAfterChanges",
+  "startsWhen",
   "ifMissed",
   "remembers",
   "startsFrom",

@@ -37,11 +37,14 @@ export function RoutineHookSection({
   routineName,
   heading: Heading,
   headingClass,
+  listsCalls,
   onStarted,
 }: {
   botId: string;
   routineId: string;
   routineName: string;
+  /** Whether its calls are listed here; a routine that starts by itself lists all that came at once. */
+  listsCalls: boolean;
   /** The level of the section's heading inside the routine's card. */
   heading: "h2" | "h3";
   headingClass: string;
@@ -146,7 +149,7 @@ export function RoutineHookSection({
               </Button>
             </div>
           ) : null}
-          <RoutineCalls botId={botId} routineId={routineId} />
+          {listsCalls ? <RoutineCalls botId={botId} routineId={routineId} /> : null}
         </div>
       )}
       {superadmin ? (

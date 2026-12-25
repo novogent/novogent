@@ -170,7 +170,7 @@ async function setup(t: TestContext) {
     now += ms;
     await desk.look();
   };
-  return { db, desk, world, told, switched, started, add, ran, later, now: () => now };
+  return { db, desk, jobs, world, told, switched, started, add, ran, later, now: () => now };
 }
 
 test("a refused key stops every routine with one note, and each runs once after a good check", async (t) => {
@@ -246,6 +246,23 @@ test("one lost sign-in is one item for whoever connected it, told twice at most,
   assert.equal(w.told.length, 2);
   assert.deepEqual(await w.desk.list("owner"), []);
   assert.equal(w.switched.filter((line) => line.endsWith(" on")).length, 2);
+});
+
+test("a routine whose app could not be read three times in a row is paused with one note", async (t) => {
+  const w = await setup(t);
+  w.add("r", "File invoices");
+  const { routine } = w.jobs.get("r") ?? assert.fail("r");
+  routine.startTrouble = { cause: "signIn", times: 2, at: w.now() };
+  await w.later(MINUTE);
+  assert.deepEqual(w.switched, []);
+  routine.startTrouble = { cause: "signIn", times: 3, at: w.now() };
+  await w.later(MINUTE);
+  await w.later(MINUTE);
+  assert.deepEqual(w.switched, ["r off"]);
+  assert.deepEqual(
+    w.told.map((fact) => fact.kind === "routineFailed" && fact.paused),
+    [3],
+  );
 });
 
 test("a routine is paused after five equal failures, and another cause starts the count again", async (t) => {

@@ -111,6 +111,7 @@ async function readsOutsideWords(
   if (found?.op !== "get") return true;
   const recorded = await standingBehind(source.db, { kind: "routine", botId, routineId });
   if (recorded !== null && typeof recorded === "object") return true;
+  if (found.value.starts) return true;
   const reads = routines.readsFirst(found.value.job);
   if (await startedFromOutside(source, botId, routineId, reads.own || seen.size > 1)) return true;
   for (const from of reads.others)

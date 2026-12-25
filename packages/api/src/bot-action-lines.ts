@@ -376,7 +376,12 @@ export const ACTION_LINES: {
       stop: "Stop a routine's run in progress; its schedule stays.",
       remove: "Delete a routine.",
       hook: "Read a routine's webhook: its address, events, conditions and most runs an hour.",
-      calls: "Read what became of a routine's newest webhook calls, and why one started nothing.",
+      calls:
+        "Read what came in for a routine that a call or an event starts, and why it started nothing.",
+      starts:
+        "Read which ready starts a Bot has (new mail, calendar, table row) and its connections.",
+      previewStart:
+        "Count what the last seven days would have started for a routine that waits for mail or an app.",
       saveHook:
         "Give a routine a webhook another service calls to start it, or change its events, conditions and most runs an hour.",
       setHookOn: "Turn a routine's webhook on or off.",

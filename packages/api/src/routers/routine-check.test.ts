@@ -228,6 +228,48 @@ test("a routine with a check does not wait for changes besides", async () => {
   assert.equal((await readdir(join(root, "ada", "scripts"))).length, 1);
 });
 
+test("a routine that waits for mail reads back as set, says what came in, and gives its script up", async () => {
+  const startsWhen = {
+    kind: "mail" as const,
+    from: ["kaya.test"],
+    condition: "an invoice",
+  };
+  const often = { ...fields(), when: { kind: "every", minutes: 10 } as const, startsWhen };
+  // A look costs no model, so a Bot may set one that looks this often.
+  const made = await call(routinesRouter.create, often, asBot());
+  assert.deepEqual(made.startsWhen, { ...startsWhen, about: [], perHour: 6 });
+  assert.equal(made.check, null);
+  const scripts = join(root, "ada", "scripts");
+  const script = String(job?.script);
+  const kept = { id: 1, at: 100, event: "mail", outcome: "started", reason: null, times: 1 };
+  await writeFile(
+    join(scripts, script.replace(".py", ".json")),
+    JSON.stringify({ calls: [kept], trouble: { cause: "signIn", times: 2, at: 100 }, seen: ["x"] }),
+  );
+  const { calls } = await call(routinesRouter.calls, routine(), as(member));
+  assert.deepEqual(
+    calls.map(({ start, outcome, at }) => [start, outcome, at]),
+    [["mail", "started", 100_000]],
+  );
+  const same = await call(routinesRouter.update, { ...routine(), startsWhen }, as(member));
+  assert.equal(same.startTrouble?.times, 2);
+  assert.equal(job?.script, script);
+
+  assert.equal(
+    await code(
+      call(
+        routinesRouter.update,
+        { ...routine(), startsWhen, watch: "https://shop.test/prices" },
+        as(member),
+      ),
+    ),
+    "ROUTINE_REFUSED",
+  );
+  const alone = await call(routinesRouter.update, { ...routine(), startsWhen: null }, as(member));
+  assert.equal(alone.startsWhen, null);
+  assert.deepEqual(await readdir(scripts), []);
+});
+
 test("a Bot's routine runs no more often than every 15 minutes, a person's as often as they like", async () => {
   const often = { kind: "every", minutes: 5 } as const;
   const create = { ...fields(), when: often };

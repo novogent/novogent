@@ -51,6 +51,8 @@ const SETTLE_MS = 2 * MINUTE_MS;
 const HISTORY_MS = 10 * MINUTE_MS;
 /** Failures of one cause in a row before a routine is paused. */
 export const EQUAL_FAILURES = 5;
+/** Looks at an app in a row that failed before a routine that waits for it is paused. */
+const FAILED_LOOKS = 3;
 /** How long a repaired item still offers to run what failed. */
 const OFFER_MS = DAY_MS;
 
@@ -625,6 +627,18 @@ export class RepairDesk extends CompanyDesk {
   /** Reads what the newest run says, once for each run, and answers as {@link explains}. */
   private async judge(routine: Routine): Promise<boolean | null> {
     const { botId, id: routineId, lastRun, failing } = routine;
+    const { startTrouble: trouble } = routine;
+    // Such a look wakes nobody, so Hermes tells of a good run. It keeps its place while it is paused.
+    if (trouble && trouble.times >= FAILED_LOOKS && routine.status === "on" && !routine.waits) {
+      await this.pause(
+        routine,
+        trouble.times,
+        trouble.cause === "signIn"
+          ? "The app it waits for wants a new sign-in."
+          : "The app it waits for could not be read.",
+      );
+      return false;
+    }
     if (!lastRun) return false;
     const now = this.now();
     const [seen] = await this.db

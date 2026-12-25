@@ -1,9 +1,12 @@
+import { isDeepStrictEqual } from "node:util";
+
 import {
   HermesApiError,
   PROFILE_NAME,
   hermesStatus,
   routineChanges,
   routineCheck,
+  routineEvents,
   routineHooks,
   routines as hermesRoutines,
   type HermesHub,
@@ -11,6 +14,11 @@ import {
 import { z } from "zod";
 
 import { isFolderPath } from "../schemas/folder-path";
+import {
+  startPreviewSchema,
+  startsWhenSchema,
+  startTroubleSchema,
+} from "../schemas/routine-starts";
 import { modelPickSchema } from "../schemas/models";
 import {
   channelIdSchema,
@@ -18,6 +26,7 @@ import {
   routineCheckSchema,
   routineChoicesSchema,
   routineIdSchema,
+  routineCallSchema,
   routineSchema,
   schedulerSchema,
   updateRoutineInputSchema,
@@ -79,6 +88,9 @@ export const routineAction = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("runs"), routineId, limit: z.number().int().min(1).max(50) }),
   /** The routine whose result started a turn in the Bot's own chat, by its delivery there. */
   z.strictObject({ op: z.literal("resultOf"), key: z.string().regex(/^[0-9a-f]{64}$/) }),
+  /** What came in for a routine that starts by itself; the calls of a webhook are the company's. */
+  z.strictObject({ op: z.literal("events"), routineId }),
+  z.strictObject({ op: z.literal("previewStart"), startsWhen: startsWhenSchema }),
   z.strictObject({
     op: z.literal("setOn"),
     routineId,
@@ -124,6 +136,10 @@ const checkedJob = z.strictObject({
   check: routineSchema.shape.check.unwrap().strict().nullable(),
   /** The run waits for changes here, by Novogent's own script. */
   waits: z.literal(true).optional(),
+  /** What has to come in for a run to wake the Bot, by Novogent's own script. */
+  starts: z
+    .strictObject({ when: startsWhenSchema, trouble: startTroubleSchema.nullable() })
+    .optional(),
 });
 const blueprint = hermesRoutines.blueprintSchema.strict().extend({
   fields: z.array(hermesRoutines.blueprintSchema.shape.fields.element.strict()),
@@ -154,6 +170,8 @@ export const routineResult = z.discriminatedUnion("op", [
     op: z.literal("resultOf"),
     value: z.strictObject({ routineId: routineId.nullable() }),
   }),
+  z.strictObject({ op: z.literal("events"), value: z.array(routineCallSchema).max(50) }),
+  z.strictObject({ op: z.literal("previewStart"), value: startPreviewSchema.strict() }),
   z.strictObject({ op: z.literal("runNow"), value: z.strictObject({ started: z.literal(true) }) }),
   z.strictObject({ op: z.literal("stop"), value: z.strictObject({ stopped: z.boolean() }) }),
   z.strictObject({ op: z.literal("remove"), value: z.strictObject({ removed: z.literal(true) }) }),
@@ -304,15 +322,60 @@ async function checkFields(
   return routineCheck.writeCheck(hub, profile, check);
 }
 
-/** The fields that make a routine wait for changes here or stop waiting; a new one has no `before`. */
+const refuseGate = (words: string) => {
+  throw new routineCheck.CheckRefused(words);
+};
+
+/** What the job waits for at a connected app; null for any other. */
+async function startsOf(hub: HermesHub, job: Pick<CronJob, "profile" | "script">) {
+  if (!routineEvents.isEventsScript(job.script)) return null;
+  const folder = (await routineChanges.scriptsFolders(hub)).get(job.profile);
+  const read = folder ? await routineEvents.readEvents(folder, job.script) : null;
+  const when = startsWhenSchema.safeParse(read?.spec).data;
+  return read && when ? { when, state: read.state } : null;
+}
+
+/** The fields that make a routine start by itself; the same start again keeps what it saw. */
+async function startFields(
+  hub: HermesHub,
+  profile: string,
+  input: UpdateGate,
+  before: CronJob | null,
+): Promise<CronJobFields> {
+  const startsWhen = startsWhenSchema.parse(input.startsWhen);
+  if ((input.when?.kind ?? before?.schedule?.kind) === "once")
+    refuseGate("A routine that runs once does not wait for something to come in.");
+  if (input.watch === undefined ? before?.monitor_url : input.watch)
+    refuseGate("It watches a page. Take that away first.");
+  if (input.onlyAfterChanges) refuseGate("It cannot wait for changes here as well.");
+  const { script } = before ?? {};
+  const own = routineEvents.isEventsScript(script) || routineChanges.isChangesScript(script);
+  if (script && !own) refuseGate("It runs a check first. Take that away first.");
+  const held = before && (await startsOf(hub, before));
+  return held && isDeepStrictEqual(held.when, startsWhen)
+    ? {}
+    : routineEvents.writeEvents(hub, profile, startsWhen);
+}
+
+type UpdateGate = Pick<UpdateRoutineInput, "onlyAfterChanges" | "watch" | "when" | "startsWhen">;
+
+/**
+ * The fields that make a routine wait for changes here or for something at a connected app, or stop
+ * waiting; a new one has no `before`.
+ */
 async function waitFields(
   hub: HermesHub,
   profile: string,
-  input: Pick<UpdateRoutineInput, "onlyAfterChanges" | "watch" | "when">,
+  input: UpdateGate,
   before: CronJob | null,
 ): Promise<CronJobFields> {
+  if (input.startsWhen) return startFields(hub, profile, input, before);
   const waits = routineChanges.isChangesScript(before?.script);
   const once = (input.when?.kind ?? before?.schedule?.kind) === "once";
+  if (routineEvents.isEventsScript(before?.script)) {
+    if (input.onlyAfterChanges) return routineChanges.writeChanges(hub, profile);
+    return input.startsWhen === null || once || input.watch ? { script: "" } : {};
+  }
   if (input.onlyAfterChanges) {
     if (once) throw new routineCheck.CheckRefused("A routine that runs once has no last run.");
     if (input.watch === undefined ? before?.monitor_url : input.watch)
@@ -348,15 +411,29 @@ async function checkChannels(
   }
 }
 
+const inMs = (seconds: number) => Math.round(seconds * 1000);
+const troubleOf = (trouble: routineEvents.EventState["trouble"]) =>
+  trouble ? { ...trouble, at: inMs(trouble.at) } : null;
+
 /** Check ownership before looking up script files, then leave script and workspace paths on the host. */
 async function jobsWithChecks(hub: HermesHub, profile: string, jobs: CronJob[]) {
   if (jobs.some((job) => job.profile !== profile)) throw new RoutineNotFoundError();
   const checks = await routineCheck.checksOf(hub, jobs);
-  return jobs.map((job) => {
-    const check = checks.get(job) ?? null;
-    const waits = check === null && routineChanges.isChangesScript(job.script);
-    return { job: listedJob.parse(job), check, ...(waits ? { waits: true as const } : {}) };
-  });
+  return Promise.all(
+    jobs.map(async (job) => {
+      const check = checks.get(job) ?? null;
+      const waits = check === null && routineChanges.isChangesScript(job.script);
+      const starts = check === null ? await startsOf(hub, job) : null;
+      return {
+        job: listedJob.parse(job),
+        check,
+        ...(waits ? { waits: true as const } : {}),
+        ...(starts
+          ? { starts: { when: starts.when, trouble: troubleOf(starts.state.trouble) } }
+          : {}),
+      };
+    }),
+  );
 }
 
 async function applyRoutine(
@@ -423,14 +500,37 @@ async function applyRoutine(
       return { op, value: await routines.runs(profile, input.routineId, input.limit) };
     case "resultOf":
       return { op, value: { routineId: await routines.resultOf(profile, input.key) } };
-    case "setOn":
+    case "events": {
+      const starts = await startsOf(hub, await routines.get(profile, input.routineId));
+      const kind = starts?.when.kind;
+      const calls = (starts?.state.calls ?? []).map((call) => ({
+        ...call,
+        event: null,
+        start: kind,
+        id: `event-${call.id}`,
+        at: inMs(call.at),
+        rule: null,
+        trial: false,
+      }));
+      return { op, value: calls.reverse() };
+    }
+    case "previewStart": {
+      const found = await routineEvents.previewEvents(hub, profile, input.startsWhen);
       return {
         op,
-        value: await one(
-          await routines.setEnabled(profile, input.routineId, input.on, input.skipMissed),
-          input.routineId,
-        ),
+        value:
+          "trouble" in found
+            ? { trouble: found.trouble, count: null, titles: [], more: false }
+            : { trouble: null, ...found },
       };
+    }
+    case "setOn": {
+      const job = await routines.setEnabled(profile, input.routineId, input.on, input.skipMissed);
+      // It was paused over these, and one more must not pause it again at once.
+      if (input.on && routineEvents.isEventsScript(job.script))
+        await routineEvents.forgetTrouble(hub, profile, job.script);
+      return { op, value: await one(job, input.routineId) };
+    }
     case "runNow":
       await routines.trigger(profile, input.routineId);
       return { op, value: { started: true } };
@@ -465,7 +565,9 @@ async function applyRoutine(
         // Hermes drops a one-off it finds more than two minutes late unless it is told otherwise.
         catch_up: input.ifMissed !== "skip",
         context_from: [
-          ...(input.when.kind !== "once" && (input.remembers ?? !input.watch) ? ["self"] : []),
+          ...(input.when.kind !== "once" && (input.remembers ?? !(input.watch || input.startsWhen))
+            ? ["self"]
+            : []),
           ...(input.startsFrom ? [input.startsFrom] : []),
         ],
       };
@@ -511,7 +613,10 @@ async function applyRoutine(
       const once = input.when?.kind === "once" && input.ifMissed === undefined;
       const reading = input.remembers !== undefined || input.startsFrom !== undefined;
       const gated =
-        input.check !== undefined || input.onlyAfterChanges !== undefined || Boolean(input.watch);
+        input.check !== undefined ||
+        input.onlyAfterChanges !== undefined ||
+        input.startsWhen !== undefined ||
+        Boolean(input.watch);
       const before =
         !gated && !delivering && !reading && input.when?.kind !== "once"
           ? null

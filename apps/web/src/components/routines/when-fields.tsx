@@ -10,6 +10,7 @@ import { TimeField } from "@/components/time-field";
 
 import { ClockChoice } from "./clock-choice";
 import { DayPicker, Field } from "./controls";
+import { StartFields } from "./start-fields";
 import { EveryField, HoursField, LineField, MonthDayField, YearDayField } from "./rhythm-fields";
 
 /**
@@ -26,7 +27,9 @@ export function WhenFields({
   kinds,
   singleDay = false,
   keepText,
+  botId,
   botName,
+  owner,
   channels,
   review,
   past,
@@ -38,7 +41,9 @@ export function WhenFields({
   kinds: readonly WhenKind[];
   singleDay?: boolean;
   keepText?: string;
+  botId: string;
   botName: string;
+  owner: boolean;
   channels: RoutineChoices["channels"];
   review: boolean;
   past: boolean;
@@ -65,16 +70,34 @@ export function WhenFields({
     <span className="text-footnote text-danger">{t("routines.form.problem.past")}</span>
   ) : null;
 
+  const looks = draft.starts !== null && draft.starts.kind !== "call";
+
   return (
     <>
+      {/* A ready-made routine is one kind of work at one kind of time. */}
       {kinds.length > 1 ? (
-        <Field label={t("routines.form.when")} labelId={when}>
+        <StartFields
+          botId={botId}
+          botName={botName}
+          draft={draft}
+          onChange={onChange}
+          owner={owner}
+        />
+      ) : null}
+      {kinds.length > 1 ? (
+        <Field
+          label={t(looks ? "routines.starts.looks" : "routines.form.when")}
+          labelId={when}
+          note={looks ? t("routines.starts.looksNote", { name: botName }) : undefined}
+        >
           <Select
             name="when"
             aria-labelledby={when}
             value={draft.kind}
             onValueChange={(kind) => onChange(withKind(draft, kind))}
-            options={kinds.map((kind) => ({ value: kind, label: kindLabel[kind] }))}
+            options={kinds
+              .filter((kind) => !looks || kind !== "once")
+              .map((kind) => ({ value: kind, label: kindLabel[kind] }))}
             className="h-12"
           />
         </Field>

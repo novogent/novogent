@@ -30,8 +30,7 @@ export function useRoutineWords() {
   return {
     words,
     now,
-    schedule: (routine: Pick<Routine, "schedule" | "timezone" | "nextRunAt">) =>
-      describeSchedule(routine, words),
+    schedule: (routine: Parameters<typeof describeSchedule>[0]) => describeSchedule(routine, words),
     next: (routine: Pick<Routine, "schedule" | "nextRunAt">) =>
       routine.nextRunAt === null ? null : describeNext(routine.nextRunAt, routine.schedule, words),
     moment: (at: number, withTime = true) => describeMoment(at, words, withTime),

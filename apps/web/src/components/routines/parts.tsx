@@ -222,7 +222,11 @@ export function WaitNote({ routine, className }: { routine: Routine; className?:
       />
       <div className="min-w-0 flex-1 text-footnote compact:text-subhead">
         <p className="font-semibold">{says.line(waits)}</p>
-        {waits.reason ? <p>{t("routines.failing.reason", { reason: waits.reason })}</p> : null}
+        {routine.startTrouble ? (
+          <p>{t(`routines.starts.trouble.${routine.startTrouble.cause}`)}</p>
+        ) : waits.reason ? (
+          <p>{t("routines.failing.reason", { reason: waits.reason })}</p>
+        ) : null}
         <p className="mt-1 text-ink-2">{says.help(waits)}</p>
         {says.skippable(waits) ? (
           <Button

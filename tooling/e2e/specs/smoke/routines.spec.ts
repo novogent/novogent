@@ -221,6 +221,25 @@ test("something else: a time already past keeps Add off, and an hourly routine i
     await expect(sheet(page)).toHaveCount(0, { timeout: 60_000 });
     await expect(cardNamed(page, name)).toBeVisible({ timeout: 60_000 });
 
+    // Something that happens starts it: mail asks for a connection, a changed page needs none.
+    const watching = `Smoke page ${tag()}`;
+    const waiting = async (each: Page) => {
+      await openGallery(each);
+      await sheet(each).locator('[data-preset="own"]').click();
+      await sheet(each).locator("textarea").first().fill(watching);
+      await sheet(each).locator('input[type="radio"][value="event"]').check({ force: true });
+      await expect(sheet(each).locator('[data-field="start-from"]')).toBeVisible();
+      await expect(sheet(each).locator("[data-start-unconnected]")).toBeVisible();
+    };
+    await waiting(page);
+    await capture("new-routine-starts", waiting);
+    await choose(page, selectNamed(sheet(page), "routine-start"), "page");
+    await expect(sheet(page).locator("[data-routine-submit]")).toBeDisabled();
+    await sheet(page).locator('[data-field="start-page"]').fill("example.com/prices");
+    await sheet(page).locator("[data-routine-submit]").click();
+    await expect(sheet(page)).toHaveCount(0, { timeout: 60_000 });
+    await expect(cardNamed(page, watching)).toContainText("example.com");
+
     // Esc closes the sheet without adding anything.
     await openOwn(page);
     await page.keyboard.press("Escape");

@@ -8,6 +8,7 @@ import { z } from "zod";
 import type { HermesHub } from "./hub";
 import { assertProfileName } from "./profile-name";
 import { isChangesScript, isUntouched, removeChanges, scriptsFolders } from "./routine-changes";
+import { isEventsScript, readEvents, removeEvents } from "./routine-events";
 import type { CronJob } from "./routines";
 
 // A routine's check is Hermes's pre-run script (user-guide/features/cron.md): a file under the
@@ -196,7 +197,8 @@ export async function writeCheck(
 }
 
 /**
- * What each job runs before its Bot. Novogent's own script that waits for changes is none of these.
+ * What each job runs before its Bot. Novogent's own scripts, which wait for changes or for something
+ * at a connected app, are none of these.
  * The jobs in a combined listing may share an id across profiles.
  */
 export async function checksOf(
@@ -214,6 +216,7 @@ export async function checksOf(
       const foreign = { file: script, args: [], managed: false, changed: false };
       const folder = folders.get(job.profile);
       if (folder && isChangesScript(script) && (await isUntouched(folder, script))) return;
+      if (folder && isEventsScript(script) && (await readEvents(folder, script))) return;
       if (!folder || !NAME.test(script)) return void found.set(job, foreign);
       const text = await readFile(join(folder, script), "utf8").catch(() => "");
       // The name is made from the content, so a file somebody else wrote under it is not Novogent's.
@@ -244,8 +247,12 @@ export async function dropUnusedCheck(
   jobs: readonly CronJob[],
 ): Promise<void> {
   const waits = isChangesScript(script);
-  if (!script || !(waits || NAME.test(script)) || jobs.some((job) => job.script === script)) return;
+  const starts = isEventsScript(script);
+  const own = waits || starts || NAME.test(script ?? "");
+  if (!script || !own || jobs.some((job) => job.script === script)) return;
   const folder = (await scriptsFolders(hub)).get(profile);
   if (!folder) return;
-  await (waits ? removeChanges(folder, script) : rm(join(folder, script), { force: true }));
+  if (waits) await removeChanges(folder, script);
+  else if (starts) await removeEvents(folder, script);
+  else await rm(join(folder, script), { force: true });
 }

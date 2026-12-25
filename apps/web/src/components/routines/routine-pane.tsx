@@ -33,6 +33,7 @@ import {
   StartsFromChoice,
 } from "./routine-choices";
 import { RoutineHookSection } from "./routine-hook";
+import { RoutineStart } from "./routine-start";
 import { RunHistory, RunStrip, Tile } from "./run-history";
 import { RoutineWorth } from "./routine-worth";
 import { NotifyChoice, ResultChoice } from "./when-fields";
@@ -264,12 +265,23 @@ export function RoutinePane({
         <RunHistory routine={routine} botId={botId} fast={act.fast} />
       </section>
 
+      {routine.startsWhen ? (
+        <RoutineStart
+          routine={routine}
+          startsWhen={routine.startsWhen}
+          botName={botName}
+          heading={Heading}
+          headingClass={sectionTitle}
+        />
+      ) : null}
+
       <RoutineHookSection
         botId={botId}
         routineId={routine.id}
         routineName={words.name(routine)}
         heading={Heading}
         headingClass={sectionTitle}
+        listsCalls={!routine.startsWhen}
         onStarted={act.started}
       />
 
@@ -321,8 +333,11 @@ export function RoutinePane({
           {routine.schedule.kind === "once" ? null : (
             <RoutineWorth botId={routine.botId} routineId={routine.id} />
           )}
-          {/* A check or a watched page already decides whether the Bot is woken. */}
-          {routine.check || routine.watch || routine.schedule.kind === "once" ? null : (
+          {/* A check, a watched page or an app already decides whether the Bot is woken. */}
+          {routine.check ||
+          routine.watch ||
+          routine.startsWhen ||
+          routine.schedule.kind === "once" ? null : (
             <AfterChangesChoice
               value={act.onlyAfterChanges}
               onChange={(onlyAfterChanges) => act.change({ onlyAfterChanges })}

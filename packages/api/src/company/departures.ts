@@ -195,6 +195,7 @@ async function remake(source: CompanySource, to: string, { routine, asker }: Kep
     ifMissed: routine.ifMissed,
     remembers: routine.remembers,
     onlyAfterChanges: routine.onlyAfterChanges,
+    ...(routine.startsWhen ? { startsWhen: routine.startsWhen } : {}),
     channels: [],
     result: routine.result === "review" && !reviews ? "card" : routine.result,
   });

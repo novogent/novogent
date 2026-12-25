@@ -5,6 +5,7 @@ import { cronFields, isMonthDay } from "./cron-line";
 import { previewRefSchema } from "./file-ref";
 import { modelPickSchema, thinkingSchema } from "./models";
 import { routineWaitSchema } from "./repairs";
+import { startsWhenSchema, startTroubleSchema } from "./routine-starts";
 import { secret } from "./secret";
 import { timezoneSchema } from "./time-zone";
 
@@ -235,6 +236,13 @@ export const routineSchema = z.object({
    * or in goals since its last completed run. What the routine's own runs did does not count.
    */
   onlyAfterChanges: z.boolean().default(false),
+  /**
+   * What has to come in at a connected app for the Bot to be woken; the schedule is how often it
+   * looks. Null for a routine that runs by its time alone.
+   */
+  startsWhen: startsWhenSchema.nullable().optional(),
+  /** The newest looks at that app failed. */
+  startTrouble: startTroubleSchema.nullable().optional(),
   ifMissed: routineIfMissedSchema.default("run"),
   /** Whether each run reads what the last one that said something brought. */
   remembers: z.boolean().default(false),
@@ -387,11 +395,18 @@ export const createRoutineInputSchema = z.object({
    * It takes the place of a check and goes with no `watch`, nor with a routine that runs once.
    */
   onlyAfterChanges: z.boolean().optional(),
+  /**
+   * Wake the Bot only when something new came in at an app it is connected to: new mail, a calendar
+   * event, a table row or an item of a list. `when` is then how often it looks, every 10 minutes for
+   * most. What is there when it is set counts as seen. `routines.previewStart` tells what the last
+   * week would have started. It goes with no `watch` or `onlyAfterChanges`, nor with one run.
+   */
+  startsWhen: startsWhenSchema.optional(),
   /** `run` without one, so that a reminder comes late rather than never. */
   ifMissed: routineIfMissedSchema.optional(),
   /**
    * Whether each run reads the last report, so it can say only what is new. On without one for a
-   * routine that repeats and watches no page; one that runs once has no last report.
+   * routine that repeats and waits for no page or app; one that runs once has no last report.
    */
   remembers: z.boolean().optional(),
   /** Another routine of the same Bot whose newest result each run reads first. */
@@ -423,6 +438,8 @@ export const updateRoutineInputSchema = routineRefSchema.extend({
   watch: routineWatchSchema.nullable().optional(),
   /** Wake the Bot only when something changed here since the last completed run, as in `create`. */
   onlyAfterChanges: z.boolean().optional(),
+  /** What has to come in for the Bot to be woken, as in `create`; null runs it by its time alone. */
+  startsWhen: startsWhenSchema.nullable().optional(),
   ifMissed: routineIfMissedSchema.optional(),
   /** Whether each run reads the last report, so it can say only what is new. */
   remembers: z.boolean().optional(),
@@ -562,6 +579,8 @@ export const routineCallSchema = z.object({
   at: z.number(),
   /** The kind of event, as the service names it. */
   event: z.string().nullable(),
+  /** What the routine looks for at an app it is connected to; absent for a webhook's call. */
+  start: z.enum(["mail", "calendar", "row", "item"]).optional(),
   /**
    * It started a run, joined one with others, did not match (`skipped`), came twice, was refused,
    * never reached Hermes, or came after the most runs of its hour (`limited`).

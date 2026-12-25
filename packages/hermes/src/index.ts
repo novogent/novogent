@@ -146,6 +146,7 @@ export * as hookRules from "./hook-rules";
 export * as routineChanges from "./routine-changes";
 export * as routineCheck from "./routine-check";
 export { ImageRefused, MAX_IMAGE_BYTES, readImage } from "./files";
+export * as routineEvents from "./routine-events";
 export * as deliverables from "./deliverables";
 export * as folder from "./folder";
 export * as appBackends from "./app-backends";

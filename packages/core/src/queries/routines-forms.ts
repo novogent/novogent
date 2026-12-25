@@ -22,7 +22,9 @@ import { useEffect, useState } from "react";
 import {
   checkInput,
   createInput,
+  describeStart,
   describeWhen,
+  eitherOf,
   draftClock,
   draftProblem,
   draftWhen,
@@ -35,10 +37,12 @@ import {
   presetDraft,
   presetNameSource,
   type RoutineDraft,
+  startFields,
   startValues,
   updateInput,
   WHEN_KINDS,
   type WhenKind,
+  type Wording,
 } from "../index.ts";
 import { useApi } from "./api.ts";
 import { useCompanyZone } from "./clock.ts";
@@ -66,6 +70,12 @@ function useSuperadmin(): boolean {
   const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
   return access.data?.superadmin === true;
 }
+
+/** What starts the draft besides its time, in a sentence; null for its time alone. */
+const startWords = ({ starts }: RoutineDraft, { say, locale }: Wording): string | null => {
+  const fields = starts && startFields(starts);
+  return fields ? describeStart(fields, say, (items) => eitherOf(items, locale)) : null;
+};
 
 /**
  * What a routine's own page does with it: run it now, change how its results arrive and delete it,
@@ -336,12 +346,16 @@ export function useNewRoutine({
         ? t("routines.form.problem.instruction", { name: botName })
         : problem === "field"
           ? t("routines.form.problem.field")
-          : when
-            ? t(`routines.form.footnote.${draft.result}`, {
-                schedule: describeWhen(when, words.words, draftClock(draft, words.now)),
-                name: botName,
-              })
-            : null,
+          : problem === "start"
+            ? t("routines.form.problem.start")
+            : when
+              ? t(`routines.form.footnote.${draft.result}`, {
+                  schedule:
+                    startWords(draft, words.words) ??
+                    describeWhen(when, words.words, draftClock(draft, words.now)),
+                  name: botName,
+                })
+              : null,
     pending: create.isPending,
     submit: () => {
       if (problem || loading || create.isPending || view.page === "pick") return;
@@ -422,12 +436,17 @@ export function useEditRoutine({
     channels: choices.data?.channels ?? [],
     review: choices.data?.review === true,
     failure,
-    footnote: when
-      ? t(`routines.form.footnote.${draft.result}`, {
-          schedule: describeWhen(when, words.words, draftClock(draft, words.now, routine)),
-          name: botName,
-        })
-      : null,
+    footnote:
+      problem === "start"
+        ? t("routines.form.problem.start")
+        : when
+          ? t(`routines.form.footnote.${draft.result}`, {
+              schedule:
+                startWords(draft, words.words) ??
+                describeWhen(when, words.words, draftClock(draft, words.now, routine)),
+              name: botName,
+            })
+          : null,
     pending: save.isPending,
     submit: () => {
       if (problem || save.isPending) return;

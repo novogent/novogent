@@ -31,6 +31,14 @@ export function useCallWords() {
       trial
         ? t("routines.calls.test", { result: t(`routines.calls.outcome.${outcome}`) })
         : t(`routines.calls.outcome.${outcome}`),
+    /** What came, as its service names it or in words; null for one that says it already. */
+    event: (call: RoutineCall): string | null => {
+      if (call.start) return t(`routines.calls.start.${call.start}`);
+      if (call.event !== null) return call.event;
+      return call.outcome === "refused" || call.outcome === "limited"
+        ? null
+        : t("routines.calls.noEvent");
+    },
     /** Why it started nothing; null for one that started or joined a run. */
     why: (call: RoutineCall): string | null => {
       if (call.outcome === "started" || call.outcome === "joined") return null;
@@ -38,7 +46,9 @@ export function useCallWords() {
       if (call.reason) return t(`routines.calls.why.${call.reason}`);
       return t(
         call.outcome === "limited"
-          ? "routines.calls.why.limited"
+          ? call.start
+            ? "routines.calls.why.waits"
+            : "routines.calls.why.limited"
           : call.outcome === "repeated"
             ? "routines.calls.why.repeated"
             : "routines.calls.why.undelivered",
@@ -72,6 +82,8 @@ export function useRoutineCalls({
     failed: list.isError && !list.data,
     /** Whether the hour had its most runs at the newest call, which a narrower condition would end. */
     full: calls[0]?.outcome === "limited",
+    /** What came for a start at an app waits for room, a webhook's call does not. */
+    waits: calls[0]?.start !== undefined,
     more: calls.length > FIRST_CALLS,
     all,
     setAll,

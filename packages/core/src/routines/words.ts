@@ -2,6 +2,7 @@ import type { Routine, Schedule, Weekday, When } from "@novogent/api/schemas/rou
 
 import { dateFormat, dayKey, daysApart, isZone, readerZone, wallClock } from "../reader-clock.ts";
 import { firingOf, isClocked, type Clocked } from "./clocked.ts";
+import { describeStart, type StartWordKey } from "./starts.ts";
 
 // A routine's schedule, next run and last run in a person's words. The sentences live in
 // `packages/i18n` (group `routines`); the caller passes its translator as `say`, and this module
@@ -9,6 +10,7 @@ import { firingOf, isClocked, type Clocked } from "./clocked.ts";
 
 /** Every sentence this module builds on. */
 export type RoutineWordKey =
+  | StartWordKey
   | "routines.when.everyDayAt"
   | "routines.when.weekdaysAt"
   | "routines.when.weekendsAt"
@@ -172,11 +174,17 @@ const showsTime = (at: number, schedule: Clocked) => {
   return firingOf(schedule).times.includes(clock.h * 60 + clock.mi);
 };
 
-/** A routine's schedule in words, with whose clock it is on when that is not the reader's. */
+/**
+ * What starts a routine in words: what it waits for, or its schedule with whose clock it is on when
+ * that is not the reader's.
+ */
 export const describeSchedule = (
-  routine: Pick<Routine, "schedule" | "timezone" | "nextRunAt">,
+  routine: Pick<Routine, "schedule" | "timezone" | "nextRunAt"> &
+    Partial<Pick<Routine, "startsWhen" | "watch">>,
   words: Wording,
-): string => describeWhen(routine.schedule, words, routineClock(routine, words.now ?? Date.now()));
+): string =>
+  describeStart(routine, words.say, (items) => eitherOf(items, words.locale)) ??
+  describeWhen(routine.schedule, words, routineClock(routine, words.now ?? Date.now()));
 
 // A longer list of times names its first few and counts the rest.
 const TIMES_SHOWN = 6;

@@ -1,5 +1,12 @@
 import type { Preset, Routine } from "@novogent/api/schemas/routines";
-import { FIELD_WORDS, IDEAS, WHEN_KINDS, type GalleryKey, type RoutineDraft } from "@novogent/core";
+import {
+  FIELD_WORDS,
+  IDEAS,
+  looksAtApp,
+  WHEN_KINDS,
+  type GalleryKey,
+  type RoutineDraft,
+} from "@novogent/core";
 import { useNewRoutine, type NewRoutineView } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
@@ -43,7 +50,7 @@ export function NewRoutineSheet({
     },
   });
   const { view, preset, loading, problem, failure } = form;
-  const unfilled = problem === "instruction" || problem === "field";
+  const unfilled = problem === "instruction" || problem === "field" || problem === "start";
 
   const footer =
     view.page === "pick" ? undefined : (
@@ -98,6 +105,7 @@ export function NewRoutineSheet({
           loading={loading}
           draft={form.draft}
           onDraft={form.setDraft}
+          botId={botId}
           botName={botName}
           channels={form.channels}
           review={form.review}
@@ -183,6 +191,7 @@ function PageForm({
   loading,
   draft,
   onDraft,
+  botId,
   botName,
   channels,
   review,
@@ -196,6 +205,7 @@ function PageForm({
   loading: boolean;
   draft: RoutineDraft;
   onDraft: (draft: RoutineDraft) => void;
+  botId: string;
   botName: string;
   channels: { id: string; name: string }[];
   review: boolean;
@@ -290,13 +300,15 @@ function PageForm({
             onChange={onDraft}
             kinds={view.page === "own" ? WHEN_KINDS : ["time"]}
             singleDay={preset?.days === "one"}
+            botId={botId}
             botName={botName}
+            owner={checks}
             channels={channels}
             review={review}
             past={past}
             notify
           />
-          {checks ? (
+          {checks && !looksAtApp(draft) ? (
             <CheckField
               value={draft.check}
               onChange={(check) => onDraft({ ...draft, check })}

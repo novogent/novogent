@@ -12,6 +12,14 @@ import type {
 } from "@novogent/api/schemas/routines";
 
 import { dayKey, isZone, readerZone, wallClock, zonedInstant } from "../reader-clock.ts";
+import {
+  blankStart,
+  startDraft,
+  startFields,
+  startKey,
+  type StartChoice,
+  type StartDraft,
+} from "./starts.ts";
 import { EVERY_DAY, normalizeDays, routineClock, zoneCity, zoneLabel } from "./words.ts";
 
 // The new-routine and edit forms as data, shared by every client: what the person has picked so
@@ -36,6 +44,8 @@ const repeatsOnClock = (kind: WhenKind) =>
   kind === "time" || kind === "times" || kind === "month" || kind === "year" || kind === "cron";
 
 export interface RoutineDraft {
+  /** What starts it besides its time, whose rhythm is then how often it looks; null for its time alone. */
+  starts: StartDraft | null;
   /** The person's own instruction (a new routine of their own, or editing one). */
   instruction: string;
   /** Values of a ready-made routine's own fields, by field name. */
@@ -109,6 +119,21 @@ export const withKind = (draft: RoutineDraft, kind: WhenKind): RoutineDraft => (
   zone: kind === "once" ? draftZone(draft) : draft.zone,
 });
 
+/** The draft that starts when something happens, or by its time again; a start looks every 10 minutes. */
+export function withStart(draft: RoutineDraft, kind: StartChoice | null): RoutineDraft {
+  if (kind === null) return { ...draft, starts: null };
+  const looks = kind !== "call" && (draft.starts === null || draft.starts.kind === "call");
+  return {
+    ...draft,
+    starts: blankStart(kind),
+    ...(looks ? { kind: "every", every: { count: 10, unit: "minutes" } } : {}),
+  };
+}
+
+/** Whether something at an app decides about a run, so a check has no place in the form. */
+export const looksAtApp = ({ starts }: Pick<RoutineDraft, "starts">): boolean =>
+  starts !== null && starts.kind !== "page" && starts.kind !== "call";
+
 /**
  * Whose clock the draft's time is on, null when it is the reader's. A city's also gives the
  * instant the time next stands for, to show on the reader's clock. `routine` is the one edited.
@@ -170,6 +195,7 @@ const blank = (now: number, zone: string = readerZone()): RoutineDraft => {
   const next = now + 60 * 60_000;
   const today = wallClock(now, zone);
   return {
+    starts: null,
     instruction: "",
     values: {},
     kind: "time",
@@ -222,6 +248,7 @@ export function presetDraft(
 export function editDraft(routine: Routine, now: number): RoutineDraft {
   const draft: RoutineDraft = {
     ...blank(now),
+    starts: startDraft(routine),
     instruction: routine.instruction,
     channels: [...routine.delivery.channels],
     check: checkLine(routine.check),
@@ -326,7 +353,15 @@ export function draftWhen(draft: RoutineDraft): When | null {
 }
 
 /** What stops a draft from being saved, first problem first; null when it can be saved. */
-export type DraftProblem = "instruction" | "field" | "days" | "hours" | "every" | "line" | "past";
+export type DraftProblem =
+  | "instruction"
+  | "field"
+  | "start"
+  | "days"
+  | "hours"
+  | "every"
+  | "line"
+  | "past";
 
 /** A one-off must be at least this far ahead, so it does not land in the past before it is saved. */
 const ONCE_LEAD_MS = 60_000;
@@ -339,6 +374,7 @@ export function draftProblem(
   if (options.preset?.fields.some((f) => !f.optional && !(draft.values[f.name] ?? "").trim())) {
     return "field";
   }
+  if (draft.starts && !startFields(draft.starts)) return "start";
   if (draft.kind !== "keep" && !draftWhen(draft))
     return draft.kind === "times" ? "hours" : draft.kind === "cron" ? "line" : "every";
   if ((draft.kind === "time" || draft.kind === "times") && draft.days.length === 0) return "days";
@@ -362,7 +398,8 @@ export function createInput(
   routine: { botId: string; name: string; preset?: string },
 ): CreateRoutineInput | null {
   const when = draftWhen(draft);
-  if (!when) return null;
+  const starts = draft.starts && startFields(draft.starts);
+  if (!when || (draft.starts && !starts)) return null;
   return {
     botId: routine.botId,
     name: routine.name.trim().slice(0, 80),
@@ -372,7 +409,9 @@ export function createInput(
     result: draft.result,
     notify: draft.notify,
     // A check already compares what is there now with what was there before.
-    ...(parseCheck(draft.check) ? { remembers: false } : {}),
+    ...(parseCheck(draft.check) && !looksAtApp(draft) ? { remembers: false } : {}),
+    ...(starts?.startsWhen ? { startsWhen: starts.startsWhen } : {}),
+    ...(starts?.watch ? { watch: starts.watch } : {}),
     from: routine.preset
       ? {
           kind: "preset",
@@ -423,6 +462,8 @@ export function updateInput(
     draft.channels.length === routine.delivery.channels.length &&
     draft.channels.every((c) => routine.delivery.channels.includes(c));
   const trimmedName = name.trim().slice(0, 80);
+  const { startsWhen, watch } = (draft.starts &&
+    startFields(draft.starts, routine.startsWhen?.perHour)) ?? { startsWhen: null, watch: null };
   return {
     botId: routine.botId,
     routineId: routine.id,
@@ -435,7 +476,9 @@ export function updateInput(
       : {}),
     ...(sameChannels ? {} : { channels: draft.channels }),
     ...(draft.result === routine.result ? {} : { result: draft.result }),
-    ...(routine.check && !parseCheck(draft.check) ? { check: null } : {}),
+    ...(startKey(startsWhen) === startKey(routine.startsWhen) ? {} : { startsWhen }),
+    ...(watch === routine.watch ? {} : { watch }),
+    ...(routine.check && (looksAtApp(draft) || !parseCheck(draft.check)) ? { check: null } : {}),
   };
 }
 
@@ -445,7 +488,7 @@ export function checkInput(
   routine: Pick<Routine, "id" | "botId" | "check">,
 ): SetRoutineCheckInput | null {
   const check = parseCheck(draft.check);
-  if (!check) return null;
+  if (!check || looksAtApp(draft)) return null;
   if (draft.check.trim() === checkLine(routine.check) && !routine.check?.changed) return null;
   return { botId: routine.botId, routineId: routine.id, check };
 }

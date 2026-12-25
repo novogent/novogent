@@ -28,7 +28,7 @@ export function RoutineCalls({ botId, routineId }: { botId: string; routineId: s
       </p>
       {list.full ? (
         <p role="status" className="mt-1 text-footnote text-pretty text-danger">
-          {t("routines.calls.full")}
+          {t(list.waits ? "routines.calls.fullWaits" : "routines.calls.full")}
         </p>
       ) : null}
       {list.calls.length === 0 ? (
@@ -58,10 +58,7 @@ export function RoutineCalls({ botId, routineId }: { botId: string; routineId: s
                   </div>
                   <p className="text-caption text-pretty break-words text-ink-2">
                     {[
-                      call.event ??
-                        (call.outcome === "refused" || call.outcome === "limited"
-                          ? null
-                          : t("routines.calls.noEvent")),
+                      words.event(call),
                       why,
                       call.times > 1 ? t("routines.calls.times", { count: call.times }) : null,
                     ]
