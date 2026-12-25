@@ -113,6 +113,9 @@ export const groupTurns = {
       const { groupId, botId, hold: kind } = input;
       const { hub, seat, running, after } = await seatOf(context, groupId, botId);
       if ((kind === "stop" && !running) || (kind === "skip" && running)) throw errors.TURN_MOVED();
+      const live = groupLive(hub, groupId, context);
+      // It ends a stop or a skip once the log shows it, also with nobody looking at the group.
+      await inRoom(() => live.start());
       const row = {
         conversation: groupId,
         botId,
@@ -123,11 +126,11 @@ export const groupTurns = {
         after,
       };
       const added = await hold(context.db, hub, row);
-      const live = groupLive(hub, groupId, context);
       if (kind === "stop") {
         const note = `${labelled({ id: personId(userId), name }, "")} stopped you in this group. Write nothing more: end with exactly "(pass)".`;
-        const cut = await correct(hub, groupId, botId, note, "redirect");
-        if (cut === "refused") {
+        // A turn that takes no words now, or only just starts, still ends at its next request.
+        const cut = await correct(hub, groupId, botId, note, "redirect").catch(() => "declined");
+        if (cut === "refused" && !(await seatOf(context, groupId, botId)).running) {
           // It had ended by itself, so nothing is left for the hold to end.
           await release(context.db, hub, { conversation: groupId, botId, kind });
           void live.refresh();

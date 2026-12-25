@@ -30,6 +30,7 @@ let bora: string;
 let deniz: Context["session"];
 let log: Record<string, unknown>[];
 let running: string | null;
+let starting: boolean;
 let corrected: { method: string; text: string }[];
 
 const post = (kind: string, id: string, payload: Record<string, unknown>) =>
@@ -48,7 +49,7 @@ beforeEach(async () => {
   hub = new HermesHub({ install: { home: root, agentDir: root, bin: "/usr/bin/true" } });
   await bindTestProfiles(store.db, hub, ["default", "ada", "bora"]);
   [ada, bora] = [botIdOf(hub, "ada"), botIdOf(hub, "bora")];
-  [log, running, corrected] = [[], null, []];
+  [log, running, starting, corrected] = [[], null, false, []];
   hub.api.request = async (_method, _path, { schema }) =>
     schema.parse({
       ...KEPT_APART_CONFIG,
@@ -115,7 +116,11 @@ beforeEach(async () => {
       if (method === "session.list")
         return { sessions: [{ id: "seat-ada", title: "Group: g-1", source: ROOM_SOURCE }] };
       if (method === "session.resume")
-        return { session_id: "live-ada", running: running === ada, execution_generation: 1 };
+        return {
+          session_id: "live-ada",
+          running: running === ada && !starting,
+          execution_generation: 1,
+        };
       corrected.push({ method, text: String(params.text) });
       return { status: method === "session.steer" ? "queued" : "redirected", text: params.text };
     },
@@ -196,6 +201,17 @@ test("a stop cuts one Bot's running turn and is said once its turn ended", async
   assert.ok(note?.kind === "note");
   assert.deepEqual([note.note, note.botId, note.by?.name], ["memberStopped", ada, "deniz"]);
   assert.deepEqual(await holds(), {});
+});
+
+test("a stop of a turn that only just starts holds it back", async () => {
+  [running, starting] = [ada, true];
+  await call(
+    appRouter.groups.hold,
+    { groupId: "g-1", botId: ada, hold: "stop" as const },
+    as(deniz),
+  );
+  assert.deepEqual(corrected, []);
+  assert.deepEqual(Object.keys((await holds())["g-1"].ada), ["stop"]);
 });
 
 test("a message joins a Bot's running turn, and nothing is kept once the turn is over", async () => {

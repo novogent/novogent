@@ -12,6 +12,7 @@ request. The room goes on with the others.
 import json
 import re
 import time
+from collections import OrderedDict
 from pathlib import Path
 
 from . import company, notes
@@ -67,8 +68,14 @@ def tell(platform="", session_id="", conversation_history=None, turn_id="", **_k
     return notes.due(TAG, TEXT.format(room=room), conversation_history, turn_id)
 
 
-def _holds(platform, session_id) -> set[str]:
-    """What holds this member back now. A file that cannot be read holds nobody, as with a budget."""
+# The turn each stop or skip ended, by the member and the hold's own end. It is for one turn, and the
+# server takes it out of the file only after it read the room's log, when the next turn may already run.
+_ended: OrderedDict[tuple, str] = OrderedDict()
+ENDED_KEPT = 64
+
+
+def _holds(platform, session_id, turn_id="") -> set[str]:
+    """What holds this member's turn back. A file that cannot be read holds nobody, as with a budget."""
     if str(platform or "") != "bot_room":
         return set()
     try:
@@ -76,33 +83,42 @@ def _holds(platform, session_id) -> set[str]:
         rooms = json.loads(path.read_text(encoding="utf-8"))["rooms"]
         if not rooms:
             return set()
-        held = rooms.get(_room(platform, session_id), {}).get(company._profile(), {})
-        return {kind for kind, until in held.items() if not until or until > time.time()}
+        room, profile = _room(platform, session_id), company._profile()
+        kinds = set()
+        for kind, until in rooms.get(room, {}).get(profile, {}).items():
+            if until and (until <= time.time() or _ended.get((room, profile, kind, until), turn_id) != turn_id):
+                continue
+            kinds.add(kind)
+            if until and turn_id:
+                _ended[(room, profile, kind, until)] = turn_id
+        while len(_ended) > ENDED_KEPT:
+            _ended.popitem(last=False)
+        return kinds
     except Exception:
         return set()
 
 
-def gate(platform="", session_id="", **_kwargs):
+def gate(platform="", session_id="", turn_id="", **_kwargs):
     """`pre_llm_call`: a held member passes its turn without a request to a model."""
-    return {"action": "block", "message": PASS} if _holds(platform, session_id) else None
+    return {"action": "block", "message": PASS} if _holds(platform, session_id, turn_id) else None
 
 
-def cut(platform="", session_id="", **_kwargs):
+def cut(platform="", session_id="", turn_id="", **_kwargs):
     """`llm_request`: the running turn of a stopped member ends before its next request."""
-    if "stop" not in _holds(platform, session_id):
+    if "stop" not in _holds(platform, session_id, turn_id):
         return None
     from hermes_cli.middleware import RequestBlocked
 
     raise RequestBlocked(PASS)
 
 
-def missed(platform="", session_id="", conversation_history=None, **_kwargs):
+def missed(platform="", session_id="", conversation_history=None, turn_id="", **_kwargs):
     """`pre_llm_call`: a member that may speak again reads what was said while it was held back.
 
     Hermes keeps the prompt of a refused turn out of the conversation and moves the member's place in
     the room on, so nothing else would bring it those messages.
     """
-    if str(platform or "") != "bot_room" or _holds(platform, session_id):
+    if str(platform or "") != "bot_room" or _holds(platform, session_id, turn_id):
         return None
     try:
         from agent.message_metadata import withheld_prompt_text

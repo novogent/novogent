@@ -4,7 +4,7 @@ import { company, groups, type HermesHub } from "@novogent/hermes";
 import { and, asc, eq, inArray, lt, ne } from "drizzle-orm";
 import { z } from "zod";
 
-import type { GroupHold, GroupItem } from "../schemas/groups";
+import type { GroupHold } from "../schemas/groups";
 import { addLine } from "./group-lines";
 
 // What keeps one Bot out of its turns in a group. Hermes stops a whole room and nothing smaller, so
@@ -76,7 +76,18 @@ export async function hold(
 export async function release(
   db: Database,
   hub: HermesHub,
-  { conversation, botId, kind }: { conversation: string; botId: string; kind: GroupHold },
+  {
+    conversation,
+    botId,
+    kind,
+    after,
+  }: {
+    conversation: string;
+    botId: string;
+    kind: GroupHold;
+    /** Only the hold made at this entry of the log, not one a person made since. */
+    after?: number;
+  },
 ): Promise<boolean> {
   const gone = await db
     .delete(groupHold)
@@ -85,6 +96,7 @@ export async function release(
         eq(groupHold.conversation, conversation),
         eq(groupHold.botId, botId),
         eq(groupHold.kind, kind),
+        after === undefined ? undefined : eq(groupHold.after, after),
       ),
     )
     .returning();
@@ -108,14 +120,13 @@ export async function settleHolds(
   events: readonly groups.HermesRoomEvent[],
   botOf: (memberId: string) => string | undefined,
   partial: (botId: string) => string,
-): Promise<GroupItem[]> {
-  if (events.length === 0) return [];
+): Promise<void> {
+  if (events.length === 0) return;
   const held = await db
     .select()
     .from(groupHold)
     .where(and(eq(groupHold.conversation, conversation), ne(groupHold.kind, "quiet")))
     .orderBy(asc(groupHold.at));
-  const lines: GroupItem[] = [];
   for (const row of held) {
     const since = events.filter((event) => event.seq > row.after);
     const end = since.find((event) => {
@@ -125,9 +136,8 @@ export async function settleHolds(
     });
     if (!end && !since.some((event) => ROUND_ENDS.has(event.kind))) continue;
     const { botId, kind } = row;
-    const ended = await release(db, hub, { conversation, botId, kind });
-    if (!ended || !end || end.kind === "message.member") continue;
-    lines.push(
+    // Before the hold goes, so whoever reads meanwhile finds one of the two.
+    if (end && end.kind !== "message.member")
       await addLine(db, {
         conversation,
         id: `${kind}-${end.event_id}`,
@@ -137,8 +147,7 @@ export async function settleHolds(
         name: row.name,
         botId,
         ...(kind === "stop" ? { text: partial(botId) } : {}),
-      }),
-    );
+      });
+    await release(db, hub, { conversation, botId, kind, after: row.after });
   }
-  return lines;
 }

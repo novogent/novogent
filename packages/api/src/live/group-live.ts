@@ -651,11 +651,10 @@ export class GroupLive {
       }
       if (page.events.length === 0) break;
       const since = this.cursor;
-      this.cursor = Math.max(this.cursor, page.cursor);
-      const entries = await this.conversation(state.room, page.events, {
-        since,
-        end: this.cursor + 1,
-      });
+      const cursor = Math.max(since, page.cursor);
+      const entries = await this.conversation(state.room, page.events, { since, end: cursor + 1 });
+      // Only now, so a page that could not be put together is read again.
+      this.cursor = cursor;
       this.show(entries.map((e) => e.item));
       if (entries.some((entry) => entry.task)) void this.sendSteps(entries);
       if (!page.more) break;

@@ -60,6 +60,22 @@ class HeldMember(unittest.TestCase):
         with self.assertRaises(RequestBlocked):
             group.cut(**seat)
 
+    def test_a_stop_and_a_skip_end_one_turn_and_leave_the_next(self):
+        from hermes_cli.middleware import RequestBlocked
+
+        seat = {"platform": "bot_room", "session_id": "s1"}
+        self.hold(stop=4_102_444_801)
+        with self.assertRaises(RequestBlocked):
+            group.cut(turn_id="t1", **seat)
+        self.assertIsNone(group.gate(turn_id="t2", **seat))
+        self.assertIsNone(group.cut(turn_id="t2", **seat))
+        self.hold(skip=4_102_444_802)
+        self.assertIsNotNone(group.gate(turn_id="t3", **seat))
+        self.assertIsNone(group.gate(turn_id="t4", **seat))
+        self.hold(quiet=0)
+        for turn in ("t5", "t6"):
+            self.assertIsNotNone(group.gate(turn_id=turn, **seat))
+
     def test_an_old_stop_another_bot_and_another_conversation_hold_nothing(self):
         seat = {"platform": "bot_room", "session_id": "s1"}
         self.hold(stop=1)
