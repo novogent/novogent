@@ -1,10 +1,11 @@
 import { isAllowedOrigin } from "@novogent/core/server-address";
 import * as SecureStore from "expo-secure-store";
 import { useSyncExternalStore } from "react";
+import { Platform } from "react-native";
 import { z } from "zod";
 
 import { forgetPush } from "@/lib/push-store";
-import { forgetList, removeStorage } from "@/lib/storage";
+import { forgetList, hasStorage, removeStorage } from "@/lib/storage";
 
 // Each Novogent this phone knows, with a sign-in of its own. Everything lies in the Keychain or the
 // Android Keystore, the sessions one by one, so that signing out of one touches no other.
@@ -45,11 +46,24 @@ function read(): List {
   const text = SecureStore.getItem(LIST_KEY);
   if (text === null) return EMPTY;
   try {
-    return listSchema.parse(JSON.parse(text));
+    const kept = listSchema.parse(JSON.parse(text));
+    if (!outlived(kept)) return kept;
+    SecureStore.setItem(LIST_KEY, JSON.stringify(EMPTY));
+    for (const { id } of kept.all) void forgetSession(id).catch(() => undefined);
   } catch {
-    return EMPTY;
+    // A list that cannot be read is no list.
   }
+  return EMPTY;
 }
+
+/**
+ * Whether these sign-ins are from an app that was deleted: the Keychain outlives it, its files do
+ * not. Who deleted the app and installs it again signs in again.
+ */
+const outlived = ({ all }: List): boolean =>
+  Platform.OS === "ios" &&
+  all.some(({ person }) => person) &&
+  !all.some(({ id }) => hasStorage(id));
 
 let list: List | undefined;
 /** Counts the openings, so that opening a workspace again, as after a pairing, asks it anew. */

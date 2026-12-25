@@ -80,6 +80,9 @@ export function storageOf(id: string): PersonStorage {
   };
 }
 
+/** Whether the phone holds marks of a workspace, which it does from the first sign-in on. */
+export const hasStorage = (id: string): boolean => fileOf(id).exists;
+
 /** Forgets the chat list and the pages opened, as a sign-in ends; marks and looks stay. */
 export function forgetList(id: string): void {
   end(id);
