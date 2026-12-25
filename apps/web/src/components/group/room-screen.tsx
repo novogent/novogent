@@ -73,6 +73,9 @@ export function RoomScreen({
   const composer = useRef<RoomComposerHandle>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  // Opened once the notes stay, so a change being written survives a look at the messages.
+  const [notesOpened, setNotesOpened] = useState(side === "notes");
+  if (side === "notes" && !notesOpened) setNotesOpened(true);
   const [dragging, setDragging] = useState(false);
   const follow = useFollowEnd(scroller);
   const { stick } = follow;
@@ -199,6 +202,7 @@ export function RoomScreen({
     onEarlier: view.onEarlier,
   });
   const [tellingId, setTellingId] = useState<string | null>(null);
+  const tellingNow = useRef(false);
   // Once its turn is over the message goes to the group again; the draft stays.
   const telling = view.turns.some((turn) => turn.botId === tellingId && turn.state === "working")
     ? labelled.find((member) => member.id === tellingId)
@@ -209,7 +213,12 @@ export function RoomScreen({
       toast.error(t("groups.turns.tellNoFiles"));
       return false;
     }
-    const went = await view.tellTurn(telling.id, text);
+    // The words stay in the box until the turn took them, so a second Enter must not say them twice.
+    if (tellingNow.current) return false;
+    tellingNow.current = true;
+    const went = await view.tellTurn(telling.id, text).finally(() => {
+      tellingNow.current = false;
+    });
     if (went) setTellingId(null);
     return went;
   };
@@ -225,7 +234,8 @@ export function RoomScreen({
   // Esc closes the top layer first; with nothing open it stops the round. Typing goes to the composer.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented) return;
+      // The notes hide the round and the message box these keys are for.
+      if (event.defaultPrevented || side === "notes") return;
       const layer = document.querySelector("dialog[open], [role='menu'], [role='listbox']");
       if (event.key === "Escape") {
         if (!layer && taking.on) {
@@ -251,7 +261,7 @@ export function RoomScreen({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [working, onStop, taking.on, stopTaking]);
+  }, [side, working, onStop, taking.on, stopTaking]);
 
   if (room.gone) return <RoomGone groupId={groupId} />;
 
@@ -299,10 +309,10 @@ export function RoomScreen({
         onOpenSheet={() => setSheetOpen(true)}
       />
       {wide ? null : <RoomViews value={side} onChange={onSide} className="mx-4 mb-1 shrink-0" />}
-      {side === "notes" ? (
+      {notesOpened ? (
         <section
           aria-label={t("groups.view.notes")}
-          className="flex-1 overflow-y-auto overscroll-contain"
+          className={cn("flex-1 overflow-y-auto overscroll-contain", side !== "notes" && "hidden")}
         >
           <div className="mx-auto max-w-(--ng-chat-w) px-4 pt-6 pb-10 sm:px-6">
             <NotesPage

@@ -180,7 +180,6 @@ export const groups = {
     skip: "Skip {{name}}’s turn",
     unskip: "Give {{name}} its turn back",
     quiet: "Quiet {{name}} in this group",
-    quietState: "Quiet until someone names it",
     quietBy: "{{who}} made it quiet. It answers again once someone names it.",
     speakAgain: "Let {{name}} speak in this group",
     elsewhere: "{{name}} works on another computer. Its turn can’t be changed from here.",

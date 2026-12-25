@@ -182,7 +182,6 @@ export const groups: Catalog["groups"] = {
     skip: "{{name}} bu sırayı atlasın",
     unskip: "{{name}} sırasını geri alsın",
     quiet: "{{name}} bu grupta sussun",
-    quietState: "Adı anılana kadar sessiz",
     quietBy: "{{who}} susturdu. Biri adını anınca yeniden cevap verir.",
     speakAgain: "{{name}} bu grupta yeniden konuşsun",
     elsewhere: "{{name}} başka bir bilgisayarda çalışıyor. Sırası buradan değiştirilemez.",
