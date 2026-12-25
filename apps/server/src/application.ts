@@ -23,9 +23,8 @@ import { appRouter } from "@novogent/api/routers/index";
 import { forwardHook, HOOK_ROUTE } from "@novogent/api/routines/hook-route";
 import { ARCHIVE_PICKED_MAX } from "@novogent/api/schemas/files";
 import { FOLDER_PATH_MAX } from "@novogent/api/schemas/folder-path";
-import type { TemplateLinkPayload } from "@novogent/api/schemas/templates";
 import { TEMPLATE_ROUTE } from "@novogent/api/templates/link";
-import { sharedFiles } from "@novogent/api/templates/shares";
+import { sharedTemplate } from "@novogent/api/templates/shares";
 import { followOldGateway } from "@novogent/api/hermes-outlived";
 import { followReleases } from "@novogent/api/updates/start";
 import { NOVOGENT_VERSION } from "@novogent/api/version";
@@ -205,10 +204,10 @@ export async function workspaceApplication(
     // A Bot template shared by link, read by another Novogent without a session: the token is the key,
     // it reads only what was shared, and a stopped share answers 404 like an unknown one.
     app.get(TEMPLATE_ROUTE, async (c) => {
-      const files = await sharedFiles(db, c.req.param("token"));
+      const shared = await sharedTemplate(db, c.req.param("token"));
       c.header("cache-control", "no-store");
-      if (!files) return c.json({ error: "No such template" }, 404);
-      return c.json({ kind: "novogent-template", version: 1, files } satisfies TemplateLinkPayload);
+      if (!shared) return c.json({ error: "No such template" }, 404);
+      return c.json(shared);
     });
 
     // A reader, a player or a download of a working-folder file: plain GET with Range, which an

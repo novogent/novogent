@@ -1,6 +1,6 @@
 import { templates } from "@novogent/hermes";
 
-import { templateLinkPayloadSchema } from "../schemas/templates";
+import { templateLinkPayloadSchema, type PrivateCount } from "../schemas/templates";
 
 /** Where another Novogent reads a shared template, without a session: the token is the key. */
 export const TEMPLATE_ROUTE = "/api/templates/:token";
@@ -40,7 +40,9 @@ async function cappedText(response: Response, max: number): Promise<string> {
   return Buffer.concat(chunks).toString("utf8");
 }
 
-async function fetchShared(url: URL): Promise<templates.TemplateFile[]> {
+async function fetchShared(
+  url: URL,
+): Promise<{ files: templates.TemplateFile[]; replaced: PrivateCount[] }> {
   let response: Response;
   try {
     response = await fetch(url, {
@@ -68,24 +70,26 @@ async function fetchShared(url: URL): Promise<templates.TemplateFile[]> {
   const parsed = templateLinkPayloadSchema.safeParse(payload);
   if (!parsed.success)
     throw new templates.TemplateError("not-template", "The link holds no template");
-  return templates.templateFiles(parsed.data.files);
+  return { files: templates.templateFiles(parsed.data.files), replaced: parsed.data.replaced };
 }
 
 /**
  * The files behind a template link: another Novogent's shared template, or a Hermes distribution's
- * git repository (https only), with the names of what else the repository ships.
+ * git repository (https only), with the names of what else the repository ships and what the
+ * template's owner says they replaced.
  */
 export async function readLink(link: string): Promise<{
   source: "novogent" | "hermes";
   files: templates.TemplateFile[];
   others: string[];
+  replaced: PrivateCount[];
 }> {
   const url = addressOf(link);
   if (!url || (url.protocol !== "https:" && url.protocol !== "http:")) {
     throw new templates.TemplateError("unreachable", "Not a web address");
   }
   if (LINK_PATH.test(url.pathname)) {
-    return { source: "novogent", files: await fetchShared(url), others: [] };
+    return { source: "novogent", ...(await fetchShared(url)), others: [] };
   }
-  return { source: "hermes", ...(await templates.cloneDistribution(url.href)) };
+  return { source: "hermes", ...(await templates.cloneDistribution(url.href)), replaced: [] };
 }

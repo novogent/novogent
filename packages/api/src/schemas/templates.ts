@@ -31,6 +31,59 @@ export const templateSourcesSchema = z.object({
 });
 export type TemplateSources = z.infer<typeof templateSourcesSchema>;
 
+/**
+ * What a shared copy is searched for. `key` blocks the link until it is replaced; `looksLikeKey` is
+ * a sentence such as "password: ask Ayla", which an owner may keep.
+ */
+export const PRIVATE_KINDS = [
+  "key",
+  "looksLikeKey",
+  "email",
+  "phone",
+  "path",
+  "name",
+  "customer",
+] as const;
+export type PrivateKind = (typeof PRIVATE_KINDS)[number];
+
+export const PRIVATE_REPLACEMENT_MAX = 200;
+
+/** A private detail in the parts a person shares, in the sentence that says it. */
+export const privateFindSchema = z.object({
+  id: z.string(),
+  kind: z.enum(PRIVATE_KINDS),
+  /** The detail; of a key only its start. */
+  text: z.string(),
+  before: z.string(),
+  after: z.string(),
+  place: z.enum(["instructions", "skill", "routine", "about"]),
+  /** The skill or routine it is in. */
+  name: z.string().nullable(),
+  /** How often the shared parts say it; one choice covers all of them. */
+  times: z.number(),
+});
+export type PrivateFind = z.infer<typeof privateFindSchema>;
+
+/** What an owner chose for a find: the words that stand in for it, or null to keep it. */
+export const privateChoiceSchema = z.object({
+  id: z.string().min(1).max(64),
+  replacement: z
+    .string()
+    .trim()
+    .max(PRIVATE_REPLACEMENT_MAX)
+    .regex(/^[^\r\n]*$/)
+    .nullable()
+    .meta({ description: "The words in its place, such as [email]; null keeps it as it is." }),
+});
+export type PrivateChoice = z.infer<typeof privateChoiceSchema>;
+
+/** How many different details of a kind were replaced in a shared copy. */
+export const privateCountSchema = z.object({
+  kind: z.enum(PRIVATE_KINDS),
+  count: z.number().int().positive(),
+});
+export type PrivateCount = z.infer<typeof privateCountSchema>;
+
 /** A link a Bot is shared by, still open, with what it carries by name. */
 export const templateShareSchema = z.object({
   id: z.string(),
@@ -40,6 +93,8 @@ export const templateShareSchema = z.object({
   routines: z.array(z.string()),
   sharedBy: z.string().nullable(),
   createdAt: z.number(),
+  /** The private details replaced in the copy it carries. */
+  replaced: z.array(privateCountSchema),
 });
 export type TemplateShare = z.infer<typeof templateShareSchema>;
 
@@ -49,15 +104,28 @@ export const newTemplateShareSchema = z.object({
   token: z.string(),
 });
 
-export const shareTemplateInputSchema = templateChoiceSchema
+const sharedPartsSchema = templateChoiceSchema.extend({
+  botId: botIdSchema,
+  /** The language of the starters it shares, for a Bot that shows its template's. */
+  language: templateLanguageSchema.default("en"),
+});
+const someParts = (choice: TemplateChoiceInput) =>
+  choice.instructions || choice.skills.length + choice.routines.length > 0;
+const NO_PARTS = { message: "A template carries at least one part" };
+
+/** The parts to search for private details before their link is made. */
+export const reviewTemplateInputSchema = sharedPartsSchema.refine(someParts, NO_PARTS);
+export type ReviewTemplateInput = z.infer<typeof reviewTemplateInputSchema>;
+
+export const shareTemplateInputSchema = sharedPartsSchema
   .extend({
-    botId: botIdSchema,
-    /** The language of the starters it shares, for a Bot that shows its template's. */
-    language: templateLanguageSchema.default("en"),
+    details: z.array(privateChoiceSchema).max(5000).default([]).meta({
+      description:
+        "One choice for each find of `templates.review`, made by the person who shares it.",
+    }),
   })
-  .refine((choice) => choice.instructions || choice.skills.length + choice.routines.length > 0, {
-    message: "A template carries at least one part",
-  });
+  .refine(someParts, NO_PARTS);
+export type ShareTemplateInput = z.infer<typeof shareTemplateInputSchema>;
 
 export const templateLinkSchema = z.string().trim().min(1).max(TEMPLATE_LINK_MAX);
 
@@ -102,6 +170,8 @@ export const templatePreviewSchema = z.object({
   ),
   /** What the template ships that is never brought in: model settings, connections, plugins. */
   leftOut: z.array(z.string()),
+  /** The private details its owner replaced before sharing it. */
+  replaced: z.array(privateCountSchema),
   /** Names all of the above as it was read; an install gives it back. */
   digest: templateDigestSchema,
 });
@@ -126,5 +196,6 @@ export const templateLinkPayloadSchema = z.object({
   kind: z.literal("novogent-template"),
   version: z.literal(1),
   files: z.array(z.strictObject({ path: z.string().max(512), content: z.string() })).max(400),
+  replaced: z.array(privateCountSchema).max(PRIVATE_KINDS.length).default([]),
 });
 export type TemplateLinkPayload = z.infer<typeof templateLinkPayloadSchema>;

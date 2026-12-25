@@ -17,11 +17,27 @@ import { locateProfile } from "../company/profile-dispatch";
 import { startersOf } from "../company/starters";
 import { selectedTemplateFiles } from "../company/template-actions";
 import type { Context } from "../context";
-import type { TemplateLanguage } from "../schemas/template-format";
-import type { TemplateChoiceInput, TemplateShare } from "../schemas/templates";
+import {
+  privateCountSchema,
+  type PrivateCount,
+  type PrivateFind,
+  type ReviewTemplateInput,
+  type ShareTemplateInput,
+  type TemplateLinkPayload,
+  type TemplateShare,
+} from "../schemas/templates";
+import { knownNames } from "./known-names";
 import { TEMPLATE_TOKEN } from "./link";
+import { findPrivate, withoutPrivate } from "./private-details";
 
 const hashOf = (token: string) => createHash("sha256").update(token).digest("hex");
+
+/** The stored counts of what was replaced; a kind this version does not know is left out. */
+const countsOf = ({ replaced = [] }: StoredTemplateParts): PrivateCount[] =>
+  replaced.flatMap((each) => {
+    const count = privateCountSchema.safeParse(each);
+    return count.success ? [count.data] : [];
+  });
 
 /** The Bot's open shares, newest first, or the one `id` names. */
 export async function listShares(
@@ -55,6 +71,7 @@ export async function listShares(
     routines: row.parts.routines,
     sharedBy: row.sharedBy,
     createdAt: row.createdAt.getTime(),
+    replaced: countsOf(row.parts),
   }));
 }
 
@@ -75,16 +92,17 @@ export async function storeShare(
   return { id, token };
 }
 
-/**
- * Shares the chosen parts of a Bot as a template: they are copied now, so the link keeps what was
- * shared even as the Bot changes.
- */
-export async function shareTemplate(
+/** A private detail nobody decided about, or a key somebody wants to keep. */
+export class DetailsUndecided extends Error {
+  override name = "DetailsUndecided";
+}
+
+/** The chosen parts of a Bot as they are now, private details and all. */
+async function draftOf(
   source: CompanySource & Pick<Context, "templatesDir">,
-  sharedBy: string,
-  input: TemplateChoiceInput & { botId: string; language: TemplateLanguage },
-): Promise<{ share: TemplateShare; token: string }> {
-  const { botId, language, ...choice } = input;
+  { botId, language, instructions, skills, routines }: ReviewTemplateInput,
+): Promise<templates.TemplateFile[]> {
+  const choice = { instructions, skills, routines };
   const reply = await runTemplateAction(source, botId, { op: "snapshot", choice });
   if (reply.op !== "snapshot") throw new BindingError("mismatch");
   if ("problem" in reply.value)
@@ -92,7 +110,33 @@ export async function shareTemplate(
   // The other Novogent has no way to know which ready-made Bot this one came from.
   const { bot } = await locateProfile(source, botId);
   const starters = startersOf(source, bot, language);
-  const files = selectedTemplateFiles(reply.value.files, choice, starters);
+  return selectedTemplateFiles(reply.value.files, choice, starters, { draft: true });
+}
+
+/** The private details the chosen parts say, for their owner to replace or keep. */
+export async function reviewTemplate(
+  source: CompanySource & Pick<Context, "templatesDir">,
+  input: ReviewTemplateInput,
+): Promise<PrivateFind[]> {
+  const [draft, known] = await Promise.all([draftOf(source, input), knownNames(source.db)]);
+  return findPrivate(draft, known);
+}
+
+/**
+ * Shares the chosen parts of a Bot as a template: they are copied now, so the link keeps what was
+ * shared even as the Bot changes. The copy is searched again here, so a detail nobody chose about
+ * never leaves; the Bot's own texts stay as they are.
+ */
+export async function shareTemplate(
+  source: CompanySource & Pick<Context, "templatesDir">,
+  sharedBy: string,
+  input: ShareTemplateInput,
+): Promise<{ share: TemplateShare; token: string }> {
+  const { botId } = input;
+  const [draft, known] = await Promise.all([draftOf(source, input), knownNames(source.db)]);
+  const copy = withoutPrivate(draft, known, input.details);
+  if (!copy) throw new DetailsUndecided();
+  const files = selectedTemplateFiles(copy.files);
   const sources = templates.readTemplate(files);
   const routineNames = new Map(sources.routines.map((routine) => [routine.id, routine.name]));
   const { id, token } = await storeShare(source.db, {
@@ -102,6 +146,7 @@ export async function shareTemplate(
       instructions: sources.instructions !== null,
       skills: [...input.skills],
       routines: input.routines.map((routine) => routineNames.get(routine) ?? routine),
+      ...(copy.replaced.length > 0 ? { replaced: copy.replaced } : {}),
     },
     sharedBy,
   });
@@ -120,15 +165,17 @@ export async function stopShare(db: Database, id: string): Promise<boolean> {
   return stopped.length > 0;
 }
 
-/** The files an open share holds, by its link's token; null for an unknown or stopped one. */
-export async function sharedFiles(
+/** What an open share answers with, by its link's token; null for an unknown or stopped one. */
+export async function sharedTemplate(
   db: Database,
   token: string,
-): Promise<StoredTemplateFile[] | null> {
+): Promise<TemplateLinkPayload | null> {
   if (!TEMPLATE_TOKEN.test(token)) return null;
   const [row] = await db
-    .select({ files: templateShare.files })
+    .select({ files: templateShare.files, parts: templateShare.parts })
     .from(templateShare)
     .where(and(eq(templateShare.tokenHash, hashOf(token)), isNull(templateShare.stoppedAt)));
-  return row?.files ?? null;
+  return row
+    ? { kind: "novogent-template", version: 1, files: row.files, replaced: countsOf(row.parts) }
+    : null;
 }

@@ -28,6 +28,7 @@ export * from "./bots-page.ts";
 export * from "./bots-pause.ts";
 export * from "./bots-settings.ts";
 export * from "./bots-share.ts";
+export * from "./share-review.ts";
 export * from "./bring-over.ts";
 export * from "./budget.ts";
 export * from "./call.ts";

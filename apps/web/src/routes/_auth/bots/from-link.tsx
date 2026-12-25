@@ -1,7 +1,7 @@
 import { writtenOut } from "@novogent/api/schemas/written-out";
 import type { TemplatePreview } from "@novogent/api/schemas/templates";
 import { TEMPLATE_NAME_MAX } from "@novogent/core";
-import { useTemplateInstall, useTemplateRead } from "@novogent/core/queries";
+import { useReplacedWords, useTemplateInstall, useTemplateRead } from "@novogent/core/queries";
 import { joinList, useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
@@ -116,6 +116,7 @@ function Review({ link, template }: { link: string; template: TemplatePreview })
     open: (botId) => void navigate({ to: "/bots/$botId", params: { botId } }),
   });
   const { answers, busy } = form;
+  const replaced = useReplacedWords()(template.replaced);
 
   return (
     <div data-template-review={template.source} className="mt-2 flex flex-col gap-6">
@@ -248,6 +249,12 @@ function Review({ link, template }: { link: string; template: TemplatePreview })
             </li>
           ))}
         </ListGroup>
+      ) : null}
+
+      {replaced ? (
+        <p data-template-replaced className="px-1 text-footnote text-pretty text-ink-2">
+          {t("botEditor.share.review.byOwner", { what: replaced })}
+        </p>
       ) : null}
 
       {template.leftOut.length > 0 ? (

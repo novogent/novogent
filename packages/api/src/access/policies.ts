@@ -337,6 +337,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     addView: account,
     sources: owner,
     shares: owner,
+    review: owner,
     share: owner,
     stop: owner,
     read: owner,

@@ -13,6 +13,8 @@ import { ListGroup, Row } from "@/components/settings/list";
 import { ListSkeleton, LoadError } from "@/components/states";
 import { SERVER_URL } from "@/lib/server-url";
 
+import { ShareReview } from "./share-review";
+
 type Bot = { id: string; name: string; hue: number };
 
 /**
@@ -60,8 +62,21 @@ function ShareBody({ bot }: { bot: Bot }) {
 function SharePicker({ bot, sources }: { bot: Bot; sources: TemplateSources }) {
   const { t } = useTranslation();
   const hintId = useId();
-  const form = useTemplateShare({ botId: bot.id, sources, origin: SERVER_URL });
-  const { instructions, skills, routines, picked, link, busy } = form;
+  const form = useTemplateShare({ botId: bot.id, sources, origin: SERVER_URL, reviews: true });
+  const { instructions, skills, routines, picked, link, busy, finds } = form;
+  if (finds)
+    return (
+      <div data-share-template>
+        <ShareReview
+          name={bot.name}
+          finds={finds}
+          onChange={form.changeFind}
+          onShare={form.shareReviewed}
+          onBack={form.leaveReview}
+          busy={busy}
+        />
+      </div>
+    );
 
   return (
     <div data-share-template className="flex flex-col gap-6">

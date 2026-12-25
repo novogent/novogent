@@ -11,27 +11,16 @@ import {
   templateSourcesSchema,
   type TemplateChoiceInput,
 } from "../schemas/templates";
+import { holdsKey } from "../templates/keys";
 import { BindingError } from "./bindings";
 
 const privateFile =
   /(?:^|[-_. /])(?:auth|oauth|credentials?|tokens?|secrets?|private|passwords?|api[-_]?key|id_rsa|id_ed25519|env)(?:$|[-_. /])|\.(?:pem|p12|pfx|key|keystore)$/i;
 
-const credentials = [
-  templates.PRIVATE_KEY,
-  /(?:api[-_ ]?key|token|password|passwd|passphrase|secret|credentials?|authorization|cookie|signature|ticket|private[-_ ]?key|session[-_ ]?id|auth|[?&](?:key|sig|code))\\?["']?\s*[:=]\s*\S/i,
-  /\bbearer\s+\S|--(?:password|token|secret|api-key)\s+|:\/\/[^\s/]+@/i,
-  /\b(?:sk-|gh[pousr]_|github_pat_|xox[baprs]-|AKIA|AIza|eyJ)[\w.-]{8,}/,
-];
+const plainText = (text: string) => !text.includes("\0") && Buffer.from(text).toString() === text;
 
-function publicText(text: string) {
-  return (
-    !text.includes("\0") &&
-    Buffer.from(text).toString() === text &&
-    !credentials.some((pattern) => pattern.test(text))
-  );
-}
-
-const filesSchema = templateLinkPayloadSchema.shape.files.refine((files) => {
+/** The files a template may hold, whose texts its owner has not looked through yet. */
+const draftFilesSchema = templateLinkPayloadSchema.shape.files.refine((files) => {
   const paths = new Set<string>();
   let bytes = 0;
   for (const { path, content } of files) {
@@ -44,22 +33,24 @@ const filesSchema = templateLinkPayloadSchema.shape.files.refine((files) => {
       !/^(?:distribution\.yaml|SOUL\.md|cron\/jobs\.json|skills\/[^/]+\/.+)$/.test(path) ||
       path.split("/").some((part) => /[. ]$/.test(part)) ||
       privateFile.test(path) ||
-      !publicText(path) ||
-      !publicText(content)
+      holdsKey(path) ||
+      !plainText(path) ||
+      !plainText(content)
     )
       return false;
     paths.add(key);
   }
   return files.some(({ path }) => path === "distribution.yaml");
 });
+/** The files that go behind a link or into a Bot, which never hold a key. */
+const filesSchema = draftFilesSchema.refine((files) =>
+  files.every(({ content }) => !holdsKey(content)),
+);
 
-const sources = templateSourcesSchema
-  .strict()
-  .extend({
-    skills: z.array(templateSourcesSchema.shape.skills.element.strict()),
-    routines: z.array(templateSourcesSchema.shape.routines.element.strict()),
-  })
-  .refine((value) => publicText(JSON.stringify(value)));
+const sources = templateSourcesSchema.strict().extend({
+  skills: z.array(templateSourcesSchema.shape.skills.element.strict()),
+  routines: z.array(templateSourcesSchema.shape.routines.element.strict()),
+});
 
 export const templateAction = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("sources") }),
@@ -73,7 +64,8 @@ export const templateResult = z.discriminatedUnion("op", [
   z.strictObject({
     op: z.literal("snapshot"),
     value: z.union([
-      z.strictObject({ files: filesSchema }),
+      // Read by an owner first: what they replace is only taken out of the copy after that.
+      z.strictObject({ files: draftFilesSchema }),
       z.strictObject({
         problem: z.enum(["unknown-part", "too-big", "not-template", "unreachable", "gone"]),
       }),
@@ -99,11 +91,13 @@ export function templateDigest(files: readonly templates.TemplateFile[]): string
 
 /** Rebuild the distribution from the chosen parts before it leaves its host. No link, config
  * or unselected text goes to the installer. Hermes owns the list of portable job fields. The Bot's
- * `starters` go with its instructions; left out, they are the ones the files name. */
+ * `starters` go with its instructions; left out, they are the ones the files name. A `draft` may
+ * still hold a key, for its owner to replace. */
 export function selectedTemplateFiles(
   files: templates.TemplateFile[],
   selection?: TemplateChoiceInput,
   starters?: readonly Starter[],
+  { draft = false }: { draft?: boolean } = {},
 ): templates.TemplateFile[] {
   if (new Set(files.map(({ path }) => path.toLowerCase())).size !== files.length) throw invalid();
   const template = templates.readTemplate(files);
@@ -154,7 +148,9 @@ export function selectedTemplateFiles(
   }
   for (const job of jobs) job.name = names.get(String(job.id));
   if (jobs.length) selected.push({ path: "cron/jobs.json", content: JSON.stringify({ jobs }) });
-  const clean = filesSchema.safeParse(templates.templateFiles(selected));
+  const clean = (draft ? draftFilesSchema : filesSchema).safeParse(
+    templates.templateFiles(selected),
+  );
   if (!clean.success || clean.data.length !== selected.length) throw invalid();
   return clean.data;
 }
@@ -179,7 +175,8 @@ export async function executeTemplate(
     case "snapshot":
       try {
         const files = await templates.snapshotTemplate(hub, profile, input.choice);
-        return { op, value: { files: selectedTemplateFiles(files, input.choice) } };
+        const draft = selectedTemplateFiles(files, input.choice, undefined, { draft: true });
+        return { op, value: { files: draft } };
       } catch (error) {
         return {
           op,

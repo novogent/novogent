@@ -52,6 +52,8 @@ export interface StoredTemplateParts {
   instructions: boolean;
   skills: string[];
   routines: string[];
+  /** How many private details of each kind its owner replaced in the copy; left out for none. */
+  replaced?: { kind: string; count: number }[];
 }
 
 /**

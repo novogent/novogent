@@ -19,6 +19,7 @@ const ACT = { timeout: 30_000 };
 const sheet = (page: Page) => page.locator("dialog[open]").last();
 const word = randomBytes(3).toString("hex");
 const ROUTINE = `Template ${word} digest`;
+const ADDRESS = `books.${word}@kuzey-books.com`;
 
 /** The ids of ada's open template links. */
 async function openShares(stack: StackUrls, cookies: readonly StateCookie[]): Promise<string[]> {
@@ -81,7 +82,10 @@ test("a Bot shared by link is reviewed part by part and made again, its routine 
       name: ROUTINE,
       when: { kind: "time", hour: 3, minute: 15, days: [1, 3, 5] },
       timezone: "Europe/Istanbul",
-      from: { kind: "own", instruction: `Write the ${word} digest in one line.` },
+      from: {
+        kind: "own",
+        instruction: `Write the ${word} digest in one line. Send it to ${ADDRESS}. password: ask the office`,
+      },
     },
     cookies,
     60_000,
@@ -109,6 +113,18 @@ test("a Bot shared by link is reviewed part by part and made again, its routine 
     );
     await expect(picker.locator('[role="switch"]').first()).toHaveAttribute("aria-checked", "true");
     await picker.locator("[data-share-create]").click(ACT);
+
+    // The routine's address and its sentence about a password come up before the link is made.
+    const finds = picker.locator("[data-share-review]");
+    const address = finds.locator('[data-share-find="email"]').filter({ hasText: ADDRESS });
+    await expect(address).toBeVisible({ timeout: 60_000 });
+    const sentence = finds.locator('[data-share-find="looksLikeKey"]').filter({
+      hasText: "ask the office",
+    });
+    await sentence.locator('input[type="radio"][value="keep"]').check({ force: true, ...ACT });
+    await expect(sentence.locator('input[name="replacement"]')).toHaveCount(0);
+    await address.locator('input[name="replacement"]').fill("[books]");
+    await finds.locator("[data-share-reviewed]").click(ACT);
     const field = picker.locator('input[name="template-link"]');
     await expect(field).toHaveValue(/\/api\/templates\/[\w-]{43}$/, { timeout: 60_000 });
     const link = await field.inputValue();
@@ -128,6 +144,9 @@ test("a Bot shared by link is reviewed part by part and made again, its routine 
     await expect(review.locator("[data-template-instructions]")).not.toBeEmpty();
     await expect(review.locator("[data-template-routine]")).toHaveCount(1);
     await expect(review.locator("[data-template-routine]")).toContainText(`${word} digest`);
+    await expect(review.locator("[data-template-routine]")).toContainText("Send it to [books].");
+    await expect(review).not.toContainText(ADDRESS);
+    await expect(review.locator("[data-template-replaced]")).toBeVisible();
     await expect(review.locator("[data-template-skill]")).toHaveCount(0);
     await capture("review", async (each) => {
       await readLink(each, link);

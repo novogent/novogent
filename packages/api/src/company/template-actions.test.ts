@@ -27,9 +27,6 @@ test("a template cannot name a different target, carry credentials or write outs
     { path: "skills/brief/credentials.json", content: "{}" },
     { path: "skills/brief/.env", content: "" },
     { path: "skills/brief/skill.md", content: "other" },
-    { path: "SOUL.md", content: "API_KEY=placeholder" },
-    { path: "SOUL.md", content: "Authorization: Bearer placeholder" },
-    { path: "SOUL.md", content: "https://example:placeholder@example.test" },
     { path: "SOUL.md", content: "binary\0text" },
     { path: "SOUL.md", content: "x".repeat(templates.TEMPLATE_MAX_BYTES) },
     { path: "SOUL.md", content: "", config: "unexpected" },
@@ -42,17 +39,16 @@ test("a template cannot name a different target, carry credentials or write outs
       file.path,
     );
   }
-  assert.equal(
-    templateResult.safeParse({
-      op: "sources",
-      value: {
-        instructions: true,
-        skills: [{ name: "brief", description: "password=placeholder" }],
-        routines: [],
-      },
-    }).success,
-    false,
-  );
+  // A key reaches the owner's review and nothing past it.
+  for (const content of [
+    `Authorization: Bearer ${"a1".repeat(12)}`,
+    "https://example:placeholder@example.test",
+  ]) {
+    const files = [manifest, { path: "SOUL.md", content }];
+    assert.equal(templateAction.safeParse({ op: "install", files }).success, false, content);
+    assert.equal(templateResult.safeParse({ op: "snapshot", value: { files } }).success, true);
+    assert.throws(() => selectedTemplateFiles(files), { problem: "not-template" });
+  }
 });
 
 test("a private key is refused, and text full of its openings is read without a stall", () => {

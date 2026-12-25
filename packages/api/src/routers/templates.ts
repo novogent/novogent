@@ -12,6 +12,8 @@ import { wholeStarters } from "../schemas/starters";
 import {
   installTemplateInputSchema,
   newTemplateShareSchema,
+  privateFindSchema,
+  reviewTemplateInputSchema,
   shareTemplateInputSchema,
   templateLinkSchema,
   templatePreviewSchema,
@@ -19,7 +21,13 @@ import {
   templateSourcesSchema,
 } from "../schemas/templates";
 import { readLink } from "../templates/link";
-import { listShares, shareTemplate, stopShare } from "../templates/shares";
+import {
+  DetailsUndecided,
+  listShares,
+  reviewTemplate,
+  shareTemplate,
+  stopShare,
+} from "../templates/shares";
 import { readyMadeRouter } from "./ready-made";
 
 // The ready-made templates (./ready-made), and Bot templates by link (Hermes rung 1: a profile
@@ -78,16 +86,36 @@ export const templatesRouter = {
     .output(z.array(templateShareSchema))
     .handler(({ context, input }) => listShares(context.db, input.botId)),
 
-  /** Shares the chosen parts of the Bot as a template; the answer carries the link's token once. */
+  /** The keys, addresses, numbers, folders and known names the chosen parts say, each in place. */
+  review: superadminProcedure
+    .input(reviewTemplateInputSchema)
+    .output(z.array(privateFindSchema))
+    .errors(TEMPLATE_ERRORS)
+    .handler(({ context, input, errors }) =>
+      reviewTemplate(context, input).catch((error: unknown) => refusal(error, errors)),
+    ),
+
+  /**
+   * Shares the chosen parts of the Bot as a template, with each find of `review` replaced or kept as
+   * its owner chose; the answer carries the link's token once.
+   */
   share: superadminProcedure
     .input(shareTemplateInputSchema)
     .output(newTemplateShareSchema)
-    .errors(TEMPLATE_ERRORS)
-    .handler(async ({ context, input, errors }) => {
-      return shareTemplate(context, context.person.id, input).catch((error: unknown) =>
-        refusal(error, errors),
-      );
-    }),
+    .errors({
+      ...TEMPLATE_ERRORS,
+      DETAILS_UNDECIDED: {
+        status: 409,
+        message:
+          "The shared parts say private details without a choice, or a key that has to be replaced. Read them with templates.review and send one choice for each.",
+      },
+    })
+    .handler(({ context, input, errors }) =>
+      shareTemplate(context, context.person.id, input).catch((error: unknown) => {
+        if (error instanceof DetailsUndecided) throw errors.DETAILS_UNDECIDED();
+        return refusal(error, errors);
+      }),
+    ),
 
   /** Closes a template link; whoever has it can no longer read it. */
   stop: superadminProcedure
@@ -102,7 +130,7 @@ export const templatesRouter = {
     .errors(TEMPLATE_ERRORS)
     .handler(async ({ input, errors }) => {
       try {
-        const { source, files, others } = await readLink(input.link);
+        const { source, files, others, replaced } = await readLink(input.link);
         const whole = selectedTemplateFiles(files);
         const template = templates.readTemplate(whole, [
           ...others,
@@ -122,6 +150,7 @@ export const templatesRouter = {
           })),
           routines: template.routines,
           leftOut: template.leftOut,
+          replaced,
           digest: templateDigest(whole),
         };
       } catch (error) {

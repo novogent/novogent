@@ -9,7 +9,7 @@ import { call, ORPCError } from "@orpc/server";
 
 import type { Context } from "../context";
 import { TEMPLATE_TOKEN } from "../templates/link";
-import { sharedFiles, stopShare, storeShare } from "../templates/shares";
+import { sharedTemplate, stopShare, storeShare } from "../templates/shares";
 import { appRouter } from "./index";
 
 // A template link read the way another Novogent reads it: the shared files come back as a preview
@@ -36,12 +36,10 @@ beforeEach(async () => {
       response.writeHead(200, { "content-type": "application/json" }).end('{"hello":1}');
       return;
     }
-    void sharedFiles(store.db, token).then((files) => {
-      if (!files) response.writeHead(404).end();
+    void sharedTemplate(store.db, token).then((shared) => {
+      if (!shared) response.writeHead(404).end();
       else
-        response
-          .writeHead(200, { "content-type": "application/json" })
-          .end(JSON.stringify({ kind: "novogent-template", version: 1, files }));
+        response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(shared));
     });
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -114,7 +112,12 @@ test("a shared link reads back whole, and stops reading once the share is stoppe
   const { id, token } = await storeShare(store.db, {
     botId,
     files: FILES,
-    parts: { instructions: true, skills: ["ledger"], routines: ["Close the month"] },
+    parts: {
+      instructions: true,
+      skills: ["ledger"],
+      routines: ["Close the month"],
+      replaced: [{ kind: "email", count: 2 }],
+    },
     sharedBy: me.user.id,
   });
   assert.match(token, TEMPLATE_TOKEN);
@@ -123,6 +126,7 @@ test("a shared link reads back whole, and stops reading once the share is stoppe
   const preview = await call(appRouter.templates.read, { link }, signedIn);
   assert.equal(preview.source, "novogent");
   assert.equal(preview.instructions, "You keep the books.");
+  assert.deepEqual(preview.replaced, [{ kind: "email", count: 2 }]);
   assert.deepEqual(
     preview.skills.map((skill) => [skill.name, skill.description]),
     [["ledger", "Balances a ledger"]],

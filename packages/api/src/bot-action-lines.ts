@@ -552,7 +552,10 @@ export const ACTION_LINES: {
       addView: "Add a ready view, so every Bot can draw with it.",
       sources: "Read what of a Bot can go into a template.",
       shares: "List a Bot's template links.",
-      share: "Share a Bot as a template: make its link.",
+      review:
+        "Find the private details in what a Bot would share: keys, addresses, numbers, folders and known names. Read it before `share`.",
+      share:
+        "Share a Bot as a template: make its link. Show the person every find of `review` and send what they chose for each.",
       stop: "Close a template link.",
       read: "Read the template behind a link.",
       install: "Make a Bot from a template link.",
