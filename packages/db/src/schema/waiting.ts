@@ -14,8 +14,11 @@ export const REPAIR_KINDS = ["account", "connection"] as const;
  */
 export const REPAIR_CAUSES = ["credit", "key", "signIn", "model", "none", "down"] as const;
 
-/** Why a piece of work waits. `limit`: until the plan's limit ends. */
-export const HOLD_CAUSES = ["account", "connection", "failures", "limit"] as const;
+/**
+ * Why a piece of work waits. `limit`: until the plan's limit ends. `allowance`: until a limit the
+ * owners set on unattended work has room again.
+ */
+export const HOLD_CAUSES = ["account", "connection", "failures", "limit", "allowance"] as const;
 
 /** A routine that failed because of a repair, for the press that runs it again afterwards. */
 export interface FailedRoutine {
@@ -104,6 +107,9 @@ export const routineWatch = sqliteTable(
     cause: text("cause"),
     failures: integer("failures").default(0).notNull(),
     firstAt: integer("first_at", { mode: "timestamp_ms" }),
+    /** Runs in a row that found nothing to report, and when the first of them was. */
+    quiet: integer("quiet").default(0).notNull(),
+    quietSince: integer("quiet_since", { mode: "timestamp_ms" }),
     /** The connections a good run used, as Hermes names them. */
     sources: text("sources", { mode: "json" })
       .$type<string[]>()

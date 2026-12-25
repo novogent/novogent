@@ -31,6 +31,8 @@ export const botAction = sqliteTable(
     call: text("call"),
     /** A routine or a board card started the turn, not a person's message. */
     unattended: integer("unattended", { mode: "boolean" }).default(false).notNull(),
+    /** Set on the first call of a turn that Hermes refused as a repeat: how often it was made. */
+    repeated: integer("repeated"),
     /** When the tool ran, as the plugin saw it. */
     at: integer("at", { mode: "timestamp_ms" }).default(now).notNull(),
   },

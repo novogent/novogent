@@ -48,6 +48,8 @@ export const operatingPolicy = sqliteTable("operating_policy", {
   holdSends: integer("hold_sends", { mode: "boolean" }).notNull().default(false),
   /** The percent of every subscription Bots leave unused; with 0 they may use all of it. */
   planReserve: integer("plan_reserve").notNull().default(0),
+  /** Bots think only with services a plan covers, so no model call is billed on its own. */
+  plansOnly: integer("plans_only", { mode: "boolean" }).notNull().default(false),
   /** Every Bot's Hermes takes file snapshots its chats restore from; written as approvalMode is. */
   fileSnapshots: integer("file_snapshots", { mode: "boolean" }).notNull().default(true),
   /** When a Bot says, unasked, that a person's approach has a better form; an error it always names. */

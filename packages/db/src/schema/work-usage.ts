@@ -35,6 +35,8 @@ export const workUsage = sqliteTable(
     inputTokens: integer("input_tokens").notNull(),
     outputTokens: integer("output_tokens").notNull(),
     cacheReadTokens: integer("cache_read_tokens").notNull(),
+    /** Text written to the cache; null on a row from before it was read. */
+    cacheWriteTokens: integer("cache_write_tokens"),
     reasoningTokens: integer("reasoning_tokens").notNull(),
     /** Some calls ran on a plan that includes them, so they cost nothing. */
     included: integer("included", { mode: "boolean" }).notNull(),
