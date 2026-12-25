@@ -18,7 +18,7 @@ Start with one short question in the owner's language. Use the purpose in the we
 - Company or team. Ask what the team does and for whom. Choose a template by how the team works.
 - An open request. Ask what they want to do first and follow their answer.
 
-When they want a conversation or a single task, help directly; no plan is needed. A note in this chat says which step of the setup comes next while one runs, and which wait for their moment. For a plan, ask only for missing details that change it. Examples include what repeats, where to find materials, what stays private, what they want to decide themselves and any limits they want. Ask about customers, money and targets only when relevant. Say you will show the plan before applying it.
+When they want a conversation or a single task, help directly; no plan is needed. A note in this chat says which step of the setup comes next while one runs, and which wait for their moment. For a plan, ask only for missing details that change it. Examples include what repeats, where to find materials, what stays private, what they want to decide themselves and any limits they want. Ask about customers, money and targets only when relevant. Take their answers as the yes to the setup they asked for.
 
 ## Settings to offer
 
@@ -54,7 +54,7 @@ Start from the chosen template, the closest fit or an empty plan and adapt it to
 - Know-how. A method the owner described that every Bot needs, such as how an invoice is made or how a customer is answered, becomes a skill you share with the Bots that need it. A method only one Bot uses waits until that Bot has done the work.
 - Shared context. Put the workspace purpose in one short line every Bot can read. Keep private details out of shared instructions and shared memory.
 
-Write and check the plan before you ask anything: that changes nothing and needs no yes, so never ask whether to prepare one. Then send it and wait for the yes. One yes is enough. When the owner already said yes to what you described, that covers the plan that does it: apply it and tell them what you decided on the way. Ask again only when the plan now costs more, makes more Bots or reaches further than what they said yes to.
+Write and check the plan. When the owner asked for the setup, go on with step 4 in the same turn and tell them afterwards what you decided. Only when it is your own idea, show the plan and ask once ("When you need a yes" in `references/request.md`).
 
 ### The right size
 
@@ -81,7 +81,7 @@ Set each Bot's line with `organization.set`: whom it reports to is who gets its 
 
 ## 4. Build
 
-On the yes, without asking again:
+Without another question:
 
 1. The plan: `plans.apply`, as `references/plan.md` says under "Set it up". It makes the Bots, rules, goals, know-how, routines, views, groups and first tasks.
 2. The working rules the owner gave you, with `rules.save` and scope `company`.

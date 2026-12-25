@@ -24,7 +24,7 @@ import { templateLanguageSchema, templateSlugSchema } from "../schemas/template-
 import { templateTextSchema } from "../schemas/templates";
 import type { ApplyContext, ApplyProblem } from "../templates/apply";
 import { templateCatalog } from "../templates/catalog";
-import { planCost } from "../templates/check";
+import { afterCheck, planCost } from "../templates/check";
 import {
   isReady,
   PLAN_FOLDER,
@@ -185,11 +185,13 @@ export const plansRouter = {
       const found = await draftOf(context);
       if (!found) throw errors.NO_PLAN();
       const { plan, issues, changes } = found.draft;
+      const ready = isReady(found.draft);
       return {
-        ready: isReady(found.draft),
+        ready,
         issues,
         changes,
         cost: plan && { start: planCost(startingPlan(plan)), all: planCost(plan) },
+        next: afterCheck(ready),
       };
     }),
 

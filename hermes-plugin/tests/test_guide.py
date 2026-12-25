@@ -81,6 +81,16 @@ class GuideTest(unittest.TestCase):
                     sorted(named - tools - hermes - memory - inputs - named_not_tools), []
                 )
 
+    def test_only_one_page_says_when_to_ask_for_a_yes(self):
+        """A page that made Bots wait on its own terms had them ask twice for what was asked for."""
+        folder = guide.SKILL_MD.parent
+        self.assertIn("### When you need a yes", (folder / "references/request.md").read_text("utf-8"))
+        waits = re.compile(r"wait for (?:the|their|a|an) (?:\w+'s )?(?:yes|approval|go-ahead)|stop and wait", re.I)
+        for path in (guide.SKILL_MD, *sorted((folder / "references").glob("*.md"))):
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if waits.search(line) and "your idea" not in line and "your own idea" not in line:
+                    self.fail(f"{path.name} makes a Bot wait for a yes on its own terms: {line[:160]}")
+
 
 if __name__ == "__main__":
     unittest.main()

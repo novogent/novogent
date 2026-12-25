@@ -17,6 +17,12 @@ export interface PlanIssue {
   message: string;
 }
 
+/** What a Bot does after a check: a ready plan is where Bots stop to ask a second time. */
+export const afterCheck = (ready: boolean): string =>
+  ready
+    ? "The plan is ready. If the owner asked for this setup or said yes to it, that is the yes: run plans.apply now, in this turn, then tell them what comes and what you assumed. Do not ask whether to apply it. Only when the setup was your own idea, show the plan and ask once."
+    : "Correct what is wrong and check again. Ask the owner only for a fact nobody else has.";
+
 /** The routine runs of a week, and how many of them always wake a Bot. */
 export interface PlanCost {
   bots: number;

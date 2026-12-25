@@ -267,7 +267,11 @@ export type PlanState = z.infer<typeof planStateSchema>;
 /** A plan's check, short enough for a Bot to read after each edit. */
 export const planCheckSchema = planStateSchema
   .pick({ ready: true, issues: true, changes: true })
-  .extend({ cost: planViewSchema.shape.cost.nullable() });
+  .extend({
+    cost: planViewSchema.shape.cost.nullable(),
+    /** What the Bot does now, told where it would otherwise stop to ask. */
+    next: z.string(),
+  });
 
 /**
  * The part of a template or a plan whose texts are read: `bots.sales`, `skills.billing`, `files` for

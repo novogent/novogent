@@ -33,7 +33,7 @@ A routine of the main Bot runs this once a month. Change only what the facts sup
 
 Make what an undo brings back yourself, in this run, and say what you did: a routine's time, check, instruction or who checks it, work moved to the Bot that should have it, a Bot's instructions, its skills, its directory entry, your own rules. What this run has no right to do, ask for once with `escalate`: for an owner's action such as a Bot's place in the chart, its tools or the policy, set `for_owner` true with the action and its input, one request each, so that a yes makes the change.
 
-Three things wait for a person's yes: removing a Bot, which nobody can undo, adding one, which costs money, and turning off what somebody still reads.
+Three things a review only suggests, because they are your own idea: removing a Bot, which nobody can undo, adding one, which costs money, and turning off what somebody still reads.
 
 Read your last review first with `routines.runs`. When a change it made did not help, take it back and say so. A change somebody took back stays back.
 

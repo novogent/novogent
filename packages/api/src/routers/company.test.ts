@@ -1142,7 +1142,8 @@ test("the advice setting changes what Bots volunteer without changing how they c
     assert.ok(conduct.length <= CONDUCT_MAX_CHARS);
     assert.match(conduct, /Always name errors. Confirm sound work when asked/);
     assert.match(conduct, /check that what it relies on is there/);
-    assert.match(conduct, /Before 5 or 6, unless they asked for it, say why in one sentence/);
+    assert.match(conduct, /A request is the yes to all it takes, new Bots included/);
+    assert.match(conduct, /Only when 5 or 6 is your own idea, ask once/);
     assert.match(conduct, /What is free and can be undone, do and tell/);
     assert.match(conduct, /choose the best permitted method, act and verify/);
     assert.equal(policy, renderPolicy(DEFAULT_POLICY));

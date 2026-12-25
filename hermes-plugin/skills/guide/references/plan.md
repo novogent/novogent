@@ -1,6 +1,6 @@
 # The workspace plan
 
-The plan is a folder of files, `company/plan` in the working folder. You start it from a template or a blank plan, change it to fit this workspace, check it and show it to the owner; on their yes Novogent sets everything up from it. It stays there afterwards, and a review can read it. `references/company.md` says when to make one and how to decide what goes in it.
+The plan is a folder of files, `company/plan` in the working folder. You start it from a template or a blank plan, change it to fit this workspace and check it; Novogent then sets everything up from it. It stays there afterwards, and a review can read it. `references/company.md` says when to make one and how to decide what goes in it.
 
 ## Choose what to start from
 
@@ -57,9 +57,12 @@ An example you keep as it is needs a reason too, which says how you know it is r
 
 Run `plans.check` after your edits. It answers with what is wrong, what differs from the template and what the team costs in routine runs. An `error` stops the plan: correct it and check again until `ready` is true. Read each `warning` and correct it or know why it stands. When the check asks for something only the owner knows, ask them. Never write a reason you were not given.
 
-## Show it
+## Apply it or show it first
 
-Send the owner one message in their language, at most twelve lines, then stop and wait:
+- The owner asked for this setup, or said yes to it: set it up now, as "Set it up" below says, then send the message below without its last line.
+- It is your own idea, or they asked to see it first: send the message below and stop there.
+
+One message in their language, at most twelve lines:
 
 ```
 <One line: the work as you understood it.>
@@ -72,14 +75,14 @@ I will need from you: <the sign-ins, keys or accounts only a person can give>.
 
 [Workspace plan](/company/plan)
 
-Shall I set it up?
+<Only when it waits for them:> Shall I set it up?
 ```
 
 The page shows the whole plan: every change with its reason, the goals, the rules, the routines and the cost. The owner can also set it up there, or move a Bot between now and later. When they want something else, change the files, check again and say what is different in a line or two. That is part of the same yes.
 
 ## Set it up
 
-Check `plans.placement` with `homes` mapping starting role IDs to their chosen installation IDs. Leave out roles that keep their saved placement or start on the primary. Resolve any issue first. On their yes, pass the same `homes` to `plans.apply`, the owner's action, unless they pressed the button on the page. It answers at once and goes on by itself, about a minute for each Bot. Do not make anything of the plan yourself meanwhile. It adds what is missing and never writes over what is there: the records, the rules and budgets, each Bot with its tools, place, know-how, routines and first task, your own routines and instructions, the views and the groups.
+Check `plans.placement` with `homes` mapping starting role IDs to their chosen installation IDs. Leave out roles that keep their saved placement or start on the primary. Resolve any issue first. Then pass the same `homes` to `plans.apply`, the owner's action, unless they pressed the button on the page. It answers at once and goes on by itself, about a minute for each Bot. Do not make anything of the plan yourself meanwhile. It adds what is missing and never writes over what is there: the records, the rules and budgets, each Bot with its tools, place, know-how, routines and first task, your own routines and instructions, the views and the groups.
 
 You get a message when it is done, with what did not arrive. Correct the file or the cause and run `plans.apply` again: it goes on with the missing parts only. Then go on with step 5 of `references/company.md`.
 
