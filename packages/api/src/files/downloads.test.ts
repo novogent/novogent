@@ -80,6 +80,11 @@ test("the Files list separates namesakes, serves only grants from the issuing ho
   await assert.rejects(read(two.id, remote.path), { code: "NOT_FOUND" });
   const next = (await list()).files[0];
   assert.ok(next);
+  assert.equal(
+    readFileRef(next.path)?.path,
+    readFileRef(remote.path)?.path,
+    "a file on another computer keeps its id, so its versions stay with it",
+  );
   await installations.disconnect(id);
   const partial = await list();
   assert.equal(partial.partial, true);

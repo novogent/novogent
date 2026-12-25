@@ -1,3 +1,5 @@
+import { setTimeout } from "node:timers/promises";
+
 import { NoSuchTopic } from "@novogent/hermes";
 import { z } from "zod";
 
@@ -12,10 +14,14 @@ import { historyFields } from "../company/history-actions";
 import { attributeHistory } from "../company/identity";
 import { prepareSlides } from "../documents/slides";
 import { chatPlace, FileSeal } from "../files/refs";
+import { keepHandedOver, withVersions } from "../files/versions";
 import { protectedProcedure } from "../index";
 import { helperStepsSchema, historyPageSchema } from "../schemas/chat";
 import { askedPageSchema, chatFindsSchema, type ChatFinds } from "../schemas/chat-finds";
 import { personId } from "../schemas/person";
+
+/** The longest an opening chat waits for a hand-over to be copied. */
+const COPY_WAIT_MS = 1_500;
 
 export const chatHistoryRouter = {
   /** A page of the chat's stored history, oldest first; `cursor` reads the page before it. */
@@ -39,7 +45,14 @@ export const chatHistoryRouter = {
         reply.result.items,
         botId,
       );
-      if (!input.cursor) prepareSlides(context, botId, items);
+      const place = { botId, topic: topic ?? null };
+      if (!input.cursor) {
+        prepareSlides(context, botId, items);
+        // The server copies a hand-over as its reply ends; this catches up what it was not up for.
+        // A slow copy goes on behind the answer, which then counts it the next time.
+        const kept = keepHandedOver(context, place, items).catch(() => undefined);
+        await Promise.race([kept, setTimeout(COPY_WAIT_MS, undefined, { ref: false })]);
+      }
       const seal = await FileSeal.of(context, botId, chatPlace(topic));
       return {
         items: seal.history(
@@ -52,7 +65,11 @@ export const chatHistoryRouter = {
               await attachBackups(
                 context.db,
                 botId,
-                await markFailedSteps(context.db, botId, items),
+                await markFailedSteps(
+                  context.db,
+                  botId,
+                  await withVersions(context.db, place, items),
+                ),
               ),
             ),
           ),

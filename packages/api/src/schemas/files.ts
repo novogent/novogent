@@ -4,6 +4,7 @@ import { botIdSchema } from "./bots";
 import { deliverableSchema } from "./chat";
 import { FILE_CATEGORIES } from "./file-kinds";
 import { fileRefSchema } from "./file-ref";
+import { heldVersionsSchema } from "./file-versions";
 import { FOLDER_PATH_MAX, isFolderPath } from "./folder-path";
 
 /**
@@ -219,6 +220,8 @@ export const handedOverSchema = z.object({
       folderPath: z.string().optional(),
       /** When the reply that handed it over was written (ms); null when Hermes did not say. */
       at: z.number().nullable(),
+      /** What the server keeps of the file as it was handed over before (`fileVersions`). */
+      versions: heldVersionsSchema.optional(),
     }),
   ),
   /** Some Bots' chats could not be read. */

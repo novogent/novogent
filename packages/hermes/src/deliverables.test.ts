@@ -1,6 +1,6 @@
 import { ImageRefused, readImage } from "./files.ts";
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
@@ -13,6 +13,7 @@ import {
   readDeliverable,
   readPreview,
   readRecording,
+  replaceDeliverable,
 } from "./deliverables.ts";
 
 let base = "";
@@ -42,6 +43,22 @@ before(async () => {
 });
 
 after(() => rm(base, { recursive: true, force: true }));
+
+test("a handed-over file takes earlier content, and a path outside the folders takes none", async () => {
+  const folder = join(workspace, "again");
+  await mkdir(folder);
+  const path = join(folder, "offer.md");
+  await writeFile(path, "second");
+  await replaceDeliverable(install(), owner(), path, Buffer.from("first"));
+  assert.equal(await readFile(path, "utf8"), "first");
+  assert.deepEqual(await readdir(folder), ["offer.md"], "no draft stays behind");
+  for (const other of [join(base, "outside.pdf"), join(folder, "never-there.md")])
+    await assert.rejects(
+      replaceDeliverable(install(), owner(), other, Buffer.from("x")),
+      DeliverableRefused,
+    );
+  assert.equal(await readFile(join(base, "outside.pdf"), "utf8"), "pdf");
+});
 
 test("a MEDIA line and a bare path hand files over and leave the reply's words", async () => {
   const chart = join(home, "cache", "scratch", "q3.png");

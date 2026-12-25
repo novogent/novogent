@@ -15,6 +15,7 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 
 import type { Access } from "../access/access";
 import { askerId, standingBehind, type Asker } from "../access/authority";
+import { dropVersionsIn } from "../files/versions";
 import { rosterWatch } from "../live/roster";
 import { TRASH_DAYS, type TrashItem } from "../schemas/trash";
 import type { Topic } from "../schemas/topics";
@@ -386,6 +387,7 @@ async function forgetBot(source: CompanySource, row: Row): Promise<void> {
     .from(trash)
     .where(and(eq(trash.botId, botId), eq(trash.kind, "topic")));
   for (const { topic } of topics) if (topic) await forgetTopic(db, { botId, topic });
+  await db.transaction((tx) => dropVersionsIn(tx, { botId }), { behavior: "immediate" });
   await db.delete(trash).where(eq(trash.botId, botId));
   await db.delete(workHold).where(eq(workHold.botId, botId));
   decisionDesk(source).ruleChanged(await ruleDesk(db).forgetBot(botId));

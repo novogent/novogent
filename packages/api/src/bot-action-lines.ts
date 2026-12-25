@@ -762,6 +762,19 @@ export const ACTION_LINES: {
       webhooksLeft: "Read which routines somebody who is no owner any more can still start.",
     },
   },
+  fileVersions: {
+    about:
+      "Earlier versions of a file you handed over in a chat: read, open, go back to one, how much space they take.",
+    actions: {
+      read: "List the kept versions of a file handed over in a chat, by the id files.handedOver gives.",
+      open: "Read one earlier version of a file.",
+      use: "Put an earlier version back in the file's place, as its newest version.",
+      forget:
+        "Only a person does this, on their own device: delete a file's kept versions for good.",
+      space: "Read how much space all kept versions take and may take.",
+      setSpace: "Set how much space all kept versions may take, in bytes.",
+    },
+  },
   files: {
     about:
       "The company's working folder: list, read and write text, move, remove, restore, search.",

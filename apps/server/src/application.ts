@@ -17,6 +17,7 @@ import { keepAwakeDesk } from "@novogent/api/keep-awake";
 import { watchStream } from "@novogent/api/live/stream";
 import { BOT_IMAGE_ROUTE, serveBotImage } from "@novogent/api/bot-image";
 import { FOLDER_ARCHIVE_ROUTE, serveFolderArchive } from "@novogent/api/files/archive";
+import { followHandedOver } from "@novogent/api/files/follow-versions";
 import { FOLDER_FILE_ROUTE, serveFolderFile } from "@novogent/api/files/raw";
 import {
   handleMemoryModelCall,
@@ -317,6 +318,7 @@ export async function workspaceApplication(
     let keepingAwake: Promise<void> | undefined;
     let stopBackups: (() => void) | undefined;
     let stopLimiting: (() => void) | undefined;
+    let stopVersions: (() => void) | undefined;
     let stopReleases: (() => void) | undefined;
     let stopRenewing: (() => void) | undefined;
 
@@ -333,6 +335,7 @@ export async function workspaceApplication(
           log,
         });
         stopLimiting = limitEverySender({ db, installations, hermes }, log);
+        stopVersions = followHandedOver(serverContext, log);
         push = startPush(services);
         carryOn.start().catch((error: unknown) => log(`carry on: ${String(error)}`));
         // Messages held for a stopped Bot go once its stop ends, which this desk tells of.
@@ -360,6 +363,7 @@ export async function workspaceApplication(
         stopReleases?.();
         stopRenewing?.();
         stopLimiting?.();
+        stopVersions?.();
         const notifier = await push;
         notifier?.stop();
         await Promise.all([keepingAwake, notifier?.idle()]);

@@ -489,6 +489,16 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     audio: filtered(NAMED_IN),
     preview: filtered(NAMED_IN),
   },
+  // An earlier version opens for the people of the conversation it was handed over in, as the file
+  // itself does; the one person or the host answers for deleting them.
+  fileVersions: {
+    read: filtered(NAMED_IN),
+    open: filtered(NAMED_IN),
+    use: filtered(NAMED_IN),
+    forget: filtered(NAMED_IN),
+    space: owner,
+    setSpace: owner,
+  },
   // A new Bot reaches the machine it runs on, and a copy or an export carries another Bot's
   // instructions with it, so only an owner copies, brings in or removes one. Anyone else who may
   // make a Bot gets one whose commands run in a container (`company/provision.ts`).

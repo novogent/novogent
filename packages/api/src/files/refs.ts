@@ -4,8 +4,10 @@ import { posix, win32 } from "node:path";
 import { BOT_CHAT, holderOf, solePerson } from "@novogent/auth/conversations";
 import { FULL_REACH, readReach } from "@novogent/auth/bot-reach";
 import type { Database } from "@novogent/db";
+import { fileVersion, handedFile } from "@novogent/db/schema/file-versions";
 import { BotConnection } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
+import { and, eq, isNotNull, max } from "drizzle-orm";
 
 import type { Access } from "../access/access";
 import { workspaceFrameKey } from "../apps/frame";
@@ -157,7 +159,11 @@ function signedBy(source: Keyed, text: string, use: SignedFor): FileRef | null {
 
 export const noSuchFile = () => new ORPCError("NOT_FOUND", { message: "No such file." });
 
-async function mayOpen(source: Reader, { botId, place }: FileRef): Promise<boolean> {
+/** Whether the reader is in the conversation that named a file. */
+export async function mayOpen(
+  source: Reader,
+  { botId, place }: Pick<FileRef, "botId" | "place">,
+): Promise<boolean> {
   const { access, db } = source;
   const { person } = access;
   if (!person) return false;
@@ -173,6 +179,24 @@ async function mayOpen(source: Reader, { botId, place }: FileRef): Promise<boole
     );
   if (id && (await sharedTopic(db, access, botId, id))) return true;
   return access.may(botId, "message") && (await holderOf(db, botId, id || BOT_CHAT)) === person.id;
+}
+
+/** When the conversation last went back to an earlier version of the file (ms), which wrote it anew. */
+async function wentBackAt(db: Database, { botId, place, path }: FileRef): Promise<number> {
+  if (!place.startsWith("chat:")) return 0;
+  const [row] = await db
+    .select({ at: max(fileVersion.at) })
+    .from(fileVersion)
+    .innerJoin(handedFile, eq(handedFile.id, fileVersion.fileId))
+    .where(
+      and(
+        eq(handedFile.botId, botId),
+        eq(handedFile.topic, place.slice("chat:".length)),
+        eq(handedFile.path, path),
+        isNotNull(fileVersion.fromAt),
+      ),
+    );
+  return row?.at?.getTime() ?? 0;
 }
 
 /**
@@ -198,7 +222,7 @@ export async function openFileRef(
   return {
     path: ref.path,
     name: ref.name,
-    ...(alone ? {} : { before: ref.at }),
+    ...(alone ? {} : { before: Math.max(ref.at, await wentBackAt(source.db, ref)) }),
     ...(files ? {} : { folder: false }),
   };
 }

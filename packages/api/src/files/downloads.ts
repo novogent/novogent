@@ -191,18 +191,36 @@ function body(
   return { summary: { type, name, size: bytes.length, hash: digest(bytes), mime }, bytes };
 }
 
+/**
+ * The id a company knows a file on this computer by: the same for one path, so what it keeps of the
+ * file stays with it, and nothing without a grant for it.
+ */
+function lastingId(profile: string, path: string, door: Grant["door"]): string {
+  const hex = digest(Buffer.from(JSON.stringify([profile, path, door])));
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    `8${hex.slice(13, 16)}`,
+    `8${hex.slice(17, 20)}`,
+    hex.slice(20, 32),
+  ].join("-");
+}
+
 /** A profile portrait has a fixed Hermes asset name. Other files require a recipient grant. */
 export class OfferedFiles {
   private readonly grants = new Map<string, Grant>();
 
   private async issue(
     source: string,
+    bot: BotConnection,
     path: string,
     door: Grant["door"],
-    key: string = randomUUID(),
+    key: string = lastingId(bot.profile, path, door),
   ) {
     const version = await revision(path).catch(() => null);
     if (!version) return null;
+    // Set anew, so one just named again is the last to be let go.
+    this.grants.delete(key);
     this.grants.set(key, { source, path, version, door });
     if (this.grants.size > 4096) {
       const oldest = this.grants.keys().next().value;
@@ -218,6 +236,7 @@ export class OfferedFiles {
     if (!named) return;
     await this.issue(
       source,
+      bot,
       named,
       upload.kind === "image" ? "image" : "attachment",
       JSON.stringify([source, path]),
@@ -230,7 +249,7 @@ export class OfferedFiles {
         ? join(bot.workspace, path)
         : stagedPath(bot, path);
     // Keep an expired card in the transcript without disclosing whether a named path exists.
-    return (named && (await this.issue(source, named, door))) ?? randomUUID();
+    return (named && (await this.issue(source, bot, named, door))) ?? randomUUID();
   }
 
   /** A page a reply draws is named from the working folder, unlike a file it hands over. */
@@ -306,7 +325,7 @@ export class OfferedFiles {
     if (query.door === "handed") {
       const listed: z.infer<typeof handed> = [];
       for (const { path, name, kind, size, at } of await offers(hub, bot, query.topic)) {
-        const id = await this.issue(source, path, "deliverable");
+        const id = await this.issue(source, bot, path, "deliverable");
         if (id) listed.push({ name, kind, size, at, path: id });
       }
       return body("handed", "", Buffer.from(JSON.stringify(listed)));

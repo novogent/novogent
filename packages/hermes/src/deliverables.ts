@@ -1,4 +1,5 @@
-import { open, realpath, stat } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { open, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, extname, isAbsolute, join, relative, sep } from "node:path";
 
@@ -264,6 +265,29 @@ export async function readDeliverable(
   if (!EXTENSIONS.includes(extname(file.name).toLowerCase()))
     throw new DeliverableRefused("not a deliverable name");
   return file;
+}
+
+/**
+ * Writes `bytes` in the place of a file a Bot handed over, under the rules it is read with. The file
+ * must be there still: whoever reads it meanwhile gets all of the old content or all of the new.
+ */
+export async function replaceDeliverable(
+  install: HermesInstall,
+  bot: FileOwner,
+  path: string,
+  bytes: Uint8Array,
+): Promise<void> {
+  const real = await servable(path, await fileRoots(install, bot, "reply"));
+  const info = real ? await stat(real).catch(() => null) : null;
+  if (!real || !info?.isFile() || !EXTENSIONS.includes(extname(real).toLowerCase()))
+    throw new DeliverableRefused("outside the folders a chat's files are read from");
+  const next = join(dirname(real), `.${randomUUID()}.tmp`);
+  try {
+    await writeFile(next, bytes, { flag: "wx", mode: info.mode & 0o777 });
+    await rename(next, real);
+  } finally {
+    await rm(next, { force: true });
+  }
 }
 
 /**

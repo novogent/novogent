@@ -35,6 +35,7 @@ import { templatesRouter } from "./templates";
 import { transferRouter } from "./transfer";
 import { trashRouter } from "./trash";
 import { filesRouter } from "./files";
+import { fileVersionsRouter } from "./file-versions";
 import { botAdminRouter } from "./bot-admin";
 import { modelsRouter } from "./models";
 import { setupRouter } from "./setup";
@@ -127,6 +128,7 @@ const company = {
 const shared = {
   transfer: transferRouter,
   files: filesRouter,
+  fileVersions: fileVersionsRouter,
   documents: documentsRouter,
   botAdmin: botAdminRouter,
   models: modelsRouter,

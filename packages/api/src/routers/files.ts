@@ -5,6 +5,7 @@ import { directoryParts, type CompanySource } from "../company/installations";
 import type { Access } from "../access/access";
 import { offeredNow, offers, readOffered, refused, type FileDoor } from "../files/downloads";
 import { chatPlace, FileSeal, noSuchFile, openFileRef } from "../files/refs";
+import { heldVersions } from "../files/versions";
 import { uploadName } from "../files/upload-names";
 import { BOT_CHAT, readConversations } from "@novogent/auth/conversations";
 import { folder } from "@novogent/hermes";
@@ -15,6 +16,7 @@ import { pageStyles, pageVersion } from "../company/page-styles";
 import { personProcedure, protectedProcedure } from "../index";
 import { DRAWN_MAX_BYTES, SENT_MAX_BYTES, slidesViewSchema } from "../schemas/documents";
 import { categoryExtensions } from "../schemas/file-kinds";
+import type { HeldVersions } from "../schemas/file-versions";
 import {
   archiveInputSchema,
   archiveMeasureSchema,
@@ -104,9 +106,14 @@ async function handedOver(
             const topic = main === BOT_CHAT ? null : main;
             try {
               const seal = await FileSeal.of(context, botId, chatPlace(topic));
+              const held = await heldVersions(context.db, { botId, topic });
               const signed = <F extends { path: string; name: string; at: number | null }>(
                 file: F,
-              ): F => ({ ...file, path: seal.path(file.path, file.at ?? 0, file.name) });
+              ): F & { versions?: HeldVersions } => ({
+                ...file,
+                versions: held.get(file.path),
+                path: seal.path(file.path, file.at ?? 0, file.name),
+              });
               if ("signal" in home) {
                 const result = await home.download(bot, { door: "handed", topic }, signal);
                 if (result.kind !== "handed") throw new BindingError("mismatch");

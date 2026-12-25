@@ -5,6 +5,7 @@ import { botIdSchema, busyInputSchema } from "./bots";
 import { carryOnSchema } from "./carry-on";
 import { connectionOperationSchema } from "./connections";
 import { previewRefSchema } from "./file-ref";
+import { heldVersionsSchema } from "./file-versions";
 import { cardIdSchema } from "./hub";
 import { lookoutNoteSchema } from "./lookout";
 import { memoryStandingSchema, missingPartSchema } from "./missing-parts";
@@ -535,6 +536,8 @@ export const deliverableSchema = z.object({
   size: z.number().int().nonnegative(),
   /** Its path inside the company's working folder, when it is there: the Files page opens it. */
   folderPath: z.string().optional(),
+  /** What the server keeps of the file as it was handed over before (`fileVersions`). */
+  versions: heldVersionsSchema.optional(),
 });
 export type Deliverable = z.infer<typeof deliverableSchema>;
 
