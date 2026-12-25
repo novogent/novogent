@@ -5,7 +5,7 @@ import type { Locator, Page } from "@playwright/test";
 
 import { createBot, rpc } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
-import { createdChat } from "../../src/chat.ts";
+import { createdChat, expectWritten } from "../../src/chat.ts";
 import { devHermesHome } from "../../src/paths.ts";
 import { checkBotPlacement } from "../../src/model-homes.ts";
 import { expect, test, useDevelopmentBots } from "../../src/test.ts";
@@ -250,9 +250,7 @@ test("a Bot is made from scratch, edited, exported, brought back in and deleted"
       const buttons = page.locator("[data-starters] button");
       await expect(buttons).toHaveText(["Check a page"], { timeout: 60_000 });
       await buttons.first().click(ACT);
-      await expect(page.locator("#composer"), "the message waits for the person").toHaveValue(
-        "Check this page for me. The address:",
-      );
+      await expectWritten(page.locator("#composer"), "Check this page for me. The address:", ACT);
       await page.locator("#composer").fill("", ACT);
     });
 
