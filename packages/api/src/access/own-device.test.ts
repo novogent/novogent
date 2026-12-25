@@ -58,6 +58,7 @@ const refusals = (): [action: string, input: Record<string, unknown>, page: stri
   ["remoteAccess.change", { kind: "lan" }, "/settings/remote-access"],
   ["accounts.saveServer", modelServer, "/settings/models"],
   ["connections.addByAddress", { botId, ...address }, `/bots/${botId}/connections`],
+  ["connections.connectApp", { botId, app: "gmail" }, `/bots/${botId}/connections`],
   ["connections.respond", { botId, operationId: "op", answer: approve }, `/bots/${botId}`],
   ["messaging.allow", { botId, ...request }, `/bots/${botId}/messaging`],
   ["memory.answerWrite", { botId, ...write }, `/bots/${botId}/memory`],
@@ -85,6 +86,7 @@ test("the owner's own session passes, and a Bot still turns a gate on", async ()
   const passes: Promise<unknown>[] = [
     call(appRouter.accounts.saveServer, modelServer, asOwner()),
     call(appRouter.connections.addByAddress, { botId, ...address, signIn: "none" }, asOwner()),
+    call(appRouter.connections.connectApp, { botId, app: "gmail" }, asOwner()),
     call(appRouter.connections.respond, { botId, operationId: "op", answer: approve }, asOwner()),
     call(appRouter.messaging.allow, { botId, ...request }, asOwner()),
     call(appRouter.memory.answerWrite, { botId, ...write, kind: "memory" }, asOwner()),
@@ -110,6 +112,7 @@ test("a call an owner makes on their own device is known before anybody is asked
     remoteAccess.change,
     accounts.saveServer,
     connections.addByAddress,
+    connections.connectApp,
     connections.respond,
     messaging.allow,
     memory.answerWrite,

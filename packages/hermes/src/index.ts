@@ -114,6 +114,7 @@ export * as apart from "./apart";
 export * as reach from "./reach";
 export * as mcp from "./mcp";
 export * as connections from "./connectors";
+export * as hosted from "./hosted-apps";
 export * as vault from "./vault";
 export * as accounts from "./accounts";
 export * as localModels from "./local-models";

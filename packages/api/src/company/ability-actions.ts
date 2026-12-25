@@ -18,6 +18,7 @@ import { computerAction, computerResult, executeComputer } from "./computer-acti
 
 import { speechAction, speechResult, executeSpeech } from "./speech-actions";
 import { connectionAction, connectionResult, executeConnection } from "./connection-actions";
+import { hostedAppAction, hostedAppResult, executeHostedApp } from "./hosted-app-actions";
 
 import { scanAction, scanResult, executeScan } from "./scan-actions";
 
@@ -36,6 +37,7 @@ export const abilityRequest = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("password"), action: passwordAction }),
   z.strictObject({ kind: z.literal("scan"), action: scanAction }),
   z.strictObject({ kind: z.literal("connection"), action: connectionAction }),
+  z.strictObject({ kind: z.literal("hostedApp"), action: hostedAppAction }),
   z.strictObject({ kind: z.literal("speech"), action: speechAction }),
   z.strictObject({ kind: z.literal("computer"), action: computerAction }),
   z.strictObject({ kind: z.literal("messaging"), action: messagingAction }),
@@ -61,6 +63,7 @@ export const abilityReply = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("password"), result: passwordResult }),
   z.strictObject({ kind: z.literal("scan"), result: scanResult }),
   z.strictObject({ kind: z.literal("connection"), result: connectionResult }),
+  z.strictObject({ kind: z.literal("hostedApp"), result: hostedAppResult }),
   z.strictObject({ kind: z.literal("speech"), result: speechResult }),
   z.strictObject({ kind: z.literal("computer"), result: computerResult }),
   z.strictObject({ kind: z.literal("messaging"), result: messagingResult }),
@@ -100,6 +103,8 @@ export async function executeAbility(
       return { kind, result: await executeScan(hub, profile, input.action) };
     case "connection":
       return { kind, result: await executeConnection(hub, profile, input.action, lifetime) };
+    case "hostedApp":
+      return { kind, result: await executeHostedApp(hub, profile, input.action) };
     case "speech":
       return { kind, result: await executeSpeech(hub, profile, input.action, lifetime) };
     case "computer":

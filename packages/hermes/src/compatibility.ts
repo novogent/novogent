@@ -139,7 +139,13 @@ export const HERMES_CALLS = {
   ],
   connections: [
     "connection.respond",
+    "connectors.accounts",
+    "connectors.accounts.remove",
+    "connectors.accounts.rename",
+    "connectors.catalog",
+    "connectors.connect",
     "connectors.operation.status",
+    "connectors.tools",
     "reload.mcp",
     "GET /api/mcp/oauth/callback/{}",
     "GET /api/mcp/oauth/flows/{}",

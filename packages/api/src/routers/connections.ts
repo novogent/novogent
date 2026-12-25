@@ -1,5 +1,5 @@
 import { BindingError } from "../company/bindings";
-import { runConnectionAction } from "../company/ability-dispatch";
+import { runConnectionAction, runHostedAppAction } from "../company/ability-dispatch";
 import { byAddress, callback } from "../company/connection-actions";
 import {
   beginConnection,
@@ -29,13 +29,27 @@ import {
   signInReturnSchema,
   signInStateSchema,
 } from "../schemas/connections";
+import {
+  hostedAccountIdSchema,
+  hostedAccountNameSchema,
+  hostedAppSlugSchema,
+  hostedAppsSchema,
+  hostedConnectResultSchema,
+  hostedOperationSchema,
+  hostedRenameResultSchema,
+  hostedSignInSchema,
+  hostedToolSchema,
+} from "../schemas/hosted-apps";
 import { botIdSchema } from "../schemas/bots";
 
 // Connections are per Bot: Hermes keeps each profile's MCP servers and their sign-ins in that
-// profile, so every signed-in person may change them for any Bot, as with the Bot's chat.
+// profile, so every signed-in person may change them for any Bot, as with the Bot's chat. The apps
+// Hermes connects through its maker are not: every Bot on the same computer reaches their accounts.
 
 const botInput = z.object({ botId: botIdSchema });
 const connectionInput = botInput.extend({ connection: connectionNameSchema });
+const appInput = botInput.extend({ app: hostedAppSlugSchema });
+const accountInput = botInput.extend({ accountId: hostedAccountIdSchema });
 
 /**
  * The sign-in comes back with its code to the return page, so it may only point at an origin this
@@ -241,6 +255,96 @@ export const connectionsRouter = {
       );
       if (reply.op !== "chooseTools") throw new BindingError("mismatch");
       return { saved: reply.saved };
+    }),
+
+  /** The apps Hermes connects through Nous Research, and the accounts the Bot's computer has. */
+  apps: protectedProcedure
+    .input(botInput)
+    .output(hostedAppsSchema)
+    .handler(async ({ context, input, signal }) => {
+      return (await runHostedAppAction(context, input.botId, { op: "list" }, signal)).value;
+    }),
+
+  /**
+   * What a Bot can do with an app. Asking makes the computer known to Nous Research, without a name
+   * or an address, when nothing there is connected yet, so an owner asks and a page does not by itself.
+   */
+  appTools: superadminProcedure
+    .input(appInput)
+    .output(z.object({ tools: z.array(hostedToolSchema) }))
+    .handler(async ({ context, input, signal }) => {
+      const { tools } = await runHostedAppAction(
+        context,
+        input.botId,
+        { op: "tools", app: input.app },
+        signal,
+      );
+      return { tools };
+    }),
+
+  /**
+   * Starts an app's sign-in: of a first account, of a further one with a name of its own, or of the
+   * account `accountId` again.
+   */
+  connectApp: superadminProcedure
+    .use(
+      onOwnDevice("/bots/$botId/connections", {
+        also: "Your manage_connections tool shows them a card with the sign-in in the chat.",
+      }),
+    )
+    .input(
+      appInput
+        .extend({
+          name: hostedAccountNameSchema.optional(),
+          accountId: hostedAccountIdSchema.optional(),
+        })
+        .refine(({ name, accountId }) => !name || !accountId),
+    )
+    .output(hostedConnectResultSchema)
+    .handler(async ({ context, input }) => {
+      const { botId, ...sign } = input;
+      return (await runHostedAppAction(context, botId, { op: "connect", ...sign })).result;
+    }),
+
+  /** How an app's sign-in stands, also after Hermes let it go. */
+  appSignIn: superadminProcedure
+    .input(
+      appInput.extend({
+        operationId: hostedOperationSchema,
+        accountId: hostedAccountIdSchema.nullable(),
+      }),
+    )
+    .output(hostedSignInSchema)
+    .handler(async ({ context, input, signal }) => {
+      const { botId, ...open } = input;
+      return (await runHostedAppAction(context, botId, { op: "status", ...open }, signal)).result;
+    }),
+
+  cancelAppSignIn: superadminProcedure
+    .input(appInput.extend({ operationId: hostedOperationSchema }))
+    .output(z.object({ cancelled: z.boolean() }))
+    .handler(async ({ context, input }) => {
+      const { botId, ...open } = input;
+      await runHostedAppAction(context, botId, { op: "cancel", ...open });
+      return { cancelled: true };
+    }),
+
+  renameApp: superadminProcedure
+    .input(accountInput.extend({ name: hostedAccountNameSchema }))
+    .output(hostedRenameResultSchema)
+    .handler(async ({ context, input }) => {
+      const { botId, ...account } = input;
+      return (await runHostedAppAction(context, botId, { op: "rename", ...account })).result;
+    }),
+
+  /** Takes an account away from every Bot on the computer; only a new sign-in brings it back. */
+  removeApp: superadminProcedure
+    .input(accountInput)
+    .output(z.object({ removed: z.boolean() }))
+    .handler(async ({ context, input }) => {
+      const { botId, accountId } = input;
+      await runHostedAppAction(context, botId, { op: "remove", accountId });
+      return { removed: true };
     }),
 
   /** The current state of a connection the Bot asked for in its chat, or null once Hermes let it go. */

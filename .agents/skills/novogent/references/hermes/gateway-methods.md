@@ -49,8 +49,10 @@ Methods Novogent calls, with their status in the installed docs at Hermes 1.1.0:
 | `config.set` `yolo` | Served, with a session | `setAskFirst` (`bots.setAskFirst`): `on` stops asking in the Bot Chat only; the shared gateway refuses this key with a `scope` |
 | `approval.respond`, `clarify.respond` | Served (canonical prompt) | `respond` for an ask from an `approval.request` or `clarify.request` event |
 | `reload.mcp` | Served | `mcp.reloadServers` after a connection changes |
-| `connectors.operation.status` | Served for a held session | the connection card reads its operation |
-| `connection.respond` | Served for a held session | the connection card answers |
+| `connectors.operation.status` | Served for a held session; older handler for the account's own | the connection card reads its operation; `hosted.hostedSignIn` reads a sign-in the Connections page started, which answers `4004` from the moment it ends |
+| `connection.respond` | Served for a held session; older handler for the account's own | the connection card answers; `hosted.cancelHosted` ends such a sign-in |
+| `connectors.catalog`, `connectors.accounts` | Older handler | the everyday apps and the accounts of the Bot's home ([hosted-apps.ts](../../../../../packages/hermes/src/hosted-apps.ts)); `-32601` or `CONNECTORS_UNAVAILABLE` reads as "none on this Hermes" |
+| `connectors.connect` (owner `account`), `connectors.tools`, `connectors.accounts.rename`, `connectors.accounts.remove` | Older handler | signing in to an app, what a Bot can do with it, its accounts; each makes the home's anonymous identity at Nous Research when it has none, so none runs without an owner's press |
 | `vault.list`, `vault.sources` | Older handler | Passwords; `-32601` reads as "not on this Hermes" |
 | `vault.add`, `vault.remove` | Older handler | Passwords: save and remove an item |
 | `vault.source.set` | Older handler | Passwords: a password manager on or off |

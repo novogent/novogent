@@ -21,6 +21,7 @@ import type { ComputerAction, ComputerResult } from "./computer-actions";
 
 import type { SpeechAction, SpeechResult } from "./speech-actions";
 import type { ConnectionAction, ConnectionResult } from "./connection-actions";
+import type { HostedAppAction, HostedAppResult } from "./hosted-app-actions";
 
 import type { ScanAction, ScanResult } from "./scan-actions";
 
@@ -98,6 +99,19 @@ export async function runConnectionAction(
   const reply = await atBot(source, id, { kind: "connection", action }, signal);
   if (reply.kind !== "connection" || reply.result.op !== action.op)
     throw new BindingError("mismatch");
+  return reply.result;
+}
+
+export async function runHostedAppAction<T extends HostedAppAction>(
+  source: CompanySource,
+  id: string,
+  action: T,
+  signal?: AbortSignal,
+): Promise<Extract<HostedAppResult, { op: T["op"] }>> {
+  const isAnswer = (result: HostedAppResult): result is Extract<HostedAppResult, { op: T["op"] }> =>
+    result.op === action.op;
+  const reply = await atBot(source, id, { kind: "hostedApp", action }, signal);
+  if (reply.kind !== "hostedApp" || !isAnswer(reply.result)) throw new BindingError("mismatch");
   return reply.result;
 }
 

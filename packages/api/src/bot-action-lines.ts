@@ -195,11 +195,11 @@ export const ACTION_LINES: {
       "Connections (MCP servers) a Bot uses, such as Gmail or Notion: add, sign in, turn on or off, remove.",
     actions: {
       overview:
-        "List the connections a Bot has and the ones Novogent can connect, such as Gmail, Notion or Slack.",
+        "List the connections a Bot has and the ones Novogent can connect, such as Notion or Linear. Gmail, Google Calendar and Slack are in connections.apps.",
       summary: "Read how many of a Bot's connections are on and which still need a sign-in.",
       health: "Check that a Bot's connection works and list its tools.",
       connect:
-        "Connect a service to a Bot, such as Gmail or Notion, or sign in to it again. A connection that signs in in a browser is connected by the person on the Bot's Connections page.",
+        "Connect a service to a Bot, such as Notion or Linear, or sign in to it again. A connection that signs in in a browser is connected by the person on the Bot's Connections page.",
       addByAddress:
         "Add a connection to a Bot by its address (an MCP server's URL). An owner does it on their own device.",
       signIn: "Read how a connection's sign-in is going.",
@@ -209,6 +209,15 @@ export const ACTION_LINES: {
       tools: "List a connection's tools and which of them a Bot gets.",
       setTools: "Choose which of a connection's tools a Bot gets.",
       remove: "Remove a connection from a Bot.",
+      apps: "List the everyday apps Hermes connects through Nous Research, such as Gmail, Google Calendar and Slack, and the accounts every Bot on this computer can use.",
+      appTools: "List what a Bot can read, change and delete in an everyday app.",
+      connectApp:
+        "Sign in to an everyday app, such as Gmail or Google Calendar. An owner does it on their own device; your manage_connections tool shows them a card for it.",
+      appSignIn: "Read how an everyday app's sign-in is going.",
+      cancelAppSignIn: "Stop an everyday app's sign-in.",
+      renameApp: "Rename an everyday app's account, in lowercase letters, digits and dashes.",
+      removeApp:
+        "Remove an everyday app's account from every Bot on the computer. Only a new sign-in brings it back.",
       operation: "Read a connection the Bot asked for in its chat.",
       respond:
         "Answer a connection card in a Bot's chat. An owner does it on their own device, never a Bot.",

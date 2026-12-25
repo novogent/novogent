@@ -1,5 +1,5 @@
 import { connectionName, isSecureReturn } from "@novogent/core";
-import { useBotConnections } from "@novogent/core/queries";
+import { useBotConnections, useHostedApps } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { buttonVariants } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
@@ -8,13 +8,15 @@ import { ChevronLeft } from "lucide-react";
 
 import { BotGate, useBotRights } from "@/components/bot-page/rights";
 import { AddressForm } from "@/components/connections/address-form";
+import { AppDetail } from "@/components/connections/app-detail";
 import { BotSubpage, useBotOf } from "@/components/connections/bot-subpage";
 import { ConnectionDetail } from "@/components/connections/connection-detail";
 import { ConnectionsList } from "@/components/connections/connections-list";
 import { openSignInWindow } from "@/components/connections/sign-in-window";
 import { ListSkeleton, LoadError, Notice } from "@/components/states";
 
-type Search = { connection?: string; add?: "address" };
+/** `app` is one Hermes connects through its maker; `connection` one this Bot has for itself. */
+type Search = { connection?: string; add?: "address"; app?: string };
 
 export const Route = createFileRoute("/_auth/bots/$botId/connections")({
   validateSearch: (search: Record<string, unknown>): Search => ({
@@ -23,6 +25,10 @@ export const Route = createFileRoute("/_auth/bots/$botId/connections")({
         ? search.connection
         : undefined,
     add: search.add === "address" ? "address" : undefined,
+    app:
+      typeof search.app === "string" && /^[a-z0-9][a-z0-9_-]{0,127}$/.test(search.app)
+        ? search.app
+        : undefined,
   }),
   component: ConnectionsRoute,
 });
@@ -52,8 +58,30 @@ function ConnectionsScreen() {
     onRemoved: () => void navigate({ search: {} }),
   });
   const { overview, data } = page;
+  const apps = useHostedApps(botId, "", owner);
+
+  const appBody = (slug: string) => {
+    if (apps.loading) return <ListSkeleton rows={4} />;
+    if (apps.failed) {
+      return <LoadError message={t("connections.apps.loadFailed")} onRetry={apps.retry} />;
+    }
+    const app = apps.appOf(slug);
+    if (!app) return <Notice>{t("connections.noMatch", { query: slug })}</Notice>;
+    return (
+      <AppDetail
+        key={slug}
+        botId={botId}
+        name={name}
+        app={app}
+        accounts={apps.accountsOf(slug)}
+        canChange={owner}
+        direct={page.entryOf(slug) !== undefined}
+      />
+    );
+  };
 
   const body = () => {
+    if (search.app) return appBody(search.app);
     if (overview.isPending) return <ListSkeleton rows={5} />;
     if (overview.isError) {
       return (
@@ -125,7 +153,8 @@ function ConnectionsScreen() {
     );
   };
 
-  const nested = search.connection !== undefined || search.add !== undefined;
+  const nested =
+    search.connection !== undefined || search.add !== undefined || search.app !== undefined;
 
   return (
     <BotSubpage

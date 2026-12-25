@@ -64,6 +64,7 @@ export * from "./group-people.ts";
 export * from "./group-room.ts";
 export * from "./goals.ts";
 export * from "./headcount.ts";
+export * from "./hosted-apps.ts";
 export * from "./hub-board.ts";
 export * from "./hub-cards.ts";
 export * from "./kept-answers.ts";

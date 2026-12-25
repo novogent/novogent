@@ -47,6 +47,7 @@ import {
   hermesHealth,
   hermesSettings,
   hermesStatus,
+  hosted,
   isWorking,
   kanban,
   keys,
@@ -1334,6 +1335,23 @@ console.log(`where Bots work: ${JSON.stringify(surveyed)}`);
 const reload = await reloadPlugins(hub.install, "default");
 if (reload !== "reloaded") fail(`reload-plugins for the main profile: ${reload}`);
 console.log("reload-plugins: the gateway loaded the main profile's plugins again");
+
+// The apps Hermes connects through its maker. Only the calls that leave no trace there run: a
+// connect, an app's tools, a rename and a removal would each make this machine known to it.
+const everyday =
+  (await hosted
+    .hostedApps(bot)
+    .catch((error: unknown) => fail(`everyday apps: ${String(error)}`))) ??
+  fail("everyday apps: this Hermes has them turned off");
+if (!everyday.apps.some((app) => app.slug === "gmail"))
+  fail(`everyday apps: Gmail is not among the ${everyday.apps.length} listed`);
+const gone = { app: "gmail", operationId: "no-such-operation", accountId: null };
+const ended = await hosted.hostedSignIn(bot, gone);
+if (ended.state !== "unknown") fail(`everyday apps: an unknown sign-in reads as ${ended.state}`);
+await hosted.cancelHosted(bot, gone);
+console.log(
+  `everyday apps: ${everyday.apps.length} listed, ${everyday.accounts.length} accounts; a sign-in Hermes does not hold reads as unknown`,
+);
 
 // Kanban through the API host, as the Board, an escalation and its answer move a card. The card
 // has no assignee, so no worker takes it, and it is archived at the end. The board's event socket
