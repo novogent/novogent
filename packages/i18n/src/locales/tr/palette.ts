@@ -138,6 +138,9 @@ export const palette: Catalog["palette"] = {
     abilities: "{{name}} neler yapabiliyor",
     connections: "{{name}} Bot’unun bağlantıları",
     passwords: "{{name}} Bot’unun şifreleri",
+    mail: "{{name}} Bot’unun e-posta adresi",
+    meetings: "{{name}} Bot’unun toplantı notları",
+    conversations: "{{name}} Bot’unun başka yerlerdeki sohbetleri",
   },
   botScreenWords: {
     about: "profil düzenle model ayrıntılar",
@@ -148,6 +151,9 @@ export const palette: Catalog["palette"] = {
     abilities: "beceriler araçlar bilgi",
     connections: "hizmetler entegrasyonlar bağla giriş",
     passwords: "girişler kartlar adresler",
+    mail: "posta mail ilet gelen kutusu",
+    meetings: "görüşme google meet özet kararlar tutanak",
+    conversations: "mesajlaşma uygulamaları telegram whatsapp slack oku",
   },
   commands: {
     giveTask: "Bir iş ver",

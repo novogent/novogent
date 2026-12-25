@@ -41,6 +41,7 @@ import {
   UserRound,
   UserRoundPlus,
   Users,
+  Video,
   type LucideIcon,
 } from "lucide-react";
 
@@ -82,6 +83,9 @@ const SCREEN_ICONS: Record<BotScreen, LucideIcon> = {
   abilities: Sparkles,
   connections: LayoutGrid,
   passwords: KeyRound,
+  mail: Mail,
+  meetings: Video,
+  conversations: MessagesSquare,
 };
 
 const THEME_ICONS: Record<Theme, LucideIcon> = { system: Monitor, light: Sun, dark: Moon };

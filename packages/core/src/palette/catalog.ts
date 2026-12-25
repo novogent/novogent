@@ -33,6 +33,9 @@ export const BOT_SCREENS = [
   "abilities",
   "connections",
   "passwords",
+  "mail",
+  "meetings",
+  "conversations",
 ] as const;
 export type BotScreen = (typeof BOT_SCREENS)[number];
 
@@ -45,6 +48,9 @@ const SCREEN_NEEDS: Record<Exclude<BotScreen, "about">, "see" | "assign" | "mana
   abilities: "manage",
   connections: "manage",
   passwords: "manage",
+  mail: "assign",
+  meetings: "assign",
+  conversations: "owner",
 };
 
 /** What choosing an entry does. */

@@ -136,6 +136,9 @@ export const palette = {
     abilities: "What {{name}} can do",
     connections: "{{name}}’s connections",
     passwords: "{{name}}’s passwords",
+    mail: "{{name}}’s mail address",
+    meetings: "{{name}}’s meeting notes",
+    conversations: "{{name}}’s conversations elsewhere",
   },
   botScreenWords: {
     about: "profile edit model details",
@@ -146,6 +149,9 @@ export const palette = {
     abilities: "skills tools know-how",
     connections: "services integrations connect sign in",
     passwords: "logins cards addresses",
+    mail: "email forward inbox mailbox",
+    meetings: "call google meet summary decisions minutes",
+    conversations: "messaging apps telegram whatsapp slack chats read",
   },
   commands: {
     giveTask: "Give a task",

@@ -26,6 +26,8 @@ import {
   ListFilter,
   LogOut,
   type LucideIcon,
+  Mail,
+  MessagesSquare,
   Moon,
   Plus,
   Server,
@@ -37,6 +39,7 @@ import {
   UserRound,
   UserRoundPlus,
   Users,
+  Video,
 } from "lucide-react-native";
 import { Uniwind, useUniwind } from "uniwind";
 
@@ -55,6 +58,9 @@ export const LACKS: readonly (PalettePage | BotScreen)[] = [
   "writing",
   "mailAddresses",
   "following",
+  "mail",
+  "meetings",
+  "conversations",
 ];
 
 const PAGE_ICONS = new Map<string, LucideIcon>([
@@ -77,6 +83,9 @@ const SCREENS: Record<BotScreen, { to: string; icon: LucideIcon }> = {
   abilities: { to: "abilities", icon: Sparkles },
   connections: { to: "connections", icon: LayoutGrid },
   passwords: { to: "passwords", icon: KeyRound },
+  mail: { to: "mail", icon: Mail },
+  meetings: { to: "meetings", icon: Video },
+  conversations: { to: "conversations", icon: MessagesSquare },
 };
 
 const THEMES: Record<Theme, LucideIcon> = { system: Smartphone, light: Sun, dark: Moon };
