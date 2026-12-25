@@ -37,11 +37,11 @@ appId: com.novogent.bot
     timeout: 20000
 - tapOn:
     id: "choice-person:.*"
-    index: 0
+    text: "Smoke check.*"
 - extendedWaitUntil:
     visible: "Undo|Geri al"
     timeout: 20000
-# The person now leads a team, whose level stands in their detail.
+# The owner, first in the chart, now leads a team, whose level stands in their detail.
 - waitForAnimationToEnd
 - tapOn:
     id: "member-person:.*"

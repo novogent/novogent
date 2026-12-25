@@ -67,6 +67,23 @@ appId: com.novogent.bot
           notVisible:
             id: "picked-retry"
           timeout: 30000
+# Apple's picker, newest picture first.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: "(Photo|Foto).*, .*"
+          timeout: 20000
+      - waitForAnimationToEnd
+      - tapOn:
+          text: "(Photo|Foto)[^,]*, [^,]*, [^,]*"
+          index: 0
+      - takeScreenshot: photo-picked
+      - tapOn: "Done|Add|Bitti|Ekle"
+      - extendedWaitUntil:
+          notVisible: "(Photo|Foto)[^,]*, [^,]*, [^,]*"
+          timeout: 20000
 - tapOn:
     id: "composer"
 - inputText: ${output.word}
@@ -76,7 +93,11 @@ appId: com.novogent.bot
     visible:
       text: "(?s).*Fake reply: .The user sent an image.*"
     timeout: 60000
-- hideKeyboard
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
 - tapOn:
     id: "push-later"
     optional: true

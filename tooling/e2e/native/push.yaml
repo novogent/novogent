@@ -21,8 +21,12 @@ appId: com.novogent.bot
 - inputText: "Hello"
 - tapOn:
     text: "Send|Gönder"
-# It waits for the keyboard to go.
-- hideKeyboard
+# It waits for the keyboard to go. An iPhone simulator may show none.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
 - extendedWaitUntil:
     visible:
       id: "push-offer"

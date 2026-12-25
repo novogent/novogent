@@ -63,7 +63,13 @@ appId: com.novogent.bot
       DO: approvals
       TEXT: ${output.approvals}
 
-- hideKeyboard
+# Only on Android: with no keyboard on an iPhone, `hideKeyboard` presses the middle of the screen,
+# which here is a choice of the open question.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
 - tapOn:
     id: "push-later"
     optional: true
@@ -78,7 +84,11 @@ appId: com.novogent.bot
     visible:
       id: "ask-choice-0"
     timeout: 60000
-- hideKeyboard
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
 - tapOn:
     id: "ask-choice-0"
 - extendedWaitUntil:
@@ -99,7 +109,11 @@ appId: com.novogent.bot
 - tapOn:
     id: "ask-answer"
 - inputText: "Keep it short"
-- hideKeyboard
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
 - tapOn:
     id: "ask-send"
 - extendedWaitUntil:
@@ -124,7 +138,11 @@ appId: com.novogent.bot
     visible:
       text: "(?s).*The request says.*|(?s).*addKey went.*"
     timeout: 60000
-- hideKeyboard
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
 # The card stands over the Bot's long reply.
 - scrollUntilVisible:
     element:
@@ -139,7 +157,11 @@ appId: com.novogent.bot
     id: "secret-0"
 - inputText: "phone-value-7319"
 - takeScreenshot: asks-secret
-- hideKeyboard
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
 - tapOn:
     id: "secret-save"
 - tapOn:
@@ -195,7 +217,11 @@ appId: com.novogent.bot
 - assertVisible:
     id: "budget-limit"
     text: "750"
-- hideKeyboard
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
 - scrollUntilVisible:
     element:
       id: "save-budget"
