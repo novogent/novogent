@@ -131,6 +131,26 @@ test("a try the server broke off in a Bot's chat is never repeated by itself", a
   assert.equal((await desk.list("deniz"))[0]?.problem, "unknown");
 });
 
+test("a try that throws leaves the message with its writer, not on its way", async () => {
+  const { clock, make } = deskWith(() => {
+    throw new Error("The database is locked");
+  });
+  const desk = make();
+  const { id } = await desk.set("deniz", {
+    chat: ada,
+    text: "The offer",
+    files: [],
+    sendAt: START + HOUR,
+  });
+  clock.now = START + HOUR;
+  await desk.start();
+  const [kept] = await desk.list("deniz");
+  assert.deepEqual([kept?.state, kept?.problem], ["unsent", "unknown"]);
+  assert.equal(await desk.sendNow("deniz", id), "unknown");
+  desk.stop();
+  assert.equal((await desk.list("deniz"))[0]?.state, "unsent");
+});
+
 test("refusals of a chat become the reason its writer reads", () => {
   assert.deepEqual(outcomeOf(new ORPCError("FORBIDDEN")), { kind: "problem", problem: "gone" });
   assert.deepEqual(outcomeOf(new ORPCError("BUDGET_STOPPED", { status: 409 })), {

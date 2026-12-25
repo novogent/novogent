@@ -132,7 +132,7 @@ export class LaterDesk {
       // A group takes one key once, so it is simply sent again; a Bot's chat may hold it already.
       if (isGroup(row.chat)) await this.put(row, { state: "waiting" });
       else await this.keep(row, "unknown");
-    await this.look();
+    await this.watch();
   }
 
   stop(): void {
@@ -317,9 +317,20 @@ export class LaterDesk {
   }
 
   private wake(): void {
-    void this.look().catch((error: unknown) =>
-      this.options.log?.(`later: messages were not looked at (${String(error)})`),
-    );
+    void this.watch();
+  }
+
+  /** Looks once; a look that broke off is made again, or what waits would stay until a restart. */
+  private async watch(): Promise<void> {
+    try {
+      await this.look();
+    } catch (error) {
+      this.options.log?.(`later: messages were not looked at (${String(error)})`);
+      if (this.stopped) return;
+      if (this.timer) clearTimeout(this.timer);
+      this.timer = setTimeout(() => this.wake(), AGAIN_MS);
+      this.timer.unref?.();
+    }
   }
 
   /** Sends what is due, each chat's in their order, and times the next. */
@@ -402,15 +413,22 @@ export class LaterDesk {
     await this.put(claimed, { state: "waiting" });
   }
 
-  private send({ id, userId, chat, text, audience, version }: Row): Promise<LaterOutcome> {
-    return this.options.send({
-      userId,
-      chat,
-      text,
-      audience,
-      key: `later-${id}-${version}`,
-      files: () => this.bytesOf(id),
-    });
+  private async send(row: Row): Promise<LaterOutcome> {
+    const { id, userId, chat, text, audience, version } = row;
+    try {
+      return await this.options.send({
+        userId,
+        chat,
+        text,
+        audience,
+        key: `later-${id}-${version}`,
+        files: () => this.bytesOf(id),
+      });
+    } catch (error) {
+      // Left as it is, the message would show as on its way until the server starts again.
+      this.options.log?.(`later: a message broke off on its way (${String(error)})`);
+      return { kind: "problem", problem: "unknown" };
+    }
   }
 
   private async bytesOf(messageId: string): Promise<LaterBytes[]> {

@@ -68,13 +68,19 @@ export function RoomScreen({ groupId }: { groupId: string }) {
     setQuotes(() => []);
     stick();
   }, [setDraft, setQuotes, stick]);
+  const written = useRef(draft);
+  useEffect(() => {
+    written.current = draft;
+  }, [draft]);
   const onBack = useCallback(
     (words: string, files: GroupUpload[]) => {
-      composer.current?.setText(words);
+      // Into the draft, which the group keeps when the person has left it, over what came since.
+      const since = written.current.trim();
+      setDraft(since ? `${words}\n\n${since}` : words);
+      setQuotes((held) => [...quotes, ...held]);
       composer.current?.addFiles(files.map(({ file }) => file));
-      setQuotes(() => quotes);
     },
-    [quotes, setQuotes],
+    [quotes, setDraft, setQuotes],
   );
   const view = useRoom({
     groupId,
