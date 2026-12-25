@@ -84,6 +84,43 @@ test("a task says when it is done and who checks it, and its page changes both",
   await expect(page.locator("#card-done-when")).toHaveCount(0);
 });
 
+test("several tasks are picked and archived at once, and one Undo brings them back", async ({
+  page,
+  stack,
+  owner,
+}) => {
+  const { cookies } = await owner.session();
+  const ids: string[] = [];
+  for (const name of ["Smoke pick one", "Smoke pick two"]) {
+    const input = { title: `${name} ${tag}`, botId: null };
+    const { id } = (await rpc(stack, "board/create", input, cookies)) as { id: string };
+    made.push(id);
+    ids.push(id);
+  }
+  const statuses = () =>
+    Promise.all(
+      ids.map(
+        async (id) =>
+          ((await rpc(stack, "board/card", { id }, cookies)) as { status: string }).status,
+      ),
+    );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/board?column=ready");
+  await page.locator('[data-action="board-menu"]').click();
+  await page.locator('[data-action="select-cards"]').click();
+  const bar = page.locator("[data-selection-bar]");
+  await expect(bar.locator('[data-action="archive-picked"]')).toBeDisabled();
+  // A press on the card picks it, and so does its own mark.
+  await page.locator(`[id="card-${ids[0]}"]`).click();
+  await page.locator(`input[data-pick="${ids[1]}"]`).check({ force: true });
+  await expect(page).toHaveURL(/\/board\?column=ready$/);
+  await bar.locator('[data-action="archive-picked"]').click();
+  await expect(bar).toHaveCount(0);
+  await expect.poll(statuses).toEqual(["archived", "archived"]);
+  await page.locator("[data-sonner-toast]").first().locator("[data-action]").click();
+  await expect.poll(statuses).toEqual(["ready", "ready"]);
+});
+
 test("sending finished work back names the later tasks first, and Undo puts them back", async ({
   page,
   stack,

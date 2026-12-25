@@ -7,8 +7,10 @@ import {
   useBoardColumns,
   useBoardLive,
   useCardFacts,
+  useManyCards,
   useMoveCard,
   type CardAround,
+  type ManyCards,
   type ShownColumn,
 } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
@@ -29,6 +31,7 @@ import {
 
 import { BotFace } from "@/components/bot-face";
 import { Page } from "@/components/page";
+import { PickMark } from "@/components/pick-mark";
 import { useWide } from "@/components/shell/browser";
 import { Menu, MenuContent, MenuTrigger } from "@/components/shell/menu";
 import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states";
@@ -36,6 +39,7 @@ import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states
 import { CARD_PANEL, CardPanel } from "./card-page";
 import { BoardDrag, useCardDrag, useColumnDrop } from "./drag";
 import { useBoardBots } from "./live";
+import { BoardMenu, ManyBar } from "./many";
 import { BlockSheet, MoveItems, sendsBack } from "./moves";
 import { NewCardSheet } from "./new-card";
 import {
@@ -85,28 +89,53 @@ function Reason({ text, size }: { text: string; size: "wide" | "phone" }) {
   );
 }
 
-/** A card's place in its list: held, it drags onto another column (or a column's pill) and floats. */
+/**
+ * A card's place in its list: held, it drags onto another column (or a column's pill) and floats.
+ * While several are picked, a press anywhere on it picks it or lets it go.
+ */
 function CardItem({
   card,
+  many,
   className,
   children,
 }: {
   card: BoardCard;
+  many: ManyCards;
   className: string;
   children: ReactNode;
 }) {
-  const drag = useCardDrag(card);
+  const { t } = useTranslation();
+  const drag = useCardDrag(card, many.picking);
   return (
     <li
       ref={drag.ref}
-      onClickCapture={drag.onClickCapture}
+      onClickCapture={(event) => {
+        drag.onClickCapture(event);
+        if (!many.picking || event.isPropagationStopped()) return;
+        // The mark is a checkbox and answers its own press.
+        if ((event.target as Element).closest("[data-pick-place]")) return;
+        event.preventDefault();
+        event.stopPropagation();
+        many.toggle(card.id);
+      }}
       className={cn(
         className,
         "select-none [-webkit-touch-callout:none]",
         drag.isDragging && "shadow-float",
+        many.has(card.id) && "ring-2 ring-ink",
       )}
     >
       {children}
+      {many.picking ? (
+        <span data-pick-place className="absolute end-1 top-1">
+          <PickMark
+            label={t("board.many.pick", { title: card.title })}
+            checked={many.has(card.id)}
+            onChange={() => many.toggle(card.id)}
+            data-pick={card.id}
+          />
+        </span>
+      ) : null}
     </li>
   );
 }
@@ -120,18 +149,20 @@ function WideCard({
   card,
   around,
   selected,
+  many,
   onPick,
 }: {
   card: BoardCard;
   around: CardAround;
   selected: boolean;
+  many: ManyCards;
   onPick: Pick;
 }) {
   const { t } = useTranslation();
   const [menu, setMenu] = useState(false);
   const { bot, name, reason, time } = useCardFacts(card, around);
   return (
-    <CardItem card={card} className="group/card relative rounded-xl">
+    <CardItem card={card} many={many} className="group/card relative rounded-xl">
       <Link
         to="/board"
         search={(prev) => ({ ...prev, card: selected ? undefined : card.id })}
@@ -139,6 +170,7 @@ function WideCard({
         id={`card-${card.id}`}
         data-status={card.status}
         draggable={false}
+        tabIndex={many.picking ? -1 : undefined}
         aria-expanded={selected}
         aria-controls={selected ? CARD_PANEL : undefined}
         className={cn(
@@ -185,7 +217,7 @@ function WideCard({
           {time ? <span className="tabular-nums">{time}</span> : null}
         </span>
       </Link>
-      {card.transferTo ? null : (
+      {card.transferTo || many.picking ? null : (
         <Menu open={menu} onOpenChange={setMenu}>
           <MenuTrigger
             data-card-menu={card.id}
@@ -219,11 +251,13 @@ function Lane({
   column,
   around,
   selected,
+  many,
   onPick,
 }: {
   column: ShownColumn;
   around: CardAround;
   selected: string | undefined;
+  many: ManyCards;
   onPick: Pick;
 }) {
   const { t } = useTranslation();
@@ -286,6 +320,7 @@ function Lane({
             card={card}
             around={around}
             selected={selected === card.id}
+            many={many}
             onPick={onPick}
           />
         ))}
@@ -326,12 +361,14 @@ function WideBoard({
   columns,
   around,
   search,
+  many,
   onSearch,
   onPick,
 }: {
   columns: ShownColumn[];
   around: CardAround;
   search: BoardSearch;
+  many: ManyCards;
   onSearch: (next: Partial<BoardSearch>) => void;
   onPick: Pick;
 }) {
@@ -381,13 +418,21 @@ function WideBoard({
     : columns;
   return (
     <>
-      <FilterPills
-        label={t("board.byBot")}
-        value={chosen ?? ""}
-        options={options}
-        onChange={(next) => onSearch({ bot: next === "" ? undefined : next })}
-        className="flex-wrap"
-      />
+      {many.picking ? (
+        <ManyBar
+          many={many}
+          shown={shown.flatMap((column) => column.cards)}
+          bots={[...around.bots.values()]}
+        />
+      ) : (
+        <FilterPills
+          label={t("board.byBot")}
+          value={chosen ?? ""}
+          options={options}
+          onChange={(next) => onSearch({ bot: next === "" ? undefined : next })}
+          className="flex-wrap"
+        />
+      )}
       <div
         id="board"
         ref={lanes}
@@ -399,6 +444,7 @@ function WideBoard({
             column={column}
             around={around}
             selected={search.card}
+            many={many}
             onPick={onPick}
           />
         ))}
@@ -409,22 +455,31 @@ function WideBoard({
 
 /**
  * A card on a phone: its Bot and team, when, its title and what to know, then where it stands. It
- * opens the card's page; held, it drags onto a column's pill.
+ * opens the card's page; held, it drags onto a column's pill, or is picked when let go in place.
  */
-function PhoneCard({ card, around }: { card: BoardCard; around: CardAround }) {
+function PhoneCard({
+  card,
+  around,
+  many,
+}: {
+  card: BoardCard;
+  around: CardAround;
+  many: ManyCards;
+}) {
   const { t } = useTranslation();
   const { bot, name, reason, time } = useCardFacts(card, around);
   return (
-    <CardItem card={card} className="rounded-3xl">
+    <CardItem card={card} many={many} className="relative rounded-3xl">
       <Link
         to="/board/$cardId"
         params={{ cardId: card.id }}
         id={`card-${card.id}`}
         data-status={card.status}
         draggable={false}
+        tabIndex={many.picking ? -1 : undefined}
         className="pressable block card px-4 py-3.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
       >
-        <span className="flex items-center gap-2">
+        <span className={cn("flex items-center gap-2", many.picking && "pe-8")}>
           <CardFace bot={bot} size={28} status={card.status} />
           <span className="min-w-0 flex-1 truncate text-footnote">
             <span className="font-medium">{name}</span>
@@ -508,12 +563,14 @@ function PhoneBoard({
   columns,
   around,
   chosen,
+  many,
   dragging,
   onSearch,
 }: {
   columns: ShownColumn[];
   around: CardAround;
   chosen: BoardColumn;
+  many: ManyCards;
   dragging: boolean;
   onSearch: (next: Partial<BoardSearch>) => void;
 }) {
@@ -536,6 +593,7 @@ function PhoneBoard({
     }));
   return (
     <>
+      {many.picking ? <ManyBar many={many} shown={cards} bots={[...around.bots.values()]} /> : null}
       <div
         ref={pills}
         className="[&_[data-drop=over]]:ring-2 [&_[data-drop=over]]:ring-focus-ring [&_[data-drop=over]]:ring-inset [&_[data-drop=takes]]:ring-[1.5px] [&_[data-drop=takes]]:ring-line-strong [&_[data-drop=takes]]:ring-inset"
@@ -559,7 +617,7 @@ function PhoneBoard({
           ) : (
             <ul className="flex flex-col gap-2.5">
               {cards.map((card) => (
-                <PhoneCard key={card.id} card={card} around={around} />
+                <PhoneCard key={card.id} card={card} around={around} many={many} />
               ))}
             </ul>
           )}
@@ -595,6 +653,7 @@ export function BoardScreen({
   const [returning, setReturning] = useState<{ id: string; title: string } | null>(null);
   const [dragging, setDragging] = useState(false);
   const { move } = useMoveCard();
+  const many = useManyCards(cards, team.bots);
   useBoardLive();
   const showActions = size > 0 || partial;
   const cardSearch = useCardSearch(!wide && size > 0);
@@ -622,26 +681,32 @@ export function BoardScreen({
       search={cardSearch.search}
       aside={
         wide && showActions ? (
-          <MainAction
-            data-action="add-card"
-            icon={<Plus aria-hidden />}
-            onClick={() => setAdding(true)}
-          >
-            {t("board.add")}
-          </MainAction>
+          <span className="flex items-center gap-2">
+            <BoardMenu onSelect={() => many.start()} />
+            <MainAction
+              data-action="add-card"
+              icon={<Plus aria-hidden />}
+              onClick={() => setAdding(true)}
+            >
+              {t("board.add")}
+            </MainAction>
+          </span>
         ) : undefined
       }
       actions={
         !wide && showActions ? (
-          <IconButton
-            variant="primary"
-            size="lg"
-            label={t("board.add")}
-            data-action="add-card"
-            onClick={() => setAdding(true)}
-          >
-            <Plus aria-hidden strokeWidth={2} />
-          </IconButton>
+          <>
+            <BoardMenu onSelect={() => many.start()} />
+            <IconButton
+              variant="primary"
+              size="lg"
+              label={t("board.add")}
+              data-action="add-card"
+              onClick={() => setAdding(true)}
+            >
+              <Plus aria-hidden strokeWidth={2} />
+            </IconButton>
+          </>
         ) : undefined
       }
     >
@@ -688,7 +753,7 @@ export function BoardScreen({
           {t("board.empty")}
         </EmptyState>
       ) : (
-        <BoardDrag onMove={dropped} onActive={setDragging}>
+        <BoardDrag onMove={dropped} onHold={(id) => !wide && many.start(id)} onActive={setDragging}>
           {/* The frame leaves 24 px under the Work switch; the board draws its pills 14 px under it. */}
           <div className={wide ? "flex min-h-0 flex-1 flex-col gap-4.5" : "-mt-2.5 space-y-3"}>
             {team.isError ? (
@@ -709,6 +774,7 @@ export function BoardScreen({
                 columns={columns}
                 around={around}
                 search={search}
+                many={many}
                 onSearch={onSearch}
                 onPick={pick}
               />
@@ -725,6 +791,7 @@ export function BoardScreen({
                 columns={phone.found}
                 around={around}
                 chosen={phone.open}
+                many={many}
                 dragging={dragging}
                 onSearch={onSearch}
               />

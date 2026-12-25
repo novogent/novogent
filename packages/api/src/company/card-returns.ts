@@ -142,6 +142,52 @@ async function finishAgain(
 }
 
 /**
+ * Finishes again the cards that started over with the one they wait for, in the order they wait for
+ * each other: Hermes finishes no card before the ones it waits for. Answers how many went on.
+ */
+async function finishLater(
+  source: CompanySource,
+  home: Home,
+  ids: readonly string[],
+  name: string,
+): Promise<number> {
+  let left = 0;
+  for (const id of ids)
+    try {
+      const card = await companyCard(source, id);
+      if (card.status === "done") continue;
+      if (card.status !== "todo" && card.status !== "ready") throw new CardRefused(id);
+      await finishAgain(source, home, card, name);
+    } catch {
+      left += 1;
+    }
+  return left;
+}
+
+/**
+ * Brings a finished card back from the archive as it was. Hermes only reopens a card, and every
+ * later one that is done or under way starts over with it: the finished ones are finished again, and
+ * while a Bot works on or checks one the card stays put away, because its run would be stopped.
+ */
+export function bringBack(
+  source: CompanySource,
+  id: string,
+  name: string,
+): Promise<{ card: CardView; left: number }> {
+  return withCompanyCard(source, id, async (home, native) => {
+    const now = await companyCard(source, id);
+    if (now.status !== "archived") throw new CardRefused(id);
+    const later = await restarting(source, home, native);
+    if (later.some(({ status }) => status === "running" || status === "review"))
+      throw new CardRefused(id);
+    await finishAgain(source, home, now, name);
+    const done = later.filter(({ status }) => status === "done").map((card) => card.id);
+    const left = await finishLater(source, home, done, name);
+    return { card: await refreshed(source, id, home, true), left };
+  });
+}
+
+/**
  * Takes a return back: the card and the later ones that were done stand as done again, with the
  * results they had. Work that was stopped stays stopped. `left` counts the cards that went on; null
  * when the later cards could not be read at the time, so nobody knows which started over.
@@ -162,17 +208,8 @@ export function undoSendBack(
       .set({ undoneAt: new Date() })
       .where(eq(cardVerdict.id, last.id));
     if (!last.restarted) return { card: await companyCard(source, id), left: null };
-    let left = 0;
-    // In the order they wait for each other: Hermes finishes no card before the ones it waits for.
-    for (const later of last.restarted.filter(({ status }) => status === "done"))
-      try {
-        const card = await companyCard(source, later.id);
-        if (card.status === "done") continue;
-        if (card.status !== "todo" && card.status !== "ready") throw new CardRefused(later.id);
-        await finishAgain(source, home, card, name);
-      } catch {
-        left += 1;
-      }
+    const done = last.restarted.filter(({ status }) => status === "done").map((card) => card.id);
+    const left = await finishLater(source, home, done, name);
     return { card: await companyCard(source, id), left };
   });
 }

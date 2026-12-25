@@ -21,6 +21,7 @@ import {
 import type { DragEvent, MouseEvent } from "react";
 
 import { BotFace } from "@/components/bot-face";
+import { PickMark } from "@/components/pick-mark";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/shell/menu";
 import { openOnComputer } from "@/lib/desktop";
 
@@ -28,7 +29,6 @@ import { useFileArchives } from "./archives";
 import { pickUp, putDown, useFolderDrop } from "./drag";
 import { OpenOnComputerItems, useOpenOnComputer } from "./file-actions";
 import { FILE_ICONS } from "./icons";
-import { PickMark } from "./selection";
 import { fileUrl, useDownload } from "./shared";
 
 /** An entry as a list shows it: a search inside files adds the line that matched. */

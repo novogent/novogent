@@ -585,6 +585,8 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     restarts: filtered(WORK),
     sendBack: filtered(WORK),
     undoSendBack: filtered(WORK),
+    changeMany: filtered(WORK),
+    undoMany: filtered(WORK),
     link: filtered(WORK),
     unlink: filtered(WORK),
     attach: filtered(WORK),

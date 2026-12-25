@@ -14,6 +14,7 @@ export * from "./board.ts";
 export * from "./board-give.ts";
 export * from "./board-check.ts";
 export * from "./board-return.ts";
+export * from "./board-many.ts";
 export * from "./earlier-sends.ts";
 export * from "./first-time.ts";
 export * from "./bot-access.ts";

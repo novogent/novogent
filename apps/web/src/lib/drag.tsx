@@ -65,7 +65,12 @@ export interface Drop {
   data: Data;
   target: { id: string; data: Data } | null;
   sorted: { from: number; to: number } | null;
+  /** The item was held and let go where it was. */
+  still: boolean;
 }
+
+/** How far a held finger may drift and still count as holding. */
+const STILL_PX = 8;
 
 /** What is being dragged right now, as a drop place sees it. */
 export interface Dragging {
@@ -119,12 +124,13 @@ export function DragArea({
             dragged.current = false;
           }, 0);
           onActive?.(false);
-          const { source, target } = event.operation;
+          const { source, target, transform } = event.operation;
           if (event.canceled || !source) return;
           onDrop({
             ...draggingOf(source),
             target: target ? { id: String(target.id), data: target.data ?? {} } : null,
             sorted: isSortable(source) ? { from: source.initialIndex, to: source.index } : null,
+            still: Math.hypot(transform.x, transform.y) < STILL_PX,
           });
         }}
       >

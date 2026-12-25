@@ -62,7 +62,7 @@ export async function reviewBoard(t: TestContext) {
     const claimed = detail(id).events.findLast(({ kind }) => kind === "claimed");
     const inReview = before === "blocked" && claimed?.payload?.source_status === "review";
     task.status = inReview && status === "ready" ? "review" : status;
-    if (before === "done" && status !== "done")
+    if ((before === "done" || before === "archived") && !["done", "archived"].includes(status))
       for (const child of new Set(laterOf(id))) {
         const later = detail(child).task;
         if (!RESTARTS.has(later.status)) continue;

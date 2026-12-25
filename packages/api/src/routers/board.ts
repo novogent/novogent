@@ -14,7 +14,6 @@ import {
   createCompanyCard,
   editCard,
   linkCard,
-  moveCard,
   companyBoard,
   cardFor,
   linksFor,
@@ -22,6 +21,7 @@ import {
   removeFromCard,
   unlinkCard,
 } from "../company/company-board";
+import { changeCards, moveSeen, undoCards } from "../company/many-cards";
 import { uploadName } from "../files/upload-names";
 import { protectedProcedure, signature, signedInProcedure } from "../index";
 import {
@@ -42,6 +42,12 @@ import {
 } from "../schemas/board";
 import { botIdSchema } from "../schemas/bots";
 import { cardIdSchema } from "../schemas/hub";
+import {
+  changeCardsInputSchema,
+  changedCardsSchema,
+  undoCardsInputSchema,
+  undoneCardsSchema,
+} from "../schemas/many-cards";
 
 // Whoever may give a Bot work opens, moves and comments on its cards, everyone those no Bot holds,
 // and Hermes's own card history records each change. Live changes reach open screens through
@@ -84,6 +90,13 @@ const CHECK_CODES = {
   lines: "CHECK_LINES",
 } as const;
 type CheckCode = (typeof CHECK_CODES)[keyof typeof CHECK_CODES];
+
+/** Who a change is written down for, and whose rights a card started by it runs with. */
+const askingOf = (context: Parameters<typeof signature>[0] & Parameters<typeof standingOf>[0]) => ({
+  actor: context.actor,
+  name: signature(context),
+  asker: standingOf(context),
+});
 
 /** A board refusal as the error a client acts on. */
 function refusal(
@@ -138,18 +151,26 @@ export const boardRouter = {
     .output(cardViewSchema)
     .errors(cardErrors)
     .handler(({ context, input, errors }) =>
-      cardFor(context, input.id)
-        .then((card) => {
-          const { actor } = context;
-          const worksOnIt = card.status === "running" && card.botId === actor.id;
-          // Checked work ends by its check, so its own Bot cannot finish it here instead.
-          if (actor.kind === "bot" && input.to === "done" && worksOnIt && card.check)
-            throw new CardRefused(input.id);
-          return moveCard(context, input, signature(context), standingOf(context));
-        })
+      moveSeen(context, input.id, input, askingOf(context))
         .then((card) => linksFor(context, card))
         .catch((error: unknown) => refusal(error, errors)),
     ),
+
+  /** Moves, gives or archives several cards; one that does not take the change is skipped. */
+  changeMany: protectedProcedure
+    .input(changeCardsInputSchema)
+    .output(changedCardsSchema)
+    .handler(({ context, input }) => {
+      const { change } = input;
+      if (change.kind === "give" && change.botId) context.access.require(change.botId, "assign");
+      return changeCards(context, input, askingOf(context));
+    }),
+
+  /** Takes such a change back on every card that did not change since. */
+  undoMany: protectedProcedure
+    .input(undoCardsInputSchema)
+    .output(undoneCardsSchema)
+    .handler(({ context, input }) => undoCards(context, input, askingOf(context))),
 
   /** How often a Bot's work was accepted the first time this month, and what came back. */
   firstTime: protectedProcedure
@@ -175,13 +196,7 @@ export const boardRouter = {
     .errors(cardErrors)
     .handler(({ context, input, errors }) =>
       cardFor(context, input.id)
-        .then(() =>
-          sendBack(context, input, {
-            actor: context.actor,
-            name: signature(context),
-            asker: standingOf(context),
-          }),
-        )
+        .then(() => sendBack(context, input, askingOf(context)))
         .then((card) => linksFor(context, card))
         .catch((error: unknown) => refusal(error, errors)),
     ),

@@ -26,16 +26,23 @@ const statusOf = (item: Pick<Dragging, "data"> | null): CardStatus | null => {
 export function BoardDrag({
   children,
   onMove,
+  onHold,
   onActive,
 }: {
   children: ReactNode;
   onMove: (id: string, to: BoardColumn) => void;
+  /** A card was held and let go where it was, which only a finger does. */
+  onHold: (id: string) => void;
   onActive?: (active: boolean) => void;
 }) {
   return (
     <DragArea
       onActive={onActive}
       onDrop={(drop) => {
+        if (drop.still) {
+          onHold(drop.id);
+          return;
+        }
         const status = statusOf(drop);
         const to = boardColumnSchema.safeParse(drop.target?.id);
         if (status && to.success && columnTakes(status, to.data)) onMove(drop.id, to.data);
@@ -47,12 +54,12 @@ export function BoardDrag({
 }
 
 /** A card that can be dragged; its link ignores the click that ends a drag. */
-export function useCardDrag({ id, status, transferTo }: BoardCard) {
+export function useCardDrag({ id, status, transferTo }: BoardCard, off = false) {
   return useDragItem<HTMLLIElement>({
     id,
     type: "card",
     data: { status },
-    disabled: !!transferTo || cardMoves(status).length === 0,
+    disabled: off || !!transferTo || cardMoves(status).length === 0,
   });
 }
 
