@@ -15,6 +15,7 @@ export * from "./reminders";
 export * from "./saved-messages";
 export * from "./speech";
 export * from "./restores";
+export * from "./file-versions";
 export * from "./whats-new";
 export * from "./appearance";
 export * from "./onboarding";
