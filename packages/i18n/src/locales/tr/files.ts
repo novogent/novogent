@@ -250,13 +250,13 @@ export const files = {
   },
   handedOver: {
     title: "Teslim edilenler",
-    intro: "Botların sohbetlerinde teslim ettiği dosyalar, en yenisi önce.",
+    intro: "Bot’ların sohbetlerinde teslim ettiği dosyalar, en yenisi önce.",
     sectionIntro:
       "Bot’larının sana teslim ettiği dosyalar, en yenisi önce. Çalışma klasörünün tamamını sahipler açar, bir de izin verdikleri kişiler.",
-    open: "Botların teslim ettikleri",
+    open: "Bot’ların teslim ettikleri",
     empty: "Henüz hiçbir Bot dosya teslim etmedi.",
-    partial: "Bazı Botların sohbetleri okunamadı; bu liste bazı dosyaları kaçırmış olabilir.",
-    loadError: "Botların teslim ettikleri okunamadı.",
+    partial: "Bazı Bot’ların sohbetleri okunamadı; bu liste bazı dosyaları kaçırmış olabilir.",
+    loadError: "Bot’ların teslim ettikleri okunamadı.",
     by: "{{bot}} gönderdi",
   },
 };

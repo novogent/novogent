@@ -3,12 +3,12 @@ import type { Catalog } from "../en";
 export const views: Catalog["views"] = {
   title: "Görünümler",
   intro:
-    "Bot’larınızın bir sonucu her seferinde aynı biçimde göstermek için kaydettiği sayfalar. Bir yanıt yalnızca kendi verisini taşır; görünümü sonradan değişse de yazıldığı gibi kalır.",
+    "Bot’larının bir sonucu her seferinde aynı biçimde göstermek için kaydettiği sayfalar. Bir yanıt yalnızca kendi verisini taşır; görünümü sonradan değişse de yazıldığı gibi kalır.",
   rowDetail: "Bot’ların tekrar eden sonuçları nasıl gösterdiği",
   count_one: "{{count}} görünüm",
   count_other: "{{count}} görünüm",
   empty:
-    "Henüz görünüm yok. Bir Bot’tan bir sonucu hep belirli bir biçimde göstermesini isteyin, örneğin kampanyalara göre reklam sonuçlarını; Bot görünümü buraya kaydeder.",
+    "Henüz görünüm yok. Bir Bot’tan bir sonucu hep belirli bir biçimde göstermesini iste, örneğin kampanyalara göre reklam sonuçlarını; Bot görünümü buraya kaydeder.",
   loadError: "Görünümler yüklenemedi.",
   sample: "Örnek verisiyle",
   name: "Yanıtlardaki adı",

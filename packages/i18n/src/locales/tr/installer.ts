@@ -45,9 +45,9 @@ export const installer: Catalog["installer"] = {
     incompatible:
       "Bu kurulum için en az Hermes {{min}} ve ağ geçidi istemcisi gerekiyor. Bilgisayarda kurulu sürümü kontrol et.",
     working:
-      "Botların boşta olduğu doğrulanamadı. Hermes’i kontrol et ve devam eden işlerin bitmesini bekle.",
+      "Bot’ların boşta olduğu doğrulanamadı. Hermes’i kontrol et ve devam eden işlerin bitmesini bekle.",
     older: "Bu paket kurulu sürümden eski. Aynı kurulum adıyla önceki sürüme dön.",
-    affected: "{{name}} kurulumunda değişiklikten etkilenen Botlar ({{bots}}).",
+    affected: "{{name}} kurulumunda değişiklikten etkilenen Bot’lar ({{bots}}).",
     maintained: "{{name}}, Novogent {{version}} ile çalışma alanına yeniden bağlandı.",
     removed:
       "Bağlantı servisi ve kurulu sürümler kaldırıldı. Hermes klasörü, eşleştirme ve çalışma alanı korundu.",
@@ -94,7 +94,7 @@ export const installer: Catalog["installer"] = {
     title: "Bu makine",
     checking: "Bu makine denetleniyor",
     checked: "Makine denetlendi",
-    lowMemory: "Bu makinenin belleği 2 GB’tan az. Botlar yavaş çalışabilir ya da durabilir.",
+    lowMemory: "Bu makinenin belleği 2 GB’tan az. Bot’lar yavaş çalışabilir ya da durabilir.",
     lowDisk: "Diskte 5 GB’tan az boş yer var.",
     inContainer:
       "Burası bir konteyner gibi görünüyor. Konteynerde Novogent imajı (deploy/docker) daha kolay yoldur.",
@@ -117,7 +117,7 @@ export const installer: Catalog["installer"] = {
     linger:
       "{{user}} kullanıcısının servisleri oturum kapanınca durur. Novogent’in çalışmaya devam etmesi için bir kez çalıştır: sudo loginctl enable-linger {{user}}",
     container: "Bir konteynerin içinde çalışıyor",
-    root: "root olarak çalışıyor. Botlar için normal bir kullanıcı hesabı daha güvenlidir.",
+    root: "root olarak çalışıyor. Bot’lar için normal bir kullanıcı hesabı daha güvenlidir.",
     tools: "Bulunanlar: {{tools}}",
     hermesNone: "Bu makinede Hermes yok",
     hermesBroken: "çalışmıyor: {{error}}",
@@ -136,7 +136,7 @@ export const installer: Catalog["installer"] = {
     homeGatewayDown: "Gateway çalışmıyor",
     homePluginOn: "Novogent eklentisi açık ({{target}})",
     homePluginOff: "Novogent eklentisi bağlı ama kapalı ({{target}})",
-    homeBotMode: "Novogent’in Botlarını zaten barındırıyor",
+    homeBotMode: "Novogent’in Bot’larını zaten barındırıyor",
   },
   hermes: {
     title: "Hermes",
@@ -173,7 +173,7 @@ export const installer: Catalog["installer"] = {
   },
   home: {
     title: "Hermes klasörleri",
-    question: "Botların nerede yaşasın?",
+    question: "Bot’ların nerede yaşasın?",
     separate: "Kendilerine ait bir Hermes klasöründe (önerilen)",
     separateHint: "{{path}}; senin Hermes’in olduğu gibi kalır",
     existing: "Senin Hermes’inde",
@@ -183,9 +183,10 @@ export const installer: Catalog["installer"] = {
     sharedGateway: "Senin Hermes’inin gateway’i çalışıyor; Novogent de onu kullanır.",
   },
   workspace: {
-    question: "Çalışma klasörü (Botların dosyaları ve projeleri)",
+    question: "Çalışma klasörü (Bot’ların dosyaları ve projeleri)",
     absolute: "Tam bir yol ver: / ile, Windows’ta bir sürücü harfiyle başlayan.",
-    inRepository: "{{repository}} bir git deposu. İçinde çalışan Botlar onu kendi projeleri sanar.",
+    inRepository:
+      "{{repository}} bir git deposu. İçinde çalışan Bot’lar onu kendi projeleri sanar.",
   },
   port: {
     invalid: "{{port}} bir port numarası değil (1 ile 65535 arası).",

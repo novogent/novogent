@@ -63,9 +63,9 @@ export const notifications: Catalog["notifications"] = {
     companyBudget: "Çalışma alanı bütçesi",
     budgetWarned: "Bu ayki {{limit}} bütçesinin {{spent}} kadarını harcadı",
     budgetStopped: "Durdu: bu ayki {{limit}} bütçesinin {{spent}} kadarını harcadı",
-    companyBudgetWarned: "Botlar bu ayki {{limit}} bütçenin {{spent}} kadarını harcadı",
+    companyBudgetWarned: "Bot’lar bu ayki {{limit}} bütçenin {{spent}} kadarını harcadı",
     companyBudgetStopped:
-      "Bütün Botlar durdu: bu ayki {{limit}} bütçenin {{spent}} kadarı harcandı",
+      "Bütün Bot’lar durdu: bu ayki {{limit}} bütçenin {{spent}} kadarı harcandı",
     teamBudget: "{{name}} ekibinin bütçesi",
     teamBudgetWarned: "Ekip bu ayki {{limit}} bütçesinin {{spent}} kadarını harcadı",
     teamBudgetStopped: "Ekip durdu: bu ayki {{limit}} bütçesinin {{spent}} kadarını harcadı",

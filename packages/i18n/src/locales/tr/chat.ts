@@ -552,7 +552,7 @@ export const chat: Catalog["chat"] = {
   beside: {
     title: "Yanında hangi sohbet açılsın?",
     subtitle: "Pencere yeterince genişken en fazla beş sohbet yan yana açık kalır.",
-    others: "Diğer Botlar",
+    others: "Diğer Bot’lar",
     closeTopic: "{{name}} konusunu kapat",
     close: "{{name}} ile sohbeti kapat",
   },
@@ -560,7 +560,7 @@ export const chat: Catalog["chat"] = {
     title: "Sabitlenen mesajlar",
     empty: "Henüz sabitlenen bir şey yok",
     emptyHint:
-      "Bir mesajı altındaki eylemlerden sabitleyin; çalışma alanındaki herkes onu burada bulur.",
+      "Bir mesajı altındaki eylemlerden sabitle; çalışma alanındaki herkes onu burada bulur.",
     toBot: "{{name}} için mesaj",
     fromBot: "Gönderen: {{name}}",
     pinnedBy: "Sabitleyen: {{person}}, {{date}}",
@@ -570,7 +570,7 @@ export const chat: Catalog["chat"] = {
     pinned: "Mesaj sabitlendi",
     unpinned: "Sabitleme kaldırıldı",
     undo: "Geri al",
-    failed: "Sabitleme değişmedi. Yeniden deneyin.",
+    failed: "Sabitleme değişmedi. Yeniden dene.",
     loadFailed: "Sabitlenen mesajlar yüklenmedi.",
     gone: "Bu mesaj artık sohbette yok.",
   },

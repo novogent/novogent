@@ -602,7 +602,7 @@ export const company: Catalog["company"] = {
       heading: "Dosyalar",
       title: "Bir Bot dosyaları değiştirmeden önce kopyasını al",
       footer:
-        "Hermes, bir Botun yanıtı çalışma klasörünü değiştirmeden önce klasörün kopyasını alır; sohbetteki herkes neyin değiştiğini görüp dosyaları geri alabilir. Her Bot kopyalarını sunucuda ayrı tutar, bu da disk alanı kullanır; çok sayıda dosya içeren bir klasörün kopyası alınmaz. Yeni konular değişikliği hemen izler, süren bir sohbet ise Hermes yeniden başladığında.",
+        "Hermes, bir Bot’un yanıtı çalışma klasörünü değiştirmeden önce klasörün kopyasını alır; sohbetteki herkes neyin değiştiğini görüp dosyaları geri alabilir. Her Bot kopyalarını sunucuda ayrı tutar, bu da disk alanı kullanır; çok sayıda dosya içeren bir klasörün kopyası alınmaz. Yeni konular değişikliği hemen izler, süren bir sohbet ise Hermes yeniden başladığında.",
     },
     sends: {
       heading: "Çalışma alanı dışı",

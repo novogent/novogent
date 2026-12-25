@@ -40,9 +40,9 @@ export const topics: Catalog["topics"] = {
     action: "Sil",
     named: "{{name}} konusunu sil",
     title: "{{name}} silinsin mi?",
-    body: "Mesajları ve sabitlenenleri kalıcı olarak silinir. Botun buradan öğrendikleri hafızasında kalır.",
+    body: "Mesajları ve sabitlenenleri kalıcı olarak silinir. Bot’un buradan öğrendikleri hafızasında kalır.",
     bodyShared:
-      "Mesajları ve sabitlenenleri okuyan herkes için kalıcı olarak silinir. Botun buradan öğrendikleri hafızasında kalır.",
+      "Mesajları ve sabitlenenleri okuyan herkes için kalıcı olarak silinir. Bot’un buradan öğrendikleri hafızasında kalır.",
     cancel: "Kalsın",
     confirm: "Kalıcı olarak sil",
     done: "{{name}} silindi.",
