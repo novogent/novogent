@@ -10,6 +10,8 @@ import type {
 import type { Naming } from "@novogent/core/queries";
 import { createContext, useContext } from "react";
 
+import type { SidePull } from "@/components/side-sheet";
+
 /** What every screen of the open workspace shares. */
 export interface ShellState {
   roster: RosterState;
@@ -34,6 +36,9 @@ export interface ShellState {
   wide: boolean;
   /** Opens the menu over the page; it stands beside it when `wide`. */
   openMenu: () => void;
+  closeMenu: () => void;
+  /** How far a finger has pulled the menu out. */
+  menuPull: SidePull;
   /** Opens Give a task over whatever page is open, for a Bot when one is named. */
   giveTask: (botId?: string) => void;
   /** Opens the search over everything. */

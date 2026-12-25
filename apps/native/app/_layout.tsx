@@ -7,6 +7,7 @@ import * as SplashScreen from "expo-splash-screen";
 import * as SystemUI from "expo-system-ui";
 import { useEffect, useMemo } from "react";
 import { StatusBar } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { useCSSVariable, useUniwind } from "uniwind";
 
@@ -28,21 +29,23 @@ export default function Layout() {
   return (
     <I18nextProvider i18n={words()}>
       <StatusBar barStyle="auto" />
-      <KeyboardProvider>
-        <ToastProvider>
-          {/* On iOS each screen owns the clock's colour, which otherwise follows the phone's theme. */}
-          <ThemeProvider value={behind}>
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                statusBarStyle: theme === "dark" ? "light" : "dark",
-              }}
-            />
-          </ThemeProvider>
-        </ToastProvider>
-        <FacePainter />
-        <LockCover />
-      </KeyboardProvider>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <KeyboardProvider>
+          <ToastProvider>
+            {/* On iOS each screen owns the clock's colour, which otherwise follows the phone's theme. */}
+            <ThemeProvider value={behind}>
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  statusBarStyle: theme === "dark" ? "light" : "dark",
+                }}
+              />
+            </ThemeProvider>
+          </ToastProvider>
+          <FacePainter />
+          <LockCover />
+        </KeyboardProvider>
+      </GestureHandlerRootView>
     </I18nextProvider>
   );
 }

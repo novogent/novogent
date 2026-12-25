@@ -1,0 +1,59 @@
+# The menu follows a finger from the start edge of a page that has its button, and only there.
+appId: com.novogent.bot
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- runFlow: parts/pair.yaml
+
+- extendedWaitUntil:
+    visible:
+      id: "roster"
+    timeout: 20000
+# Too short a pull lets the menu go back.
+- swipe:
+    start: "9%, 60%"
+    end: "26%, 60%"
+    duration: 1500
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: "menu-settings"
+- assertVisible:
+    id: "roster"
+- swipe:
+    start: "9%, 60%"
+    end: "75%, 60%"
+    duration: 600
+- extendedWaitUntil:
+    visible:
+      id: "menu-settings"
+    timeout: 5000
+- takeScreenshot: menu-pulled
+- swipe:
+    start: "60%, 60%"
+    end: "5%, 60%"
+    duration: 400
+- extendedWaitUntil:
+    notVisible:
+      id: "menu-settings"
+    timeout: 5000
+
+# Beside the tabs, where iOS would otherwise go back.
+- openLink: novogent://routines
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "menu"
+    timeout: 20000
+- waitForAnimationToEnd
+- swipe:
+    start: "9%, 60%"
+    end: "75%, 60%"
+    duration: 600
+- extendedWaitUntil:
+    visible:
+      id: "menu-settings"
+    timeout: 5000
+- takeScreenshot: menu-pulled-routines

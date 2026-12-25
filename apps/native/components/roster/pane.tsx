@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useShell } from "@/components/shell/shell-context";
 import { TAB_ROOM } from "@/components/shell/tab-bar";
-import { MenuButton, SearchButton } from "@/components/shell/tab-page";
+import { MenuButton, MenuEdge, SearchButton } from "@/components/shell/tab-page";
 import { UpdateButton } from "@/components/update/button";
 import { SecurityUpdateNotice } from "@/components/update/security";
 import { go } from "@/lib/go";
@@ -70,7 +70,7 @@ export function RosterPane() {
   const { wide, roster } = useShell();
   const today = useToday();
   const [pulled, setPulled] = useState(false);
-  return (
+  const list = (
     <ScrollView
       testID="roster"
       className="flex-1 bg-bg"
@@ -128,4 +128,5 @@ export function RosterPane() {
       </View>
     </ScrollView>
   );
+  return wide ? list : <MenuEdge>{list}</MenuEdge>;
 }

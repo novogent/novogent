@@ -25,7 +25,7 @@ import { GiveTaskSheet } from "@/components/give-task/give-task-sheet";
 import { PageProofsLayer } from "@/components/page-proofs/layer";
 import { SearchSheet } from "@/components/palette/search-sheet";
 import { RosterPane } from "@/components/roster/pane";
-import { SideSheet } from "@/components/side-sheet";
+import { SideSheet, useSidePull } from "@/components/side-sheet";
 import { useInFront, useOnline, useRoomy, useWide } from "@/lib/device";
 import { useAccountAppearance, useReaderZone } from "@/lib/preferences";
 import { NotificationsLayer } from "@/lib/push-layer";
@@ -81,6 +81,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const [giving, setGiving] = useState(false);
   const [giveTo, setGiveTo] = useState<string | null>(null);
   const openMenu = useCallback(() => setMenu(true), []);
+  const closeMenu = useCallback(() => setMenu(false), []);
+  const menuPull = useSidePull();
   const search = useCallback(() => setSearching(true), []);
   const giveTask = useCallback((botId?: string) => {
     setGiveTo(botId ?? null);
@@ -115,6 +117,8 @@ export function Shell({ children }: { children: ReactNode }) {
       setListFilter,
       wide,
       openMenu,
+      closeMenu,
+      menuPull,
       giveTask,
       search,
     }),
@@ -131,6 +135,8 @@ export function Shell({ children }: { children: ReactNode }) {
       listFilter,
       wide,
       openMenu,
+      closeMenu,
+      menuPull,
       giveTask,
       search,
     ],
@@ -158,8 +164,8 @@ export function Shell({ children }: { children: ReactNode }) {
           </View>
         </View>
         {wide ? null : (
-          <SideSheet open={menu} onClose={() => setMenu(false)} label={t("shell.menu.title")}>
-            <MenuList onLeave={() => setMenu(false)} />
+          <SideSheet open={menu} onClose={closeMenu} label={t("shell.menu.title")} pull={menuPull}>
+            <MenuList onLeave={closeMenu} />
           </SideSheet>
         )}
         <SearchSheet open={searching} onClose={() => setSearching(false)} />

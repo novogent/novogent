@@ -1,8 +1,11 @@
 import { useTranslation } from "@novogent/i18n";
 import { IconButton } from "@novogent/ui-native/components/button";
 import { Page } from "@novogent/ui-native/components/page";
+import { useNavigation } from "expo-router";
 import { Menu, Search } from "lucide-react-native";
-import type { ComponentProps, ReactNode } from "react";
+import { type ComponentProps, type ReactNode, useEffect } from "react";
+
+import { SideEdge } from "@/components/side-sheet";
 
 import { useShell } from "./shell-context";
 import { TAB_ROOM, TabBar } from "./tab-bar";
@@ -19,6 +22,25 @@ export function MenuButton() {
       variant="raised"
       onPress={openMenu}
     />
+  );
+}
+
+/**
+ * A phone's page that has the menu's button: a pull from its start edge opens the menu too. On a
+ * pushed page iOS would go back from that edge, and the menu's button stands in Back's place.
+ */
+export function MenuEdge({ pushed = false, children }: { pushed?: boolean; children: ReactNode }) {
+  const { openMenu, closeMenu, menuPull } = useShell();
+  const navigation = useNavigation();
+  useEffect(() => {
+    if (!pushed) return;
+    navigation.setOptions({ gestureEnabled: false });
+    return () => navigation.setOptions({ gestureEnabled: true });
+  }, [navigation, pushed]);
+  return (
+    <SideEdge pull={menuPull} onOpen={openMenu} onClose={closeMenu}>
+      {children}
+    </SideEdge>
   );
 }
 
@@ -58,7 +80,7 @@ export function TabPage({
   const { wide } = useShell();
   if (wide) return <Page {...page} onBack={onBack} actions={actions} below={below} />;
   return (
-    <>
+    <MenuEdge pushed={pushed}>
       <Page
         {...page}
         start={<MenuButton />}
@@ -71,6 +93,6 @@ export function TabPage({
         below={TAB_ROOM + below}
       />
       {pushed ? <TabBar pushed /> : null}
-    </>
+    </MenuEdge>
   );
 }
