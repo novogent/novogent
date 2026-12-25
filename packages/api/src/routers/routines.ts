@@ -35,6 +35,7 @@ import { protectedProcedure, superadminProcedure } from "../index";
 import { notifierFor } from "../push/notifier";
 import { HOOK_PATH } from "../routines/hook-route";
 import { forgetHookSecret, recordHookSecret } from "../routines/hook-secrets";
+import { runsTooOften, TOO_OFTEN } from "../routines/least-interval";
 import {
   forgetResult,
   readResults,
@@ -501,6 +502,33 @@ export async function listRoutines(
   };
 }
 
+/** A refusal for a Bot, which reads the message; the reason is what this error carries on clients. */
+const refusedToBot = (words: string) =>
+  new ORPCError("ROUTINE_REFUSED", { status: 422, message: words, data: { reason: words } });
+
+/** Refuses a schedule by which a Bot would start a model more often than it may. */
+async function requireInterval(
+  context: Context,
+  botId: string,
+  action: Extract<RoutineAction, { op: "create" | "update" }>,
+  signal?: AbortSignal,
+) {
+  if (action.op === "create") {
+    if (runsTooOften({ when: action.when, gated: Boolean(action.watch) }, null))
+      throw refusedToBot(TOO_OFTEN);
+    return;
+  }
+  const { routineId, when, watch, check } = action;
+  if (!when && watch === undefined && check === undefined) return;
+  const { value } = await request(context, botId, { op: "get", routineId }, signal);
+  const before = toRoutine(botId, value.job, value);
+  const page = watch === undefined ? before.watch : watch;
+  const file = check === undefined ? before.check : check;
+  const wanted = { when: when ?? before.schedule, gated: Boolean(page || file) };
+  const held = { when: before.schedule, gated: Boolean(before.watch || before.check) };
+  if (runsTooOften(wanted, held)) throw refusedToBot(TOO_OFTEN);
+}
+
 const ANOTHERS =
   "Another person set this routine, so this work does not change it. Say in your result what should change.";
 
@@ -518,12 +546,8 @@ async function change(
     !(action.op === "setOn" && !action.on) &&
     (await anothersRoutine(context, context.bot, botId, action.routineId))
   )
-    // The Bot reads the message; the reason is what this error carries on every client.
-    throw new ORPCError("ROUTINE_REFUSED", {
-      status: 422,
-      message: ANOTHERS,
-      data: { reason: ANOTHERS },
-    });
+    throw refusedToBot(ANOTHERS);
+  if (context.bot && action.op !== "setOn") await requireInterval(context, botId, action, signal);
   const reviews = asker !== null && (await holdsBotChat(context.db, botId, asker));
   if (action.op !== "setOn" && action.result === "review" && !reviews)
     action = { ...action, result: "card" };
@@ -744,11 +768,7 @@ export const routinesRouter = {
       const { botId, routineId, to } = input;
       if (to !== null) context.access.require(to, "assign");
       if (context.bot && (await anothersRoutine(context, context.bot, botId, routineId)))
-        throw new ORPCError("ROUTINE_REFUSED", {
-          status: 422,
-          message: ANOTHERS,
-          data: { reason: ANOTHERS },
-        });
+        throw refusedToBot(ANOTHERS);
       const { value } = await request(context, botId, { op: "get", routineId }, signal);
       await saveReportsTo(context.db, botId, routineId, to === botId ? null : to);
       return toRoutine(botId, value.job, value, await readResults(context.db));

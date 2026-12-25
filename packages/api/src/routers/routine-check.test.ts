@@ -228,6 +228,24 @@ test("a routine with a check does not wait for changes besides", async () => {
   assert.equal((await readdir(join(root, "ada", "scripts"))).length, 1);
 });
 
+test("a Bot's routine runs no more often than every 15 minutes, a person's as often as they like", async () => {
+  const often = { kind: "every", minutes: 5 } as const;
+  const create = { ...fields(), when: often };
+  await assert.rejects(
+    call(routinesRouter.create, create, asBot()),
+    /no more often than every 15 minutes/,
+  );
+  assert.equal(job, null);
+  const page = { ...create, watch: "https://shop.test/prices" };
+  assert.equal(await code(call(routinesRouter.create, page, asBot())), "allowed");
+  assert.equal(await code(call(routinesRouter.create, create, as(owner))), "allowed");
+
+  await call(routinesRouter.create, fields(), as(owner));
+  const shorten = { ...routine(), when: often };
+  assert.equal(await code(call(routinesRouter.update, shorten, asBot())), "ROUTINE_REFUSED");
+  assert.equal(await code(call(routinesRouter.update, shorten, as(owner))), "allowed");
+});
+
 test("a routine watches a web page from its first save, and null watches none", async () => {
   const page = "https://shop.test/prices";
   const made = await call(routinesRouter.create, { ...fields(), watch: page }, as(member));
