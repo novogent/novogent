@@ -26,5 +26,17 @@ declare class PushModule extends NativeModule<{ onOpening: () => void }> {
   settle(tag: string, sent: boolean): void;
 }
 
+declare class ApplePushModule extends NativeModule {
+  /** This workspace's public keys, made at the first call; the private one never leaves the phone. */
+  keys(workspace: string): { p256dh: string; auth: string };
+  /** Which of Apple's two services knows this app's address. */
+  environment(): "development" | "production";
+  /** Ends the keys, after which nothing sent to them can be read. */
+  forget(workspace: string): void;
+}
+
+/** What an iPhone signs up at the relay with. Null on Android, and in an app built before it. */
+export const ApplePush = requireOptionalNativeModule<ApplePushModule>("NovogentApplePush");
+
 /** Web Push on Android (ADR-018). Null on an iPhone, and in an app built before this module. */
 export const Push = requireOptionalNativeModule<PushModule>("NovogentPush");

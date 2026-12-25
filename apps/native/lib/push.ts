@@ -10,10 +10,12 @@ import { AppState, Platform } from "react-native";
 import { useSession } from "@/lib/session";
 import { Push, type PushWords } from "@/modules/push";
 
+import { carrier } from "./push-carrier";
 import { keepPush, keptPush, nextPushTurn, pushTurn, silencePush, useKeptPush } from "./push-store";
 
-// Notifications on this phone (ADR-018). Android gets them as pushes from the company's own server,
-// with the app closed too. An iPhone or iPad shows its own notes while the app is open.
+// Notifications on this phone (ADR-018), as encrypted pushes from the company's own server: through
+// Play services on Android, through the relay and Apple on an iPhone or iPad. An iPhone that has not
+// reached the relay shows its own notes while the app is open.
 
 /** Android without Google Play services has nothing to carry a push. */
 const supported = Platform.OS === "ios" || Boolean(Push?.available());
@@ -83,10 +85,10 @@ interface Here {
   words: PushWords;
 }
 
-/** Signs an Android phone up with Play services and the server; `enable` is the person's own press. */
+/** Signs the phone up with its carrier and the server; `enable` is the person's own press. */
 async function signUp({ client, workspace, language, words }: Here, enable: boolean) {
-  const push = Push;
-  if (!push) return;
+  const through = carrier;
+  if (!through) return;
   const attempt = enable ? nextPushTurn() : pushTurn();
   const wanted = () => attempt === pushTurn();
   try {
@@ -94,13 +96,17 @@ async function signUp({ client, workspace, language, words }: Here, enable: bool
       device: keptPush(workspace).device,
       enable,
       language: pickLanguage([language]),
-      label: `Novogent · ${Constants.deviceName ?? "Android"}`.slice(0, 80),
-      subscribe: (publicKey) => push.register(workspace, publicKey),
+      label:
+        `Novogent · ${Constants.deviceName ?? (Platform.OS === "ios" ? "iPhone" : "Android")}`.slice(
+          0,
+          80,
+        ),
+      subscribe: (publicKey) => through.register(workspace, publicKey),
       wanted,
       turnedOff: () => keptPush(workspace).choice === "off",
     });
     if (device) {
-      push.keep(workspace, { ...words, device });
+      through.keep(workspace, { ...words, device });
       keepPush(workspace, { choice: "on", device });
     } else {
       // Removed on the server, or another person's: it is turned on again only by a press.
@@ -109,7 +115,7 @@ async function signUp({ client, workspace, language, words }: Here, enable: bool
     }
   } catch (error) {
     // An address that came after the person turned them off or signed out.
-    if (keptPush(workspace).choice !== "on") push.forget(workspace);
+    if (keptPush(workspace).choice !== "on") through.forget(workspace);
     throw error;
   }
 }
@@ -153,9 +159,11 @@ export function usePhonePush(): PhonePush {
         if (given === "denied") tell({ text: t("phone.push.blocked"), tone: "error" });
         return;
       }
-      if (Push) await signUp(here, true);
-      else keepPush(here.workspace, { choice: "on" });
+      // An iPhone writes its own notes while the app is open until its sign-up succeeds.
+      if (Platform.OS === "ios") keepPush(here.workspace, { choice: "on" });
+      await signUp(here, true);
     } catch (error) {
+      if (Platform.OS === "ios") return;
       const text = t(
         error instanceof PushUnreachable
           ? "notifications.settings.unreachable"
@@ -194,15 +202,17 @@ export const offersPush = (workspace: string): boolean =>
   permission !== "denied";
 
 /**
- * Keeps the server's record of an Android phone current: Play services may have given it another
- * address, the server's data may be new, or the person speaks another language now.
+ * Keeps the server's record of the phone current: its carrier may have given it another address, the
+ * server's data may be new, or the person speaks another language now.
  */
 export function usePushSync(): void {
   const here = useHere();
   const on = usePermission() === "granted";
   useEffect(() => {
-    if (!on || !Push || keptPush(here.workspace).choice !== "on") return;
-    // The server or Play services are away: the next opening tries again.
-    void signUp(here, false).catch(() => undefined);
+    const { choice, device } = keptPush(here.workspace);
+    if (!on || !carrier || choice !== "on") return;
+    // Turned on here and never signed up, as on an iPhone whose relay was away, is a first sign-up.
+    // The server or the carrier are away: the next opening tries again.
+    void signUp(here, !device).catch(() => undefined);
   }, [here, on]);
 }

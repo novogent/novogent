@@ -14,7 +14,7 @@ const MINUTE = 60_000;
 
 /**
  * What the phone shows when its extension could not read the note. Its text is also the key of the
- * app's own translation (`modules/push/plugin.ts`), which the phone puts in its place.
+ * app's own translation (`phonePermissions.news` in packages/i18n), which the phone puts in its place.
  */
 export const GENERAL = "You have news. Open Novogent to see it.";
 

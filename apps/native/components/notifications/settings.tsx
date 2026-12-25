@@ -106,7 +106,7 @@ function ThisPhone({ choices }: { choices: ChoicesState }) {
         refused
           ? t("phone.push.blocked")
           : t(
-              Platform.OS === "ios"
+              Platform.OS === "ios" && !device
                 ? "phone.settings.notifyWhileOpen"
                 : "phone.settings.notifyAlways",
             )

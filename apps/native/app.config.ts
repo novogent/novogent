@@ -20,6 +20,12 @@ const usage = (said: Record<keyof typeof words, string>) => ({
   NSLocalNetworkUsageDescription: said.localNetwork,
 });
 
+/** A push the phone cannot read names its text by the English one (`GENERAL` in apps/relay). */
+const spoken = (said: Record<keyof typeof words, string>) => ({
+  ...usage(said),
+  "Localizable.strings": { [words.news]: said.news },
+});
+
 /** Names a server on the person's own network has, where plain http is allowed (`isLocalHost` in packages/core). */
 const LOCAL_NAMES = ["lan", "home.arpa", "internal", "ts.net", "localhost"];
 
@@ -44,8 +50,8 @@ const config: ExpoConfig = {
   userInterfaceStyle: "automatic",
   platforms: ["ios", "android"],
   locales: {
-    en: { ios: usage(phonePermissions.en) },
-    tr: { ios: usage(phonePermissions.tr) },
+    en: { ios: spoken(phonePermissions.en) },
+    tr: { ios: spoken(phonePermissions.tr) },
   },
   ios: {
     supportsTablet: true,
@@ -106,7 +112,7 @@ const config: ExpoConfig = {
     ],
     ["expo-local-authentication", { faceIDPermission: words.faceId }],
     "expo-notifications",
-    "./modules/push/plugin.ts",
+    "./scripts/push-plugin.ts",
     [
       "react-native-audio-api",
       {

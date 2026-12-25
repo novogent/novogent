@@ -9,4 +9,6 @@ export const phonePermissions = {
   savePhotos: "Novogent saves the pictures you choose to keep to your photos.",
   faceId: "Novogent uses Face ID to unlock the app.",
   localNetwork: "Novogent connects to your workspace when it runs on your own network.",
+  /** Not a permission: what a notification says that the phone could not read. */
+  news: "You have news. Open Novogent to see it.",
 } as const;

@@ -64,7 +64,7 @@ An installed app takes newer code from the server it follows ([ADR-033](../../de
 
 ## Notifications
 
-- [modules/push](../../../../../apps/native/modules/push/index.ts) receives, decrypts and shows a note in Kotlin on Android, also while the app is closed. An iPhone or iPad writes its own notes from the live stream while the app is open ([push-news.ts](../../../../../apps/native/lib/push-news.ts)).
+- [modules/push](../../../../../apps/native/modules/push/index.ts) receives, decrypts and shows a note in Kotlin on Android, also while the app is closed. On an iPhone or iPad a notification service extension in the same module does it in Swift, for a build that names the relay in `EXPO_PUBLIC_NOVOGENT_RELAY`. Until the phone is signed up there, the open app writes its own notes from the live stream ([push-news.ts](../../../../../apps/native/lib/push-news.ts)).
 - [push-start.ts](../../../../../apps/native/lib/push-start.ts) answers a button without a screen, with the person's own session. A pressed note opens its page through [push-opening.ts](../../../../../apps/native/lib/push-opening.ts) once the workspace it belongs to is open.
 - [ADR-018](../../decisions/018-push-through-expo-with-encrypted-payloads.md) holds the rules and what is not proven yet.
 

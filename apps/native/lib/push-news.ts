@@ -17,10 +17,12 @@ import { useInFront } from "@/lib/device";
 import { useSession } from "@/lib/session";
 
 import { showNote } from "./push-notes";
+import { useKeptPush } from "./push-store";
 
 /**
  * Writes the notes of an iPhone or iPad from the live channel, by the same rules as the desktop
- * app's. What came while the app was away is on its screens and starts no notes on the return.
+ * app's, until the phone is signed up for pushes, which then bring them. What came while the app was
+ * away is on its screens and starts no notes on the return.
  */
 export function usePhoneNews(roster: RosterState, on: boolean): void {
   const { client, workspace } = useSession();
@@ -28,7 +30,8 @@ export function usePhoneNews(roster: RosterState, on: boolean): void {
   const words = useRosterWords();
   const front = useInFront();
   const { id } = workspace;
-  const writes = Platform.OS === "ios" && on && front && roster.connected;
+  const { device } = useKeptPush(id);
+  const writes = Platform.OS === "ios" && on && !device && front && roster.connected;
   const notify = useMemo(
     () => (writes ? (note: DesktopNote) => void showNote(id, note) : undefined),
     [writes, id],

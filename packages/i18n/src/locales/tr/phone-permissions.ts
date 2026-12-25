@@ -8,4 +8,5 @@ export const phonePermissions: Catalog["phonePermissions"] = {
   savePhotos: "Novogent saklamak istediğin resimleri fotoğraflarına kaydeder.",
   faceId: "Novogent uygulamanın kilidini Face ID ile açar.",
   localNetwork: "Novogent kendi ağında çalışan çalışma alanına bağlanır.",
+  news: "Haberlerin var. Görmek için Novogent’i aç.",
 };

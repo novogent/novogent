@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { Platform } from "react-native";
 import { z } from "zod";
 
-import { Push } from "@/modules/push";
+import { carrier } from "./push-carrier";
 
 // What a person chose about notifications in each workspace of this phone, beside its sign-in.
 
@@ -13,7 +13,7 @@ const keyOf = (workspace: string) => `novogent.push.${workspace}`;
 const keptSchema = z.object({
   /** Undefined until the person chose. */
   choice: z.enum(["on", "off"]).optional(),
-  /** The id the workspace's server gave this phone; an iPhone has none. */
+  /** The id the workspace's server gave this phone; an iPhone has none while only the open app writes its notes. */
   device: z.string().optional(),
 });
 export type KeptPush = z.infer<typeof keptSchema>;
@@ -57,7 +57,7 @@ export const nextPushTurn = () => (turn += 1);
 /** Ends the phone's push address for the workspace and takes its notes away. */
 export async function silencePush(workspace: string): Promise<void> {
   nextPushTurn();
-  Push?.forget(workspace);
+  carrier?.forget(workspace);
   if (Platform.OS !== "ios") return;
   const shown = await Notifications.getPresentedNotificationsAsync();
   await Promise.all(

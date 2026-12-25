@@ -45,7 +45,9 @@ Web Push exists for browsers, the installed web app and Android: [the sender](..
 
 On Android the module [modules/push](../../../../apps/native/modules/push/index.ts) signs up with Google Play services through UnifiedPush's embedded distributor (Apache-2.0). Its source sends the installation's public VAPID key as the sender and no project id, app id or API key, so the source needs no Firebase project. No real push has been delivered to a phone, so the decision's proof is still open. The module decrypts and shows a note in Kotlin while the app is closed. A button starts the app's JavaScript without a screen, which answers with the person's session, and the payload carries no token. A config plugin takes the Firebase receivers of `expo-notifications` out of the manifest, because they would hear the same pushes.
 
-An iPhone or iPad writes local notifications from the live channel while the app is open ([push-news.ts](../../../../apps/native/lib/push-news.ts)), by the rules the desktop app uses. There is no notification service extension.
+An iPhone or iPad signs up through [push-carrier.ts](../../../../apps/native/lib/push-carrier.ts) at the relay its build names in `EXPO_PUBLIC_NOVOGENT_RELAY`. The app makes each workspace's keys and keeps them in a Keychain group it shares with the notification service extension ([NoteService.swift](../../../../apps/native/modules/push/extension/NoteService.swift)). The extension decrypts a note, shows it with its buttons, and shows the general text when it cannot. [push-plugin.ts](../../../../apps/native/scripts/push-plugin.ts) adds the extension to the generated iOS project.
+
+A build that names no relay, and a phone that has not reached it, writes local notifications from the live channel while the app is open ([push-news.ts](../../../../apps/native/lib/push-news.ts)), by the rules the desktop app uses. The relay has no permanent public address yet, so a distributed build needs one first.
 
 ## Verification
 
