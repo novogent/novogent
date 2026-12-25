@@ -1,0 +1,1 @@
+ALTER TABLE `meeting_note` ADD `captions` text;
