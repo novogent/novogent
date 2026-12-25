@@ -33,8 +33,12 @@ function watchPage(front: () => void): () => void {
 export const useDraft = (chat: string, brought?: string) =>
   useSyncedDraft(drafts, watchPage, chat, brought);
 
-/** What a chat's composer holds with `text` after it, so nothing unsent is lost. */
-export function afterDraft(chat: string, text: string): string {
+/**
+ * What a chat's composer holds, on another device too, with `text` after it, so nothing unsent is
+ * lost.
+ */
+export async function afterDraft(chat: string, text: string): Promise<string> {
+  await drafts.pull(chat);
   const held = drafts.read(chat).text.trimEnd();
   return held && held !== text ? `${held}\n\n${text}` : text;
 }

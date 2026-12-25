@@ -274,11 +274,13 @@ function PaletteBody() {
                       data-action="ask-main"
                       onClick={() => {
                         closeLayer();
-                        void navigate({
-                          to: "/bots/$botId",
-                          params: { botId: ask.botId },
-                          search: { text: afterDraft(ask.botId, ask.text) },
-                        });
+                        void afterDraft(ask.botId, ask.text).then((text) =>
+                          navigate({
+                            to: "/bots/$botId",
+                            params: { botId: ask.botId },
+                            search: { text },
+                          }),
+                        );
                       }}
                     >
                       {t("palette.ask", { name: ask.name })}
