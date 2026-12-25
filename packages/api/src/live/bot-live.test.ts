@@ -438,6 +438,45 @@ test("a helper lost with its gateway stops after a reconnect; one Hermes still r
   assert.deepEqual(live.helpersOut(), []);
 });
 
+test("a chat opened while its reply waits for an answer tells the turn before the question", async () => {
+  const source: BotLiveSource = {
+    subscribe: () => () => undefined,
+    belongsTo: () => true,
+    open: async () => ({
+      sessionId: "s1",
+      storedSessionId: "stored",
+      running: true,
+      messages: [],
+      todo: null,
+      connection: null,
+      pending: { queued: [], started: [], lost: [] },
+    }),
+    openAsks: () => [
+      {
+        kind: "approval",
+        id: "a1",
+        sessionId: "s1",
+        choices: ["once", "deny"],
+        target: "command",
+        command: "ls",
+      },
+    ],
+    chatInfo: async () => ({}),
+    queueState: async () => ({ running: true, queued: [], started: [], lost: [] }),
+    readControl: async () => ({ goal: null, loop: null }),
+    resolveLost: async () => undefined,
+    runningHelpers: async () => [],
+  };
+  const live = new BotLive(source, null, async () => null);
+  const told: ChatEvent[] = [];
+  live.subscribe((event) => told.push(event));
+  await live.start();
+  assert.deepEqual(
+    told.map(({ type }) => type).filter((type) => type === "turn.start" || type === "ask.open"),
+    ["turn.start", "ask.open"],
+  );
+});
+
 const backupsOf = (told: ChatEvent[]) =>
   told.flatMap((event) => (event.type === "turn.end" ? [event.backup] : []));
 

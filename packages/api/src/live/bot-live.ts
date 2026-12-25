@@ -329,8 +329,6 @@ export class BotLive {
   start(): Promise<void> {
     this.ready ??= this.bot.open(this.topic).then(
       (chat) => {
-        for (const ask of this.bot.openAsks(this.topic))
-          this.apply({ type: "ask.open", ask: toAsk(ask) });
         if (chat.connection) this.apply({ type: "connection", operation: chat.connection });
         // A finished turn leaves its plan in the chat's state; only a running one shows it live.
         if (chat.running && !this.running) {
@@ -339,6 +337,9 @@ export class BotLive {
             this.apply({ type: "plan", items: chat.todo.items, revision: chat.todo.revision });
           }
         }
+        // After the turn, as in the snapshot, so the asks it raised land inside it.
+        for (const ask of this.bot.openAsks(this.topic))
+          this.apply({ type: "ask.open", ask: toAsk(ask) });
         // After the turn, so the queue behind it reads as waiting.
         this.applyPending(chat.pending);
         void this.refreshInfo();
