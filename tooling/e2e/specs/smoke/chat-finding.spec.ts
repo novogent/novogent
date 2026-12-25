@@ -89,6 +89,28 @@ test("the person's messages and the chat's links are listed beside the chat and 
   await expect(page.locator("[data-row]", { hasText: `offer-${tag}` }).last()).toBeInViewport();
 });
 
+test("a saved message fills the box from the list and from a slash, and sends nothing", async ({
+  page,
+}) => {
+  await page.goto(`/bots/${botId}`);
+  const words = `Check the tone of ${tag}`;
+  const box = page.locator("#composer");
+  await box.fill(words, { timeout: 60_000 });
+  await page.locator('[data-composer="add"]').click();
+  await page.locator('[data-composer="save-this"]').click();
+  await box.fill("");
+  await page.locator('[data-composer="add"]').click();
+  await page.locator('[data-composer="saved"]').click();
+  await page.locator("[data-saved]", { hasText: words }).click({ timeout: 60_000 });
+  await expect(box).toContainText(words);
+
+  await box.fill(`/${tag}`);
+  await page.locator('[role="option"]', { hasText: words }).click();
+  await expect(box).toContainText(words);
+  await expect(page.locator('[data-role="user"]', { hasText: words })).toHaveCount(0);
+  await box.fill("");
+});
+
 test("a topic marked as unread stays marked after a reload and until it is opened", async ({
   page,
   stack,

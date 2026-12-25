@@ -49,6 +49,7 @@ import { organizationRouter } from "./organization";
 import { hubRouter } from "./hub";
 import { boardRouter } from "./board";
 import { remindersRouter } from "./reminders";
+import { savedRouter } from "./saved-messages";
 import { reportsRouter } from "./reports";
 import { liveRouter } from "./live";
 import { topicsRouter } from "./topics";
@@ -90,6 +91,7 @@ const company = {
   cards: cardsRouter,
   putOff: putOffRouter,
   reminders: remindersRouter,
+  saved: savedRouter,
   carryOn: carryOnRouter,
   repairs: repairsRouter,
   lookout: lookoutRouter,

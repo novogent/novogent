@@ -983,6 +983,7 @@ export function ChatScreen({
               quotes={quoting.strip}
               busy={busy}
               working={busy}
+              botId={botId}
               editing={editing}
               onStopEditing={compose.stopEditing}
               commands={commands}

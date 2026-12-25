@@ -1,7 +1,7 @@
 import { postponeChoices } from "@novogent/core";
-import { reminderText, useRemind } from "@novogent/core/queries";
+import { reminderText, useRemind, useSaveMessages } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import { AlarmClock, CalendarClock, CornerLeftUp } from "lucide-react";
+import { AlarmClock, BookmarkPlus, CalendarClock, CornerLeftUp } from "lucide-react";
 import { useLayoutEffect, useState } from "react";
 
 import type { DeferredPopupProps } from "@/components/deferred-popup";
@@ -17,7 +17,7 @@ import {
 
 import type { MenuMessage, MessagePlace } from "./message-menu";
 
-/** A message's menu, loaded on its first use: the times to be reminded of it. */
+/** A message's menu, loaded on its first use: the way to its question, keeping it, reminders. */
 export function MessageMenuPopup({
   place,
   message,
@@ -28,6 +28,7 @@ export function MessageMenuPopup({
   const { t } = useTranslation();
   const [picking, setPicking] = useState(false);
   const remind = useRemind();
+  const { keep } = useSaveMessages();
   const { rowId, role } = message;
   const [question, setQuestion] = useState<number | null>(null);
   useLayoutEffect(() => {
@@ -56,6 +57,15 @@ export function MessageMenuPopup({
               {t("chat.asked.toQuestion")}
             </MenuItem>
           )}
+          {role === "user" && message.text.trim() ? (
+            <MenuItem
+              data-action="save-message"
+              icon={<BookmarkPlus aria-hidden />}
+              onClick={() => keep(message.text)}
+            >
+              {t("chat.saved.save")}
+            </MenuItem>
+          ) : null}
           <MenuGroup>
             <MenuLabel>{t("chat.remind.label")}</MenuLabel>
             {postponeChoices(Date.now()).map(({ choice, until }) => (

@@ -216,6 +216,7 @@ function HomeComposer({ bot }: { bot: Bot }) {
       <Composer
         ref={composer}
         layout="stacked"
+        botId={bot.id}
         botName={bot.name}
         placeholder={t("roster.pane.placeholder", { name: bot.name })}
         draft={draft}

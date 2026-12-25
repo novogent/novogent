@@ -39,6 +39,7 @@ export * from "./chat-compose.ts";
 export * from "./chat-draft.ts";
 export * from "./chat-extras.ts";
 export * from "./chat-finds.ts";
+export * from "./saved-messages.ts";
 export * from "./chat-model.ts";
 export * from "./chat-panel.ts";
 export * from "./chat-parts.ts";

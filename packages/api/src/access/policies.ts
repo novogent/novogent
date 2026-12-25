@@ -315,6 +315,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
   },
   putOff: { list: account, set: account, remove: account },
   reminders: { list: account, set: account, move: account, done: account },
+  saved: { list: account, save: account, change: account, order: account, remove: account },
   carryOn: { goOn: chat, end: chat },
   repairs: { list: owner, checkAgain: owner, dismiss: owner },
   lookout: {

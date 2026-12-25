@@ -1,14 +1,19 @@
 import type { BusyInput } from "@novogent/api/schemas/bots";
 import type { Command } from "@novogent/api/schemas/chat";
+import type { SavedMessage } from "@novogent/api/schemas/saved-messages";
 import {
   LONG_PASTE_CHARS,
   paletteItems,
   pastedTextName,
   paletteQuery,
+  readableLine,
+  savedQuery,
+  searchSaved,
+  withSaved,
   type PaletteItem,
   type StagedFile,
 } from "@novogent/core";
-import { useAttachedFiles, type SendWay } from "@novogent/core/queries";
+import { useAttachedFiles, useSavedMessages, type SendWay } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Spinner } from "@novogent/ui/components/spinner";
 import { cn } from "@novogent/ui/lib/utils";
@@ -27,6 +32,8 @@ import {
 } from "lucide-react";
 import {
   forwardRef,
+  lazy,
+  Suspense,
   useEffect,
   useId,
   useImperativeHandle,
@@ -58,6 +65,16 @@ import {
   type ComposerLayout,
 } from "./composer-parts";
 import { usePaneId } from "./pane";
+import { SavedItems } from "./saved-items";
+
+const SavedSheet = lazy(() =>
+  import("./saved-sheet").then((module) => ({ default: module.SavedSheet })),
+);
+
+/** What "/" offers: the saved messages and the commands, each group under its own heading. */
+type Offer = { saved: SavedMessage } | { command: PaletteItem };
+/** How many saved messages "/" shows; the sheet has them all. */
+const SAVED_SHOWN = 8;
 
 /** The ways a message can go while a reply is written, with the shortcut that picks each. */
 const BUSY_WAYS = [
@@ -82,6 +99,8 @@ export interface ComposerHandle {
 export interface ComposerProps {
   /** The wide chat's grey box, or the phone's pill (`ComposerLayout`). */
   layout: ComposerLayout;
+  /** The Bot written to, whose chats offer the saved messages kept for it. */
+  botId: string;
   botName: string;
   /** The field's hint, when not the chat's "Message <name>". */
   placeholder?: string;
@@ -118,6 +137,49 @@ export interface ComposerProps {
   meter?: ReactNode;
 }
 
+/** One row of what "/" offers: a command with its name, or a saved message with its words. */
+function OfferRow({
+  id,
+  offer,
+  active,
+  onPick,
+}: {
+  id: string;
+  offer: Offer;
+  active: boolean;
+  onPick: () => void;
+}) {
+  const { t } = useTranslation();
+  const command = "command" in offer ? offer.command : null;
+  const [title, hint] =
+    "saved" in offer
+      ? [offer.saved.name, readableLine(offer.saved.text) || offer.saved.text]
+      : offer.command.own
+        ? [t(`chat.commands.${offer.command.name}`), t(`chat.commands.${offer.command.name}Hint`)]
+        : [offer.command.name, offer.command.description];
+  return (
+    <li
+      id={id}
+      role="option"
+      aria-selected={active}
+      onMouseDown={(event) => {
+        event.preventDefault();
+        onPick();
+      }}
+      className={cn(
+        "flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 py-1.5",
+        active && "bg-fill-2",
+      )}
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-subhead font-medium">{title}</span>
+        <span className="block truncate text-footnote text-ink-2">{hint}</span>
+      </span>
+      {command ? <span className="font-mono text-caption text-ink-2">/{command.name}</span> : null}
+    </li>
+  );
+}
+
 /**
  * A chat's composer as the boards draw it (`ComposerLayout`): the field, files, the command palette,
  * "+" with the commands, the Bot's apps and whether it asks first, the microphone and Send. While
@@ -127,6 +189,7 @@ export interface ComposerProps {
  */
 export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Composer(props, handle) {
   const {
+    botId,
     botName,
     draft,
     onDraft,
@@ -152,8 +215,26 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   const listId = useId();
 
   const query = paletteQuery(draft);
-  const items =
-    query === null || commands === undefined ? [] : paletteItems(query, commands).slice(0, 40);
+  const saved = useSavedMessages(botId).here;
+  const [savedOpen, setSavedOpen] = useState(false);
+  const looked = editing ? null : savedQuery(draft);
+  const savedOffers: Offer[] =
+    looked === null
+      ? []
+      : searchSaved(saved, looked)
+          .slice(0, SAVED_SHOWN)
+          .map((message) => ({ saved: message }));
+  const commandOffers: Offer[] =
+    query === null || commands === undefined
+      ? []
+      : paletteItems(query, commands)
+          .slice(0, 40)
+          .map((command) => ({ command }));
+  // Once a name is typed a command comes first, so Enter never fills in a message instead of it.
+  const groups = (looked ? [commandOffers, savedOffers] : [savedOffers, commandOffers]).filter(
+    (group) => group.length > 0,
+  );
+  const items = groups.flat();
   const paletteOpen = items.length > 0;
   const quotes = editing ? null : props.quotes;
   const empty = draft.trim().length === 0 && files.length === 0 && !quotes;
@@ -167,20 +248,18 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   const chosen: BusyInput = files.length && own === "redirect" ? "queue" : own;
   const fine = useFinePointer();
 
-  useEffect(() => setActive(0), [query]);
+  useEffect(() => setActive(0), [looked]);
 
   const addFiles = (picked: File[]) => {
     if (!editing && !preparing) add(picked);
   };
 
-  useImperativeHandle(handle, () => ({
-    focus: () => ref.current?.focus(),
-    addFiles,
-    setText: (text: string) => {
-      onDraft(text);
-      requestAnimationFrame(() => ref.current?.focus(text.length));
-    },
-  }));
+  const setText = (text: string) => {
+    onDraft(text);
+    requestAnimationFrame(() => ref.current?.focus(text.length));
+  };
+
+  useImperativeHandle(handle, () => ({ focus: () => ref.current?.focus(), addFiles, setText }));
 
   const submit = (how?: SendWay) => {
     if (empty || preparing) return;
@@ -188,8 +267,9 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     if (staged) onSubmit(draft, staged, canChoose || how === "background" ? how : undefined);
   };
 
-  const pick = (item: PaletteItem) => {
-    onDraft(`/${item.name}${item.takesArgument ? " " : ""}`);
+  const pick = (offer: Offer) => {
+    if ("saved" in offer) return setText(offer.saved.text);
+    onDraft(`/${offer.command.name}${offer.command.takesArgument ? " " : ""}`);
     ref.current?.focus();
   };
 
@@ -207,7 +287,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
       if (
         (event.key === "Tab" || event.key === "Enter") &&
         chosen &&
-        `/${chosen.name}` !== draft.trim()
+        ("saved" in chosen || `/${chosen.command.name}` !== draft.trim())
       ) {
         event.preventDefault();
         pick(chosen);
@@ -311,6 +391,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
             {t("chat.composer.commands")}
           </MenuItem>
         ) : null}
+        <SavedItems draft={draft} onOpen={() => setSavedOpen(true)} />
         {props.addItems}
       </MenuContent>
     </Menu>
@@ -377,30 +458,41 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
           aria-label={t("chat.commands.label")}
           className="glass absolute inset-x-0 bottom-full mb-2 max-h-[min(20.5rem,42dvh)] overflow-y-auto rounded-xl p-1.5 shadow-float"
         >
-          {items.map((item, index) => (
-            <li
-              key={item.name}
-              id={`${listId}-${index}`}
-              role="option"
-              aria-selected={index === active}
-              onMouseDown={(event) => {
-                event.preventDefault();
-                pick(item);
-              }}
-              className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 py-1.5 ${index === active ? "bg-fill-2" : ""}`}
-            >
-              <span className="min-w-0 flex-1">
-                <span className="block text-subhead font-medium">
-                  {item.own ? t(`chat.commands.${item.name}`) : item.name}
-                </span>
-                <span className="block truncate text-footnote text-ink-2">
-                  {item.own ? t(`chat.commands.${item.name}Hint`) : item.description}
-                </span>
-              </span>
-              <span className="font-mono text-caption text-ink-2">/{item.name}</span>
-            </li>
-          ))}
+          {groups.map((group) => {
+            const heading =
+              group === savedOffers ? t("chat.saved.title") : t("chat.composer.commands");
+            const first = group === groups[0] ? 0 : (groups[0]?.length ?? 0);
+            return (
+              <li key={heading} role="group" aria-label={heading}>
+                {savedOffers.length ? (
+                  <p aria-hidden className="px-3 pt-1.5 pb-1 text-caption font-medium text-ink-2">
+                    {heading}
+                  </p>
+                ) : null}
+                <ul role="none">
+                  {group.map((offer, place) => (
+                    <OfferRow
+                      key={"saved" in offer ? offer.saved.id : offer.command.name}
+                      id={`${listId}-${first + place}`}
+                      offer={offer}
+                      active={first + place === active}
+                      onPick={() => pick(offer)}
+                    />
+                  ))}
+                </ul>
+              </li>
+            );
+          })}
         </ul>
+      ) : null}
+      {savedOpen ? (
+        <Suspense fallback={null}>
+          <SavedSheet
+            botId={botId}
+            onPick={(text) => setText(withSaved(draft, text))}
+            onClose={() => setSavedOpen(false)}
+          />
+        </Suspense>
       ) : null}
       <PreparingMarks on={preparing} focus={() => ref.current?.focus()} />
       <form

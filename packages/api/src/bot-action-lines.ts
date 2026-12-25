@@ -496,6 +496,16 @@ export const ACTION_LINES: {
       done: "Close a reminder, or open it again.",
     },
   },
+  saved: {
+    about: "Messages a person keeps to use again; only their own devices reach them.",
+    actions: {
+      list: "List the person's saved messages and those owners offer to everyone.",
+      save: "Keep a message to use again.",
+      change: "Rename or change a saved message, or offer it to everyone.",
+      order: "Put the person's saved messages in an order.",
+      remove: "Delete a saved message.",
+    },
+  },
   carryOn: {
     about:
       "A reply in a Bot's chat that a usage limit or a restart stopped halfway: whether and when the Bot goes on with it. People only.",
