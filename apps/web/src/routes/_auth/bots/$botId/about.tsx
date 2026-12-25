@@ -11,6 +11,7 @@ import { useId, useMemo, useState, type ReactNode, type Ref } from "react";
 
 import { BotFace } from "@/components/bot-face";
 import { ActionsRow } from "@/components/actions/actions-row";
+import { ChannelChatsRow } from "@/components/channel-chats/row";
 import { FollowingRow } from "@/components/following/following-row";
 import { BotDetailsSection } from "@/components/bot-page/details";
 import { FirstTime } from "@/components/bot-page/first-time";
@@ -54,6 +55,7 @@ function BotPageScreen() {
         <FirstTime botId={botId} />
         <ListGroup>
           <FollowingRow botId={botId} name={row.bot.name} />
+          <ChannelChatsRow botId={botId} />
         </ListGroup>
       </PageFrame>
     );
@@ -164,6 +166,7 @@ function LoadedBotPage({
         <FirstTime botId={botId} />
         <ListGroup>
           <FollowingRow botId={botId} name={bot.name} />
+          <ChannelChatsRow botId={botId} />
           <RulesRow botId={botId} name={bot.name} />
           <ActionsRow botId={botId} name={bot.name} />
           {owner ? <SettingsRow botId={botId} name={bot.name} /> : null}

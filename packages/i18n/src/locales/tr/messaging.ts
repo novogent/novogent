@@ -329,6 +329,34 @@ export const messaging: Catalog["messaging"] = {
     notKeptApart:
       "Kimseye izin verilmedi. {{name}} Bot’unun çalıştığı bilgisayar, sohbetlerini koruyan ayarları doğrulamadı. Bir dakika sonra yeniden dene.",
   },
+  chats: {
+    title: "Başka yerlerdeki sohbetler",
+    intro:
+      "Mesajlaşma uygulamalarında {{name}} Bot’una yazılanlar. Burada oku, cevabı uygulamada yaz.",
+    empty: "Henüz kimse {{name}} Bot’una bir mesajlaşma uygulamasından yazmadı.",
+    failed: "Sohbetler yüklenemedi. {{name}} Bot’unun bilgisayarı açık mı bak, sonra tekrar dene.",
+    search: "Bu sohbetlerde ara",
+    searchFailed:
+      "Sohbetlerde arama yapılamadı. {{name}} Bot’unun bilgisayarı açık mı bak, sonra tekrar dene.",
+    noMatch: "Bu kelimelerin geçtiği bir sohbet yok.",
+    older: "Daha eski sohbetleri göster",
+    group: "{{platform}} üzerinde bir grup",
+    botSaid: "{{name}}: {{text}}",
+    closed_one: "{{platform}} üzerinde {{count}} özel sohbet",
+    closed_other: "{{platform}} üzerinde {{count}} özel sohbet",
+    closedWhy: "Yazanın burada hesabı var, bu yüzden yalnızca kendisi okuyabilir.",
+    with: "{{platform}}, {{name}} ile",
+    messages: "Mesajlar",
+    readFailed:
+      "Bu sohbet yüklenemedi. {{name}} Bot’unun bilgisayarı açık mı bak, sonra tekrar dene.",
+    gone: "Artık saklanmıyor",
+    goneBody: "Bu sohbet Bot’un bilgisayarından silinmiş.",
+    refused: "Bu sohbeti okuma iznin yok.",
+    answerThere: "Bu sohbet {{platform}} uygulamasında sürüyor. Cevabı orada yaz.",
+    onlyRead: "Bu sohbet {{platform}} uygulamasında sürüyor. Burada yalnızca okuyabilirsin.",
+    mine: "Burada yalnızca sen okuyabilirsin.",
+    open: "{{platform}} uygulamasını aç",
+  },
   person: {
     telegram: "Telegram kullanıcısı {{id}}",
     someone: "{{platform}} üzerinden biri",

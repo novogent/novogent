@@ -319,6 +319,34 @@ export const messaging = {
     notKeptApart:
       "Nobody was let in. The computer {{name}} runs on didn’t confirm the settings that protect your chats. Try again in a minute.",
   },
+  chats: {
+    title: "Conversations elsewhere",
+    intro: "What people write to {{name}} in messaging apps. Read it here, answer in the app.",
+    empty: "Nobody has written to {{name}} in a messaging app yet.",
+    failed:
+      "Couldn’t load the conversations. Check that {{name}}’s computer is on, then try again.",
+    search: "Search these conversations",
+    searchFailed:
+      "Couldn’t search the conversations. Check that {{name}}’s computer is on, then try again.",
+    noMatch: "No conversation has these words.",
+    older: "Show older conversations",
+    group: "A group on {{platform}}",
+    botSaid: "{{name}}: {{text}}",
+    closed_one: "{{count}} private conversation on {{platform}}",
+    closed_other: "{{count}} private conversations on {{platform}}",
+    closedWhy: "The writer has an account here, so only they can read it.",
+    with: "{{platform}}, with {{name}}",
+    messages: "Messages",
+    readFailed:
+      "Couldn’t load this conversation. Check that {{name}}’s computer is on, then try again.",
+    gone: "No longer stored",
+    goneBody: "This conversation was deleted on the Bot’s computer.",
+    refused: "This conversation isn’t yours to read.",
+    answerThere: "This conversation runs in {{platform}}. Answer there.",
+    onlyRead: "This conversation runs in {{platform}}. You can only read it here.",
+    mine: "Only you can read it here.",
+    open: "Open {{platform}}",
+  },
   person: {
     telegram: "Telegram user {{id}}",
     someone: "Someone on {{platform}}",

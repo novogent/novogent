@@ -75,8 +75,9 @@ type Rights = Record<keyof typeof ALL, boolean>;
 
 /** Who may do what with which Bot, and which Bot may write to which, as the server keeps it. */
 async function accessOf(stack: StackUrls, cookies: readonly StateCookie[]) {
-  const { grants, links } = (await rpc(stack, "botAccess/state", undefined, cookies)) as {
+  const { grants, links, readers } = (await rpc(stack, "botAccess/state", undefined, cookies)) as {
     grants: { userId: string; botId: string; rights: Rights }[];
+    readers: { userId: string; botId: string }[];
     links: { from: string; to: string }[];
   };
   return {
@@ -84,6 +85,8 @@ async function accessOf(stack: StackUrls, cookies: readonly StateCookie[]) {
       const held = grants.find((each) => each.userId === userId && each.botId === botId)?.rights;
       return Object.entries(held ?? {}).flatMap(([right, on]) => (on ? [right] : []));
     },
+    reads: (userId: string, botId: string) =>
+      readers.some((each) => each.userId === userId && each.botId === botId),
     linked: (from: string, to: string) =>
       links.some((each) => each.from === from && each.to === to),
   };
@@ -439,6 +442,12 @@ test("the owner gives people Bots and links Bots from either end, and a member c
   await pair(person.key).locator("button[aria-expanded]").click();
   await expect(switches(person.key).nth(0)).toBeChecked();
   await expect(switches(person.key).nth(1)).not.toBeChecked();
+  const reading = pair(person.key).locator("[data-reading]").getByRole("switch");
+  await expect(reading, "nobody reads a Bot's messaging conversations unasked").not.toBeChecked();
+  await reading.click();
+  await expect
+    .poll(async () => (await accessOf(stack, cookies)).reads(person.ref, clerkId))
+    .toBe(true);
   await expect(pair(self.key)).toBeVisible();
   const way = (which: "to" | "from") =>
     sheet(page)
@@ -466,7 +475,7 @@ test("the owner gives people Bots and links Bots from either end, and a member c
     await detail(each, clerkKey).locator('[data-action="member-access"]').click();
     const pairs = each.locator(`dialog[open] [data-access-pair="${person.key}"]`);
     await pairs.locator("button[aria-expanded]").click();
-    await expect(pairs.getByRole("switch")).toHaveCount(4);
+    await expect(pairs.getByRole("switch")).toHaveCount(5);
   });
 
   // The member sees exactly these two Bots and changes no access; a stale edit is refused.

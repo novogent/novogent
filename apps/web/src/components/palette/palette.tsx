@@ -24,6 +24,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 
 import { AppIcon } from "@/components/apps/app-icon";
 import { BotFace } from "@/components/bot-face";
+import { MarkedWords } from "@/components/marked-words";
 import { MachineLabel, MachineStatus } from "@/components/roster/machines";
 import { useShell } from "@/components/shell/shell-context";
 import { EmptyState } from "@/components/states";
@@ -439,15 +440,7 @@ function Row({
             <AppIcon mask={entry.iconMask} className="size-4 self-center text-ink-2" />
           ) : null}
           <span className="min-w-0 flex-1 truncate text-subhead font-medium text-ink">
-            {markedPieces(entry.title, item.marks).map((piece, index) =>
-              piece.match ? (
-                <mark key={index} className="bg-transparent font-semibold text-ink">
-                  {piece.text}
-                </mark>
-              ) : (
-                <span key={index}>{piece.text}</span>
-              ),
-            )}
+            <MarkedWords parts={markedPieces(entry.title, item.marks)} />
             {entry.passage ? (
               <span className="font-normal text-ink-2">{` · ${entry.passage.chat}`}</span>
             ) : null}
@@ -462,15 +455,7 @@ function Row({
             {entry.passage.from === "you" ? (
               <span className="font-medium">{`${t("palette.you")}: `}</span>
             ) : null}
-            {entry.passage.parts.map((part, index) =>
-              part.match ? (
-                <mark key={index} className="bg-transparent font-semibold text-ink">
-                  {part.text}
-                </mark>
-              ) : (
-                <span key={index}>{part.text}</span>
-              ),
-            )}
+            <MarkedWords parts={entry.passage.parts} />
           </span>
         ) : entry.subtitle ? (
           <span className="block truncate text-footnote text-ink-2">{entry.subtitle}</span>
