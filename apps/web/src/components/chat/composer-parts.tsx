@@ -83,6 +83,13 @@ export function composerTool(
   );
 }
 
+/**
+ * The list a composer opens over its box (commands, names after "@"). It stands over the thread's
+ * own raised parts, such as a report card's buttons, which would show through it otherwise.
+ */
+export const OVER_BOX_LIST =
+  "glass absolute inset-x-0 bottom-full z-10 mb-2 max-h-[min(20.5rem,42dvh)] overflow-y-auto rounded-xl p-1.5 shadow-float";
+
 /** The chevron that opens the ways to send, inside the Send pill. */
 export const SEND_MENU =
   "pressable flex h-full flex-none items-center rounded-e-full ps-2.5 pe-3 data-popup-open:bg-bg/15 [&_svg]:size-4";

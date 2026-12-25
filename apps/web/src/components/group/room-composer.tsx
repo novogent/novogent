@@ -51,6 +51,7 @@ import {
   composerField,
   composerRow,
   composerTool,
+  OVER_BOX_LIST,
   SEND_MENU,
   SendDisc,
   SendPill,
@@ -360,7 +361,7 @@ export const RoomComposer = forwardRef<
           id={listId}
           role="listbox"
           aria-label={t("groups.picker.label")}
-          className="glass absolute inset-x-0 bottom-full mb-2 max-h-[min(20.5rem,42dvh)] animate-pop overflow-y-auto rounded-xl p-1.5 shadow-float"
+          className={cn(OVER_BOX_LIST, "animate-pop")}
         >
           {options.map((option, index) => (
             <li

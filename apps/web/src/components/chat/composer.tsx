@@ -59,6 +59,7 @@ import {
   composerField,
   composerRow,
   composerTool,
+  OVER_BOX_LIST,
   ROOM,
   SEND_MENU,
   SendDisc,
@@ -541,7 +542,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
           id={listId}
           role="listbox"
           aria-label={t("chat.commands.label")}
-          className="glass absolute inset-x-0 bottom-full mb-2 max-h-[min(20.5rem,42dvh)] overflow-y-auto rounded-xl p-1.5 shadow-float"
+          className={OVER_BOX_LIST}
         >
           {groups.map((group) => {
             const heading =

@@ -17,6 +17,7 @@ import { BotFace } from "@/components/bot-face";
 import { useRosterWords } from "@/components/roster/words";
 import { useShell } from "@/components/shell/shell-context";
 
+import { OVER_BOX_LIST } from "./composer-parts";
 import type { MentionMember } from "./mention";
 import { useChatPlace } from "./pane";
 
@@ -127,7 +128,7 @@ export function useAtList({
       role="listbox"
       data-at-list
       aria-label={t("chat.named.list")}
-      className="glass absolute inset-x-0 bottom-full z-10 mb-2 max-h-[min(20.5rem,42dvh)] overflow-y-auto rounded-xl p-1.5 shadow-float"
+      className={OVER_BOX_LIST}
     >
       {groups.map(([name, each]) => (
         <li key={name} role="group" aria-label={t(`chat.named.${name}`)}>
