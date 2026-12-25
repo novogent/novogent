@@ -42,6 +42,8 @@ async function setup(t: TestContext) {
     /** What differs in the Bot's account, and whether the Bot was deleted. */
     own: {} as { service?: string; name?: string },
     gone: false,
+    /** When the sign-in to the Bot's account ends; null when nobody knows. */
+    endsAt: null as number | null,
     usedTools: true,
     /** What the owners' limit holds, and the starts it refused. */
     waiting: new Map<string, Date | null>(),
@@ -104,6 +106,10 @@ async function setup(t: TestContext) {
       };
     },
     tryAccount: async () => world.account,
+    signInEnds: async (_botId, services) =>
+      world.endsAt !== null && services.includes("openai")
+        ? [{ service: "openai", name: "OpenAI", endsAt: world.endsAt }]
+        : [],
     connections: async () => {
       readable();
       return [{ name: "gmail", state: world.connection }];
@@ -207,6 +213,38 @@ test("a refused key stops every routine with one note, and each runs once after 
   );
   assert.deepEqual(w.started, []);
   assert.deepEqual(await w.desk.list("owner"), []);
+});
+
+test("a sign-in that ends in three days is told once, holds nothing, and a new sign-in takes it back", async (t) => {
+  const w = await setup(t);
+  w.add("brief", "Morning brief");
+  w.world.endsAt = w.now() + 3 * DAY;
+  await w.later(MINUTE);
+  await w.later(2 * 60 * MINUTE);
+  assert.equal(w.told.length, 1);
+  const [note] = w.told;
+  assert.ok(note?.kind === "repair" && note.cause === "ending" && note.forOwner);
+  const [open] = await w.desk.list("owner");
+  assert.deepEqual([open?.cause, open?.endsAt, open?.routines], ["ending", w.world.endsAt, []]);
+  assert.deepEqual(w.switched, []);
+
+  w.world.endsAt = w.now() + 30 * DAY;
+  await w.desk.accountsChanged();
+  assert.deepEqual(await w.desk.list("owner"), []);
+  assert.equal(w.told.length, 1);
+});
+
+test("nobody is told of an unknown end, nor over an account no Bot uses", async (t) => {
+  const unknown = await setup(t);
+  unknown.add("brief", "Morning brief");
+  await unknown.later(MINUTE);
+  await unknown.later(2 * 60 * MINUTE);
+  assert.deepEqual(unknown.told, []);
+
+  const unused = await setup(t);
+  unused.world.endsAt = unused.now() + 3 * DAY;
+  await unused.later(MINUTE);
+  assert.deepEqual(unused.told, []);
 });
 
 test("one lost sign-in is one item for whoever connected it, told twice at most, gone once it works", async (t) => {

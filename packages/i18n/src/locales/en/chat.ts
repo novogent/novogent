@@ -182,6 +182,12 @@ export const chat = {
     },
     signedIn: "You’re signed in. Try again now.",
     waysFailed: "Couldn’t open the sign-in.",
+    owner: {
+      signIn: "An owner of this workspace can sign in again.",
+      changeKey: "An owner of this workspace can change the key.",
+    },
+    signedIn: "You’re signed in. Try again now.",
+    waysFailed: "Couldn’t open the sign-in.",
     model: "Switch the model",
     summarized: "The chat is summarized. Try again now.",
   },

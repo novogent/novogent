@@ -18,6 +18,7 @@ export type NoteKey =
   | RepairKey
   | "notifications.note.repair.hidden"
   | "notifications.note.repair.covered"
+  | "notifications.note.repair.endingBody"
   | "notifications.note.couldNotCheck"
   | "notifications.note.couldNotCheckWeb"
   | "notifications.note.pausedAfter"
@@ -517,7 +518,11 @@ export function noteText(
       return { title: clip(oneLine(fact.routine), NOTE_TITLE_MAX), body: clip(body()) };
     }
     case "repair": {
-      const covered = fact.covered ? t("notifications.note.repair.covered") : "";
+      const covered = fact.covered
+        ? t("notifications.note.repair.covered")
+        : fact.cause === "ending"
+          ? t("notifications.note.repair.endingBody")
+          : "";
       const waits = repairWaits(fact.waits, t, (names) => joinList(names, language));
       return {
         title: clip(repairTitle({ kind: fact.about, cause: fact.cause, name: fact.name }, t)),

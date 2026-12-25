@@ -45,6 +45,8 @@ export const notifications: Catalog["notifications"] = {
       model: "{{name}} seçilen modeli sunmuyor",
       none: "Bot’ların çalışacağı bir yapay zeka hesabı yok",
       down: "{{name}} bir gündür cevap vermiyor",
+      ending: "{{name}} oturumu yakında bitiyor",
+      endingBody: "Bot’ların çalışmaya devam etmesi için yeniden giriş yap",
       waits: "O zamana kadar çalışamıyor: {{names}}",
       waitsMore_one: "O zamana kadar çalışamıyor: {{names}} ve {{count}} rutin daha",
       waitsMore_other: "O zamana kadar çalışamıyor: {{names}} ve {{count}} rutin daha",

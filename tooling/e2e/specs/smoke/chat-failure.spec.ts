@@ -68,6 +68,19 @@ test("a chat too long for the model is summarized from its failed reply", async 
   await expect(shown.locator('[data-action="summarize"]')).toHaveCount(0);
 });
 
+test("an ended sign-in opens in place, for an owner", async ({ page }) => {
+  await open(page, { layer: "auth", code: "auth", service: "Nous Portal", signsIn: true });
+  const shown = card(page, "signIn");
+  await expect(shown).toContainText("Nous Portal", { timeout: 60_000 });
+  const opens = shown.locator('button[data-action="fix"]');
+  await opens.click();
+  await expect(opens).toHaveAttribute("aria-expanded", "true");
+  await expect(shown.locator("[data-sign-in-here] button").first()).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(page, "the chat stays open").toHaveURL(new RegExp(`/bots/${fixtures.ada}`));
+});
+
 test("a refused key leads an owner to the accounts, and an unknown cause keeps the plain card", async ({
   page,
   context,

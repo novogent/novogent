@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   connectionName,
+  dateFormat,
   isSecureReturn,
   type NoteTranslate,
   readerZone,
@@ -87,6 +88,15 @@ export function useRepair(
   const lines = repair.fixed
     ? [t("shell.forYou.repair.failedOver")]
     : [
+        repair.endsAt
+          ? t("shell.forYou.repair.endsOn", {
+              date: dateFormat(i18n.language, {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+              }).format(new Date(repair.endsAt)),
+            })
+          : "",
         repairWaits(
           repair.routines.map((routine) => routine.name),
           say,

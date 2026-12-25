@@ -110,7 +110,9 @@ export const shell = {
         model: "Choose a model",
         none: "Connect",
         down: "Open the connection",
+        ending: "Sign in again",
       },
+      endsOn: "It ends on {{date}}. After that, the Bots can’t work with this account.",
       checkAgain: "Check again",
       check: {
         works: "It works again. What waited goes on.",

@@ -19,6 +19,7 @@ import { pinKey, prettyModel, samePick } from "../index.ts";
 import { useBackAt } from "./accounts-plan.ts";
 import { useApi } from "./api.ts";
 import { useNumbers } from "./settings-numbers.ts";
+import { useFormat } from "./settings.ts";
 
 /**
  * The computer whose model accounts a screen shows, and the notices its work may raise: a client
@@ -317,7 +318,10 @@ export function useModelPick({
 export function useServiceWords() {
   const { t } = useTranslation();
   const backAt = useBackAt();
+  const format = useFormat();
   const connects = (service: Service): string => {
+    if (service.signInEnds)
+      return t("accounts.expired.until", { date: format.day(service.signInEnds) });
     switch (service.kind) {
       case "key":
         return service.keyEnding

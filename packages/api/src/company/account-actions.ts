@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { accounts, HermesApiError, plansOnly, type HermesHub } from "@novogent/hermes";
+import { accounts, HermesApiError, plansOnly, signInEnds, type HermesHub } from "@novogent/hermes";
 import { z } from "zod";
 
 import { modelCommand, ModelRefusal } from "./model-command";
@@ -440,6 +440,22 @@ function challenge(
   return match;
 }
 
+/** The services with the end of their sign-in, where one is known; never a reason to show none. */
+async function withEnds(hub: HermesHub, services: Service[]): Promise<Service[]> {
+  const signedIn = services.filter(({ kind, expiredSignIn }) => kind !== "key" && !expiredSignIn);
+  if (signedIn.length === 0) return services;
+  const ends = await signInEnds
+    .readSignInEnds(
+      hub,
+      signedIn.map(({ id }) => id),
+    )
+    .catch(() => []);
+  return services.map((service) => {
+    const end = ends.find((each) => each.service === service.id);
+    return end ? { ...service, signInEnds: new Date(end.endsAt) } : service;
+  });
+}
+
 export const accountActions = {
   overview: modelCommand("overview", z.object({}), accountsOverviewSchema, async (hub) => {
     const [found, backups, pictures] = await Promise.all([
@@ -449,7 +465,7 @@ export const accountActions = {
     ]);
     return {
       defaultModel: defaultModelOf(found.options),
-      services: toServices(found),
+      services: await withEnds(hub, toServices(found)),
       backups: toBackups(backups, found.options),
       pictures,
       canChange: false,
@@ -505,7 +521,8 @@ export const accountActions = {
     serviceDetailSchema,
     async (hub, input) => {
       const found = await accounts.readAccounts(hub);
-      const service = toServices(found).find((s) => s.id === input.service);
+      const listed = toServices(found).filter((s) => s.id === input.service);
+      const [service] = await withEnds(hub, listed);
       if (!service) throw new ModelRefusal("SERVICE_UNKNOWN");
       const [pool, strategy, overage] = await Promise.all([
         accounts.readPool(hub, service.id),

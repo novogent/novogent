@@ -44,6 +44,8 @@ export const notifications = {
       model: "{{name}} doesn’t offer the chosen model",
       none: "The Bots have no AI account to work with",
       down: "{{name}} hasn’t answered for a day",
+      ending: "The sign-in to {{name}} ends soon",
+      endingBody: "Sign in again so that the Bots can go on",
       waits: "Can’t run until then: {{names}}",
       waitsMore_one: "Can’t run until then: {{names}} and {{count}} more",
       waitsMore_other: "Can’t run until then: {{names}} and {{count}} more",

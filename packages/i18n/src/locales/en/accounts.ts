@@ -34,6 +34,8 @@ export const accounts = {
     action: "Sign in again",
     row: "Sign-in for {{account}} expired",
     rowAnonymous: "Sign-in expired",
+    until: "Signed in until {{date}}",
+    soon: "This sign-in ends on {{date}}. Sign in again before then, so that no Bot has to stop.",
     card: "The sign-in to {{service}} expired. {{name}} can’t use it until someone signs in again.",
     sheet:
       "The sign-in for {{account}} expired. Bots can’t use {{name}} until someone signs in again.",

@@ -46,6 +46,9 @@ export const planAccountSchema = z.object({
 });
 export type PlanAccount = z.infer<typeof planAccountSchema>;
 
+/** How long before a sign-in ends an owner is told. */
+export const SIGN_IN_WARNING_MS = 4 * 24 * 60 * 60_000;
+
 export const serviceSchema = z.object({
   id: serviceIdSchema,
   name: z.string(),
@@ -81,6 +84,8 @@ export const serviceSchema = z.object({
    * and Bots on it stay on it. `account` names the account when Hermes knows it.
    */
   expiredSignIn: z.object({ account: z.string().nullable() }).nullable(),
+  /** When the sign-in ends, where the service gives it an end; left out when nobody knows. */
+  signInEnds: z.date().optional(),
 });
 export type Service = z.infer<typeof serviceSchema>;
 

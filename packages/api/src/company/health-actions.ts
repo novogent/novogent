@@ -8,6 +8,7 @@ import {
   hermesHealth,
   hermesStatus,
   memoryModel,
+  signInEnds,
   templates,
   type HermesHub,
 } from "@novogent/hermes";
@@ -48,6 +49,7 @@ export const healthAction = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("securityAudit") }),
   z.strictObject({ op: z.literal("runSecurityAudit") }),
   z.strictObject({ op: z.literal("account") }),
+  z.strictObject({ op: z.literal("signInEnds"), services: z.array(accountPart).max(100) }),
   z.strictObject({ op: z.literal("tryAccount"), service: accountPart, model: accountPart }),
 ]);
 export type HealthAction = z.infer<typeof healthAction>;
@@ -82,6 +84,12 @@ export const healthResult = z.discriminatedUnion("op", [
         changed: z.boolean(),
       })
       .nullable(),
+  }),
+  z.strictObject({
+    op: z.literal("signInEnds"),
+    value: z.array(
+      z.strictObject({ service: z.string(), name: z.string(), endsAt: z.number().int() }),
+    ),
   }),
   z.strictObject({ op: z.literal("leaveCodex"), value: z.literal(true) }),
   z.strictObject({ op: z.literal("serverLog"), value: z.array(z.string()) }),
@@ -248,6 +256,8 @@ async function applyHealth(
     }
     case "account":
       return { op, value: await accounts.botAccount(hub, profile) };
+    case "signInEnds":
+      return { op, value: await signInEnds.readSignInEnds(hub, action.services) };
     case "tryAccount":
       return { op, value: await tryAccount(hub, action.service, action.model) };
   }

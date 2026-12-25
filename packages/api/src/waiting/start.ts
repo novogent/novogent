@@ -46,6 +46,11 @@ export function repairDesk(context: CompanySource): RepairDesk {
       if (reply.op !== "account") throw new BindingError("mismatch");
       return reply.value;
     },
+    async signInEnds(botId, services) {
+      const reply = await runHealthAction(source, botId, { op: "signInEnds", services });
+      if (reply.op !== "signInEnds") throw new BindingError("mismatch");
+      return reply.value;
+    },
     async tryAccount(botId, service, model) {
       const reply = await runHealthAction(source, botId, { op: "tryAccount", service, model });
       if (reply.op !== "tryAccount") throw new BindingError("mismatch");

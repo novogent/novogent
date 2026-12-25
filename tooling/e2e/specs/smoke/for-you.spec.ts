@@ -143,6 +143,15 @@ test("a refused key and a lost sign-in are one card each, and what failed is off
                   service: "openrouter",
                 }),
                 repair(lost),
+                repair({
+                  id: "ending:smoke:nous",
+                  kind: "account",
+                  cause: "ending",
+                  name: "Nous Portal",
+                  service: "nous",
+                  endsAt: at + 3 * 86_400_000,
+                  routines: [],
+                }),
               ],
         }),
       }),
@@ -165,6 +174,12 @@ test("a refused key and a lost sign-in are one card each, and what failed is off
   const signIn = page.locator('[data-repair="signIn"]');
   await expect(signIn).toContainText("Gmail");
   await expect(signIn.locator('button[data-action="fix"]')).toBeEnabled();
+  const ending = page.locator('[data-repair="ending"]');
+  await expect(ending.locator('[data-action="fix"]')).toHaveAttribute(
+    "href",
+    "/settings/models?service=nous",
+  );
+  await expect(ending.locator('[data-action="check-again"]')).toHaveCount(0);
   await expect(page.locator("#for-you-empty")).toHaveCount(0);
   await capture("for-you-repairs", open);
 

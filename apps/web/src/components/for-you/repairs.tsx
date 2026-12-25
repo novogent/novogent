@@ -91,9 +91,12 @@ function RepairCard({ repair }: { repair: Repair }) {
             ) : (
               <FixLink repair={repair} />
             )}
-            <Button size="sm" data-action="check-again" busy={checking} onClick={check}>
-              {t("shell.forYou.repair.checkAgain")}
-            </Button>
+            {/* It still works, so there is nothing to check; a new sign-in takes the card away. */}
+            {repair.cause === "ending" ? null : (
+              <Button size="sm" data-action="check-again" busy={checking} onClick={check}>
+                {t("shell.forYou.repair.checkAgain")}
+              </Button>
+            )}
           </>
         )}
       </div>

@@ -12,7 +12,16 @@ export const REPAIR_KINDS = ["account", "connection"] as const;
  * Why it cannot be used. An account: no credit left, a refused key, an ended sign-in, a model it
  * does not have, or nothing connected. A connection: an ended sign-in, or a service that is `down`.
  */
-export const REPAIR_CAUSES = ["credit", "key", "signIn", "model", "none", "down"] as const;
+export const REPAIR_CAUSES = [
+  "credit",
+  "key",
+  "signIn",
+  "model",
+  "none",
+  "down",
+  // Nothing is out yet: an account's sign-in ends within days, so no work waits for it.
+  "ending",
+] as const;
 
 /**
  * Why a piece of work waits. `limit`: until the plan's limit ends. `allowance`: until a limit the
@@ -40,7 +49,10 @@ export interface FailedRoutine {
  * repaired one keeps its row with `closed_at`, so the same trouble soon after is not told again.
  */
 export const repair = sqliteTable("repair", {
-  /** `account:<installation>:<service>[:<model>]` or `connection:<bot>:<name>`. */
+  /**
+   * `account:<installation>:<service>[:<model>]`, `ending:<installation>:<service>` or
+   * `connection:<bot>:<name>`.
+   */
   id: text("id").primaryKey(),
   kind: text("kind", { enum: REPAIR_KINDS }).notNull(),
   cause: text("cause", { enum: REPAIR_CAUSES }).notNull(),

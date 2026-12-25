@@ -10,6 +10,7 @@ export type RepairKey =
   | "notifications.note.repair.model"
   | "notifications.note.repair.none"
   | "notifications.note.repair.down"
+  | "notifications.note.repair.ending"
   | "notifications.note.repair.waits"
   | "notifications.note.repair.waitsMore";
 

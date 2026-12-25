@@ -1,4 +1,9 @@
-import type { PlanAccount, PlanWindow, Service } from "@novogent/api/schemas/accounts";
+import {
+  type PlanAccount,
+  type PlanWindow,
+  type Service,
+  SIGN_IN_WARNING_MS,
+} from "@novogent/api/schemas/accounts";
 
 import { dayKey, daysApart } from "../reader-clock.ts";
 
@@ -83,6 +88,12 @@ export interface PlanMeter {
   /** Set when the windows are an older reading, because a newer one cannot be had. */
   readAt: Date | null;
 }
+
+/** Whether the service's sign-in ends within days, so it is time to sign in again. */
+export const signInEndsSoon = (
+  { signInEnds }: Pick<Service, "signInEnds">,
+  now = Date.now(),
+): boolean => signInEnds !== undefined && signInEnds.getTime() - now <= SIGN_IN_WARNING_MS;
 
 type Planned = Pick<
   Service,

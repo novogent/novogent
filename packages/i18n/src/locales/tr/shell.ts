@@ -112,7 +112,9 @@ export const shell: Catalog["shell"] = {
         model: "Model seç",
         none: "Bağla",
         down: "Bağlantıyı aç",
+        ending: "Yeniden giriş yap",
       },
+      endsOn: "Bitiş günü: {{date}}. Ondan sonra Bot’lar bu hesapla çalışamaz.",
       checkAgain: "Yeniden dene",
       check: {
         works: "Yeniden çalışıyor. Bekleyen işler devam ediyor.",

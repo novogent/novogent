@@ -44,6 +44,7 @@ router.include_router(_load("talk_routes").router)
 router.include_router(_load("search_routes").router)
 router.include_router(_load("never_routes").router)
 router.include_router(_load("sign_in_routes").router)
+router.include_router(_load("sign_in_ends_routes").router)
 
 
 @router.get("/health")

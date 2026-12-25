@@ -41,7 +41,7 @@ export function useModelBot() {
 }
 
 /** One mounted selection owns its forms, sign-in, downloads and the notices they can raise. */
-function SelectedHome({ home, children }: { home: string; children: ReactNode }) {
+export function SelectedHome({ home, children }: { home: string; children: ReactNode }) {
   const active = useRef(false);
   const notices = useRef(new Set<string | number>());
   useLayoutEffect(() => {

@@ -36,6 +36,8 @@ export const accounts: Catalog["accounts"] = {
     action: "Yeniden giriş yap",
     row: "{{account}} oturumu kapandı",
     rowAnonymous: "Oturum kapandı",
+    until: "Oturumun bitiş günü: {{date}}",
+    soon: "Bu oturumun bitiş günü {{date}}. Hiçbir Bot durmasın diye ondan önce yeniden giriş yap.",
     card: "{{service}} oturumu kapandı. Biri yeniden giriş yapana kadar {{name}} onu kullanamaz.",
     sheet:
       "{{account}} oturumu kapandı. Biri yeniden giriş yapana kadar Bot’lar {{name}} servisini kullanamaz.",

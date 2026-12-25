@@ -42,9 +42,12 @@ export const repairSchema = z.object({
   kind: z.enum(["account", "connection"]),
   /**
    * An account: `credit` ran out, its `key` is refused, its sign-in ended, it does not have the
-   * `model`, or `none` is connected. A connection: its sign-in ended, or its service is `down`.
+   * `model`, or `none` is connected; `ending` tells that its sign-in works until `endsAt`, so nothing
+   * waits yet. A connection: its sign-in ended, or its service is `down`.
    */
-  cause: z.enum(["credit", "key", "signIn", "model", "none", "down"]),
+  cause: z.enum(["credit", "key", "signIn", "model", "none", "down", "ending"]),
+  /** When the sign-in ends, for `ending`. */
+  endsAt: z.number().nullable().optional(),
   /** The Bot whose connection it is, or one that works on the account. */
   botId: botIdSchema,
   /** What a person calls the account, or the connection as Hermes names it. */
