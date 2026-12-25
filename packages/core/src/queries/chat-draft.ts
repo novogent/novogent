@@ -60,6 +60,12 @@ export function useSyncedDraft(
     [drafts, chat, show],
   );
   const setText = useCallback((text: string) => write(() => ({ text })), [write]);
+  // A link can bring its text while the chat is already open.
+  const taken = useRef(brought);
+  useEffect(() => {
+    if (brought !== undefined && brought !== taken.current) setText(brought);
+    taken.current = brought;
+  }, [brought, setText]);
   const setQuotes = useCallback(
     (change: (quotes: DraftQuote[]) => DraftQuote[]) =>
       write((held) => ({ quotes: change(held.quotes) })),

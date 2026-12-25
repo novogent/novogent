@@ -11,6 +11,7 @@ export {
   type ActiveSession,
   type ChatSearch,
   type ChatSearchHit,
+  type PassageWriter,
   type TitledTopic,
   type RosterProfile,
   type SectionRef,

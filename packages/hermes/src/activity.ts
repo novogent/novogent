@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { HermesApi } from "./api";
+import { labelSigned, personParts, readLabel, submissionAuthor } from "./authors";
 import { BOT_CHAT_TITLE, isTopicRow, PERSON_CHAT_TITLE, PERSON_SOURCES } from "./chats";
 import type { BotConnection } from "./connection";
 import { hermesProfileSchema } from "./schemas";
@@ -190,10 +191,7 @@ const searchSchema = z.object({
       session_id: z.string().nullish(),
       title: z.string().nullish(),
       source: z.string().nullish(),
-      snippet: z.string().nullish(),
-      role: z.string().nullish(),
       last_active: z.number().nullish(),
-      session_started: z.number().nullish(),
       archived: archivedSchema,
     }),
   ),
@@ -212,14 +210,43 @@ const recentSchema = z.object({
   ),
 });
 
-/** The passage of a Bot's chat that matched; `snippet` marks matches with `>>>` and `<<<`. */
+/** A passage as Novogent's plugin gives it (`dashboard/search_routes.py`). */
+const passageSchema = z.object({
+  id: z.string(),
+  title: z.string().nullable(),
+  source: z.string().nullable(),
+  role: z.enum(["user", "assistant"]),
+  snippet: z.string(),
+  at: z.number().nullable(),
+  /** How the whole message starts, where the label it was stored with stands. */
+  start: z.string(),
+  submissions: z.array(z.string()),
+});
+
+/** Who wrote a person's message, as its stored label and its submissions name them. */
+export interface PassageWriter {
+  name: string | null;
+  /** Author ids (`person:<user id>`); none for a message Novogent did not send. */
+  ids: string[];
+}
+
+/** A passage of a Bot's chat that matched; `snippet` marks matches with `>>>` and `<<<`. */
 export interface ChatSearchHit {
   /** The topic it is in, or null for the Bot Chat. */
   topic: { id: string; title: string | null } | null;
   snippet: string;
-  role: "user" | "assistant" | null;
-  /** Seconds since the epoch, when Hermes knows it. */
+  role: "user" | "assistant";
+  /** Null for the Bot's own messages. */
+  writer: PassageWriter | null;
+  /** When it was written, in seconds since the epoch. */
   at: number | null;
+}
+
+/** Which passages a search wants; times in seconds, `before` left out. */
+interface PassageFilter {
+  role?: "user" | "assistant" | undefined;
+  after?: number | undefined;
+  before?: number | undefined;
 }
 
 /** A titled topic a search may be for. */
@@ -235,17 +262,50 @@ export interface ChatSearch {
   topics: TitledTopic[];
 }
 
+type Asks = Pick<HermesApi, "request">;
+
 /**
- * Full-text search of one Bot's Bot Chat and topics through the HTTP API (`GET /api/sessions/search`),
- * one passage per chat, and the topics whose titles are left for the caller to match: the latest
- * hundred, archived ones too, and older ones Hermes found. Hermes compares titles with SQL `LIKE`,
- * which misses "İzin" for "izin". Routine runs, messaging chats and group seats are left out.
+ * Full-text search of one Bot's Bot Chat and topics, newest first, with up to three passages of
+ * each writer in a chat, through Novogent's plugin: Hermes's own route gives one passage a chat and
+ * takes neither a writer nor a date. Routine runs, messaging chats and group seats are left out.
  */
-export async function searchChats(
-  api: Pick<HermesApi, "request">,
+async function searchPassages(
+  api: Asks,
   profile: string,
   query: string,
-): Promise<ChatSearch> {
+  filter: PassageFilter = {},
+): Promise<ChatSearchHit[]> {
+  const { passages } = await api.request("POST", "/api/plugins/novogent/search/passages", {
+    body: { profile, query, sources: [...PERSON_SOURCES], ...filter },
+    schema: z.object({ passages: z.array(passageSchema) }),
+  });
+  return passages.flatMap((row): ChatSearchHit[] => {
+    const botChat = row.title === BOT_CHAT_TITLE;
+    if (!botChat && !isTopicRow({ id: row.id, title: row.title, source: row.source })) return [];
+    return [
+      {
+        topic: botChat ? null : { id: row.id, title: row.title?.trim() || null },
+        snippet: row.snippet,
+        role: row.role,
+        writer: row.role === "user" ? writerOf(row.start, row.submissions) : null,
+        at: row.at,
+      },
+    ];
+  });
+}
+
+function writerOf(start: string, submissions: readonly string[]): PassageWriter {
+  const label = readLabel(personParts(labelSigned(start, submissions[0])));
+  const ids = submissions.flatMap((each) => submissionAuthor(each) ?? []);
+  return { name: label?.name ?? null, ids: [...new Set(ids)] };
+}
+
+/**
+ * The topics whose titles are left for the caller to match: the latest hundred, archived ones too,
+ * and older ones Hermes found. Hermes compares titles with SQL `LIKE`, which misses "İzin" for
+ * "izin".
+ */
+async function searchTitles(api: Asks, profile: string, query: string): Promise<TitledTopic[]> {
   // The sources a person's chats are made from, so Hermes spends its limit on them alone. It is
   // Hermes's highest, because the chats of the Bot's other people are taken out only afterwards.
   const scope = { limit: 100, sources: [...PERSON_SOURCES].join(",") };
@@ -274,20 +334,23 @@ export async function searchChats(
       at: row.last_active ?? started ?? null,
     });
   }
-  const hits = results.flatMap((row): ChatSearchHit[] => {
-    const id = row.id ?? row.session_id;
-    // A row without a role matched by its id or title, and its snippet is only the chat's start.
-    if (!row.snippet || !row.role || !id) return [];
-    const botChat = row.title === BOT_CHAT_TITLE;
-    if (!botChat && !isTopicRow({ id, title: row.title, source: row.source })) return [];
-    return [
-      {
-        topic: botChat ? null : { id, title: row.title?.trim() || null },
-        snippet: row.snippet,
-        role: row.role === "user" || row.role === "assistant" ? row.role : null,
-        at: row.last_active ?? row.session_started ?? null,
-      },
-    ];
-  });
-  return { hits, topics: [...topics.values()] };
+  return [...topics.values()];
+}
+
+/**
+ * The passages of one Bot's chats, and the topics to match by title. A title has no writer and no
+ * day it was written, so a search for one of those asks for passages alone.
+ */
+export async function searchChats(
+  api: Asks,
+  profile: string,
+  query: string,
+  filter: PassageFilter = {},
+): Promise<ChatSearch> {
+  const narrowed = Object.values(filter).some((value) => value !== undefined);
+  const [hits, topics] = await Promise.all([
+    searchPassages(api, profile, query, filter),
+    narrowed ? [] : searchTitles(api, profile, query),
+  ]);
+  return { hits, topics };
 }

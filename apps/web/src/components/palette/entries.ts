@@ -1,6 +1,7 @@
 import {
   RAIL_PAGES,
   type BotScreen,
+  type PaletteFilter,
   type PalettePage,
   type PaletteTarget,
   type TextSize,
@@ -111,6 +112,7 @@ export function paletteIcon(target: PaletteTarget): LucideIcon {
 export function usePaletteEntries(options: {
   open: boolean;
   query: string;
+  filter: PaletteFilter;
   theme: Theme;
   textSize: TextSize;
   language: string;

@@ -271,7 +271,8 @@ export const PALETTE_LIMITS: Readonly<Record<PaletteSection, number>> = {
   settings: 5,
   commands: 6,
   routines: 5,
-  messages: 8,
+  // Up to three of a chat, so several chats fit.
+  messages: 24,
 };
 
 export interface PaletteResultSection<E> {

@@ -736,6 +736,11 @@ const noteWord = note.slice(note.lastIndexOf(" ") + 1);
 const inBotChat = await searchChats(hub.api, profile, noteWord);
 if (!inBotChat.hits.some((hit) => hit.topic === null && hit.snippet.includes(`>>>${noteWord}`)))
   fail(`the search did not find "${noteWord}" in the Bot Chat: ${JSON.stringify(inBotChat)}`);
+const written = await searchChats(hub.api, profile, noteWord, { role: "user", after: 1 });
+if (!written.hits.length || written.hits.some((hit) => hit.role !== "user" || hit.at === null))
+  fail(`the search by writer and day answered ${JSON.stringify(written.hits)}`);
+if ((await searchChats(hub.api, profile, noteWord, { before: 1 })).hits.length)
+  fail("the search found a passage written before 1970");
 const titleWord = topicName.slice(topicName.lastIndexOf(" ") + 1);
 const byTitle = await searchChats(hub.api, profile, titleWord);
 if (

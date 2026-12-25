@@ -13,13 +13,14 @@ import {
   paletteCatalog,
   paletteResults,
 } from "../palette/catalog.ts";
+import { paletteFiltered, type PaletteFilter, paletteSearchInput } from "../palette/filter.ts";
 import { SHORTCUT_KEYS } from "../palette/keys.ts";
 import { palettePlace, PALETTE_PLACES, type PalettePage } from "../palette/places.ts";
 import { type Prepared, prepareRankable, type Ranked } from "../palette/rank.ts";
 import { seekParam } from "../palette/seek.ts";
 import { paletteSetting } from "../palette/settings.ts";
 import { MESSAGE_SEARCH_MIN, type RosterState } from "../react/use-roster.ts";
-import type { RosterRow } from "../roster.ts";
+import { homeRosterRow, type RosterRow } from "../roster.ts";
 import { type MachineText, rosterWords } from "../roster-words.ts";
 import { routineKey } from "../routines/groups.ts";
 import { describeSchedule, type Say } from "../routines/words.ts";
@@ -48,7 +49,7 @@ export interface PaletteRow extends PaletteEntry {
   keys?: string;
   /** The drawing of the icon the topic it opens was given, before its name. */
   iconMask?: string | undefined;
-  /** When the chat it opens last moved. */
+  /** When the topic it opens last moved, or when the found passage was written. */
   time?: string | null;
   /** A found passage, its searched words marked, with the name of the chat it is in. */
   passage?: {
@@ -78,11 +79,13 @@ function useSettled(value: string, ms: number): string {
 /**
  * Every entry the palette can show for `query`, folded for ranking, and how each searched source
  * stands. Pages, commands and Bots are known at once; routines come from `routines.all` and
- * topics and passages from `roster.search`, whose loading and error state the messages show.
+ * topics and passages from `roster.search`, whose loading and error state the messages show. With
+ * a filter on, only what the server found by it is left.
  */
 export function usePaletteEntries({
   open,
   query,
+  filter,
   roster,
   selectedId,
   machines,
@@ -95,6 +98,8 @@ export function usePaletteEntries({
 }: {
   open: boolean;
   query: string;
+  /** Who wrote the messages, with which Bot and when; missing where a client offers no filters. */
+  filter?: PaletteFilter;
   roster: RosterState;
   /** The Bot whose chat or page is open. */
   selectedId: string | null;
@@ -131,7 +136,11 @@ export function usePaletteEntries({
   const settled = useSettled(trimmed, 250);
   const searchable = settled.length >= MESSAGE_SEARCH_MIN;
   const messages = useQuery({
-    ...orpc.roster.search.queryOptions({ input: { query: settled } }),
+    ...orpc.roster.search.queryOptions({
+      input: filter
+        ? paletteSearchInput(settled, filter, roster.now, language)
+        : { query: settled },
+    }),
     enabled: open && searchable,
     staleTime: 15_000,
     retry: false,
@@ -325,14 +334,26 @@ export function usePaletteEntries({
   }, [routines.data, byId, t, language]);
 
   const current = searchable && trimmed === settled && messages.isSuccess;
+  const filtered =
+    filter !== undefined && paletteFiltered(filter) && trimmed.length >= MESSAGE_SEARCH_MIN;
+  // The filters come once unfiltered words find a message, and stay while the person types on.
+  const [found, setFound] = useState(false);
+  const has = (messages.data?.matches.length ?? 0) > 0;
+  if (current && !filtered && found !== has) setFound(has);
   const messageEntries = useMemo((): PaletteRow[] => {
     if (!current) return [];
+    const passages = new Map<string, number>();
     return (messages.data?.matches ?? []).flatMap((match) => {
       const row = byId.get(match.botId);
       if (!row) return [];
+      const chat = match.topic
+        ? `message:${match.botId}:${match.topic.id}`
+        : `message:${match.botId}`;
+      const nth = (passages.get(chat) ?? 0) + 1;
+      passages.set(chat, nth);
       return [
         {
-          id: match.topic ? `message:${match.botId}:${match.topic.id}` : `message:${match.botId}`,
+          id: nth === 1 ? chat : `${chat}#${nth}`,
           section: "messages",
           found: true,
           title: row.bot.name,
@@ -375,13 +396,9 @@ export function usePaletteEntries({
   }, [current, messages.data, byId, words, roster.now, t]);
 
   const entries = useMemo((): PaletteRow[] => {
-    const all = [
-      ...botEntries,
-      ...topicEntries,
-      ...commandEntries,
-      ...routineEntries,
-      ...messageEntries,
-    ];
+    const all = filtered
+      ? [...topicEntries, ...messageEntries]
+      : [...botEntries, ...topicEntries, ...commandEntries, ...routineEntries, ...messageEntries];
     if (!machines.size) return all;
     return all.map((entry) => {
       if (!("botId" in entry.target)) return entry;
@@ -393,41 +410,63 @@ export function usePaletteEntries({
         keywords: [entry.keywords, machine.label].filter(Boolean).join(" "),
       };
     });
-  }, [botEntries, topicEntries, commandEntries, routineEntries, messageEntries, machines]);
+  }, [
+    filtered,
+    botEntries,
+    topicEntries,
+    commandEntries,
+    routineEntries,
+    messageEntries,
+    machines,
+  ]);
   const prepared = useMemo(() => prepareRankable(entries), [entries]);
 
-  const states: Partial<Record<PaletteSection, PaletteSourceState>> = {
-    bots:
-      roster.status === "loading"
+  const messageState: PaletteSourceState =
+    trimmed.length < MESSAGE_SEARCH_MIN
+      ? "ready"
+      : trimmed !== settled || messages.isPending || messages.isFetching
         ? "loading"
-        : roster.status === "unreachable" && rows.length === 0
+        : messages.isError
           ? "failed"
-          : "ready",
-    routines: trimmed
-      ? routines.isError && !routines.data
+          : "ready";
+  const botState: PaletteSourceState =
+    roster.status === "loading"
+      ? "loading"
+      : roster.status === "unreachable" && rows.length === 0
         ? "failed"
-        : routines.isPending
-          ? "loading"
-          : "ready"
-      : "ready",
-    messages:
-      trimmed.length < MESSAGE_SEARCH_MIN
-        ? "ready"
-        : trimmed !== settled || messages.isPending || messages.isFetching
-          ? "loading"
-          : messages.isError
-            ? "failed"
-            : "ready",
-  };
+        : "ready";
+  const routineState: PaletteSourceState = !trimmed
+    ? "ready"
+    : routines.isError && !routines.data
+      ? "failed"
+      : routines.isPending
+        ? "loading"
+        : "ready";
+  const states: Partial<Record<PaletteSection, PaletteSourceState>> = filtered
+    ? { messages: messageState }
+    : { bots: botState, routines: routineState, messages: messageState };
 
   const partial: Partial<Record<PaletteSection, string>> = {};
   if (current && messages.data?.partial) partial.messages = t("palette.partial");
-  if (trimmed && routines.data?.offline.length) partial.routines = t("palette.partialRoutines");
+  if (!filtered && trimmed && routines.data?.offline.length)
+    partial.routines = t("palette.partialRoutines");
+
+  const main = homeRosterRow(rows, roster.primaryId);
 
   return {
     prepared,
     states,
     partial,
+    /** Whether to offer the filters: messages were found, or a filter is on. */
+    filterable: trimmed.length >= MESSAGE_SEARCH_MIN && (found || filtered),
+    /** The person's main Bot and the question to put in its chat, once a search found nothing. */
+    ask: main
+      ? {
+          botId: main.id,
+          name: main.bot.name,
+          text: t("palette.askText", { query: trimmed }),
+        }
+      : null,
     retry: (section: PaletteSection) => {
       if (section === "bots") roster.retry();
       else if (section === "routines") void routines.refetch();

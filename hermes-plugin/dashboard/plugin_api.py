@@ -41,6 +41,7 @@ router.include_router(_load("work_place_routes").router)
 router.include_router(_load("email_routes").router)
 router.include_router(_load("helpers_routes").router)
 router.include_router(_load("talk_routes").router)
+router.include_router(_load("search_routes").router)
 router.include_router(_load("never_routes").router)
 router.include_router(_load("sign_in_routes").router)
 

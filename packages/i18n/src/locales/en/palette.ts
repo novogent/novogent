@@ -185,6 +185,27 @@ export const palette = {
   partial: "Some Bots couldn’t be searched.",
   none: "No results for “{{query}}”",
   noneHint: "Try another word, or a Bot’s name.",
+  noneFiltered: "No message with “{{query}}” fits these filters.",
+  ask: "Ask {{name}}",
+  askText:
+    "I’m looking for “{{query}}” and the search didn’t find it. Do you know anything about it?",
+  filter: {
+    label: "Whose messages",
+    me: "By me",
+    bots: "By a Bot",
+    bot: "Bot: {{value}}",
+    anyBot: "Any Bot",
+    period: "When: {{value}}",
+    periods: {
+      any: "Any time",
+      week: "This week",
+      month: "This month",
+      days: "Choose days",
+    },
+    from: "From",
+    to: "To",
+    clear: "Clear filters",
+  },
   count_one: "{{count}} result",
   count_other: "{{count}} results",
   hints: {

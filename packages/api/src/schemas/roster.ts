@@ -163,7 +163,17 @@ export const callerRosterSchema = rosterSchema.extend({
 export type CallerRoster = z.infer<typeof callerRosterSchema>;
 export type CallerRosterBot = CallerRoster["bots"][number];
 
-export const rosterSearchInputSchema = z.object({ query: z.string().trim().min(2).max(200) });
+export const rosterSearchInputSchema = z.object({
+  query: z.string().trim().min(2).max(200),
+  /** Only the person's own words, or only the Bots'. */
+  by: z.enum(["me", "bots"]).optional(),
+  /** Only this Bot's chats. */
+  botId: botIdSchema.optional(),
+  /** When a message was written (ms): from `after`, up to but without `before`. */
+  after: z.number().int().min(0).optional(),
+  before: z.number().int().min(0).optional(),
+});
+export type RosterSearchInput = z.infer<typeof rosterSearchInputSchema>;
 
 /** A piece of a matched passage; `match` pieces are the words searched for. */
 export const snippetPartSchema = z.object({ text: z.string(), match: z.boolean() });
@@ -177,7 +187,7 @@ export const chatMatchSchema = z.object({
   /** Who wrote it: the person, the Bot, or unknown. */
   from: z.enum(["you", "bot", "unknown"]),
   parts: z.array(snippetPartSchema),
-  /** When its chat last moved (ms), when Hermes says. */
+  /** When it was written (ms), when Hermes says. */
   at: z.number().nullable(),
 });
 export type ChatMatch = z.infer<typeof chatMatchSchema>;
@@ -196,13 +206,16 @@ export const topicMatchSchema = z.object({
 });
 export type TopicMatch = z.infer<typeof topicMatchSchema>;
 
-/** The most chats one search answers with; a person narrows the words to reach older ones. */
+/** The most finds of a kind one search answers with; a filter reaches older ones. */
 export const ROSTER_SEARCH_MAX = 50;
+
+/** The most passages of one chat a search answers with; Find in chat has the rest. */
+export const CHAT_PASSAGES_MAX = 3;
 
 export const rosterSearchSchema = z.object({
   /** The topics found by title, the most recent activity first. */
   topics: z.array(topicMatchSchema).max(ROSTER_SEARCH_MAX),
-  /** The chats a passage was found in, the most recent activity first. */
+  /** The passages found, up to three of a chat, the newest first. */
   matches: z.array(chatMatchSchema).max(ROSTER_SEARCH_MAX),
   /** True when some Bots could not be searched. */
   partial: z.boolean(),

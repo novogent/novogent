@@ -19,7 +19,14 @@ import {
 } from "../schemas/roster";
 
 export const rosterAction = z.discriminatedUnion("op", [
-  z.strictObject({ op: z.literal("search"), query: rosterSearchInputSchema.shape.query }),
+  z.strictObject({
+    op: z.literal("search"),
+    query: rosterSearchInputSchema.shape.query,
+    role: z.enum(["user", "assistant"]).optional(),
+    /** Seconds since the epoch, as Hermes keeps times. */
+    after: z.number().optional(),
+    before: z.number().optional(),
+  }),
   z.strictObject({
     op: z.literal("place"),
     before: sectionSchema.nullable(),
@@ -34,7 +41,10 @@ export const rosterResult = z.discriminatedUnion("op", [
       z.strictObject({
         topic: chatMatchSchema.shape.topic,
         snippet: z.string(),
-        role: z.enum(["user", "assistant"]).nullable(),
+        role: z.enum(["user", "assistant"]),
+        writer: z
+          .strictObject({ name: z.string().nullable(), ids: z.array(z.string()) })
+          .nullable(),
         at: z.number().nullable(),
       }),
     ),
@@ -87,7 +97,8 @@ export async function rosterOperation(
   action: RosterAction,
 ): Promise<z.infer<typeof rosterResult>> {
   if (action.op === "search") {
-    const { hits, topics } = await searchChats(hub.api, name, action.query);
+    const { op: _op, query, ...filter } = action;
+    const { hits, topics } = await searchChats(hub.api, name, query, filter);
     return {
       op: "search",
       hits,

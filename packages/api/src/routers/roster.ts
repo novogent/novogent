@@ -10,10 +10,11 @@ import {
   ProfileWriteConflict,
   ProfileWritesUnavailable,
   type ChatSearchHit,
+  type PassageWriter,
 } from "@novogent/hermes";
 import { choosePrimary } from "@novogent/auth/bot-access";
 import { BOT_CHAT, readConversations } from "@novogent/auth/conversations";
-import { labelName, NoSuchTopic, readLabel } from "@novogent/hermes";
+import { labelName, NoSuchTopic, personParts, readLabel } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
@@ -22,6 +23,7 @@ import { withTimeout } from "../live/roster";
 import { changeSections } from "../live/sections";
 import { botIdSchema } from "../schemas/bots";
 import {
+  CHAT_PASSAGES_MAX,
   ROSTER_SEARCH_MAX,
   rosterSearchInputSchema,
   rosterSearchSchema,
@@ -29,6 +31,7 @@ import {
   sectionSchema,
   sectionUndoSchema,
   type ChatMatch,
+  type RosterSearchInput,
   type SnippetPart,
   type TopicMatch,
 } from "../schemas/roster";
@@ -91,25 +94,58 @@ export function snippetParts(raw: string): SnippetPart[] {
 
 const toMs = (seconds: number | null) => (seconds === null ? null : Math.round(seconds * 1000));
 
+interface Reader {
+  id: string;
+  name: string;
+}
+
+/**
+ * Whether the reader wrote it: by the person its submissions name, whatever they are called now,
+ * and by its label when no submission names one. A note Hermes itself wrote into the chat has
+ * neither, and is nobody's.
+ */
+function wroteIt(writer: PassageWriter | null, reader: Reader): boolean {
+  if (!writer) return false;
+  return writer.ids.length > 0
+    ? writer.ids.every((id) => id === `person:${reader.id}`)
+    : writer.name === labelName(reader.name);
+}
+
 /**
  * Who wrote a found message, and its words without the name label a person's message is stored
  * with. Somebody else's, in a chat several people share, starts with their name.
  */
 export function foundWords(
-  hit: Pick<ChatSearchHit, "role" | "snippet">,
-  reader: string,
+  hit: Pick<ChatSearchHit, "role" | "snippet" | "writer">,
+  reader: Reader,
 ): Pick<ChatMatch, "from" | "parts"> {
-  const label = hit.role === "user" ? readLabel(hit.snippet) : null;
-  const name = label?.name.replace(/>>>|<<</g, "");
-  if (label && name !== labelName(reader))
-    return { from: "unknown", parts: snippetParts(`${name}: ${label.text}`) };
-  return {
-    from: hit.role === "user" ? "you" : hit.role === "assistant" ? "bot" : "unknown",
-    parts: snippetParts(label ? label.text : hit.snippet),
-  };
+  if (hit.role === "assistant") return { from: "bot", parts: snippetParts(hit.snippet) };
+  const name = hit.writer?.name;
+  const said = personParts(hit.snippet);
+  // The passage starts with the label only when it starts where the message does.
+  const label = readLabel(said);
+  const words = label && label.name.replace(/>>>|<<</g, "") === name ? label.text : said;
+  if (wroteIt(hit.writer, reader)) return { from: "you", parts: snippetParts(words) };
+  return { from: "unknown", parts: snippetParts(name ? `${name}: ${words}` : words) };
 }
 
-function toChatMatch(botId: string, hit: ChatSearchHit, reader: string): ChatMatch {
+/**
+ * The newest three of each chat. The plugin keeps three of every writer, so a filter by writer
+ * still has its own to choose from.
+ */
+export function chatPassages(matches: readonly ChatMatch[]): ChatMatch[] {
+  const kept = new Map<string, number>();
+  return matches
+    .toSorted((a, b) => (b.at ?? 0) - (a.at ?? 0))
+    .filter(({ botId, topic }) => {
+      const chat = `${botId}/${topic?.id ?? ""}`;
+      const count = kept.get(chat) ?? 0;
+      kept.set(chat, count + 1);
+      return count < CHAT_PASSAGES_MAX;
+    });
+}
+
+function toChatMatch(botId: string, hit: ChatSearchHit, reader: Reader): ChatMatch {
   return {
     botId,
     topic: hit.topic,
@@ -155,12 +191,19 @@ async function ownHits<Hit extends { topic: ChatSearchHit["topic"] }>(
 
 async function searchRoster(
   context: CompanySource & { access: Access },
-  query: string,
+  { query, by, botId: only, after, before }: RosterSearchInput,
   signal?: AbortSignal,
 ) {
   const { person } = context.access;
   if (!person) return { topics: [], matches: [], partial: false };
-  const { id: userId, name: ownName } = person;
+  const { id: userId, name } = person;
+  const action = {
+    op: "search",
+    query,
+    ...(by ? { role: by === "me" ? ("user" as const) : ("assistant" as const) } : {}),
+    ...(after === undefined ? {} : { after: after / 1000 }),
+    ...(before === undefined ? {} : { before: before / 1000 }),
+  } as const;
   const sources = await rosterReaders(context);
   const hits: ChatMatch[] = [];
   const topics: TopicMatch[] = [];
@@ -169,15 +212,17 @@ async function searchRoster(
   const running = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
   async function search(reader: (typeof sources)[number]) {
     const { home, bots } = await reader.read();
-    const queue = bots.filter(({ botId }) => context.access.may(botId, "talk")).values();
+    const queue = bots
+      .filter(({ botId }) => (!only || botId === only) && context.access.may(botId, "talk"))
+      .values();
     const scan = async () => {
       for (const bot of queue) {
         running.throwIfAborted();
         try {
           const result =
             home instanceof RemoteHome
-              ? await home.filing(bot, { op: "search", query }, running)
-              : await rosterOperation(home, bot.profile.name, { op: "search", query });
+              ? await home.filing(bot, action, running)
+              : await rosterOperation(home, bot.profile.name, action);
           if (
             result.op !== "search" ||
             (await activeBinding(context.db, bot.botId)).bindingId !== bot.bindingId
@@ -192,7 +237,11 @@ async function searchRoster(
             titled.flatMap(({ topic }) => (topic ? [topic.id] : [])),
           );
           if (running.aborted) return;
-          hits.push(...own.map((hit) => toChatMatch(bot.botId, hit, ownName)));
+          hits.push(
+            ...own
+              .map((hit) => toChatMatch(bot.botId, hit, { id: userId, name }))
+              .filter(({ from }) => by !== "me" || from === "you"),
+          );
           for (const { topic, archived, at } of titled) {
             const icon = topic && icons.get(topic.id);
             if (topic?.title)
@@ -234,7 +283,7 @@ async function searchRoster(
   signal?.throwIfAborted();
   const latest = <Found extends { at: number | null }>(found: Found[]) =>
     found.sort((a, b) => (b.at ?? 0) - (a.at ?? 0)).slice(0, ROSTER_SEARCH_MAX);
-  return { topics: latest(topics), matches: latest(hits), partial };
+  return { topics: latest(topics), matches: latest(chatPassages(hits)), partial };
 }
 
 export const rosterRouter = {
@@ -261,7 +310,7 @@ export const rosterRouter = {
   search: protectedProcedure
     .input(rosterSearchInputSchema)
     .output(rosterSearchSchema)
-    .handler(({ context, input, signal }) => searchRoster(context, input.query, signal)),
+    .handler(({ context, input, signal }) => searchRoster(context, input, signal)),
 
   sections: {
     /** A new section at the end of the list, with these Bots in it. */

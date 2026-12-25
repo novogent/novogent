@@ -1,5 +1,7 @@
 import {
   markedPieces,
+  openPaletteFilter,
+  paletteFiltered,
   paletteKeep,
   paletteMove,
   type PaletteSection,
@@ -16,6 +18,7 @@ import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { fieldClass } from "@novogent/ui/components/field";
 import { cn } from "@novogent/ui/lib/utils";
+import { useNavigate } from "@tanstack/react-router";
 import { Check, RotateCw, Search } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 
@@ -25,8 +28,10 @@ import { MachineLabel, MachineStatus } from "@/components/roster/machines";
 import { useShell } from "@/components/shell/shell-context";
 import { EmptyState } from "@/components/states";
 import { useBackdropPress } from "@/lib/backdrop-press";
+import { afterDraft } from "@/lib/use-draft";
 
 import { paletteIcon, usePaletteEntries } from "./entries";
+import { FilterBar } from "./filter-bar";
 import { Keys } from "./keys";
 import { usePreferences, useRunTarget } from "./run";
 import { ShortcutsSheet } from "./shortcuts-sheet";
@@ -85,14 +90,19 @@ function PaletteBody() {
   const fine = useFinePointer();
   const preferences = usePreferences();
   const run = useRunTarget();
-  const { wide, columns } = useShell();
+  const { wide, columns, roster } = useShell();
+  const navigate = useNavigate();
+  const field = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
+  const [unfiltered] = useState(() => openPaletteFilter(Date.now()));
+  const [filter, setFilter] = useState(unfiltered);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [recents] = useState(storedRecents);
   const listId = useId();
-  const { prepared, states, partial, retry } = usePaletteEntries({
+  const { prepared, states, partial, retry, filterable, ask } = usePaletteEntries({
     open: true,
     query,
+    filter,
     theme: preferences.theme,
     textSize: preferences.textSize,
     language: preferences.language,
@@ -154,9 +164,16 @@ function PaletteBody() {
   };
 
   const listed = choosable.length > 0;
+  const filtered = filterable && paletteFiltered(filter);
 
   return (
-    <div className="flex h-full max-h-[inherit] flex-col">
+    <div
+      className={cn(
+        "flex h-full max-h-[inherit] flex-col",
+        // The filters' lists and calendar open inside the dialog, which cuts off what passes its edge.
+        filterable && "min-[900px]:min-h-[min(36rem,76dvh)]",
+      )}
+    >
       <div className="flex shrink-0 items-center gap-1 px-4 pt-[max(var(--ng-inset-top),8px)] pb-2 hairline-b min-[900px]:gap-3 min-[900px]:px-4 min-[900px]:pt-0 min-[900px]:pb-0">
         <label className="relative flex min-w-0 flex-1 items-center">
           <span className="sr-only">{t("palette.label")}</span>
@@ -166,6 +183,7 @@ function PaletteBody() {
             strokeWidth={2}
           />
           <input
+            ref={field}
             type="text"
             role="combobox"
             aria-expanded={listed}
@@ -196,6 +214,15 @@ function PaletteBody() {
         ) : null}
       </div>
 
+      {filterable ? (
+        <FilterBar
+          filter={filter}
+          bots={roster.rows}
+          surface={wide ? "card" : "ground"}
+          onChange={setFilter}
+        />
+      ) : null}
+
       {/* A tab stop of its own: a long list scrolls by keyboard too, while arrows stay the field's. */}
       <div
         tabIndex={0}
@@ -225,8 +252,42 @@ function PaletteBody() {
         ))}
         {nothing ? (
           <div className="animate-fade">
-            <EmptyState quiet title={t("palette.none", { query: query.trim() })}>
-              {t("palette.noneHint")}
+            <EmptyState
+              quiet
+              title={t(filtered ? "palette.noneFiltered" : "palette.none", { query: query.trim() })}
+              action={
+                <div className="flex flex-wrap justify-center gap-2">
+                  {filtered ? (
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        setFilter(unfiltered);
+                        field.current?.focus();
+                      }}
+                    >
+                      {t("palette.filter.clear")}
+                    </Button>
+                  ) : null}
+                  {ask ? (
+                    <Button
+                      variant="secondary"
+                      data-action="ask-main"
+                      onClick={() => {
+                        closeLayer();
+                        void navigate({
+                          to: "/bots/$botId",
+                          params: { botId: ask.botId },
+                          search: { text: afterDraft(ask.botId, ask.text) },
+                        });
+                      }}
+                    >
+                      {t("palette.ask", { name: ask.name })}
+                    </Button>
+                  ) : null}
+                </div>
+              }
+            >
+              {filtered ? null : t("palette.noneHint")}
             </EmptyState>
           </div>
         ) : null}

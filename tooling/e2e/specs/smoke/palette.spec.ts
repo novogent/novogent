@@ -216,6 +216,64 @@ test("a Bot Chat and its topic each answer a search, and the topic's passage ope
   }
 });
 
+test("the filters leave the person's own words and find an older match, and an empty search asks the main Bot", async ({
+  page,
+  owner,
+  stack,
+}) => {
+  const cookies = await cookiesOf(owner);
+  const word = `ibis${tag()}`;
+  const search = async (input: Record<string, unknown> = {}) =>
+    (await rpc(stack, "roster/search", { query: word, ...input }, cookies)) as {
+      matches: { from: string; at: number }[];
+    };
+  await rpc(stack, "bots/send", { botId: fixtures.ada, text: `first ${word}` }, cookies);
+  await expect
+    .poll(async () => (await search({ by: "me" })).matches.length, { timeout: 90_000 })
+    .toBe(1);
+  await rpc(stack, "bots/send", { botId: fixtures.ada, text: `second ${word}` }, cookies);
+  // The fake model repeats the message, so both sides wrote the word.
+  await expect
+    .poll(async () => (await search({ by: "me" })).matches.length, { timeout: 90_000 })
+    .toBe(2);
+  await expect
+    .poll(async () => (await search({ by: "bots" })).matches.length, { timeout: 90_000 })
+    .toBeGreaterThan(0);
+  const own = (await search({ by: "me" })).matches;
+  expect(own.every((match) => match.from === "you")).toBe(true);
+  expect((await search({ by: "me", botId: fixtures.bora })).matches).toHaveLength(0);
+  expect((await search({ before: own.at(-1)?.at })).matches).toHaveLength(0);
+
+  await page.setViewportSize(PHONE);
+  await page.goto(`/bots/${fixtures.bora}`);
+  await expect(composer(page)).toBeVisible({ timeout: 60_000 });
+  await openPalette(page);
+  await field(page).fill(word);
+  const filters = dialog(page).locator("[data-palette-filters]");
+  await filters.locator('[data-filter="me"]').click({ timeout: 90_000 });
+  await expect(filters.locator('[data-filter="me"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(dialog(page).locator("[data-palette-option]")).toHaveCount(2, { timeout: 30_000 });
+  await expect(option(page, `message:${fixtures.ada}#2`)).toContainText(`first ${word}`);
+  await filters.locator('[data-action="palette-period"]').click();
+  await dialog(page).locator('[role="option"][data-value="days"]').click();
+  await expect(filters.locator(".grid button")).toHaveCount(2);
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    const scanned = await scanAccessibility(page);
+    expect(scanned, describeViolations(scanned)).toEqual([]);
+  }
+
+  // Nothing fits the filters: the question goes to the main Bot's composer and stays unsent.
+  await page.emulateMedia({ colorScheme: null });
+  const missing = `none${tag()}`;
+  await field(page).fill(missing);
+  await dialog(page).locator('[data-action="ask-main"]').click({ timeout: 90_000 });
+  await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.main}(\\?|$)`));
+  await expect(composer(page)).toContainText(missing, { timeout: 60_000 });
+  await expect(page.getByRole("log").getByText(missing)).toHaveCount(0);
+  await composer(page).fill("");
+});
+
 test("a topic is found by its title alone, archived or not, and a long list of topics narrows by name", async ({
   page,
   owner,

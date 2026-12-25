@@ -12,7 +12,7 @@ import { botIdOf } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
 import type { Context } from "../context";
 import { appRouter } from "./index";
-import { foundWords, snippetParts } from "./roster";
+import { chatPassages, foundWords, snippetParts } from "./roster";
 
 // The roster procedures with the context the server builds per request: a caller without a session
 // and an input out of bounds are refused before Hermes is reached; a search passage reads as pieces.
@@ -117,14 +117,49 @@ test("a topic's title is found by its words in any order, case and accent", () =
 });
 
 test("a found message says who wrote it without its stored name label", () => {
-  const found = (snippet: string) => {
-    const { from, parts } = foundWords({ role: "user", snippet }, "Ada Lin");
+  const found = (snippet: string, name: string | null, ids: string[] = []) => {
+    const writer = { name, ids };
+    const reader = { id: "u1", name: "Ada Lin" };
+    const { from, parts } = foundWords({ role: "user", snippet, writer }, reader);
     return [from, parts.map((part) => part.text).join("")];
   };
-  assert.deepEqual(found("[Ada Lin] write the >>>report<<<"), ["you", "write the report"]);
-  assert.deepEqual(found("[>>>Ada<<< Lin] hello"), ["you", "hello"]);
-  assert.deepEqual(found("[Bo] write the >>>report<<<"), ["unknown", "Bo: write the report"]);
-  assert.deepEqual(found("...the >>>report<<<"), ["you", "…the report"]);
+  const ada = "Ada Lin";
+  assert.deepEqual(found("[Ada Lin] write the >>>report<<<", ada), ["you", "write the report"]);
+  assert.deepEqual(found("[>>>Ada<<< Lin] hello", ada), ["you", "hello"]);
+  assert.deepEqual(found("[Bo] write the >>>report<<<", "Bo"), ["unknown", "Bo: write the report"]);
+  assert.deepEqual(found("...the >>>report<<<", ada), ["you", "…the report"]);
+  assert.deepEqual(
+    found("...the >>>report<<<", "Bo"),
+    ["unknown", "Bo: …the report"],
+    "a passage cut off from its label is still its writer's",
+  );
+  assert.deepEqual(
+    found("[Ada Lin] a >>>report<<<", ada, ["person:u2"])[0],
+    "unknown",
+    "two people of one name are told apart by their submissions",
+  );
+  assert.equal(found("[Ada] a >>>report<<<", "Ada", ["person:u1"])[0], "you");
+  assert.equal(found("a >>>report<<< came back", null)[0], "unknown");
+});
+
+test("a chat answers with its three newest passages, whatever else was found", () => {
+  const passage = (botId: string, at: number) => ({
+    botId,
+    topic: null,
+    from: "you" as const,
+    parts: [],
+    at,
+  });
+  const found = chatPassages([1, 2, 3, 4].map((at) => passage("a", at)).concat(passage("b", 0)));
+  assert.deepEqual(
+    found.map(({ botId, at }) => [botId, at]),
+    [
+      ["a", 4],
+      ["a", 3],
+      ["a", 2],
+      ["b", 0],
+    ],
+  );
 });
 
 test("a search passage reads as pieces, the searched words marked and Hermes's edges tidied", () => {
