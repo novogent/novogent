@@ -34,7 +34,7 @@ import { readAppearance } from "./appearance";
 import { BindingError } from "./bindings";
 import { budgetDesk } from "./budget";
 import { createCompanyCard } from "./company-board";
-import type { CompanySource } from "./installations";
+import { companyDirectory, type CompanySource } from "./installations";
 import { companyHold } from "./meter";
 import { installationLanguage, personLanguage } from "./person-language";
 import { ownAccounts } from "./sent-mail";
@@ -54,6 +54,7 @@ const WRITING_MS = 30 * 60_000;
 const FETCHES = 40;
 const DAY_MS = 86_400_000;
 const HOUR_MS = 3_600_000;
+const HOURS_A_DAY = 24;
 const LISTED = 50;
 
 type Reader = Pick<Database, "select">;
@@ -291,23 +292,35 @@ export async function deleteMeeting(context: Company, userId: string, id: string
   await letGo(context, row);
 }
 
-/** Deletes the words before their time; the notes stay. */
-export async function forgetWords(db: Database, userId: string, id: string): Promise<void> {
-  await ownRow(db, userId, id);
-  await db.delete(meetingWords).where(eq(meetingWords.meetingId, id));
+/** Deletes the words before their time, also what the Bot's computer may still hold; the notes stay. */
+export async function forgetWords(source: Company, userId: string, id: string): Promise<void> {
+  const row = await ownRow(source.db, userId, id);
+  await source.db.delete(meetingWords).where(eq(meetingWords.meetingId, id));
+  if (row.state === "ended") await forgetAtBot(source, row);
 }
 
 const forgetDueWords = (db: Database) =>
   db.delete(meetingWords).where(lte(meetingWords.forgetAt, new Date()));
 
+/** Has each Bot's computer delete words this server never fetched, once their time is over. */
+async function sweepBots(source: CompanySource): Promise<void> {
+  const { bots } = await companyDirectory(source);
+  for (const { id } of bots)
+    await runMeetingAction(source, id, { op: "sweep" }).catch(() => undefined);
+}
+
 // Following
+
+/** Deletes what the Bot's computer keeps of an ended call; its own sweep gets what fails here. */
+const forgetAtBot = (source: CompanySource, { id, botId }: Pick<Row, "id" | "botId">) =>
+  runMeetingAction(source, botId, { op: "forget", meeting: id }).catch(() => undefined);
 
 /** Ends a call nobody has a page for any more, and drops what the Bot's computer keeps of it. */
 async function letGo(source: Company, { id, botId, job, state }: Row): Promise<void> {
   const quiet = () => undefined;
   if (state !== "ended")
     await runMeetingAction(source, botId, { op: "leave", meeting: id }).catch(quiet);
-  await runMeetingAction(source, botId, { op: "forget", meeting: id }).catch(quiet);
+  await forgetAtBot(source, { id, botId });
   if (job) await runMeetingAction(source, botId, { op: "drop", job }).catch(quiet);
 }
 
@@ -349,7 +362,7 @@ async function finish(
   );
 }
 
-async function fetchWords(source: Company, { id, botId }: Row): Promise<Words> {
+async function fetchWords(source: CompanySource, { id, botId }: Row): Promise<Words> {
   const words: Words = [];
   let after: number | null = 0;
   while (after !== null) {
@@ -362,6 +375,24 @@ async function fetchWords(source: Company, { id, botId }: Row): Promise<Words> {
     after = value.next !== null && value.next > after ? value.next : null;
   }
   return words;
+}
+
+const factsOf = ({ noticeAt, captions }: { noticeAt: number | null } & Pick<Row, "captions">) => ({
+  noticeAt: noticeAt === null ? null : new Date(noticeAt * 1000),
+  captions,
+});
+
+/** Takes a Bot that is about to be deleted out of its call, and keeps the words for their person. */
+export async function endCallOf(source: CompanySource, botId: string): Promise<void> {
+  const [row] = await source.db
+    .select()
+    .from(meetingNote)
+    .where(and(eq(meetingNote.botId, botId), isNotNull(meetingNote.running)));
+  if (!row) return;
+  const { value } = await runMeetingAction(source, botId, { op: "leave", meeting: row.id });
+  if (value.state !== "ended") return;
+  await finish(source.db, row, value.reason, await fetchWords(source, row), factsOf(value));
+  await forgetAtBot(source, row);
 }
 
 /** The calls this server follows, with how often their words could not be fetched. */
@@ -405,7 +436,7 @@ async function lookAtCall(source: Company, row: Row, calls: Map<string, number>)
   const { db } = source;
   const age = Date.now() - row.startedAt.getTime();
   const reply = await runMeetingAction(source, row.botId, { op: "state", meeting: row.id }).catch(
-    (error: unknown) => (error instanceof NoSuchBot ? "deleted" : null),
+    (error: unknown) => (error instanceof NoSuchBot ? ("deleted" as const) : null),
   );
   if (reply === "deleted") {
     await finish(db, row, "failed", []);
@@ -417,13 +448,13 @@ async function lookAtCall(source: Company, row: Row, calls: Map<string, number>)
     return;
   }
   if (now.state === "gone") {
-    if (age > BEGUN_MS) await finish(db, row, "failed", []);
+    if (age <= BEGUN_MS) return;
+    // Its process may still come: told to leave first, it joins nothing.
+    await runMeetingAction(source, row.botId, { op: "leave", meeting: row.id });
+    await finish(db, row, "failed", []);
     return;
   }
-  const facts = {
-    noticeAt: now.noticeAt === null ? null : new Date(now.noticeAt * 1000),
-    captions: now.captions,
-  };
+  const facts = factsOf(now);
   if (now.state !== "ended") {
     // A paused company, or a person who may no longer give this Bot work, has no Bot in a call.
     if ((await companyHold(db)) === "paused" || !(await mayStill(source, row)))
@@ -447,9 +478,7 @@ async function lookAtCall(source: Company, row: Row, calls: Map<string, number>)
     return;
   }
   const ended = await finish(db, row, now.reason, words, facts);
-  await runMeetingAction(source, row.botId, { op: "forget", meeting: row.id }).catch(
-    () => undefined,
-  );
+  await forgetAtBot(source, row);
   if (ended && words.length > 0) await writeNotes(source, ended);
 }
 
@@ -474,7 +503,7 @@ async function writeNotes(source: Company, row: Row): Promise<void> {
   const claimed = await db
     .update(meetingNote)
     .set({ notes: "writing", trouble: null, job, jobAt: new Date() })
-    .where(and(eq(meetingNote.id, row.id), ne(meetingNote.notes, "writing")))
+    .where(and(eq(meetingNote.id, row.id), eq(meetingNote.notes, "failed")))
     .returning({ id: meetingNote.id });
   if (claimed.length === 0) return;
   const language = await personLanguage(db, row.userId, installationLanguage(source.installation));
@@ -586,10 +615,14 @@ export async function addTasks(
  */
 export function followMeetings(source: Company, log: (line: string) => void): () => void {
   const { db } = source;
-  const forget = () =>
+  let hours = 0;
+  const forget = () => {
     void forgetDueWords(db).catch((error: unknown) =>
       log(`company: the words of ended calls were not deleted (${String(error)})`),
     );
+    if (hours % HOURS_A_DAY === 1) void sweepBots(source).catch(() => undefined);
+    hours += 1;
+  };
   forget();
   const timer = setInterval(forget, HOUR_MS);
   timer.unref();

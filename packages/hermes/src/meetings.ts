@@ -214,6 +214,13 @@ export const forget = (api: Api, profile: string, meeting: string) =>
     schema: z.object({ forgotten: z.boolean() }),
   });
 
+/** Deletes the words on the Bot's computer that nobody fetched within the days the page promises. */
+export const sweep = (api: Api, profile: string) =>
+  api.request("POST", path("sweep"), {
+    body: { profile },
+    schema: z.object({ swept: z.boolean() }),
+  });
+
 /** Starts writing the notes with the Bot's own model; the same `job` asked twice starts one. */
 export const write = (
   api: Api,

@@ -35,6 +35,7 @@ import {
 } from "./departures";
 import { directoryOf, discoverBots } from "./identity";
 import { companyDirectory, companyHomes, type CompanySource } from "./installations";
+import { endCallOf } from "./meetings";
 import { atProfile, type ProfileAction } from "./profile-actions";
 import { locateProfile, profileChanged, runProfile } from "./profile-dispatch";
 import { markBack } from "./quiet-marks";
@@ -165,6 +166,8 @@ export async function deleteBot(
     const { bots } = await companyDirectory(source);
     const name = bots.find((bot) => bot.id === botId)?.name ?? target.bot.profile.name;
     await recordDeparture(source, botId, person, successor);
+    // A call runs in a process of its own, which parking the Bot does not stop.
+    await endCallOf(source, botId).catch(() => undefined);
     try {
       await runProfile(source, botId, { op: "park" }, signal);
     } catch (error) {

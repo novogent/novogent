@@ -76,8 +76,31 @@ class MeetingRoutesTest(unittest.TestCase):
         self.assertEqual((left["state"], left["reason"]), ("ended", "left"))
         self.assertTrue((self.root / MEETING / "run.json").exists())
         self.assertTrue(self.post("forget", meeting=MEETING)["forgotten"])
+        # The mark outlives that, because the process may come later still.
+        self.assertFalse(self.routes.meetings.begin(self.root / MEETING, {"pid": 1}))
         self.assertEqual(self.client.post(
             "/meetings/state", json={"profile": "ada", "meeting": "../../etc"}).status_code, 422)
+
+    def test_words_are_deleted_once_fetched_or_after_thirty_days(self):
+        with mock.patch("gateway.status.get_process_start_time", lambda _pid: 1):
+            folder = self.call(joinedAt=5)
+            (folder / "words.jsonl").write_text("{}", encoding="utf-8")
+            running = self.client.post("/meetings/forget", json={"profile": "ada", "meeting": MEETING})
+            self.assertEqual((running.status_code, folder.exists()), (409, True))
+            self.call(joinedAt=5, exited=True)
+            # The process lives on for a moment after the call said it ended.
+            alive = iter([True, True])
+            with mock.patch.object(self.routes, "_is_ours", lambda _run: next(alive, False)), \
+                    mock.patch.object(self.routes.os, "kill") as kill:
+                self.assertTrue(self.post("forget", meeting=MEETING)["forgotten"])
+            self.assertEqual((kill.call_count, folder.exists()), (1, False))
+        folder = self.call(born=2)
+        self.post("sweep")
+        self.assertTrue(folder.exists())
+        old = time.time() - self.routes.FORGOTTEN_S - 60
+        os.utime(folder, (old, old))
+        self.post("sweep")
+        self.assertFalse(folder.exists())
 
     def test_words_come_in_parts(self):
         folder = self.call()

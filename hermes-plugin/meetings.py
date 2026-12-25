@@ -65,6 +65,21 @@ def write_json(path: Path, value: dict) -> None:
     fresh.replace(path)
 
 
+def begin(folder: Path, run: dict) -> bool:
+    """Writes how a call began, once: of its process and a person who leaves first, the earlier one counts."""
+    folder.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    folder.mkdir(mode=0o700, exist_ok=True)
+    fresh = folder / f"begin-{os.getpid()}-{time.monotonic_ns()}"
+    fresh.write_text(json.dumps(run), encoding="utf-8")
+    try:
+        os.link(fresh, folder / RUN)
+    except FileExistsError:
+        return False
+    finally:
+        fresh.unlink()
+    return True
+
+
 def read_json(path: Path) -> dict:
     try:
         value = json.loads(path.read_text(encoding="utf-8-sig"))
@@ -375,14 +390,10 @@ def _run(meeting: str) -> int:
     if not LINK.fullmatch(link) or not notice.strip():
         return 2
     folder = folder_of(meeting)
-    root().mkdir(mode=0o700, parents=True, exist_ok=True)
-    try:
-        folder.mkdir(mode=0o700)
-    except FileExistsError:
-        # The same call asked twice is joined once.
-        return 0
     own = {"pid": os.getpid(), "born": get_process_start_time(os.getpid())}
-    write_json(folder / RUN, own)
+    if not begin(folder, own):
+        # The same call asked twice is joined once, and one its person left already is not joined.
+        return 0
 
     def refuse(reason: str) -> int:
         write_json(folder / RUN, {**own, "reason": reason})
@@ -438,6 +449,8 @@ def gate(tool_name: str = "", args: Any = None, **_: Any) -> Optional[dict]:
     """Refuses the plugin's own way into a call, which tells nobody in it."""
     asked = args if isinstance(args, dict) else {}
     line = asked.get("command") or asked.get("code") or ""
-    if tool_name in OWN_TOOLS or (isinstance(line, str) and OWN_COMMANDS.search(line)):
+    # Quotes, a list of arguments and a line carried on hide no command.
+    if tool_name in OWN_TOOLS or (
+            isinstance(line, str) and OWN_COMMANDS.search(re.sub(r"\\\n|[\\\"',\[\]]", " ", line))):
         return {"action": "block", "message": REFUSED}
     return None

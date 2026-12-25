@@ -19,7 +19,8 @@ The server starts `hermes -p <profile> novogent-meeting run <id>` as a process o
 Every one is a `POST` under `/meetings` and takes `profile`.
 
 - `state` and `leave` (`meeting`) give `starting`, `waiting`, `joined`, `noting`, `ended` with its reason, or `gone`. `leave` before the process began keeps it from joining.
-- `words` (`meeting`, `after`) gives the words from that line on in parts, and `forget` deletes the call's folder.
+- `words` (`meeting`, `after`) gives the words from that line on in parts, and `forget` deletes the call's folder. It leaves the mark of a call that was left before its process began, or that process would join after all.
+- `sweep` deletes the calls nobody fetched for 30 days. The server asks every Bot's computer once a day.
 - `write` (`job`, `language`, `words`) has the Bot's own model service write the notes, `written` gives them, `drop` ends or forgets the job.
 - `upcoming` (`alias`) reads the calls of the next day from one connected Google calendar with Hermes's read-only connector call.
 

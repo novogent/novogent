@@ -22,6 +22,7 @@ export const meetingAction = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("leave"), meeting: id }),
   z.strictObject({ op: z.literal("words"), meeting: id, after: z.number().int().nonnegative() }),
   z.strictObject({ op: z.literal("forget"), meeting: id }),
+  z.strictObject({ op: z.literal("sweep") }),
   z.strictObject({
     op: z.literal("write"),
     job: id,
@@ -46,6 +47,7 @@ export const meetingResult = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("leave"), value: meetings.meetingStateSchema }),
   z.strictObject({ op: z.literal("words"), value: meetings.meetingWordsSchema }),
   z.strictObject({ op: z.literal("forget") }),
+  z.strictObject({ op: z.literal("sweep") }),
   z.strictObject({ op: z.literal("write"), started: z.boolean() }),
   z.strictObject({ op: z.literal("written"), value: meetings.writtenSchema }),
   z.strictObject({ op: z.literal("drop") }),
@@ -97,6 +99,9 @@ export async function executeMeeting(
       return { op, value: await meetings.words(api, profile, action.meeting, action.after) };
     case "forget":
       await meetings.forget(api, profile, action.meeting);
+      return { op };
+    case "sweep":
+      await meetings.sweep(api, profile);
       return { op };
     case "write": {
       const { job, language, words } = action;

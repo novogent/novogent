@@ -118,9 +118,7 @@ export const meetingsRouter = {
   forgetWords: signedInProcedure
     .input(meetingIdSchema)
     .output(ok)
-    .handler(({ context, input }) =>
-      done(forgetWords(context.db, context.session.user.id, input.id)),
-    ),
+    .handler(({ context, input }) => done(forgetWords(context, context.session.user.id, input.id))),
 
   /** Deletes a call with its notes and words. */
   delete: signedInProcedure

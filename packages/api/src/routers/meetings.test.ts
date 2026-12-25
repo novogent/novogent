@@ -12,6 +12,7 @@ import { HermesHub } from "@novogent/hermes";
 import { call } from "@orpc/server";
 
 import { testPerson } from "../access/access.fixtures";
+import { endCallOf } from "../company/meetings";
 import { botIdOf } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
 import { MEETING_WORDS_DAYS, meetLink } from "../schemas/meetings";
@@ -175,6 +176,21 @@ test("a call is its person's alone, and no Bot starts one", async (t) => {
   assert.equal(asked.includes("leave"), true);
   await call(meetings.delete, { id }, as(deniz));
   assert.equal(await call(meetings.card, { botId: ada }, as(deniz)), null);
+});
+
+test("a Bot that is deleted leaves its call, and its person keeps the words", async (t) => {
+  const { db, ada, as, asked, deniz } = await company(t);
+  const { meetings } = appRouter;
+  const { id } = await call(
+    meetings.start,
+    { botId: ada, link: LINK, language: "en" as const },
+    as(deniz),
+  );
+  assert.ok(id);
+  await endCallOf(as(deniz).context, ada);
+  assert.equal(asked.includes("leave"), true);
+  assert.equal((await call(meetings.get, { id }, as(deniz))).state, "ended");
+  assert.equal((await db.select().from(meetingWords)).length, 1);
 });
 
 test("only the address of one Google Meet call is taken", () => {

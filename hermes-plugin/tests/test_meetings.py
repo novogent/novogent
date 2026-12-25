@@ -186,11 +186,23 @@ class WordsTest(unittest.TestCase):
             self.assertEqual([each["said"] for each in meetings.words_of(Path(place))], ["Hello"])
 
 
+class BeginTest(unittest.TestCase):
+    def test_a_call_left_before_its_process_came_is_not_begun_by_it(self):
+        with tempfile.TemporaryDirectory() as place:
+            folder = Path(place) / "meetings" / "meeting-0001"
+            self.assertTrue(meetings.begin(folder, {"reason": "left"}))
+            self.assertFalse(meetings.begin(folder, {"pid": 1}))
+            self.assertEqual(meetings.read_json(folder / meetings.RUN), {"reason": "left"})
+            self.assertEqual([each.name for each in folder.iterdir()], [meetings.RUN])
+
+
 class GateTest(unittest.TestCase):
     def test_a_bot_joins_no_call_by_itself(self):
         self.assertIn(meetings.gate, registrations().hooks["pre_tool_call"])
         for name, args in (("meet_join", {"url": "https://meet.google.com/abc-defg-hij"}),
-                           ("terminal", {"command": "hermes -p ada meet join https://meet.google.com/abc-defg-hij"})):
+                           ("terminal", {"command": "hermes -p ada meet join https://meet.google.com/abc-defg-hij"}),
+                           ("terminal", {"command": "hermes 'meet' \\\n join https://meet.google.com/abc-defg-hij"}),
+                           ("execute_code", {"code": 'run(["hermes", "-p", "ada", "meet", "join", link])'})):
             self.assertEqual(meetings.gate(tool_name=name, args=args)["action"], "block")
         self.assertIsNone(meetings.gate(tool_name="terminal", args={"command": "ls meet"}))
 

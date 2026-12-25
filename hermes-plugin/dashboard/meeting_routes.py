@@ -162,10 +162,8 @@ def _sweep() -> None:
 def _leave(folder: Path) -> dict:
     run = meetings.read_json(folder / meetings.RUN)
     if not run:
-        # Its process is still on its way: it finds the folder and joins nothing.
-        folder.mkdir(mode=0o700, parents=True, exist_ok=True)
-        if not (folder / meetings.RUN).exists():
-            meetings.write_json(folder / meetings.RUN, {"reason": "left"})
+        # Its process is still on its way: it finds this and joins nothing.
+        if meetings.begin(folder, {"reason": "left"}):
             return _state(folder)
         run = meetings.read_json(folder / meetings.RUN)
     for sign, wait in ((signal.SIGTERM, LEAVE_S), (signal.SIGKILL, 2.0)):
@@ -192,11 +190,17 @@ async def _within(asked: Asked, work) -> dict:
 @router.post("/state")
 async def state(asked: Call) -> dict:
     """How the call stands; `gone` when this computer knows nothing of it."""
-    def read() -> dict:
-        _sweep()
-        return _state(meetings.folder_of(asked.meeting))
+    return await _within(asked, lambda: _state(meetings.folder_of(asked.meeting)))
 
-    return await _within(asked, read)
+
+@router.post("/sweep")
+async def sweep(asked: Asked) -> dict:
+    """Deletes the words the server never fetched, once their days are over."""
+    def drop() -> dict:
+        _sweep()
+        return {"swept": True}
+
+    return await _within(asked, drop)
 
 
 @router.post("/leave")
@@ -227,10 +231,16 @@ async def forget(asked: Call) -> dict:
     """Deletes what this computer keeps of a call that ended."""
     def drop() -> dict:
         folder = meetings.folder_of(asked.meeting)
-        if _is_ours(meetings.read_json(folder / meetings.RUN)):
+        run = meetings.read_json(folder / meetings.RUN)
+        if run and _state(folder)["state"] != "ended":
             raise HTTPException(409, "The call still runs.")
-        shutil.rmtree(folder, ignore_errors=True)
-        return {"forgotten": not folder.exists()}
+        # A call says it ended a moment before its process does.
+        if run:
+            _leave(folder)
+        # Left before its process came: the mark stays, or that process would join after all.
+        if run.get("pid"):
+            shutil.rmtree(folder, ignore_errors=True)
+        return {"forgotten": not (folder / meetings.WORDS).exists()}
 
     return await _within(asked, drop)
 
