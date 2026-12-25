@@ -13,6 +13,7 @@ import {
   type setRoutineWorthSchema,
   type WorthItem,
 } from "../schemas/worth";
+import { IN_CHAT } from "../waiting/rhythm";
 import { reviewOf } from "./reports";
 import { rowsOf, sumOf } from "./work-cost";
 
@@ -28,8 +29,6 @@ const FAILURES = 3;
 const UNREAD_RUNS = 3;
 /** Until this passes, nobody can know that a result went unopened: nothing was recorded before. */
 const RECORDED = "openings";
-/** Reading the Bot's chat, where its results land, counts for each of its routines. */
-const IN_CHAT = "";
 
 const key = (botId: string, routineId: string) => `${botId}\n${routineId}`;
 const routineItem = (botId: string, routineId: string) => `routine:${botId}:${routineId}`;

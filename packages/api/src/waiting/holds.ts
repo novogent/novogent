@@ -1,8 +1,10 @@
 import type { Database } from "@novogent/db";
+import { routineRhythm } from "@novogent/db/schema/routines";
 import { connectionState, repair, routineWatch, workHold } from "@novogent/db/schema/waiting";
 import { and, eq } from "drizzle-orm";
 
 import type { RoutineWait } from "../schemas/repairs";
+import { rhythmAt } from "./rhythm";
 
 export type HoldRow = typeof workHold.$inferSelect;
 export type RepairRow = typeof repair.$inferSelect;
@@ -43,7 +45,12 @@ export async function forgetWaits(db: Database, botId: string, routineId: string
   await db
     .delete(routineWatch)
     .where(and(eq(routineWatch.botId, botId), eq(routineWatch.routineId, routineId)));
+  await db.delete(routineRhythm).where(rhythmAt({ botId, id: routineId }));
 }
+
+/** Whether the routine stands still until a person does something, so it shows as paused. */
+export const standsStill = ({ cause, until }: Pick<RoutineWait, "cause" | "until">): boolean =>
+  cause === "failures" || (cause === "unread" && until === null);
 
 /** A person's sign-in of this Bot's connection went through: who did it is asked the next time. */
 export async function noteConnected(

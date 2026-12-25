@@ -7,6 +7,7 @@ import {
   connectionName,
   isSecureReturn,
   type NoteTranslate,
+  readerZone,
   repairTitle,
   repairWaits,
   signInFailureKey,
@@ -161,6 +162,16 @@ export function useRoutineWait() {
       }
       case "failures":
         return t("routines.waits.failures", { count: wait.times ?? 0 });
+      case "unread": {
+        const date = new Intl.DateTimeFormat(i18n.language, {
+          day: "numeric",
+          month: "long",
+          timeZone: readerZone(),
+        }).format(wait.since);
+        return t(wait.until === null ? "routines.waits.unreadPaused" : "routines.waits.unread", {
+          date,
+        });
+      }
     }
   };
   return {
@@ -168,12 +179,14 @@ export function useRoutineWait() {
     /** What ends the wait, and whether the run that was due still happens. */
     help: (wait: RoutineWait): string => {
       if (wait.cause === "failures") return t("routines.waits.failuresHelp");
+      if (wait.cause === "unread") return t("routines.waits.unreadHelp");
       if (wait.dueAt !== null && wait.skip) return t("routines.waits.skipped");
       return t(`routines.waits.${wait.cause}Help`);
     },
     /** Whether the run that waits can be left out; one not due yet may still come at its own time. */
     skippable: (wait: RoutineWait): boolean =>
       wait.cause !== "failures" &&
+      wait.cause !== "unread" &&
       wait.dueAt !== null &&
       (wait.cause === "limit" || wait.dueAt <= Date.now()),
   };

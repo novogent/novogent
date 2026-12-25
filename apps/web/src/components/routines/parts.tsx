@@ -1,6 +1,12 @@
 import type { Routine, RoutineList } from "@novogent/api/schemas/routines";
-import type { GalleryKey } from "@novogent/core";
-import { useBotOf, useRoutineGroup, useRoutineWait, useSkipWaiting } from "@novogent/core/queries";
+import { waitNeedsPerson, type GalleryKey } from "@novogent/core";
+import {
+  useBotOf,
+  useRoutineGroup,
+  useRoutineToggle,
+  useRoutineWait,
+  useSkipWaiting,
+} from "@novogent/core/queries";
 import { joinList, useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Field } from "@novogent/ui/components/field";
@@ -227,22 +233,21 @@ export function WaitNote({ routine, className }: { routine: Routine; className?:
   const { t } = useTranslation();
   const says = useRoutineWait();
   const skipping = useSkipWaiting();
+  const { pending, toggle } = useRoutineToggle();
   const { waits } = routine;
   if (!waits) return null;
+  const calm = !waitNeedsPerson(waits);
   return (
     <div
       data-waits={waits.cause}
       className={cn(
         "flex items-start gap-2.5 rounded-xl px-3.5 py-3",
-        waits.cause === "limit" ? "bg-fill-1" : "bg-warning-soft",
+        calm ? "bg-fill-1" : "bg-warning-soft",
         className,
       )}
     >
       <Hourglass
-        className={cn(
-          "mt-px size-4.5 shrink-0",
-          waits.cause === "limit" ? "text-ink-2" : "text-warning",
-        )}
+        className={cn("mt-px size-4.5 shrink-0", calm ? "text-ink-2" : "text-warning")}
         strokeWidth={2.1}
         aria-hidden
       />
@@ -263,6 +268,17 @@ export function WaitNote({ routine, className }: { routine: Routine; className?:
             className="mt-2"
           >
             {t(waits.skip ? "routines.waits.keep" : "routines.waits.skip")}
+          </Button>
+        ) : null}
+        {waits.cause === "unread" ? (
+          <Button
+            size="sm"
+            data-action="run-as-before"
+            busy={pending(routine)}
+            onClick={() => toggle(routine, true)}
+            className="mt-2"
+          >
+            {t("routines.waits.asBefore")}
           </Button>
         ) : null}
       </div>

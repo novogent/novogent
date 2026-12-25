@@ -70,6 +70,11 @@ export const routines: Catalog["routines"] = {
     failures_one: "{{count}} başarısız denemeden sonra duraklatıldı",
     failures_other: "{{count}} başarısız denemeden sonra duraklatıldı",
     failuresHelp: "Şimdi çalıştır yeniden dener. İyi bir çalışmadan sonra rutin açılır.",
+    unread: "{{date}} tarihinden beri kimse okumadığı için daha seyrek çalışıyor",
+    unreadPaused: "{{date}} tarihinden beri kimse okumadığı için duraklatıldı",
+    unreadHelp:
+      "Biri bir sonucu ya da Bot’un sohbetini açınca yeniden her zamanki saatlerinde çalışır. Atlananlar için de hemen bir kez çalışır. Novogent birinin okuduğunu saklar, kimin okuduğunu saklamaz.",
+    asBefore: "Eskisi gibi çalıştır",
     skip: "Bu çalışmayı atla",
     skipFor: "{{routine}}: bu çalışmayı atla",
     keep: "Yine de çalıştır",
@@ -329,8 +334,9 @@ export const routines: Catalog["routines"] = {
       off: "Her çalışma bir öncekinin ne dediğini bilmeden başlar.",
     },
     worth: {
-      needed: "Sessiz kalsa da gerekli",
-      neededNote: "Kullanım sayfasındaki “Bakmaya değer” bölümünde hiç görünmez.",
+      needed: "Kimse okumasa da hep gerekli",
+      neededNote:
+        "Sonuçlarını kimse açmadı diye seyrek çalışmaz ve kullanım sayfasındaki “Bakmaya değer” bölümünde hiç görünmez.",
       byHand: "Elle yapınca kaç dakika sürüyor",
       byHandNote: "İsteğe bağlı. Senin tahmininle ne kadar zaman kazandırdığını gösterir.",
       saved_one: "Tahminine göre 30 günde yaklaşık {{time}} kazandırdı: {{count}} sonuç açıldı.",

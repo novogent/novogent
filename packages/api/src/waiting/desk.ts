@@ -4,6 +4,7 @@ import { botAction } from "@novogent/db/schema/actions";
 import { user } from "@novogent/db/schema/auth";
 import { backupReply } from "@novogent/db/schema/backup-replies";
 import { carryOn } from "@novogent/db/schema/carry-on";
+import { routineRhythm } from "@novogent/db/schema/routines";
 import {
   connectionState,
   repair,
@@ -30,11 +31,25 @@ import {
   type AccountCause,
 } from "./causes";
 import { holdAt, type HoldRow, type RepairRow } from "./holds";
+import {
+  AWAY_MS,
+  isLeft,
+  leftOut,
+  maySlow,
+  onlyReported,
+  readReadings,
+  rhythmAt,
+  startOver,
+  timesToLeaveOut,
+  type Readings,
+  type RhythmRow,
+} from "./rhythm";
 
 // Work that cannot succeed waits instead of failing again and again (ADR-004: each wait has a record
 // and one press ends it). An AI account or a connection that is out is one repair, told once; the
 // routines and cards that need it are switched off and parked, and released when it works again. A
-// routine that keeps failing for one cause is paused. What cannot be read never holds anything.
+// routine that keeps failing for one cause is paused, and one whose results nobody reads leaves times
+// out until somebody does. What cannot be read never holds anything.
 
 const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
@@ -177,6 +192,7 @@ export class RepairDesk extends CompanyDesk {
     const allowance = await this.sources.allowance().catch(() => ROOM);
     await this.holdWork(routines, allowance);
     await this.releaseWork(routines, new Set(offline), began, allowance);
+    await this.followReaders(routines);
     await this.each(await this.open(), (row) => this.ask(row));
   }
 
@@ -832,7 +848,7 @@ export class RepairDesk extends CompanyDesk {
   private async hold(
     { botId, id, name, nextRunAt }: Routine,
     why: Pick<HoldRow, "cause"> &
-      Partial<Pick<HoldRow, "repairId" | "times" | "reason" | "until" | "dueAt">>,
+      Partial<Pick<HoldRow, "repairId" | "times" | "reason" | "until" | "dueAt" | "skip" | "at">>,
   ): Promise<boolean> {
     const place = { botId, kind: "routine" as const, workId: id };
     const [held] = await this.db
@@ -841,8 +857,8 @@ export class RepairDesk extends CompanyDesk {
         ...place,
         name,
         dueAt: nextRunAt === null ? null : new Date(nextRunAt),
-        ...why,
         at: new Date(this.now()),
+        ...why,
       })
       .onConflictDoNothing()
       .returning();
@@ -965,12 +981,13 @@ export class RepairDesk extends CompanyDesk {
         if (state === "passed" && routine.status === "paused") return drop();
         // It runs although it is held: somebody switched it on outside Novogent's own pages.
         if (state === "held" && !routine.waits && hold.at.getTime() < began) {
-          if (cause === "failures") return drop();
+          if (cause === "unread") await startOver(this.db, routine);
+          if (cause === "failures" || cause === "unread") return drop();
           await this.db.update(workHold).set({ state: "passed" }).where(holdAt(hold));
           return this.changed();
         }
       }
-      if (state === "trying" || cause === "failures") return;
+      if (state === "trying" || cause === "failures" || cause === "unread") return;
       const room = allowance.bots.get(botId);
       if (cause === "allowance" && room !== undefined && room?.getTime() !== until?.getTime()) {
         await this.db.update(workHold).set({ until: room }).where(holdAt(hold));
@@ -996,6 +1013,152 @@ export class RepairDesk extends CompanyDesk {
       if (routine) await this.start(routine, hold);
       return drop();
     });
+  }
+
+  // ── Reports nobody reads ──────────────────────────────────────────────────
+
+  /** Counts the results nobody read, leaves times out for them, and goes back once somebody reads. */
+  private async followReaders(routines: readonly Routine[]): Promise<void> {
+    const readings = await readReadings(this.db);
+    const known = new Map(
+      (await this.db.select().from(routineRhythm)).map((row) => [
+        routineKey(row.botId, row.routineId),
+        row,
+      ]),
+    );
+    const held = new Map(
+      (
+        await this.db
+          .select()
+          .from(workHold)
+          .where(and(eq(workHold.kind, "routine"), eq(workHold.cause, "unread")))
+      ).map((row) => [routineKey(row.botId, row.workId), row]),
+    );
+    const fed = new Set(
+      routines.flatMap(({ botId, startsFrom }) =>
+        startsFrom === null ? [] : [routineKey(botId, startsFrom)],
+      ),
+    );
+    await this.each(routines, async (routine) => {
+      const key = routineKey(routine.botId, routine.id);
+      const hold = held.get(key);
+      const needed = readings.needed.has(key);
+      if (routine.review === "morning_brief")
+        return this.followUse(routine, hold, readings, needed);
+      const row = known.get(key);
+      if (needed || !maySlow(routine, fed)) {
+        if (hold || row?.since) await this.asBefore(routine, hold, false);
+        return;
+      }
+      await this.followReading(routine, row, hold, readings.last(routine));
+    });
+  }
+
+  private async followReading(
+    routine: Routine,
+    known: RhythmRow | undefined,
+    hold: HoldRow | undefined,
+    readAt: number,
+  ): Promise<void> {
+    const { botId, id, lastRun, nextRunAt } = routine;
+    if (!known) {
+      // Whether somebody read what came before the first look, nobody knows.
+      const runAt = new Date(lastRun?.at ?? 0);
+      await this.db
+        .insert(routineRhythm)
+        .values({ botId, routineId: id, runAt })
+        .onConflictDoNothing();
+      return;
+    }
+    if (known.since && readAt >= known.since.getTime()) {
+      // One catch-up run covers the times that were left out, unless it is running already.
+      const missed = leftOut(known) || Boolean(hold?.dueAt && hold.dueAt.getTime() <= this.now());
+      const covered = routine.running || (lastRun !== null && lastRun.at > known.runAt.getTime());
+      const runs = hold !== undefined || (routine.status === "on" && !routine.waits);
+      return this.asBefore(routine, hold, missed && !covered && runs);
+    }
+    const row = await this.countRun(routine, known);
+    if (hold) {
+      // A run that did more than report, or a person's word, ended the count under the wait.
+      if (!row.since) return this.asBefore(routine, hold, false);
+      if (isLeft(row, this.now())) {
+        if (hold.until === null) return;
+        await this.db.update(workHold).set({ until: null }).where(holdAt(hold));
+        return this.changed();
+      }
+      if (hold.until === null || hold.until.getTime() > this.now()) return;
+      if (!(await this.sources.mayStart(botId))) return;
+      await this.start(routine, hold);
+      await this.db.delete(workHold).where(holdAt(hold));
+      await this.db
+        .update(routineRhythm)
+        .set({ toSkip: Math.max(0, row.toSkip - 1), skipped: row.skipped + 1 })
+        .where(rhythmAt(routine));
+      return this.changed();
+    }
+    if (routine.status !== "on" || routine.waits || routine.running) return;
+    if (nextRunAt === null || nextRunAt <= this.now() || !row.since) return;
+    const left = isLeft(row, this.now());
+    if (!left && row.toSkip === 0) return;
+    const until = left ? null : new Date(nextRunAt);
+    await this.hold(routine, { cause: "unread", until, skip: true, at: row.since });
+  }
+
+  /** Counts a run that ended since the last look, if it brought something to read. */
+  private async countRun(routine: Routine, row: RhythmRow): Promise<RhythmRow> {
+    const { botId, id, lastRun } = routine;
+    if (!lastRun || lastRun.at <= row.runAt.getTime()) return row;
+    const run = lastRun.outcome === "ok" ? await this.sources.latest(botId, id) : null;
+    const known = run?.endedAt != null && lastRun.at - run.endedAt * 1000 < HISTORY_MS;
+    if (lastRun.outcome === "ok" && !known && this.now() - lastRun.at < HISTORY_MS) return row;
+    let next: RhythmRow = { ...row, runAt: new Date(lastRun.at) };
+    if (run?.output && known && !run.quiet) {
+      const calls = await this.db
+        .select({ tool: botAction.tool, summary: botAction.summary })
+        .from(botAction)
+        .where(and(eq(botAction.botId, botId), eq(botAction.session, run.id)));
+      if (onlyReported(run, calls)) {
+        next.unread += 1;
+        next.since ??= next.runAt;
+        next.toSkip = timesToLeaveOut(next, this.now());
+      } else next = { ...next, unread: 0, since: null, toSkip: 0, skipped: 0 };
+    }
+    await this.db.update(routineRhythm).set(next).where(rhythmAt(routine));
+    return next;
+  }
+
+  /** The standard brief looks at the whole company, so it waits only while nobody is there at all. */
+  private async followUse(
+    routine: Routine,
+    hold: HoldRow | undefined,
+    { used }: Readings,
+    needed: boolean,
+  ): Promise<void> {
+    const away = !needed && used !== null && this.now() - used >= AWAY_MS;
+    if (hold) {
+      if (away) return;
+      const missed = hold.dueAt !== null && hold.dueAt.getTime() <= this.now();
+      return this.asBefore(routine, hold, missed && !needed);
+    }
+    if (!away || routine.status !== "on" || routine.waits || routine.running) return;
+    await this.hold(routine, { cause: "unread", until: null, skip: true, at: new Date(used) });
+  }
+
+  /** Lets the routine run at each of its times again, and once at once when `catchUp`. */
+  private async asBefore(
+    routine: Routine,
+    hold: HoldRow | undefined,
+    catchUp: boolean,
+  ): Promise<void> {
+    const { botId, id } = routine;
+    if ((hold || catchUp) && !(await this.sources.mayStart(botId))) return;
+    if (hold) {
+      await this.start(routine, hold);
+      await this.db.delete(workHold).where(holdAt(hold));
+      this.changed();
+    }
+    await startOver(this.db, routine);
+    if (catchUp) await this.sources.runNow(botId, id);
   }
 
   /** The Bot, or the routine's own model, no longer works on the account that is out. */
@@ -1050,8 +1213,9 @@ export class RepairDesk extends CompanyDesk {
         .set({ cause: null, failures: 0, firstAt: null })
         .where(and(eq(routineWatch.botId, botId), eq(routineWatch.routineId, routineId)));
     if (act === "run") await this.ranAgain(botId, routineId);
+    if (act !== "off") await startOver(this.db, { botId, id: routineId });
     if (!hold) return { held: false, restore: async () => undefined };
-    if (act === "off" || (act === "on" && hold.cause === "failures"))
+    if (act === "off" || hold.cause === "unread" || (act === "on" && hold.cause === "failures"))
       await this.db.delete(workHold).where(at);
     else
       await this.db
@@ -1115,6 +1279,7 @@ export class RepairDesk extends CompanyDesk {
           holdAt({ botId, kind: "routine", workId: routineId }),
           eq(workHold.state, "held"),
           ne(workHold.cause, "failures"),
+          ne(workHold.cause, "unread"),
           or(eq(workHold.cause, "limit"), lte(workHold.dueAt, new Date(this.now()))),
         ),
       )

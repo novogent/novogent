@@ -440,7 +440,7 @@ test("the Bot page's note: none yet, not running, failing, how many are on, or p
     routinesNote(list([routine({ failing: { kind: "run", at: 1, times: 2, reason: "" } })])),
     { kind: "failing" },
   );
-  const waits = (cause: "account" | "limit") => ({
+  const waits = (cause: "account" | "limit" | "unread") => ({
     cause,
     name: "OpenAI",
     since: 1,
@@ -452,6 +452,10 @@ test("the Bot page's note: none yet, not running, failing, how many are on, or p
   });
   assert.deepEqual(routinesNote(list([routine({ waits: waits("account") })])), {
     kind: "failing",
+  });
+  assert.deepEqual(routinesNote(list([routine({ waits: waits("unread") })])), {
+    kind: "on",
+    count: 1,
   });
   assert.deepEqual(routinesNote(list([routine({ waits: waits("limit") })])), {
     kind: "on",

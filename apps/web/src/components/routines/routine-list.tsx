@@ -1,5 +1,5 @@
 import type { Routine } from "@novogent/api/schemas/routines";
-import { groupDays, groupRoutines, routineKey } from "@novogent/core";
+import { groupDays, groupRoutines, routineKey, waitNeedsPerson } from "@novogent/core";
 import { useRoutineWait, useRoutineWords, lastRunText } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Switch } from "@novogent/ui/components/switch";
@@ -117,8 +117,7 @@ function Row({
   const waits = routine.running ? undefined : routine.waits;
   const says = useRoutineWait();
   const failing = on && !routine.running && !waits ? routine.failing : null;
-  // A limit passes by itself; everything else needs somebody.
-  const attention = failing !== null || (waits !== undefined && waits.cause !== "limit");
+  const attention = failing !== null || (waits !== undefined && waitNeedsPerson(waits));
   const lead = (text: string) => (showBot ? `${bot.name} · ${text}` : text);
 
   // What the row says under the name: running, paused, failing, or when it runs or how it went.

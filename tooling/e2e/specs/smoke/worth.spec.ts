@@ -8,7 +8,8 @@ const fixtures = useDevelopmentBots();
 // What a routine is worth: on its page a person marks it as needed and says how long its job takes
 // by hand; the opened result of a run then counts as time saved. "Worth a look" itself needs weeks
 // of runs, which this stack does not have, so the usage page is checked to leave it out. Elements
-// are found by id, name and data attributes, never by translated text.
+// are found by id, name and data attributes, never by translated text. That a report nobody reads
+// slows takes days too, so its wait is put into the list's real answer.
 
 test.describe.configure({ mode: "serial", timeout: 300_000 });
 
@@ -68,6 +69,44 @@ test("a person marks a routine as needed and sees the time its opened results sa
   await expect.poll(worth).toEqual({ needed: true, byHandMinutes: 45, opened: 1 });
   await expect(section).toContainText("45");
   await capture("routine-worth", open);
+
+  let slowed = true;
+  await page.route(/\/rpc\/routines\/(?:list|all)(?:\?|$)/, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as { json: { routines: { id: string }[] } };
+    if (slowed)
+      body.json.routines = body.json.routines.map((routine) =>
+        routine.id === made.id
+          ? {
+              ...routine,
+              nextRunAt: null,
+              waits: {
+                cause: "unread",
+                name: "",
+                since: Date.UTC(2026, 11, 3, 9),
+                until: Date.now() + 86_400_000,
+                dueAt: Date.now() + 86_400_000,
+                skip: true,
+                times: null,
+                reason: null,
+              },
+            }
+          : routine,
+      );
+    await route.fulfill({ response, json: body });
+  });
+  const slow = async (each: typeof page) => {
+    await each.goto(`/bots/${fixtures.bora}/routines/${made.id}`);
+    await expect(each.locator('div[data-waits="unread"]')).toBeVisible({ timeout: 60_000 });
+  };
+  await slow(page);
+  await capture("routine-unread", slow);
+  await slow(page);
+  const turnedOn = page.waitForResponse(/\/rpc\/routines\/setOn/);
+  slowed = false;
+  await page.locator('[data-action="run-as-before"]').click();
+  expect((await turnedOn).ok()).toBe(true);
+  await expect(page.locator('div[data-waits="unread"]')).toHaveCount(0);
 
   await page.goto("/company/usage");
   await expect(page.locator("[data-usage]")).toBeVisible({ timeout: 60_000 });

@@ -1,5 +1,5 @@
 import type { ListedRun, Routine } from "@novogent/api/schemas/routines";
-import { readableLine, routineKey } from "@novogent/core";
+import { readableLine, routineKey, waitNeedsPerson } from "@novogent/core";
 import {
   useRoutineWait,
   useRoutineWords,
@@ -137,7 +137,7 @@ function RoutineRow({ routine }: { routine: Routine }) {
   const words = useRoutineWords();
   const failing =
     routine.waits !== undefined
-      ? routine.waits.cause !== "limit"
+      ? waitNeedsPerson(routine.waits)
       : routine.failing !== null && routine.status === "on";
   const next = routine.status === "on" ? words.next(routine) : null;
   const waits = useRoutineWait();

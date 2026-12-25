@@ -1,3 +1,4 @@
+import type { RoutineWait } from "@novogent/api/schemas/repairs";
 import type { Preset, PresetField, RoutineList, RoutineRun } from "@novogent/api/schemas/routines";
 
 // The ready-made routines the new-routine sheet shows, picked from Hermes's blueprint catalog,
@@ -176,6 +177,10 @@ export type RoutinesNote =
   | { kind: "on"; count: number }
   | { kind: "paused" };
 
+/** Whether a wait is somebody's to end; a limit passes, and an unread routine lost nobody anything. */
+export const waitNeedsPerson = ({ cause }: Pick<RoutineWait, "cause">): boolean =>
+  cause !== "limit" && cause !== "unread";
+
 /**
  * The note on a Bot's routines: none left, the scheduler stopped, one failing, how many are on, or
  * paused, every one of them or the whole company (`companyPaused`).
@@ -187,7 +192,7 @@ export function routinesNote(list: RoutineList, companyPaused = false): Routines
   if (!list.scheduler.running) return { kind: "notRunning" };
   if (companyPaused) return { kind: "paused" };
   const on = live.filter((r) => r.status === "on");
-  if (on.some((r) => r.failing) || live.some((r) => r.waits && r.waits.cause !== "limit"))
+  if (on.some((r) => r.failing) || live.some((r) => r.waits && waitNeedsPerson(r.waits)))
     return { kind: "failing" };
   return on.length ? { kind: "on", count: on.length } : { kind: "paused" };
 }

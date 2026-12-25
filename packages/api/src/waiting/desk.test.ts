@@ -11,8 +11,10 @@ import type { routines as hermesRoutines } from "@novogent/hermes";
 import { BindingError } from "../company/bindings";
 import type { RepairCheck } from "../schemas/repairs";
 import type { Routine } from "../schemas/routines";
+import { noteOpening, setWorth } from "../company/worth";
 import { EQUAL_FAILURES, RepairDesk, type WaitingSources } from "./desk";
-import { noteConnected, routineWaits } from "./holds";
+import { noteConnected, routineWaits, standsStill } from "./holds";
+import { onlyReads } from "./rhythm";
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -40,6 +42,7 @@ async function setup(t: TestContext) {
     /** What differs in the Bot's account, and whether the Bot was deleted. */
     own: {} as { service?: string; name?: string },
     gone: false,
+    usedTools: true,
     /** What the owners' limit holds, and the starts it refused. */
     waiting: new Map<string, Date | null>(),
     refused: new Map<string, Date>(),
@@ -50,7 +53,7 @@ async function setup(t: TestContext) {
       const wait = on ? undefined : waits.get(`${BOT}\n${routine.id}`);
       return {
         ...routine,
-        status: on || (wait && wait.cause !== "failures") ? "on" : "paused",
+        status: on || (wait && !standsStill(wait)) ? "on" : "paused",
         nextRunAt: on ? routine.nextRunAt : null,
         ...(wait ? { waits: wait } : {}),
       };
@@ -78,10 +81,10 @@ async function setup(t: TestContext) {
         endedAt: at / 1000,
         running: false,
         endReason: null,
-        output: null,
+        output: "Three new orders",
         turnError: null,
         failure: job.failure,
-        usedTools: true,
+        usedTools: world.usedTools,
         summary: null,
         outcome: null,
         delivery: null,
@@ -170,7 +173,8 @@ async function setup(t: TestContext) {
     now += ms;
     await desk.look();
   };
-  return { db, desk, jobs, world, told, switched, started, add, ran, later, now: () => now };
+  const wait = (ms: number) => void (now += ms);
+  return { db, desk, jobs, world, told, switched, started, add, ran, later, wait, now: () => now };
 }
 
 test("a refused key stops every routine with one note, and each runs once after a good check", async (t) => {
@@ -317,6 +321,104 @@ test("a deleted Bot's lost sign-in waits for nobody", async (t) => {
   w.world.gone = true;
   await w.later(DAY);
   assert.deepEqual(await w.desk.list("owner"), []);
+});
+
+/** A report every morning, which runs at its time unless that one is left out. */
+async function daily(t: TestContext) {
+  const w = await setup(t);
+  w.world.usedTools = false;
+  w.add("r1", "Morning news");
+  await w.later(MINUTE);
+  const job = w.jobs.get("r1") ?? assert.fail();
+  /** The next morning, up to just before the one after it. */
+  const morning = async () => {
+    w.wait(2 * MINUTE);
+    const next = w.now() + DAY;
+    const ran = job.on;
+    if (ran) w.ran("r1");
+    await w.later(2 * MINUTE);
+    job.routine.nextRunAt = next;
+    await w.later(DAY - 4 * MINUTE);
+    return ran;
+  };
+  const held = async () => (await routineWaits(w.db)).get(`${BOT}\nr1`);
+  return { ...w, job, morning, held };
+}
+
+test("a report nobody reads comes less often, pauses after a week, and one reading brings it back", async (t) => {
+  const w = await daily(t);
+  const ran: boolean[] = [];
+  for (let day = 1; day <= 8; day += 1) ran.push(await w.morning());
+  assert.deepEqual(ran, [true, true, true, false, true, false, true, false]);
+  const hold = await w.held();
+  assert.deepEqual([hold?.cause, hold?.until], ["unread", null]);
+  // It waits for a reader, so there is no single run to leave out or keep.
+  assert.equal(await w.desk.skip(BOT, "r1", false), false);
+
+  await noteOpening(w.db, BOT, { routineId: "r1", runId: "any" }, w.now());
+  await w.later(MINUTE);
+  assert.equal(await w.held(), undefined);
+  assert.deepEqual([w.job.on, w.started, w.told], [true, ["r1"], []]);
+});
+
+test("a report that is read, marked as needed or does more than report keeps its times", async (t) => {
+  const read = await daily(t);
+  const needed = await daily(t);
+  await setWorth(needed.db, { botId: BOT, routineId: "r1", needed: true });
+  const works = await daily(t);
+  works.world.usedTools = true;
+  for (let day = 1; day <= 6; day += 1) {
+    await noteOpening(read.db, BOT, null, read.now() + 60 * MINUTE);
+    const at = works.now() + 2 * MINUTE;
+    await works.db.insert(botAction).values({
+      id: `a${day}`,
+      botId: BOT,
+      tool: "mcp__crm__update_contact",
+      outcome: "ok",
+      summary: "",
+      durationMs: 1,
+      session: `r1-${at}`,
+      at: new Date(at),
+    });
+    const ran = [await read.morning(), await needed.morning(), await works.morning()];
+    assert.deepEqual(ran, [true, true, true]);
+  }
+  assert.deepEqual([read.started, needed.started, works.started], [[], [], []]);
+});
+
+test("a person who turns a slowed report on again ends its wait", async (t) => {
+  const w = await daily(t);
+  for (let day = 1; day <= 3; day += 1) await w.morning();
+  assert.equal((await w.held())?.cause, "unread");
+  assert.equal((await w.desk.personActs(BOT, "r1", "on")).held, true);
+  assert.equal(await w.held(), undefined);
+});
+
+test("the standard brief waits only while nobody uses the workspace", async (t) => {
+  const w = await daily(t);
+  w.job.routine.review = "morning_brief";
+  await noteOpening(w.db, BOT, null, w.now());
+  await w.later(13 * DAY);
+  assert.equal(await w.held(), undefined);
+  w.job.routine.nextRunAt = w.now() + DAY + 60 * MINUTE;
+  await w.later(DAY);
+  const hold = await w.held();
+  assert.deepEqual([hold?.cause, hold?.until], ["unread", null]);
+  await w.later(DAY);
+  await noteOpening(w.db, BOT, null, w.now());
+  await w.later(MINUTE);
+  assert.equal(await w.held(), undefined);
+  assert.deepEqual(w.started, ["r1"]);
+});
+
+test("only a call whose name says so counts as reading", () => {
+  const reads = (tool: string, summary = "") => onlyReads({ tool, summary });
+  assert.ok(reads("web_search"));
+  assert.ok(reads("mcp__gmail__listMessages"));
+  assert.ok(reads("run_novogent_action", "action: goals.list; input: {}"));
+  assert.equal(reads("mcp__crm__get_or_create_contact"), false);
+  assert.equal(reads("run_novogent_action", "action: goals.measure; input: {}"), false);
+  assert.equal(reads("terminal"), false);
 });
 
 test("nothing waits while Hermes cannot say how the account and the connections stand", async (t) => {

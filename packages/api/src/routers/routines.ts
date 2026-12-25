@@ -55,7 +55,7 @@ import {
   withDecisions,
   type StoredResults,
 } from "../routines/results";
-import { forgetWaits } from "../waiting/holds";
+import { forgetWaits, standsStill } from "../waiting/holds";
 import { askedToRead, withSources, type Looked } from "../waiting/runs";
 import { repairDesk } from "../waiting/start";
 import { routineWorthSchema, setRoutineWorthSchema } from "../schemas/worth";
@@ -213,7 +213,7 @@ export function toRoutine(
     job.state === "completed"
       ? "done"
       : // One that waits for something else is still on: it goes on by itself.
-        off && (!waits || waits.cause === "failures")
+        off && (!waits || standsStill(waits))
         ? "paused"
         : "on";
   const reads = hermesRoutines.readsFirst(job);

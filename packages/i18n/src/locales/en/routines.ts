@@ -68,6 +68,11 @@ export const routines = {
     failures_one: "Paused after {{count}} failure",
     failures_other: "Paused after {{count}} failures",
     failuresHelp: "Run now tries it again. It switches on after a good run.",
+    unread: "Runs less often, because nobody has read it since {{date}}",
+    unreadPaused: "Paused, because nobody has read it since {{date}}",
+    unreadHelp:
+      "It runs at its usual times again once somebody opens a result or the Bot’s chat, and then once at once for what was left out. Novogent keeps that somebody read, never who.",
+    asBefore: "Run as before",
     skip: "Skip this run",
     skipFor: "Skip this run of {{routine}}",
     keep: "Run it after all",
@@ -328,8 +333,9 @@ export const routines = {
       off: "Each run starts without what the last one said.",
     },
     worth: {
-      needed: "Needed, even when it stays quiet",
-      neededNote: "It never appears under “Worth a look” on the usage page.",
+      needed: "Always needed, even when nobody reads it",
+      neededNote:
+        "It never runs less often because nobody opens its results, and never appears under “Worth a look” on the usage page.",
       byHand: "Minutes this takes you by hand",
       byHandNote: "Optional. Shows how much time it saved, by your own estimate.",
       saved_one: "About {{time}} saved in 30 days, by your estimate: {{count}} result opened.",
