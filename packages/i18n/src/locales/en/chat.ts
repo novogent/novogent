@@ -836,6 +836,7 @@ export const chat = {
       missed: "Novogent was off at that time and for a day after it.",
       refused: "The chat didn’t take the message.",
       unknown: "The connection broke while it went. Look in the chat before you send it again.",
+      old: "The Bot works again, but the message is more than a day old.",
     },
     more: "More for the message “{{text}}”",
     edit: "Edit",

@@ -63,6 +63,7 @@ const ENGLISH: Record<NoteKey, string> = {
   "chat.later.problem.missed": "Novogent was off at that time and for a day after it.",
   "chat.later.problem.refused": "The chat didn’t take the message.",
   "chat.later.problem.unknown": "The connection broke while it went.",
+  "chat.later.problem.old": "The message is more than a day old.",
   "notifications.note.ruleTitle": "Working rules",
   "notifications.note.ruleHidden": "A rule changed",
   "notifications.note.rule.added": "New rule “{{title}}”",

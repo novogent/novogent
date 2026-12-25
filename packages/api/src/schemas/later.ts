@@ -31,6 +31,7 @@ export const laterProblemSchema = z.enum([
   "missed",
   "refused",
   "unknown",
+  "old",
 ]);
 export type LaterProblem = z.infer<typeof laterProblemSchema>;
 
@@ -41,8 +42,11 @@ export const laterMessageSchema = z.object({
   text: z.string(),
   files: z.array(laterFileSchema),
   sendAt: sendAtSchema,
-  /** `late`: it went after its time, shown until its writer closes it. `unsent`: see `problem`. */
-  state: z.enum(["waiting", "sending", "late", "unsent"]),
+  /**
+   * `late`: it went after its time, shown until its writer closes it. `unsent`: see `problem`.
+   * `held`: it goes by itself once its stopped Bot may work.
+   */
+  state: z.enum(["waiting", "sending", "late", "unsent", "held"]),
   problem: laterProblemSchema.nullable(),
 });
 export type LaterMessage = z.infer<typeof laterMessageSchema>;

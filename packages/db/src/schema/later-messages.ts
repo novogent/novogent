@@ -8,14 +8,15 @@ const now = sql`(cast(unixepoch('subsecond') * 1000 as integer))`;
 /**
  * Where a message for later stands. `waiting`: it goes at `send_at`. `sending`: it is on its way.
  * `late`: it went after its time, which its writer is told once. `unsent`: it could not go, for
- * `problem`, and stays until its writer decides.
+ * `problem`, and stays until its writer decides. `held`: it goes once its stopped Bot may work.
  */
-export const LATER_STATES = ["waiting", "sending", "late", "unsent"] as const;
+export const LATER_STATES = ["waiting", "sending", "late", "unsent", "held"] as const;
 
 /**
  * Why a message did not go. `gone`: its writer may no longer write in that chat, or it was deleted.
  * `readers`: other people read the chat than when it was written. `missed`: the server was off at
- * its time and for a day after. `unknown`: it broke off on the way, so it may have arrived.
+ * its time and for a day after. `unknown`: it broke off on the way, so it may have arrived. `old`:
+ * its Bot worked again only more than a day after it was written.
  */
 export const LATER_PROBLEMS = [
   "gone",
@@ -26,6 +27,7 @@ export const LATER_PROBLEMS = [
   "missed",
   "refused",
   "unknown",
+  "old",
 ] as const;
 
 /**
@@ -48,6 +50,8 @@ export const laterMessage = sqliteTable(
     problem: text("problem", { enum: LATER_PROBLEMS }),
     /** Names what is sent now: the same number never arrives twice, a changed message has a new one. */
     version: integer("version").default(1).notNull(),
+    /** When its writer sent it to a Bot that was stopped; null for one set for a time. */
+    heldSince: integer("held_since", { mode: "timestamp_ms" }),
     /** When its writer took it back; its undo clears it, and an old one is let go. */
     takenAt: integer("taken_at", { mode: "timestamp_ms" }),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).default(now).notNull(),

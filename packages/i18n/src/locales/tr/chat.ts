@@ -835,6 +835,7 @@ export const chat: Catalog["chat"] = {
       missed: "Novogent o saatte ve sonraki bir gün boyunca kapalıydı.",
       refused: "Sohbet mesajı almadı.",
       unknown: "Mesaj giderken bağlantı koptu. Yeniden göndermeden önce sohbete bak.",
+      old: "Bot yeniden çalışıyor ama mesajın üzerinden bir günden fazla geçti.",
     },
     more: "“{{text}}” mesajı için diğer seçenekler",
     edit: "Düzenle",
