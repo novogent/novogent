@@ -1,3 +1,5 @@
+import { routines } from "@novogent/hermes";
+
 import { currentPerson } from "../access/access";
 import { authorityOf } from "../access/authority";
 import { runRoutineAction } from "../company/ability-dispatch";
@@ -26,8 +28,8 @@ export async function setByOwners(
 
 /**
  * Whether the routine is the memory Bot's own review, which reaches memories no single person may
- * open. One a person wrote, whose instruction they changed, or that a check hands more to read, is
- * their work instead.
+ * open. One a person wrote, whose instruction they changed, or that a check or another routine's
+ * result hands more to read, is their work instead.
  */
 export async function isMemoryReview(
   source: CompanySource,
@@ -41,6 +43,9 @@ export async function isMemoryReview(
     () => null,
   );
   return (
-    found?.op === "get" && found.value.job.prompt === REVIEW_PROMPT && found.value.check === null
+    found?.op === "get" &&
+    found.value.job.prompt === REVIEW_PROMPT &&
+    found.value.check === null &&
+    routines.readsFirst(found.value.job).others.length === 0
   );
 }

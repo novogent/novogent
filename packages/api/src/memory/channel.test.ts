@@ -332,6 +332,10 @@ test("the review's words in a member's routine or beside a check give it no revi
   await recordAuthority(store.db, work, "olga");
   jobs = [{ ...review, script: "feed.sh" }];
   assert.equal(await isMemoryReview(server(), ada, run), false);
+  jobs = [{ ...review, context_from: ["self"] }];
+  assert.equal(await isMemoryReview(server(), ada, run), true, "its own last report");
+  jobs = [{ ...review, context_from: ["feed"] }];
+  assert.equal(await isMemoryReview(server(), ada, run), false);
 });
 
 test("a Bot cannot change shared memory through a person's actions once others have accounts", async (t) => {
