@@ -96,6 +96,9 @@ export const settings = {
     lookout: "Side notes while a Bot works",
     lookoutNote:
       "After a Bot's longer work for you, a short check of the chat may point out one thing you'd be sorry to miss. It runs on the Bot's own model.",
+    suggest: "Suggest my next message",
+    suggestNote:
+      "After a reply, the empty message box shows what you might ask next. It is sent only when you send it. Each suggestion is one more short request to the Bot's own model, which costs a little.",
   },
   appearance: {
     title: "Appearance",

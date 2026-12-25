@@ -204,7 +204,7 @@ export function ChatScreen({
   const online = useOnline();
   const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
   useWarmPickerOptions(botId);
-  const { roster, lookout: lookoutChoice } = useShell();
+  const { roster, lookout: lookoutChoice, suggestNext } = useShell();
   const machine = useBotMachines().get(botId);
   const bot =
     roster.rows.find((row) => row.id === botId)?.bot ??
@@ -1111,6 +1111,7 @@ export function ChatScreen({
               {...(topicTitle
                 ? { placeholder: t("topics.placeholder", { name: shortName(topicTitle) }) }
                 : {})}
+              suggestion={chat.asks.length > 0 || !suggestNext.on ? null : chat.suggestion}
               draft={draft}
               onDraft={setDraft}
               quotes={quoting.strip}

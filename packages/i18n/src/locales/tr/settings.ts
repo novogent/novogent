@@ -98,6 +98,9 @@ export const settings: Catalog["settings"] = {
     lookout: "Bot çalışırken yan notlar",
     lookoutNote:
       "Bir Bot senin için uzun bir iş bitirdiğinde sohbete kısa bir göz atılır ve kaçırırsan üzüleceğin tek bir şey varsa not olarak gösterilir. Bot’un kendi modeliyle çalışır.",
+    suggest: "Sıradaki mesajımı öner",
+    suggestNote:
+      "Bir yanıttan sonra boş mesaj kutusunda sırada ne isteyebileceğin görünür. Sen göndermeden gitmez. Her öneri, Bot’un kendi modeline giden kısa bir istektir ve küçük bir ücreti olur.",
   },
   appearance: {
     title: "Görünüm",

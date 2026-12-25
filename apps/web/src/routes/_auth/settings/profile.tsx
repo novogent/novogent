@@ -116,7 +116,7 @@ function ProfileScreen() {
 /** How a chat shows a Bot's work: its steps while it works, and the lookout's side notes. */
 function ChatChoices() {
   const { t } = useTranslation();
-  const { stepsOpen, lookout } = useShell();
+  const { stepsOpen, lookout, suggestNext } = useShell();
   return (
     <ListGroup title={t("settings.chat.title")}>
       <Row
@@ -142,6 +142,19 @@ function ChatChoices() {
             checked={lookout.on}
             label={t("settings.chat.lookout")}
             onCheckedChange={lookout.set}
+          />
+        }
+      />
+      <Row
+        id="settings-suggest-next"
+        title={t("settings.chat.suggest")}
+        subtitle={t("settings.chat.suggestNote")}
+        wrap
+        trailing={
+          <Switch
+            checked={suggestNext.on}
+            label={t("settings.chat.suggest")}
+            onCheckedChange={suggestNext.set}
           />
         }
       />

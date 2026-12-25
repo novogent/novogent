@@ -176,6 +176,8 @@ const HOLD_MS = 90_000;
 // The first lines of the lookout's side questions (`packages/api/src/lookout/prompts.ts`).
 const LOOKOUT_CHECK = "[Novogent lookout check]";
 const LOOKOUT_EXPLAIN = "[Novogent lookout explanation]";
+/** The first line of the question for a next message (`packages/api/src/suggestions/prompt.ts`). */
+const NEXT_MESSAGE = "[Novogent next message]";
 const LOOKOUT_NOTE =
   "learn: The Bot saved the new draft over the old file, so the earlier version is gone.\ntag: heads_up\nexplain:\n**The earlier draft was replaced**\nThe Bot wrote the new draft into the same file the old one was in, so opening that file now shows only the new text. If you still need the old wording, **ask the Bot to restore the earlier version** before more changes go in.";
 const LOOKOUT_EXPLANATIONS = {
@@ -1171,6 +1173,7 @@ export function decide(body) {
   const { said: messages, held } = apartFromNotes(body.messages ?? []);
   const asked = textOf(messages.at(-1)?.content);
   if (asked.includes(LOOKOUT_CHECK)) return { text: LOOKOUT_NOTE };
+  if (asked.includes(NEXT_MESSAGE)) return { text: "Now send it to the team" };
   if (asked.includes(LOOKOUT_EXPLAIN)) {
     return {
       text: LOOKOUT_EXPLANATIONS[asked.includes("more plainly") ? "simpler" : "detail"],

@@ -30,6 +30,7 @@ import { botLive, refreshBotInfo } from "../live/bot-live";
 import { streamFrom } from "../live/stream";
 import { lookoutDesk, NoSuchNote } from "../lookout/desk";
 import { withNote } from "../lookout/mark";
+import { suggestionDesk } from "../suggestions/desk";
 import { memorySilence } from "../memory/silence";
 import { botSchema, busyInputSchema } from "../schemas/bots";
 import { speechLanguageSchema } from "../schemas/appearance";
@@ -289,12 +290,21 @@ export const botsRouter = {
       const carryOn = carryOnDesk(context);
       const parts = missingPartsDesk(context);
       const silence = memorySilence(context.db);
+      const shared = topic !== null && (await readSharedOne(context.db, topic)) !== null;
+      const suggestions = suggestionDesk(context);
       // What the server keeps beside the chat; no Hermes stream carries it.
       const subscribeBeside = (listener: (event: ChatEvent) => void) => {
         const releases = [
           carryOn.subscribe({ botId, topic }, (carry) => listener({ type: "carry", carry })),
           parts.subscribe(botId, topic, (reply) => listener({ type: "without", ...reply })),
           silence.subscribe(botId, (standing) => listener({ type: "memory", ...standing })),
+          ...(userId && !shared
+            ? [
+                suggestions.subscribe(botId, topic, userId, (text) =>
+                  listener({ type: "suggestion", text }),
+                ),
+              ]
+            : []),
           ...(userId
             ? [
                 lookout.subscribe(botId, topic, userId, (shown) =>
@@ -308,15 +318,16 @@ export const botsRouter = {
         };
       };
       const carry = carryOn.current({ botId, topic });
+      const next = userId && !shared ? suggestions.current(botId, topic, userId) : null;
       const initial: ChatEvent[] = [
         { type: "memory", ...silence.standing(botId) },
         ...(note ? [{ type: "lookout", note } as const] : []),
         ...(carry ? [{ type: "carry", carry } as const] : []),
+        ...(next ? [{ type: "suggestion", text: next } as const] : []),
       ];
       const keep = (event: ChatEvent) =>
         void keepBackupReply(context.db, { botId, topic }, event).catch(() => undefined);
       const seal = await FileSeal.of(context, botId, chatPlace(topic));
-      const shared = topic !== null && (await readSharedOne(context.db, topic)) !== null;
       const shown = (event: ChatEvent): ChatEvent =>
         event.type === "ask.open"
           ? { ...event, ask: askFor(context.access, input.botId, event.ask, shared) }
@@ -324,7 +335,7 @@ export const botsRouter = {
       if (target.kind === "remote") {
         const done = new AbortController();
         const active = signal ? AbortSignal.any([signal, done.signal]) : done.signal;
-        const hearing = [lookout.observeTurn(botId, topic), parts.observeTurn(botId, topic)];
+        const hearing = [lookout, parts, suggestions].map((desk) => desk.observeTurn(botId, topic));
         let failure: unknown;
         yield* streamFrom<ChatEvent>(
           (listener) => {
@@ -364,6 +375,7 @@ export const botsRouter = {
       });
       lookout.follow(botId, topic, live);
       parts.follow(botId, topic, live);
+      suggestions.follow(botId, topic, live);
       yield* streamFrom<ChatEvent>(
         (listener) => {
           const release = live.subscribe((event) => {

@@ -512,6 +512,11 @@ export const chat: Catalog["chat"] = {
     open: "İşi aç",
     dismiss: "Kapat",
   },
+  suggestion: {
+    use: "Kullan",
+    useIt: "Önerilen mesajı kullan: {{text}}",
+    said: "Önerilen sıradaki mesaj: {{text}}. Kutuya koymak için Tab tuşuna bas.",
+  },
   goal: {
     working: "Hedef",
     paused: "Duraklatıldı",

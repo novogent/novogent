@@ -513,6 +513,11 @@ export const chat = {
     open: "Open the work",
     dismiss: "Dismiss",
   },
+  suggestion: {
+    use: "Use",
+    useIt: "Use the suggested message: {{text}}",
+    said: "Suggested next message: {{text}}. Press Tab to put it in the box.",
+  },
   goal: {
     working: "Goal",
     paused: "Paused",

@@ -279,6 +279,8 @@ export interface ChatState {
   lookout: LookoutNote | null;
   /** The reply that stopped halfway here and how it goes on; null while none does. */
   carry: CarryOn | null;
+  /** A likely next message for the empty box, until the next turn or message. */
+  suggestion: string | null;
   /** Whether the company's memory answers this Bot. */
   memory: MemoryStanding;
   goal: Goal | null;
@@ -390,6 +392,7 @@ export const initialChatState: ChatState = {
   learned: [],
   lookout: null,
   carry: null,
+  suggestion: null,
   memory: { since: null, lost: null },
   goal: null,
   loop: null,
@@ -665,6 +668,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         {
           ...state,
           ...(action.insteadOfAnswer ? replaceQuestions(state) : {}),
+          suggestion: null,
           error: null,
           ended: null,
           pending: [
@@ -913,6 +917,7 @@ function applyEvent(state: ChatState, event: ChatEvent, at: number): Omit<ChatSt
           Object.entries(state.helpers).filter(([, helper]) => !back.includes(helper)),
         ),
         settled: state.settled,
+        suggestion: null,
         ended: null,
         error: null,
       };
@@ -1274,6 +1279,7 @@ function applyEvent(state: ChatState, event: ChatEvent, at: number): Omit<ChatSt
         asides: state.asides.filter((aside) => aside.kind !== "background"),
         lookout: null,
         carry: null,
+        suggestion: null,
       };
     }
     case "said": {
@@ -1308,6 +1314,8 @@ function applyEvent(state: ChatState, event: ChatEvent, at: number): Omit<ChatSt
     }
     case "lookout":
       return { ...state, lookout: event.note };
+    case "suggestion":
+      return { ...state, suggestion: event.text };
     case "carry": {
       const { carry } = event;
       // A client that connects mid-turn hears of the turn before what it goes on with.

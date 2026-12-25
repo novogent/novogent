@@ -109,6 +109,8 @@ export interface ComposerProps {
   botName: string;
   /** The field's hint, when not the chat's "Message <name>". */
   placeholder?: string;
+  /** A likely next message, shown faded while the box is empty; taking it only fills the box. */
+  suggestion?: string | null;
   draft: string;
   onDraft: (value: string) => void;
   /** The passages the message quotes, over the field; with any, an empty field can be sent. */
@@ -249,6 +251,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   const quotes = editing ? null : props.quotes;
   const empty = draft.trim().length === 0 && files.length === 0 && !quotes;
   const showStop = busy && empty && !editing;
+  const suggestion = empty && draft === "" && !busy && !editing ? (props.suggestion ?? null) : null;
   const canChoose = busy && !empty && !editing && query === null;
   const canWait = onSendLater !== undefined && !empty && !editing && query === null;
   const stacked = props.layout === "stacked";
@@ -330,6 +333,11 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         return;
       }
     }
+    if (suggestion && event.key === "Tab" && !event.shiftKey) {
+      event.preventDefault();
+      setText(suggestion);
+      return;
+    }
     if (event.key === "Escape" && editing) {
       event.preventDefault();
       event.stopPropagation();
@@ -373,6 +381,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         return true;
       }}
       placeholder={
+        suggestion ??
         props.placeholder ??
         t("chat.placeholder", {
           name: shortName(botName),
@@ -548,6 +557,9 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
       {pickingTime ? (
         <PickSendTime onClose={() => setPickingTime(false)} onPick={submitLater} />
       ) : null}
+      <p role="status" className="sr-only">
+        {suggestion ? t("chat.suggestion.said", { text: suggestion }) : null}
+      </p>
       <PreparingMarks on={preparing} focus={() => ref.current?.focus()} />
       <form
         inert={preparing}
@@ -664,6 +676,17 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
           ) : (
             field
           )}
+          {suggestion ? (
+            <button
+              type="button"
+              data-action="use-suggestion"
+              aria-label={t("chat.suggestion.useIt", { text: suggestion })}
+              onClick={() => setText(suggestion)}
+              className="pressable h-8 flex-none rounded-full bg-fill-1 px-3 text-footnote font-medium text-ink-2 hover:bg-fill-2 pointer-coarse:h-11"
+            >
+              {t("chat.suggestion.use")}
+            </button>
+          ) : null}
           {editing ? null : (
             <span className={stacked ? ROOM.meter : "contents"}>{props.meter}</span>
           )}

@@ -82,6 +82,8 @@ export interface ShellState {
   chatWidth: ChatWidthChoice;
   stepsOpen: StepsOpen;
   lookout: LookoutChoice;
+  /** Whether a finished reply puts a likely next message in the empty box; off by default. */
+  suggestNext: LookoutChoice;
   speechLanguage: SpeechLanguageState;
   timeZone: TimeZoneState;
   /**

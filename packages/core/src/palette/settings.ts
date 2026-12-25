@@ -39,6 +39,11 @@ const SETTINGS = {
     label: "settings.chat.lookout",
     marks: ["settings-lookout"],
   },
+  suggestNext: {
+    to: "/settings/profile",
+    label: "settings.chat.suggest",
+    marks: ["settings-suggest-next"],
+  },
   speechLanguage: {
     to: "/settings/profile",
     label: "voice.language.title",

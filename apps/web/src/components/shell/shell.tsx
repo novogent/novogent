@@ -163,6 +163,11 @@ export function Shell({ children }: { children: ReactNode }) {
     () => ({ on: lookoutValue, set: (on: boolean) => update({ lookout: on }) }),
     [lookoutValue, update],
   );
+  const { suggestNext: suggestValue } = appearance.appearance;
+  const suggestNext = useMemo(
+    () => ({ on: suggestValue, set: (on: boolean) => update({ suggestNext: on }) }),
+    [suggestValue, update],
+  );
   const [appLanguage] = useLanguage();
   const { speechLanguage: speechSetting } = appearance.appearance;
   const speechLanguage = useMemo<SpeechLanguageState>(
@@ -255,6 +260,7 @@ export function Shell({ children }: { children: ReactNode }) {
       chatWidth,
       stepsOpen,
       lookout,
+      suggestNext,
       speechLanguage,
       timeZone,
       giveTask,
@@ -277,6 +283,7 @@ export function Shell({ children }: { children: ReactNode }) {
       chatWidth,
       stepsOpen,
       lookout,
+      suggestNext,
       speechLanguage,
       timeZone,
       giveTask,

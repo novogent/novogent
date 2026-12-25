@@ -483,6 +483,8 @@ export const chatEventSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("lookout"), note: lookoutNoteSchema.nullable() }),
   /** The reply that stopped halfway here and how it goes on, or null when none waits any more. */
   z.object({ type: z.literal("carry"), carry: carryOnSchema.nullable() }),
+  /** A likely next message for this person's empty box; it goes only when they send it. */
+  z.object({ type: z.literal("suggestion"), text: z.string() }),
   /** The reply stored at `rowId` was written without parts of the Bot that did not answer. */
   z.object({
     type: z.literal("without"),
@@ -497,6 +499,7 @@ export type ChatEvent = z.infer<typeof chatEventSchema>;
 
 /** Events the company's server adds beside a chat's stream; no other computer's Novogent sends them. */
 export const BESIDE_EVENTS: ReadonlySet<ChatEvent["type"]> = new Set([
+  "suggestion",
   "lookout",
   "carry",
   "without",

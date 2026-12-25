@@ -35,7 +35,8 @@ export interface CheckFor {
 
 const LANGUAGES: Record<string, string> = { en: "English", tr: "Turkish" };
 
-function languageOf(code: string | null): string {
+/** The language a text for the person is written in, as a Bot is told it. */
+export function languageOf(code: string | null): string {
   return (code && LANGUAGES[code]) ?? "the language the person has been writing in";
 }
 
