@@ -57,6 +57,8 @@ import { limitValues, scopeOfLimit, WORK_LIMIT, writeLimitIn } from "./work-limi
 import { AUTONOMY, restoreAutonomyIn } from "./autonomy";
 import { writeDatasetIn } from "./data";
 import { writeGoalIn, writeProjectIn } from "./goals";
+import { kindValuesSchema } from "../schemas/kind-values";
+import { writeKindIn } from "./kind-records";
 import { INITIATIVE, initiativeFields, initiativeValues, writeInitiativeIn } from "./initiative";
 import { accountOn, accountPerson, writeAccountIn } from "./messaging-accounts";
 import { writeMemberIn } from "./organization";
@@ -112,6 +114,7 @@ const recordKey = (entry: Pick<Entry, "subject" | "subjectId">) =>
 const budgetValues = (value: unknown) => budgetValuesSchema.nullable().catch(null).parse(value);
 const goalValues = (value: unknown) => goalValuesSchema.nullable().catch(null).parse(value);
 const projectValues = (value: unknown) => projectValuesSchema.nullable().catch(null).parse(value);
+const kindValues = (value: unknown) => kindValuesSchema.nullable().catch(null).parse(value);
 const autonomyValues = (value: unknown) => autonomyValuesSchema.catch({ level: null }).parse(value);
 const datasetValues = (value: unknown) => datasetValuesSchema.nullable().catch(null).parse(value);
 const memberValues = (value: unknown) => memberValuesSchema.nullable().catch(null).parse(value);
@@ -410,6 +413,14 @@ export async function listAudit(
           projectId: entry.subjectId,
           before: projectValues(entry.before),
           after: projectValues(entry.after),
+        };
+      case "workKind":
+        return {
+          ...base,
+          subject: "workKind",
+          kindId: entry.subjectId,
+          before: kindValues(entry.before),
+          after: kindValues(entry.after),
         };
       case "dataset":
         return {
@@ -771,6 +782,7 @@ export type UndoneChange =
   | { subject: "initiative" }
   | { subject: "goal" }
   | { subject: "project" }
+  | { subject: "workKind" }
   | { subject: "dataset" }
   | { subject: "member" }
   | { subject: "owner" }
@@ -872,6 +884,13 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
         if (!back) throw new NotUndoable(id);
         await writeProjectIn(tx, actor, entry.subjectId, back, { undoes: entry.id });
         return { subject: "project" };
+      }
+      if (entry.subject === "workKind") {
+        const after = kindValues(entry.after);
+        const back = kindValues(entry.before) ?? (after ? { ...after, archived: true } : null);
+        if (!back) throw new NotUndoable(id);
+        await writeKindIn(tx, actor, entry.subjectId, back, { undoes: entry.id });
+        return { subject: "workKind" };
       }
       if (entry.subject === AUTONOMY) {
         await restoreAutonomyIn(tx, actor, entry, autonomyValues(entry.before).level);

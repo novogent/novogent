@@ -145,7 +145,7 @@ async function viewOf(db: Database): Promise<PolicyView> {
 
 const changedSchema = z.object({ view: policyViewSchema, applied: policyAppliedSchema.nullable() });
 
-/** A stored policy may lack `plansOnly`; a save that did would let services that bill in again. */
+/** A stored policy may lack these two; a save that did would switch off what an owner switched on. */
 const setPolicySchema = policyViewSchema
   .pick({ updatedAt: true })
   .extend({ policy: operatingPolicySchema.extend({ plansOnly: z.boolean() }) });
@@ -406,6 +406,7 @@ export const companyRouter = {
             "project",
             "dataset",
             "autonomy",
+            "workKind",
             "initiative",
             "member",
             "owner",
@@ -683,7 +684,11 @@ export const companyRouter = {
         goalDesk(context).settled();
         return { subject: undone.subject };
       }
-      if (undone.subject === "autonomy" || undone.subject === "initiative")
+      if (
+        undone.subject === "autonomy" ||
+        undone.subject === "initiative" ||
+        undone.subject === "workKind"
+      )
         return { subject: undone.subject };
       if (undone.subject === "dataset") {
         datasetDesk(context).settled();

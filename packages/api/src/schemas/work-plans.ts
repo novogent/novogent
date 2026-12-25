@@ -1,14 +1,14 @@
 import { z } from "zod";
 
 import { botIdSchema } from "./bots";
-import { goalIdSchema, goalTitleSchema } from "./goals";
+import { goalIdSchema } from "./goals";
 import { cardIdSchema } from "./hub";
+import { kindStepSchema, kindValuesSchema } from "./kind-values";
 
 // Work handed over in parts, and kinds of work with fixed steps (ADR-024).
 
-/** The most parts one plan has, and the most steps a kind of work has. */
+/** The most parts one plan has. */
 export const PLAN_PARTS_MAX = 10;
-export const KIND_STEPS_MAX = 8;
 /** How often a Bot may send one earlier part back before a person has to look. */
 export const PART_RETURNS_MAX = 3;
 
@@ -70,22 +70,6 @@ export const changedPlanSchema = z.object({
   left: z.number().int().nonnegative(),
 });
 
-export const kindStepSchema = z.object({
-  name: z.string().trim().min(1).max(60),
-  botId: botIdSchema,
-  /** What this step does with what the one before it left. */
-  instruction: z.string().trim().min(1).max(2000),
-});
-
-/** A kind of work as the change log records it. */
-export const kindValuesSchema = z.object({
-  title: goalTitleSchema,
-  projectId: goalIdSchema.nullable(),
-  steps: z.array(kindStepSchema).min(2).max(KIND_STEPS_MAX),
-  archived: z.boolean(),
-});
-export type KindValues = z.infer<typeof kindValuesSchema>;
-
 export const saveKindInputSchema = z.object({
   /** Left out for a new one. */
   id: kindIdSchema.optional(),
@@ -93,7 +77,7 @@ export const saveKindInputSchema = z.object({
   projectId: goalIdSchema.nullable().default(null),
   steps: kindValuesSchema.shape.steps,
 });
-export type SaveKindInput = z.infer<typeof saveKindInputSchema>;
+export type SaveKindInput = z.input<typeof saveKindInputSchema>;
 
 export const workKindSchema = z.object({
   id: kindIdSchema,

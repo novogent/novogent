@@ -37,7 +37,7 @@ import {
 } from "./company-board";
 import { planMark } from "./decision-mark";
 import { ToolRefusal } from "./desk";
-import { assignArgs, CHECK_REFUSALS, goalDesk, typed } from "./goals";
+import { assignArgs, CHECK_REFUSALS, goalDesk, typed, type WorkServed } from "./goals";
 import { answerCard } from "./hub";
 import { companyDirectory, type CompanySource } from "./installations";
 
@@ -186,6 +186,22 @@ export async function createPlan(
   });
   boardDesk(source).changed();
   return plan;
+}
+
+/** Links a plan's cards to what the work serves. */
+export async function linkPlan(
+  source: CompanySource,
+  planId: string,
+  serves: WorkServed,
+  giver: string | null,
+  bots: readonly { botId: string }[],
+  title: string,
+): Promise<void> {
+  const cards = (await partsOf(source, planId)).flatMap(({ cardId, number }) => {
+    const assignee = bots[number - 1]?.botId;
+    return assignee ? [{ id: cardId, title, assignee }] : [];
+  });
+  await goalDesk(source).linkWork(serves, giver, cards);
 }
 
 /** What each part's card says about the whole, under its own words. */

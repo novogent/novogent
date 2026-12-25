@@ -101,6 +101,14 @@ export function useChangeText({ botName, money, number, setting: known }: Change
         ? t("company.changes.projectArchived", { name, project })
         : t("company.changes.project", { name, project });
     }
+    if (entry.subject === "workKind") {
+      const kind = (entry.after ?? entry.before)?.title ?? "";
+      if (entry.undoes) return t("work.kinds.changes.undone", { name, kind });
+      if (!entry.before) return t("work.kinds.changes.created", { name, kind });
+      return entry.after?.archived && !entry.before.archived
+        ? t("work.kinds.changes.removed", { name, kind })
+        : t("work.kinds.changes.changed", { name, kind });
+    }
     if (entry.subject === "dataset") {
       const dataset = (entry.after ?? entry.before)?.title ?? "";
       if (entry.undoes) return t("company.changes.datasetUndo", { name, dataset });
@@ -392,6 +400,7 @@ export function useChangeText({ botName, money, number, setting: known }: Change
         : "";
     if (
       entry.subject === "project" ||
+      entry.subject === "workKind" ||
       entry.subject === "dataset" ||
       entry.subject === "owner" ||
       entry.subject === "account" ||
@@ -641,6 +650,9 @@ export function useUndoLogged(handedOver: (queryClient: QueryClient, left: numbe
         // Whoever the undo made a member again may be the person looking; every screen rereads.
         void queryClient.invalidateQueries();
         tell({ text: t("company.changes.undoneOwnerToast") });
+      } else if (result.subject === "workKind") {
+        void queryClient.invalidateQueries({ queryKey: orpc.workKinds.key() });
+        tell({ text: t("work.kinds.changes.undoneToast") });
       } else {
         void queryClient.invalidateQueries({ queryKey: orpc.goals.state.key() });
         tell({ text: t("company.changes.undoneGoalToast") });

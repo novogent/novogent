@@ -1,4 +1,5 @@
 import { botIdSchema } from "@novogent/api/schemas/bots";
+import { kindValuesSchema } from "@novogent/api/schemas/kind-values";
 import { workLimitValuesSchema } from "@novogent/api/schemas/limit-values";
 import { permissionsSchema } from "@novogent/api/schemas/people";
 import { pictureSchema } from "@novogent/api/schemas/picture";
@@ -496,6 +497,13 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
   }),
   z.object({
     ...auditEntryBase,
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("workKind"),
+    kindId: z.string(),
+    before: kindValuesSchema.nullable(),
+    after: kindValuesSchema.nullable(),
+  }),
     subject: z.literal("dataset"),
     datasetId: z.string(),
     before: datasetValuesSchema.nullable(),

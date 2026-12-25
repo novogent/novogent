@@ -625,6 +625,12 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     sendBack: filtered(WORK),
   },
   board: {
+  workKinds: {
+    list: filtered(WORK),
+    save: filtered(WORK),
+    remove: filtered(WORK),
+    start: filtered(WORK),
+  },
     list: filtered(WORK),
     card: filtered(WORK),
     create: filtered(WORK),

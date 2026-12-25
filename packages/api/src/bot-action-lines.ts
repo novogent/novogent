@@ -567,6 +567,16 @@ export const ACTION_LINES: {
         "From your part of a plan, send an earlier part back with what is wrong; it is done again, then yours.",
     },
   },
+  workKinds: {
+    about:
+      "Kinds of work that always take the same steps, such as draft, edit, client check, publish: each step has a Bot and an instruction.",
+    actions: {
+      list: "List the kinds of work with their steps.",
+      save: "Set up a kind of work with its steps, or change one.",
+      remove: "Take a kind of work away. What was started stays.",
+      start: "Start a piece of work of a kind; each step's Bot takes it in turn.",
+    },
+  },
   waits: {
     about:
       'One-time "tell me when" in a chat with you: you wait for one thing until a deadline, without a model, and go on there once.',

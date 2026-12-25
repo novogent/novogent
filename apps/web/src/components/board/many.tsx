@@ -5,20 +5,22 @@ import type { ManyCards } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Button, buttonVariants, iconButtonVariants } from "@novogent/ui/components/button";
-import { Archive, ArrowRight, Ellipsis, ListChecks } from "lucide-react";
+import { Archive, ArrowRight, Ellipsis, ListChecks, ListTree } from "lucide-react";
 
 import { BotFace } from "@/components/bot-face";
 import { SelectionToolbar } from "@/components/selection-toolbar";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/shell/menu";
 
-/** What the board does beside its tasks: picking several at once, and the ones put away. */
+/** What the board does beside its tasks: picking several at once, kinds of work, and the ones put away. */
 export function BoardMenu({
   onSelect,
   onArchive,
+  onKinds,
 }: {
   /** Left out while the board has nothing to pick. */
   onSelect?: () => void;
   onArchive: () => void;
+  onKinds: () => void;
 }) {
   const { t } = useTranslation();
   return (
@@ -37,6 +39,9 @@ export function BoardMenu({
             {t("board.many.select")}
           </MenuItem>
         ) : null}
+        <MenuItem data-action="open-kinds" icon={<ListTree aria-hidden />} onClick={onKinds}>
+          {t("work.kinds.title")}
+        </MenuItem>
         <MenuItem data-action="open-archive" icon={<Archive aria-hidden />} onClick={onArchive}>
           {t("board.archive.title")}
         </MenuItem>

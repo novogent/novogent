@@ -32,6 +32,7 @@ import {
 import { BotFace } from "@/components/bot-face";
 import { Page } from "@/components/page";
 import { PickMark } from "@/components/pick-mark";
+import { KindsSheet } from "@/components/plans/kinds-sheet";
 import { useWide } from "@/components/shell/browser";
 import { Menu, MenuContent, MenuTrigger } from "@/components/shell/menu";
 import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states";
@@ -666,6 +667,7 @@ export function BoardScreen({
   );
   const [adding, setAdding] = useState(false);
   const [archive, setArchive] = useState(false);
+  const [kinds, setKinds] = useState(false);
   const [blockingId, setBlockingId] = useState<string | null>(null);
   const [returning, setReturning] = useState<{ id: string; title: string } | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -678,6 +680,7 @@ export function BoardScreen({
     <BoardMenu
       onSelect={size > 0 ? () => many.start() : undefined}
       onArchive={() => setArchive(true)}
+      onKinds={() => setKinds(true)}
     />
   );
   const cardSearch = useCardSearch(!wide && size > 0);
@@ -828,6 +831,7 @@ export function BoardScreen({
         </BoardDrag>
       )}
       {archive ? <ArchiveSheet onClose={() => setArchive(false)} /> : null}
+      {kinds ? <KindsSheet bots={team.bots} onClose={() => setKinds(false)} /> : null}
       {adding ? (
         <NewCardSheet open onOpenChange={(open) => !open && setAdding(false)} bots={team.bots} />
       ) : null}
