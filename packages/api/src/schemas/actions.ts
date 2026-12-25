@@ -66,6 +66,34 @@ export const obstaclesSchema = z.object({
 });
 export type Obstacles = z.infer<typeof obstaclesSchema>;
 
+/** A Bot that went on making the same call after Hermes refused to run it again. */
+export const repeatSchema = z.object({
+  botId: z.string(),
+  /** With the Bot, what names the item. */
+  turn: z.string(),
+  tool: z.string(),
+  /** The call's arguments in short, with secrets hidden. */
+  summary: z.string(),
+  /** How often the call was made, and how often it was refused. */
+  tries: z.number().int().positive(),
+  refusals: z.number().int().positive(),
+  /** The routine or card it works on; null in a conversation. */
+  work: z
+    .object({
+      kind: z.enum(["routine", "card"]),
+      id: z.string().nullable(),
+      name: z.string().nullable(),
+    })
+    .nullable(),
+  /** The topic it happens in; null in the person's main chat with the Bot, and for a run. */
+  topic: z.string().nullable(),
+  /** When it last happened, epoch milliseconds. */
+  at: z.number(),
+});
+export type Repeat = z.infer<typeof repeatSchema>;
+
+export const repeatRefSchema = z.object({ botId: botIdSchema, turn: z.string().min(1).max(256) });
+
 /**
  * Novogent actions (the procedures a Bot runs with `run_novogent_action`) that change something
  * the company keeps on a page of its own: the line a chat shows after the step, and that page's

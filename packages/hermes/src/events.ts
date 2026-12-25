@@ -152,6 +152,8 @@ export type HermesEvent =
       decision?: string;
       /** The files a file edit changed, from Hermes's diff preview. */
       changes?: FileChanges;
+      /** Hermes did not run it: the turn had made this same call so often already. */
+      repeated?: number;
     }
   | { type: "todo"; sessionId: string; items: TodoItem[]; revision: number }
   | ({ type: "helper"; sessionId: string } & HelperUpdate)
@@ -294,6 +296,24 @@ const toolProgress = z.object({
 });
 /** Hermes scans what a call brought from outside; its `findings` are left unread, as is the text. */
 const toolOutputRisk = z.object({ tool_id: z.string(), risk: z.string().min(1) });
+/** What Hermes answers for a call it refuses as a repeat; its limits on searches and helpers name others. */
+const refusedRepeat = z.object({
+  guardrail: z.object({
+    code: z.enum([
+      "repeated_exact_failure_steer",
+      "idempotent_no_progress_steer",
+      "repeated_successful_call_steer",
+    ]),
+    count: z.number().int().min(2),
+  }),
+});
+
+/** How often the call was made before it was refused; null when it was not refused as a repeat. */
+function repeatFrom(result: unknown): number | null {
+  const read = refusedRepeat.safeParse(typeof result === "string" ? safeJson(result) : result);
+  return read.success ? read.data.guardrail.count - 1 : null;
+}
+
 const toolComplete = z.object({
   tool_id: z.string(),
   name: z.string(),
@@ -810,6 +830,7 @@ export function normalizeEvent(raw: RawGatewayEvent): HermesEvent | null {
         typeof p.data.result === "string" ? safeJson(p.data.result) : p.data.result,
       );
       const changes = p.data.inline_diff ? readInlineDiff(p.data.inline_diff) : null;
+      const repeated = repeatFrom(p.data.result);
       return {
         type: "tool.complete",
         sessionId,
@@ -824,6 +845,7 @@ export function normalizeEvent(raw: RawGatewayEvent): HermesEvent | null {
         ...(p.data.duration_s != null ? { durationS: p.data.duration_s } : {}),
         ...(p.data.image_path ? { imagePath: p.data.image_path } : {}),
         ...(changes ? { changes } : {}),
+        ...(repeated !== null ? { repeated } : {}),
       };
     }
     case "todo.updated": {

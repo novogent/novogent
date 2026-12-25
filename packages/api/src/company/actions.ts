@@ -14,6 +14,7 @@ import {
   type Obstacles,
 } from "../schemas/actions";
 import type { HistoryItem } from "../schemas/chat";
+import { repeatDesk } from "./repeats";
 
 // A Bot's actions (ADR-024): each tool call Hermes ran, sent in batches by the plugin's
 // `post_tool_call` hook (hermes-plugin/actions.py) and kept for BOT_ACTION_DAYS.
@@ -45,6 +46,20 @@ export const actionArgs = z.object({
         /** The id Hermes's stored chat gives the step. */
         call: z.string().min(1).max(256).nullable().default(null),
         unattended: z.boolean().default(false),
+        /**
+         * Hermes refused the call because the turn had made it `tries` times already; `run` is the
+         * routine or card the turn works on.
+         */
+        repeat: z
+          .object({
+            tries: z.number().int().min(1).max(10_000),
+            turn: z.string().min(1).max(256),
+            run: z
+              .object({ kind: z.enum(["routine", "card"]), id: z.string().min(1).max(256) })
+              .nullable(),
+          })
+          .nullable()
+          .default(null),
       }),
     )
     .min(1)
@@ -66,8 +81,9 @@ export async function recordActions(
   args: ActionArgs,
   now = Date.now(),
 ): Promise<void> {
+  const repeated = await repeatDesk(db).note(botId, args.actions);
   await db.insert(botAction).values(
-    args.actions.map((action) => ({
+    args.actions.map((action, index) => ({
       id: randomUUID(),
       botId,
       tool: action.tool,
@@ -78,6 +94,7 @@ export async function recordActions(
       session: action.session,
       call: action.call,
       unattended: action.unattended,
+      repeated: repeated[index] ?? null,
       at: new Date(Math.min(action.at, now)),
     })),
   );
@@ -89,7 +106,8 @@ export async function recordActions(
 /**
  * Marks a chat's stored steps that failed or were refused. Hermes's history names a step's call but
  * leaves its result out, so without the record a refused task would read as one that was opened. A
- * step older than BOT_ACTION_DAYS has no record and reads as done.
+ * step older than BOT_ACTION_DAYS has no record and reads as done. The first refused repeat of a
+ * turn says how often the call was made.
  */
 export async function markFailedSteps(
   db: Database,
@@ -99,15 +117,17 @@ export async function markFailedSteps(
   const calls = items.flatMap((item) => (item.kind === "step" && item.ok ? [item.id] : []));
   if (calls.length === 0) return [...items];
   const rows = await db
-    .select({ call: botAction.call })
+    .select({ call: botAction.call, repeated: botAction.repeated })
     .from(botAction)
     .where(
       and(eq(botAction.botId, botId), ne(botAction.outcome, "ok"), inArray(botAction.call, calls)),
     );
-  const failed = new Set(rows.map(({ call }) => call));
-  return items.map((item) =>
-    item.kind === "step" && failed.has(item.id) ? { ...item, ok: false } : item,
-  );
+  const failed = new Map(rows.map(({ call, repeated }) => [call, repeated]));
+  return items.map((item) => {
+    if (item.kind !== "step" || !failed.has(item.id)) return item;
+    const repeated = failed.get(item.id);
+    return { ...item, ok: false, ...(repeated ? { repeated } : {}) };
+  });
 }
 
 const OBSTACLES_MAX = 40;

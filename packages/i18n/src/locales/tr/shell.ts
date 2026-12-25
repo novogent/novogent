@@ -48,6 +48,27 @@ export const shell: Catalog["shell"] = {
       reviewed: "İnceledin",
       answered: "Cevapladın",
     },
+    repeat: {
+      title: "{{name}} aynı adımı deneyip duruyor",
+      in: { routine: "Rutin: {{name}}", card: "Görev: {{name}}" },
+      inUnnamed: { routine: "Bir rutinde", card: "Bir görevde" },
+      inChat: "Senin sohbetinde",
+      tried_one: "{{step}}: {{count}} kez denedi, ilerleyemedi",
+      tried_other: "{{step}}: {{count}} kez denedi, ilerleyemedi",
+      stop: "Durdur",
+      tell: "Ne yapacağını söyle",
+      leave: "Devam etsin",
+      stopped: "Durduruldu",
+      cardStopped: "Durduruldu. Görev, biri taşıyana kadar ilk sütunda bekler.",
+      ended: "Zaten bitmişti",
+      failed: "Olmadı. Yeniden dene.",
+      draft: {
+        chat: "Aynı adımı deneyip durdun ({{step}}). Bunun yerine şunu yap: ",
+        routine:
+          "“{{name}}” rutininde aynı adımı deneyip durdun ({{step}}). Bunun yerine şunu yap: ",
+        card: "“{{name}}” görevinde aynı adımı deneyip durdun ({{step}}). Bunun yerine şunu yap: ",
+      },
+    },
     repair: {
       /** The first page or press that puts each cause right. */
       fix: {

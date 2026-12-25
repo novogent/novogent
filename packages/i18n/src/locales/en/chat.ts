@@ -414,6 +414,8 @@ export const chat = {
     budget: "Budget updated",
     organization: "Organization updated",
   },
+  repeated_one: "{{name}} tried the same step {{count}} time and is changing approach",
+  repeated_other: "{{name}} tried the same step {{count}} times and is changing approach",
   openLink: "Open {{site}}",
   processes: {
     running_one: "Still running a command",

@@ -109,6 +109,12 @@ export const TurnView = memo(function TurnView({
             );
           case "event":
             return <EventLine key={group.id} event={group} botId={ctx.botId} />;
+          case "repeat":
+            return (
+              <p key={group.id} data-event="repeat" className="px-1 text-footnote text-ink-2">
+                {t("chat.repeated", { name: ctx.botName, count: group.tries })}
+              </p>
+            );
           case "connection":
             return (
               <ConnectCard

@@ -63,6 +63,7 @@ const GIVEN = filtered(
 );
 /** The handler asks `Access.ownersWork`. */
 const OWNERS_WORK = filtered("an owner, or work an owner set");
+const REPEATS = filtered("the caller's own chats, and the work of Bots they may give work");
 const MEMORY = "the member or team whose memory it is";
 const RULES = "everyone's rules, the person's teams', their own and those of the Bots they manage";
 
@@ -85,7 +86,13 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     followRestore: owner,
     upload: { start: owner, chunk: owner, finish: owner, cancel: owner },
   },
-  actions: { list: manage, obstacles: filtered("the Bots the caller manages") },
+  actions: {
+    list: manage,
+    obstacles: filtered("the Bots the caller manages"),
+    repeats: REPEATS,
+    stopRepeat: REPEATS,
+    closeRepeat: REPEATS,
+  },
   // Tools, plugins and anything installed decide what every later conversation can reach, so an
   // owner turns them on; a manager reads them and writes the Bot's skills.
   abilities: {

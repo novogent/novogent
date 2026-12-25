@@ -141,6 +141,7 @@ export function toChatEvent(event: BotEvent, at: number): ChatEvent | null {
         ...(event.approval ? { allowed: true } : {}),
         ...(event.decision ? { decision: event.decision } : {}),
         ...(event.changes ? { changes: event.changes } : {}),
+        ...(event.repeated ? { repeated: event.repeated } : {}),
       };
     case "todo":
       return { type: "plan", items: event.items, revision: event.revision };

@@ -61,6 +61,7 @@ import { BringBack, ItemLater, PutOffList } from "./put-off";
 import { DueReminders, RemindersAhead } from "./reminders";
 import { ReachedLimits } from "./reached-limits";
 import { Repairs } from "./repairs";
+import { Repeats } from "./repeats";
 import { useWaitItems } from "./use-for-you";
 
 type Filter = "all" | AskKind;
@@ -85,8 +86,19 @@ export function ForYouScreen({ open }: { open?: string }) {
   const { t } = useTranslation();
   const wide = useWide();
   const waiting = useWaitItems();
-  const { decisions, loading, boardUnread, count, asks, items, later, repairs, limits, reminders } =
-    waiting;
+  const {
+    decisions,
+    loading,
+    boardUnread,
+    count,
+    asks,
+    items,
+    later,
+    repairs,
+    limits,
+    repeats,
+    reminders,
+  } = waiting;
   const { repairsUnread, rereadRepairs } = waiting;
   const [filter, setFilter] = useState<Filter>("all");
 
@@ -157,6 +169,7 @@ export function ForYouScreen({ open }: { open?: string }) {
         <SettledWaits />
         <Repairs repairs={repairs} />
         <ReachedLimits limits={limits} />
+        <Repeats repeats={repeats} />
         <DueReminders reminders={reminders.due} />
         {decisions.isError || repairsUnread ? (
           <LoadError
@@ -180,6 +193,7 @@ export function ForYouScreen({ open }: { open?: string }) {
           boardUnread ||
           repairs.length > 0 ||
           limits.length > 0 ||
+          repeats.length > 0 ||
           reminders.due.length > 0 ? null : (
             <NothingWaits />
           )

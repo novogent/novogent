@@ -75,7 +75,20 @@ export interface EventGroup extends StepEvent {
   id: string;
 }
 
-export type TurnGroup = WorkGroup | TextGroup | AskGroup | ConnectionGroup | EventGroup;
+/** The Bot made one call so often that Hermes stopped running it, and changes its approach. */
+export interface RepeatGroup {
+  kind: "repeat";
+  id: string;
+  tries: number;
+}
+
+export type TurnGroup =
+  | WorkGroup
+  | TextGroup
+  | AskGroup
+  | ConnectionGroup
+  | EventGroup
+  | RepeatGroup;
 
 export type TimelineEntry =
   | { kind: "time"; id: string; at: number }
@@ -205,6 +218,7 @@ function stepOf(item: Extract<HistoryItem, { kind: "step" }>): Step {
     ...(item.asked ? { asked: item.asked } : {}),
     ...(item.decision ? { decision: item.decision } : {}),
     ...(item.changes ? { changes: item.changes } : {}),
+    ...(item.repeated ? { repeated: item.repeated } : {}),
   };
 }
 
@@ -270,6 +284,8 @@ function fromHistory(items: HistoryItem[]): TimelineEntry[] {
         if (item.plan) entry.plan = mergePlan(entry.plan, item.plan);
         const made = stepEvent(step);
         if (made) entry.groups.push({ kind: "event", id: `event-${item.id}`, ...made });
+        if (step.repeated)
+          entry.groups.push({ kind: "repeat", id: `repeat-${item.id}`, tries: step.repeated });
         break;
       }
       case "message":
@@ -507,6 +523,8 @@ function fromLive(
         if (step.image) group.images.push(step.image);
         const made = stepEvent(step);
         if (made) groups.push({ kind: "event", id: `event-${step.id}`, ...made });
+        if (step.repeated)
+          groups.push({ kind: "repeat", id: `repeat-${step.id}`, tries: step.repeated });
       }
     }
   });
@@ -522,7 +540,7 @@ function fromLive(
   if (live) {
     if (tail?.kind === "work") tail.live = true;
     // With nothing to show yet, the turn still shows that the Bot is thinking.
-    else if (!tail || tail.kind === "ask" || tail.kind === "connection" || tail.kind === "event")
+    else if (!tail || tail.kind !== "text")
       groups.push({
         kind: "work",
         id: `work-${turn.startedAt}-start`,

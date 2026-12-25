@@ -921,6 +921,7 @@ export const companyChangeSchema = z.object({
     "rules",
     "data",
     "repairs",
+    "repeats",
     /** A person's own, told to their devices alone. */
     "reminders",
     /** Who may work with which Bot, or which Bots write to each other: any list can be another. */

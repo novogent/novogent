@@ -47,6 +47,21 @@ class ReasonTest(unittest.TestCase):
             self.assertIsNone(actions.reason_of(said))
 
 
+class RepeatTest(unittest.TestCase):
+    def test_a_refused_repeat_names_its_turn_and_tries_and_no_other_refusal_does(self):
+        def body(code):
+            return json.dumps({"error": "Not run again", "guardrail": {"code": code, "count": 6}})
+
+        with mock.patch.object(actions.turns, "current_run", return_value=None):
+            self.assertEqual(
+                actions.repeat_of("guardrail_block", body("idempotent_no_progress_steer"), "t1"),
+                {"tries": 5, "turn": "t1", "run": None},
+            )
+            self.assertIsNone(actions.repeat_of("guardrail_block", body("loop_web_search_cap"), "t1"))
+            self.assertIsNone(actions.repeat_of("plugin_block", body("idempotent_no_progress_steer"), "t1"))
+            self.assertIsNone(actions.repeat_of("guardrail_block", "no json", "t1"))
+
+
 class RecorderTest(unittest.TestCase):
     def test_queued_actions_go_out_per_profile_and_a_failed_send_is_dropped(self):
         sent = []

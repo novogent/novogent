@@ -46,6 +46,27 @@ export const shell = {
       reviewed: "You reviewed",
       answered: "You answered",
     },
+    repeat: {
+      title: "{{name}} keeps trying the same step",
+      in: { routine: "In the routine {{name}}", card: "In the task {{name}}" },
+      inUnnamed: { routine: "In a routine", card: "In a task" },
+      inChat: "In your chat",
+      tried_one: "{{step}}: tried {{count}} time without getting further",
+      tried_other: "{{step}}: tried {{count}} times without getting further",
+      stop: "Stop",
+      tell: "Say what to do",
+      leave: "Let it go on",
+      stopped: "Stopped",
+      cardStopped: "Stopped. The task is under To sort until someone moves it on.",
+      ended: "It had already ended",
+      failed: "That didn’t work. Try again.",
+      draft: {
+        chat: "You kept trying the same step ({{step}}). Do this instead: ",
+        routine:
+          "In the routine “{{name}}” you kept trying the same step ({{step}}). Do this instead: ",
+        card: "In the task “{{name}}” you kept trying the same step ({{step}}). Do this instead: ",
+      },
+    },
     repair: {
       /** The first page or press that puts each cause right. */
       fix: {

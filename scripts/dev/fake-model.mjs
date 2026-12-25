@@ -53,6 +53,8 @@
 //              ("[[scenario: ask bora|Any news?]]") and repeats what the tool answered
 //   call       calls the tool after the scenario with the JSON after it ("[[scenario: call
 //              session_search|{"query":"news"}]]") and repeats what the tool answered
+//   again      searches for the same file as many times as the number after the scenario
+//              ("[[scenario: again 7]]"), so Hermes refuses the repeats, then says it stopped
 //   edit       reads, then rewrites the file named after the scenario ("[[scenario: edit
 //              notes/a.md]]"), so Hermes snapshots its folder first, and says it is done
 //   voice-note says the words after the scenario with text_to_speech ("[[scenario: voice-note
@@ -792,6 +794,13 @@ function scenario(
       return [
         { tool: "message_agent", args: { target, message: message || "Any news?" } },
         { text: `Hermes says: ${results.at(-1) ?? "nothing"}` },
+      ];
+    }
+    case "again": {
+      const step = { tool: "search_files", args: { pattern: "no-such-file-*", target: "files" } };
+      return [
+        ...Array.from({ length: Number(arg) || 6 }, () => step),
+        { text: "I stopped searching." },
       ];
     }
     case "call": {

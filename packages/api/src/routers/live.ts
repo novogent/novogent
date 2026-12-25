@@ -15,6 +15,7 @@ import { reminderDesk } from "../company/reminders";
 import { reportDesk } from "../company/reports";
 import { seenDesk } from "../company/seen";
 import { viewDesk } from "../company/views";
+import { repeatDesk } from "../company/repeats";
 import { workLimitDesk } from "../company/work-limits";
 import { ruleDesk } from "../company/rules";
 import { datasetDesk } from "../company/data";
@@ -59,6 +60,7 @@ function followCompany(context: Context, emit: Emit): () => void {
     appDesk(db).subscribe(() => emit({ type: "company", topic: "apps" })),
     ruleDesk(db).subscribe(() => emit({ type: "company", topic: "rules" })),
     datasetDesk(context).subscribe(() => emit({ type: "company", topic: "data" })),
+    repeatDesk(db).subscribe(() => emit({ type: "company", topic: "repeats" })),
     repairDesk(context).subscribe(() => emit({ type: "company", topic: "repairs" })),
     followAccess(db, () => emit({ type: "company", topic: "access" })),
   ];

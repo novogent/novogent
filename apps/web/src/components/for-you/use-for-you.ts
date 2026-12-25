@@ -2,6 +2,7 @@ import {
   useReachedLimits,
   useReminders,
   useRepairs,
+  useRepeats,
   useWaiting,
   useWaitItems as useItems,
 } from "@novogent/core/queries";
@@ -17,6 +18,7 @@ function useWithOwn<T extends { count: number }>(waiting: T) {
   const { repairs, unread: repairsUnread, reread: rereadRepairs } = useRepairs();
   const open = repairs.filter((repair) => !repair.fixed).length;
   const limits = useReachedLimits();
+  const repeats = useRepeats();
   const reminders = useReminders();
   return {
     ...waiting,
@@ -24,8 +26,9 @@ function useWithOwn<T extends { count: number }>(waiting: T) {
     repairsUnread,
     rereadRepairs,
     limits,
+    repeats,
     reminders,
-    count: waiting.count + open + limits.length + reminders.due.length,
+    count: waiting.count + open + limits.length + repeats.length + reminders.due.length,
   };
 }
 

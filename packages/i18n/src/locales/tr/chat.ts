@@ -412,6 +412,8 @@ export const chat: Catalog["chat"] = {
     budget: "Bütçe güncellendi",
     organization: "Organizasyon güncellendi",
   },
+  repeated_one: "{{name}} aynı adımı {{count}} kez denedi, yaklaşımını değiştiriyor",
+  repeated_other: "{{name}} aynı adımı {{count}} kez denedi, yaklaşımını değiştiriyor",
   openLink: "{{site}} adresini aç",
   processes: {
     running_one: "Bir komut hâlâ çalışıyor",

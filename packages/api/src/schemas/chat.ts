@@ -295,6 +295,8 @@ export const chatEventSchema = z.discriminatedUnion("type", [
     /** The decision an escalation, a takeover request or a held send recorded. */
     decision: z.string().optional(),
     changes: fileChangesSchema.optional(),
+    /** It was not run: the turn had made this same call so often already. */
+    repeated: z.number().int().positive().optional(),
   }),
   /** What the finished step brought from outside holds text that may try to instruct the Bot. */
   z.object({ type: z.literal("step.risk"), id: z.string() }),
@@ -604,6 +606,8 @@ export const historyItemSchema = z.discriminatedUnion("kind", [
     image: z.string().optional(),
     decision: z.string().optional(),
     changes: fileChangesSchema.optional(),
+    /** The first call of its turn that was not run because it had been made so often already. */
+    repeated: z.number().int().positive().optional(),
   }),
   /** Hermes summarized the messages before this point to make room. */
   z.object({

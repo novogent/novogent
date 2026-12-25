@@ -74,6 +74,28 @@ def reason_of(message) -> str | None:
     return None if _EXIT_CODE.match(text) else _short(_SECRET_VALUE.sub(HIDDEN, text), REASON_MAX)
 
 
+# Hermes's own words for a call it did not run again, as against a limit on searches or helpers.
+_REPEATS = frozenset({
+    "repeated_exact_failure_steer",
+    "idempotent_no_progress_steer",
+    "repeated_successful_call_steer",
+})
+
+
+def repeat_of(error_type, result, turn_id) -> dict | None:
+    """How often a call was made before Hermes refused to run it again; None for any other call."""
+    if error_type != "guardrail_block" or not turn_id:
+        return None
+    try:
+        guard = json.loads(result)["guardrail"]
+        if guard["code"] not in _REPEATS:
+            return None
+        tries = int(guard["count"]) - 1
+    except (KeyError, TypeError, ValueError):
+        return None
+    return {"tries": max(1, tries), "turn": str(turn_id)[:256], "run": turns.current_run()}
+
+
 class Recorder:
     """The queue and its worker; one per process, made on the first record."""
 
@@ -139,7 +161,7 @@ _recorder = Recorder(_send)
 
 
 def record(tool_name="", args=None, status=None, duration_ms=0, session_id="", tool_call_id="",
-           error_message=None, **_kwargs):
+           error_message=None, error_type=None, result=None, turn_id="", **_kwargs):
     """Hermes calls this after each tool returns; it only queues the record."""
     if not tool_name or tool_name in SKIPPED:
         return
@@ -157,5 +179,6 @@ def record(tool_name="", args=None, status=None, duration_ms=0, session_id="", t
             "session": session_id or None,
             "call": tool_call_id or None,
             "unattended": turns.current_run() is not None,
+            "repeat": repeat_of(error_type, result, turn_id),
         },
     )

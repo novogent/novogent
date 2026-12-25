@@ -49,6 +49,8 @@ export interface Step {
   decision?: string;
   /** The files a file edit changed. */
   changes?: FileChanges;
+  /** Set on the first call of a turn Hermes did not run again: how often it had been made. */
+  repeated?: number;
   /**
    * What it brought from outside holds text that may try to instruct the Bot (live steps only:
    * Hermes's stored rows do not say).
@@ -984,6 +986,9 @@ function applyEvent(state: ChatState, event: ChatEvent, at: number): Omit<ChatSt
               ...(event.allowed ? { allowed: true } : {}),
               ...(event.decision ? { decision: event.decision } : {}),
               ...(event.changes ? { changes: event.changes } : {}),
+              ...(event.repeated && !Object.values(turn.steps).some((each) => each.repeated)
+                ? { repeated: event.repeated }
+                : {}),
             },
           },
         },

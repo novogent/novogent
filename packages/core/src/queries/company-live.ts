@@ -96,4 +96,8 @@ export function useCompanyLive(): void {
     void queryClient.invalidateQueries({ queryKey: orpc.reminders.key() });
   }, [orpc, queryClient]);
   useCompanyTicks({ client, topic: "reminders", onChange: reminders });
+  const repeats = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: orpc.actions.repeats.key() });
+  }, [orpc, queryClient]);
+  useCompanyTicks({ client, topic: "repeats", onChange: repeats });
 }

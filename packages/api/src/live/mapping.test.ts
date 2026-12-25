@@ -227,6 +227,28 @@ test("a live escalate step carries its decision, a refused one none, and a deliv
   assert.deepEqual(toChatEvent(live, 0), { type: "step.end", id: "t", ok: true, decision: "d2" });
 });
 
+test("a call Hermes refused as a repeat says how often it was made, and a limit on searches does not", () => {
+  const complete = (code: string) => {
+    const event = normalizeEvent({
+      type: "tool.complete",
+      session_id: "s",
+      payload: {
+        tool_id: "t",
+        name: "web_extract",
+        result: { error: "Not run again", guardrail: { action: "steer", code, count: 6 } },
+      },
+    });
+    assert.ok(event?.type === "tool.complete");
+    return toChatEvent(event, 0);
+  };
+  const refused = complete("idempotent_no_progress_steer");
+  assert.ok(refused?.type === "step.end");
+  assert.deepEqual([refused.ok, refused.repeated], [false, 5]);
+  const limited = complete("loop_web_search_cap");
+  assert.ok(limited?.type === "step.end");
+  assert.equal(limited.repeated, undefined);
+});
+
 test("a taken-back answer reads as the chat's event; plain words that look alike stay a message", () => {
   const taken = toHistoryItem(
     { role: "user", row_id: 4, content: "[Novogent answer a1]\nDeniz takes back the answer" },
