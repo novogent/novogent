@@ -337,6 +337,8 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
   waits: {
     set: filtered("the chat of the Bot's turn, for the person whose message started it"),
     list: chat,
+    all: filtered("the chats the caller takes part in"),
+    bringBack: chat,
     change: chat,
     cancel: chat,
   },

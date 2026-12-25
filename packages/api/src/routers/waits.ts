@@ -6,17 +6,22 @@ import { runTeammateAction } from "../company/ability-dispatch";
 import { chatInput } from "../company/chat-input";
 import type { CompanySource } from "../company/installations";
 import { inChat } from "../company/shared";
-import { personProcedure, protectedProcedure } from "../index";
+import { personProcedure, protectedProcedure, signedInProcedure } from "../index";
 import {
   cancelWaitSchema,
   changeWaitSchema,
   endedWaitSchema,
+  placedWaitSchema,
+  RETURNS_IN_A_ROW,
+  RETURNS_MAX,
   setWaitSchema,
   waitRefSchema,
   waitSchema,
   type Wait,
 } from "../schemas/waits";
 import {
+  ChainRefused,
+  TooManyReturns,
   TooManyWaits,
   WaitNotFound,
   WaitTimeRefused,
@@ -24,10 +29,11 @@ import {
   type WaitPlace,
   type WaitRow,
 } from "../waits/desk";
-import { beganWithWait, waitDesk } from "../waits/start";
+import { waitDesk, waitThatBegan } from "../waits/start";
 
-// "Tell me when" in a chat (rung 4: Hermes's routines and page monitor start a run of their own on
-// a schedule until somebody removes it, and none goes on with a chat once and then ends).
+// "Tell me when" and "I come back at 15:40" in a chat (rung 4: Hermes's routines and page monitor
+// start a run of their own on a schedule until somebody removes it, and none goes on with a chat
+// once and then ends. Its `/loop --later --times 1` does, but a session holds one loop at a time).
 
 const ref = chatInput.extend(waitRefSchema.shape);
 
@@ -35,12 +41,16 @@ const ref = chatInput.extend(waitRefSchema.shape);
 const decides = (access: Access, { botId, userId }: Pick<WaitRow, "botId" | "userId">) =>
   access.person !== null && (access.person.id === userId || access.may(botId, "manage"));
 
+const stateOf = ({ end, due }: WaitRow): Wait["state"] =>
+  end === "failed" || end === "missed" || end === "written" ? end : due ? "due" : "waiting";
+
 const toWait = (access: Access, row: WaitRow): Wait => ({
   id: row.id,
   kind: row.condition.kind,
   label: row.label,
   until: row.until.getTime(),
-  state: row.end === "failed" ? "failed" : row.due ? "due" : "waiting",
+  state: stateOf(row),
+  unlessWritten: row.condition.kind === "time" && row.condition.after !== undefined,
   mine: decides(access, row),
 });
 
@@ -56,13 +66,23 @@ async function refused<T>(work: Promise<T>): Promise<T> {
       throw new ORPCError("CONFLICT", {
         message: "This Bot already waits for ten things. One has to end first.",
       });
+    if (error instanceof TooManyReturns)
+      throw new ORPCError("CONFLICT", {
+        message: `You already come back to this chat ${RETURNS_MAX} times. One has to end first.`,
+      });
+    if (error instanceof ChainRefused)
+      throw new ORPCError("FORBIDDEN", {
+        message: `A wait started this turn, so it can only set a time to come back, and at most ${RETURNS_IN_A_ROW} in a row. The person can ask for more.`,
+      });
     if (error instanceof WaitUnread)
       throw new ORPCError("BAD_REQUEST", {
         message:
           "It cannot be read now, so nothing was set. A page has to open without signing in, and be no larger than 256 KB.",
       });
     if (error instanceof WaitTimeRefused)
-      throw new ORPCError("BAD_REQUEST", { message: "Pick a time within the next seven days." });
+      throw new ORPCError("BAD_REQUEST", {
+        message: "Pick a time within the next seven days, or 31 days to come back to the chat.",
+      });
     throw error;
   }
 }
@@ -103,7 +123,8 @@ export const waitsRouter = {
   /**
    * Waits for one thing in the chat the person asked in, and goes on there once: when it happened,
    * or at the deadline to say that it did not. `already` when it holds now; nothing is kept then,
-   * so go on at once. Only a person's own message sets one, never a turn a wait started.
+   * so go on at once. With a `time` you come back to this chat then. Only a person's own message
+   * sets one; a turn you came back in may set one more `time`, ten in a row.
    */
   set: personProcedure
     .input(setWaitSchema)
@@ -116,14 +137,12 @@ export const waitsRouter = {
       const place = { botId: bot.profile, topic };
       if (!(await inChat(context.db, access, { ...place, userId: person.id })))
         throw new ORPCError("NOT_FOUND", { message: "No such conversation." });
-      if (await beganWithWait(context, place))
-        throw new ORPCError("FORBIDDEN", {
-          message: "A wait started this turn, so it sets no other. The person can ask for one.",
-        });
+      const after = await waitThatBegan(context, place);
       const row = await refused(
         waitDesk(context).set(
           { ...place, userId: person.id },
           { ...given, ...(until ? { until: Date.parse(until) } : {}) },
+          after,
         ),
       );
       return { already: row === null, wait: row && toWait(access, row) };
@@ -138,7 +157,37 @@ export const waitsRouter = {
       return { waits: open.map((row) => toWait(context.access, row)), ended };
     }),
 
-  /** Another deadline, at most seven days from now. */
+  /** Every open wait of the chats the person takes part in, the next one first. */
+  all: signedInProcedure
+    .output(z.object({ waits: z.array(placedWaitSchema) }))
+    .handler(async ({ context }) => {
+      const { access, db } = context;
+      const userId = context.session.user.id;
+      const rows = await waitDesk(context).open();
+      const read = await Promise.all(
+        rows.map(({ botId, topic }) => inChat(db, access, { botId, topic, userId })),
+      );
+      return {
+        waits: rows
+          .filter((_, index) => read[index])
+          .map((row) => ({ ...toWait(access, row), botId: row.botId, topic: row.topic })),
+      };
+    }),
+
+  /**
+   * Has the Bot come back to the chat now rather than at its time, or after a time it missed. Never
+   * a Bot's call: it could go on by itself for as long as it brings itself back.
+   */
+  bringBack: signedInProcedure
+    .input(ref)
+    .output(z.object({ ok: z.literal(true) }))
+    .handler(async ({ context, input }) => {
+      const { id } = await owned(context, placeOf(input), input.id);
+      await refused(waitDesk(context).bringBack(id));
+      return { ok: true };
+    }),
+
+  /** Another deadline, at most seven days from now; for a time to come back, 31. */
   change: personProcedure
     .input(ref.extend(changeWaitSchema.shape))
     .output(waitSchema)
@@ -150,7 +199,7 @@ export const waitsRouter = {
       );
     }),
 
-  /** Ends a wait, or takes that back. A failed one is put out of sight. */
+  /** Ends a wait, or takes that back. One that is over is put out of sight. */
   cancel: personProcedure
     .input(ref.extend(cancelWaitSchema.shape))
     .output(z.object({ ok: z.literal(true) }))

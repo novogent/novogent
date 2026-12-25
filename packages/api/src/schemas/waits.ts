@@ -8,6 +8,14 @@ export const WAITS_MAX = 10;
 /** How long a wait lasts when nobody says. */
 export const WAIT_DEFAULT_MS = 24 * 3_600_000;
 export const WAIT_MAX_MS = 7 * 86_400_000;
+/** How far on a Bot may come back to a chat. Only its clock is asked, so it may be further away. */
+export const RETURN_MAX_MS = 31 * 86_400_000;
+/** How many returns one chat holds at a time. */
+export const RETURNS_MAX = 3;
+/** How often a Bot comes back on its own account before a person has to write again. */
+export const RETURNS_IN_A_ROW = 10;
+
+export const waitMaxMs = (kind: Wait["kind"]) => (kind === "time" ? RETURN_MAX_MS : WAIT_MAX_MS);
 
 const waitIdSchema = z.string().min(1).max(64);
 
@@ -33,11 +41,16 @@ export const waitConditionSchema = z.discriminatedUnion("kind", [
     /** A question, draft or other item that waits for a person's decision. */
     decisionId: z.string().min(1).max(64),
   }),
-  /** The time `until` itself. */
-  z.object({ kind: z.literal("time") }),
+  /** The time `until` itself: you come back to this chat then, with its history. */
+  z.object({
+    kind: z.literal("time"),
+    /** Come back only if nobody writes in this chat before. An answer by email does not count. */
+    unlessWritten: z.boolean().default(false),
+  }),
 ]);
+export type WaitGiven = z.infer<typeof waitConditionSchema>;
 
-/** ISO 8601 with its offset, at most seven days on. */
+/** ISO 8601 with its offset, at most seven days on, for a `time` 31. */
 const untilSchema = z.iso.datetime({ offset: true });
 
 /** What a Bot waits for in the chat the request came from. */
@@ -60,18 +73,31 @@ export const waitSchema = z.object({
   label: z.string(),
   /** Epoch ms. */
   until: z.number(),
-  /** `due`: it is over and the chat goes on in a moment. `failed`: the chat could not go on. */
-  state: z.enum(["waiting", "due", "failed"]),
+  /**
+   * `due`: it is over and the chat goes on in a moment. `failed`: the chat could not go on.
+   * `missed`: the Bot could not come back within an hour of its time. `written`: it did not have to,
+   * because somebody wrote first.
+   */
+  state: z.enum(["waiting", "due", "failed", "missed", "written"]),
+  /** A `time` that ends when somebody writes in the chat first. */
+  unlessWritten: z.boolean(),
   /** Whether the caller may change or end it: whoever asked for it, or manages the Bot. */
   mine: z.boolean(),
 });
 export type Wait = z.infer<typeof waitSchema>;
 
+/** One with the chat it is in; `topic` is null for the Bot Chat. */
+export const placedWaitSchema = waitSchema.extend({
+  botId: z.string(),
+  topic: z.string().nullable(),
+});
+export type PlacedWait = z.infer<typeof placedWaitSchema>;
+
 /** One that is over, with why and, when a person canceled it, who. */
 export const endedWaitSchema = z.object({
   id: waitIdSchema,
   label: z.string(),
-  end: z.enum(["met", "deadline", "canceled", "gone", "failed"]),
+  end: z.enum(["met", "deadline", "canceled", "gone", "failed", "written", "missed"]),
   at: z.number(),
   by: z.string().nullable(),
 });

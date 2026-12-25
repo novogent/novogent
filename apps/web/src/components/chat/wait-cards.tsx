@@ -1,16 +1,16 @@
-import { WAIT_MAX_MS } from "@novogent/api/schemas/waits";
+import { waitMaxMs, type Wait } from "@novogent/api/schemas/waits";
 import { useWaits } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
-import { AlertCircle, Hourglass } from "lucide-react";
+import { AlertCircle, Clock, Hourglass } from "lucide-react";
 import { useState } from "react";
 
 import { PickMoment } from "@/components/for-you/later-menu";
 import { Notice } from "@/components/states";
 
 /**
- * What the Bot waits for in this chat: each with its deadline, which whoever asked for it can move,
- * and a way to end it. It leaves by itself when the Bot goes on.
+ * What the Bot waits for in this chat, or when it comes back: each with its time, which whoever
+ * asked for it can move, and a way to end it. It leaves by itself when the Bot goes on.
  */
 export function WaitCards({
   botId,
@@ -22,26 +22,45 @@ export function WaitCards({
   name: string;
 }) {
   const { t } = useTranslation();
-  const { waits, move, cancel, busy } = useWaits({ botId, topic, name });
-  const [moving, setMoving] = useState<string | null>(null);
+  const { waits, move, cancel, bringBack, busy } = useWaits({ botId, topic, name });
+  const [moving, setMoving] = useState<Pick<Wait, "id" | "kind"> | null>(null);
   if (waits.length === 0) return null;
+  const hint = t(moving?.kind === "time" ? "chat.waits.hintTime" : "chat.waits.hint");
   return (
     <ul aria-label={t("chat.waits.list", { name })} className="flex flex-col gap-3">
       {waits.map((wait) => (
         <li key={wait.id}>
           <Notice
-            icon={wait.state === "failed" ? <AlertCircle /> : <Hourglass />}
+            icon={
+              wait.state === "failed" || wait.state === "missed" ? (
+                <AlertCircle />
+              ) : wait.kind === "time" ? (
+                <Clock />
+              ) : (
+                <Hourglass />
+              )
+            }
             data-wait={wait.state}
           >
             <p>{wait.text}</p>
             {wait.mine && wait.state !== "due" ? (
               <div className="mt-2.5 flex flex-wrap gap-2">
+                {wait.kind === "time" && wait.state !== "written" ? (
+                  <Button
+                    size="sm"
+                    data-action="bring-back"
+                    disabled={busy === wait.id}
+                    onClick={() => bringBack(wait)}
+                  >
+                    {t("chat.waits.now")}
+                  </Button>
+                ) : null}
                 {wait.state === "waiting" ? (
                   <Button
                     size="sm"
                     data-action="change-wait"
                     disabled={busy === wait.id}
-                    onClick={() => setMoving(wait.id)}
+                    onClick={() => setMoving(wait)}
                   >
                     {t("chat.waits.change")}
                   </Button>
@@ -52,7 +71,7 @@ export function WaitCards({
                   disabled={busy === wait.id}
                   onClick={() => cancel(wait)}
                 >
-                  {t(wait.state === "failed" ? "chat.waits.close" : "chat.waits.cancel")}
+                  {t(wait.state === "waiting" ? "chat.waits.cancel" : "chat.waits.close")}
                 </Button>
               </div>
             ) : null}
@@ -61,17 +80,17 @@ export function WaitCards({
       ))}
       {moving ? (
         <PickMoment
-          closes={Date.now() + WAIT_MAX_MS}
+          closes={Date.now() + waitMaxMs(moving.kind)}
           words={{
-            title: t("chat.waits.pickTitle"),
+            title: t(moving.kind === "time" ? "chat.waits.pickTime" : "chat.waits.pickTitle"),
             save: t("chat.waits.save"),
-            hint: t("chat.waits.hint"),
-            tooLate: t("chat.waits.hint"),
+            hint,
+            tooLate: hint,
           }}
           onClose={() => setMoving(null)}
           onPick={(until) => {
             setMoving(null);
-            move({ id: moving, until });
+            move({ id: moving.id, until });
           }}
         />
       ) : null}

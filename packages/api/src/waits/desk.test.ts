@@ -5,8 +5,16 @@ import { user } from "@novogent/db/schema/auth";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 
 import { readWaitMark } from "../company/decision-mark";
-import { WAITS_MAX } from "../schemas/waits";
-import { TooManyWaits, WaitDesk, WaitNotFound, WaitTimeRefused, type Looked } from "./desk";
+import { RETURNS_IN_A_ROW, RETURNS_MAX, WAITS_MAX } from "../schemas/waits";
+import {
+  ChainRefused,
+  TooManyReturns,
+  TooManyWaits,
+  WaitDesk,
+  WaitNotFound,
+  WaitTimeRefused,
+  type Looked,
+} from "./desk";
 
 // What a Bot waits for in a chat, through the desk the server starts: when the chat goes on, what
 // the Bot is told, and what ends a wait.
@@ -23,6 +31,8 @@ let looked: Looked;
 let may: "go" | "held" | "gone";
 let sent: { userId: string; text: string }[];
 let fails: boolean;
+let wrote: number;
+let room: boolean;
 let desk: WaitDesk;
 
 beforeEach(async () => {
@@ -33,10 +43,14 @@ beforeEach(async () => {
   may = "go";
   sent = [];
   fails = false;
+  wrote = at;
+  room = true;
   desk = new WaitDesk({
     db: store.db,
     look: async () => looked,
     may: async () => may,
+    written: async () => wrote,
+    admit: async () => room,
     told: async (_chat, id) => sent.some(({ text }) => readWaitMark(text)?.id === id),
     send: async ({ userId }, text) => {
       if (fails) throw new Error("Hermes is away");
@@ -125,6 +139,88 @@ test("a chat that cannot go on is tried again and then shown as failed until som
   await desk.cancel(kept.id, "user-1");
   const { open, ended } = await desk.list(chat);
   assert.deepEqual([open.length, ended[0]?.end, ended[0]?.by], [0, "failed", "Deniz"]);
+});
+
+const comeBack = (until: number, unlessWritten = false, after: string | null = null) =>
+  desk.set(
+    turn,
+    {
+      condition: { kind: "time", unlessWritten },
+      label: "check the export",
+      next: "Look at the export",
+      until,
+    },
+    after,
+  );
+
+test("a Bot comes back at its time, up to 31 days on, and at most three times are set", async () => {
+  await assert.rejects(comeBack(at + 32 * 24 * HOUR), WaitTimeRefused);
+  await comeBack(at + 31 * 24 * HOUR);
+  for (let held = 1; held < RETURNS_MAX; held += 1) await comeBack(at + HOUR * held);
+  await assert.rejects(comeBack(at + HOUR), TooManyReturns);
+  at += HOUR;
+  await desk.look();
+  await desk.look();
+  assert.deepEqual(
+    sent.map(({ text }) => readWaitMark(text)?.outcome),
+    ["back"],
+  );
+  assert.match(sent[0]?.text ?? "", /Look at the export/);
+});
+
+test("somebody who writes first ends a return that asked for it, and no other", async () => {
+  await comeBack(at + HOUR, true);
+  await comeBack(at + HOUR);
+  await desk.look();
+  assert.equal((await desk.list(chat)).ended.length, 0);
+  wrote = at + MINUTE;
+  await desk.look();
+  assert.deepEqual(
+    (await desk.list(chat)).ended.map(({ end }) => end),
+    ["written"],
+  );
+  at += HOUR;
+  await desk.look();
+  assert.equal(sent.length, 1);
+});
+
+test("a return more than an hour late is missed, and comes back when a person says so", async () => {
+  const kept = (await comeBack(at + HOUR)) ?? assert.fail("kept");
+  at += 2 * HOUR + MINUTE;
+  await desk.look();
+  assert.equal(sent.length, 0);
+  assert.equal((await desk.list(chat)).open[0]?.end, "missed");
+  await desk.bringBack(kept.id);
+  await desk.look();
+  assert.equal(sent.length, 1);
+  assert.equal((await desk.list(chat)).open.length, 0);
+});
+
+test("a Bot comes back ten times in a row and no more, and after a wait on a card not at all", async () => {
+  let last = (await comeBack(at + HOUR)) ?? assert.fail("kept");
+  for (let turns = 1; turns < RETURNS_IN_A_ROW; turns += 1) {
+    at += HOUR;
+    await desk.look();
+    last = (await comeBack(at + HOUR, false, last.id)) ?? assert.fail("kept");
+  }
+  at += HOUR;
+  await desk.look();
+  assert.equal(sent.length, RETURNS_IN_A_ROW);
+  await assert.rejects(comeBack(at + HOUR, false, last.id), ChainRefused);
+  const other = (await wait()) ?? assert.fail("kept");
+  await assert.rejects(comeBack(at + HOUR, false, other.id), ChainRefused);
+});
+
+test("a return waits while the owners' limit on unattended starts is reached", async () => {
+  await comeBack(at + HOUR);
+  room = false;
+  at += HOUR;
+  await desk.look();
+  assert.equal(sent.length, 0);
+  room = true;
+  at += MINUTE;
+  await desk.look();
+  assert.equal(sent.length, 1);
 });
 
 test("a person who may no longer use the chat gets no turn there", async () => {

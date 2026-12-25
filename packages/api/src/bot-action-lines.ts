@@ -546,8 +546,10 @@ export const ACTION_LINES: {
     about:
       'One-time "tell me when" in a chat with you: you wait for one thing until a deadline, without a model, and go on there once.',
     actions: {
-      set: "Wait for a web page's words, a card (task), a person's answer or a time, then go on in this chat.",
+      set: "Come back to this chat at a set time, or once a web page's words, a card (task) or a person's answer is there.",
       list: "List what you wait for in a chat, and how the newest waits there ended.",
+      all: "List every wait in the chats a person takes part in, for the Routines page. People only.",
+      bringBack: "Have a Bot come back to a chat now. People only.",
       change: "Give a wait another deadline.",
       cancel: "End a wait, or take that back.",
     },

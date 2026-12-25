@@ -2,7 +2,7 @@ import type { Database } from "@novogent/db";
 import { entryMoment, recordChange, type Actor, type Tx } from "@novogent/db/audit";
 import { STARTS_LIMIT, unattendedStart, workHour, workLimit } from "@novogent/db/schema/limits";
 import { workHold } from "@novogent/db/schema/waiting";
-import { and, asc, desc, eq, gt, gte, inArray, lt, min, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, lt, min, sql } from "drizzle-orm";
 
 import type { Access } from "../access/access";
 import { notifierFor } from "../push/notifier";
@@ -197,7 +197,7 @@ export class WorkLimitDesk extends CompanyDesk {
 
   /** A person ran the waiting routine or card all the same. */
   private async passed(botId: string, kind: StartKind, workId: string): Promise<boolean> {
-    if (kind === "teammate") return false;
+    if (kind === "teammate" || kind === "wait") return false;
     const [hold] = await this.db
       .select({ state: workHold.state })
       .from(workHold)
@@ -213,7 +213,7 @@ export class WorkLimitDesk extends CompanyDesk {
       .where(
         and(
           eq(unattendedStart.refused, true),
-          ne(unattendedStart.kind, "teammate"),
+          inArray(unattendedStart.kind, ["routine", "card"]),
           gte(unattendedStart.at, new Date(since)),
         ),
       )
@@ -278,7 +278,7 @@ export class WorkLimitDesk extends CompanyDesk {
       .orderBy(asc(unattendedStart.at));
     const sums = new Map<string, NonNullable<Standing["top"]>>();
     for (const { botId, kind, workId } of rows) {
-      if (kind === "teammate") continue;
+      if (kind === "teammate" || kind === "wait") continue;
       const key = JSON.stringify([botId, kind, workId]);
       const sum = sums.get(key) ?? { kind, botId, workId, used: 0 };
       sums.set(key, { ...sum, used: sum.used + 1 });

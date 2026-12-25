@@ -22,6 +22,7 @@ import type { RoutinesSearch } from "@/routes/_auth/routines";
 import { orpc } from "@/utils/orpc";
 
 import { useRoutineToggle } from "./actions";
+import { ChatWaits } from "./chat-waits";
 import { RoutinesHeld } from "./parts";
 import { RoutineCalendar } from "./routine-calendar";
 import { RoutineList } from "./routine-list";
@@ -171,6 +172,7 @@ export function AllRoutines({
       ) : (
         <div className="space-y-4">
           <RoutinesHeld list={all.data} />
+          {view === "list" ? <ChatWaits /> : null}
           {!any && offline.size ? null : !any ? (
             <section className="pt-6 text-center">
               <h2 className="font-heading text-title">{t("routines.allEmptyTitle")}</h2>

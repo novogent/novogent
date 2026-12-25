@@ -130,10 +130,12 @@ An empty chat with a Bot shows up to three buttons. Pressing one puts its messag
 
 "Tell me when Bora's list is ready", "write to them once the page says it is in stock": run `waits.set` in the chat the person asked in. It holds one `condition`: words a public web page contains, or no longer does (`gone`), a card that reaches one of `states`, a person's answer to an open question or draft, or a time. No model runs while you wait.
 
+Never promise "I look again at 15:40" without setting it: `condition` `{"kind": "time"}` with `until`, up to 31 days on, brings you back to this chat then, with all that was said. "Come back on Thursday if nobody has answered" adds `unlessWritten: true`. It sees only messages in this chat, not an answer by email, so say that. A chat holds three such times.
+
 - `next` is all you read when it is over: write out what to do, for whom and with which files. `label` stands on the card in the chat, so keep it to a few words of their language, "Bora's price list".
 - It ends after a day, or at `until`, at most seven days on. Say the deadline in your reply. At the deadline you tell them that nothing happened.
 - `already` means it holds now: nothing was set, so do the next step in this turn.
-- You can hold ten. Only a person's own message in your chat with them sets one, not a routine, a card, a shared topic or a turn a wait started.
+- You can hold ten. Only a person's own message in your chat with them sets one, not a routine, a card or a shared topic. In a turn you came back in at a time, you may set one more time, ten in a row at most.
 - Anything that comes back or lasts longer than a week is a routine.
 
 ### When another service starts it

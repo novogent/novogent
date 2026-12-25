@@ -48,6 +48,13 @@ test("a wait is changed and ended by whoever asked for it, and only their chat s
   );
   await assert.rejects(call(waits.list, chat, as(mert)));
   await assert.rejects(call(waits.cancel, { ...chat, id: "wait-1" }, as(mert)));
+  await assert.rejects(call(waits.bringBack, { ...chat, id: "wait-1" }, as(mert)));
+  const everywhere = await call(waits.all, undefined, as(deniz));
+  assert.deepEqual(
+    everywhere.waits.map(({ id, topic }) => [id, topic]),
+    [["wait-1", TOPIC]],
+  );
+  assert.deepEqual((await call(waits.all, undefined, as(mert))).waits, []);
 
   const until = new Date(Date.now() + 7_200_000);
   const moved = await call(

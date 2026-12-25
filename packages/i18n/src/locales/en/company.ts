@@ -941,7 +941,7 @@ export const company = {
         "Couldn’t read the use of {{bots}}. The limit counts too little until it can be read.",
       starts: "Work that starts by itself",
       startsExplain:
-        "Routines, tasks and questions from other Bots, counted over the last 24 hours. Your own messages never count.",
+        "Routines, tasks, questions from other Bots and Bots that come back to a chat, counted over the last 24 hours. Your own messages never count.",
       startsOn: "Limit work that starts by itself",
       startsUsed: "{{used}} of {{limit}} in the last 24 hours",
       startsNoLimit: "{{used}} in the last 24 hours, no limit",

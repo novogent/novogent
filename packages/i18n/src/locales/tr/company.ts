@@ -943,7 +943,7 @@ export const company: Catalog["company"] = {
       unread: "{{bots}} için kullanım okunamadı. Okunana kadar sınır eksik sayar.",
       starts: "Kendiliğinden başlayan işler",
       startsExplain:
-        "Rutinler, görevler ve başka Bot’lardan gelen sorular, son 24 saat için sayılır. Senin mesajların hiç sayılmaz.",
+        "Rutinler, görevler, başka Bot’lardan gelen sorular ve bir sohbete geri dönen Bot’lar, son 24 saat için sayılır. Senin mesajların hiç sayılmaz.",
       startsOn: "Kendiliğinden başlayan işleri sınırla",
       startsUsed: "Son 24 saatte {{limit}} içinden {{used}}",
       startsNoLimit: "Son 24 saatte {{used}}, sınır yok",

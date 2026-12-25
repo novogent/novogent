@@ -42,6 +42,9 @@
 //              Novogent's plugin keeps in the conversation or of the memory recalled for the turn
 //              that holds the word after the scenario ("[[scenario: recall colour]]"), proving what
 //              Hermes gave it
+//   earlier    answers with the line of an earlier message of a person's in the chat that holds the
+//              words after the scenario ("[[scenario: earlier harbour]]"), proving that the turn got
+//              the chat's history
 //   tools      says whether the tool named after the scenario is offered to the turn directly, or
 //              listed behind Hermes's tool search with its catalog line ("[[scenario: tools
 //              terminal]]"), proving which tool families Hermes gave it and how
@@ -1264,6 +1267,18 @@ export function decide(body) {
   // "hold" may follow the scenario's own argument ("[[scenario: react 1F680 hold]]").
   const arg = given?.endsWith(" hold") ? given.slice(0, -" hold".length).trim() : given;
   const hold = given === "hold" || given !== arg || Boolean(helper?.[2]);
+  if (!helper && found?.[1] === "earlier" && arg) {
+    const line = messages
+      .slice(0, lastUserIndex(messages))
+      .filter((m) => m?.role === "user")
+      .flatMap((m) => withoutLabel(textOf(m.content)).split("\n"))
+      .find((each) => each.includes(arg));
+    return {
+      text: line
+        ? `Earlier in this chat: ${line.trim().slice(0, 200)}`
+        : `Nothing earlier in this chat mentions ${arg}.`,
+    };
+  }
   const moves = helper
     ? helperMoves(hold, helper[1])
     : found
