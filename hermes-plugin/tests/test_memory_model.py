@@ -136,6 +136,18 @@ class MemoryModelTest(unittest.TestCase):
         self.assertEqual(completion["usage"]["prompt_tokens"], 120)
         self.assertEqual(body["usage"]["output_tokens"], 30)
 
+    def test_the_terms_of_an_apps_data_reach_the_service_that_applies_them(self):
+        def sent(data_use):
+            completions = Completions()
+            client = SimpleNamespace(chat=SimpleNamespace(completions=completions), base_url="https://x")
+            with self.resolving(client):
+                load_routes().complete(
+                    "nous", "m", {"messages": [{"role": "user", "content": "hi"}]}, data_use=data_use)
+            return completions.calls[0].get("extra_body", {}).get("provider")
+
+        self.assertEqual(sent(frozenset({"zero_retention"})), {"data_collection": "deny", "zdr": True})
+        self.assertIsNone(sent(frozenset()))
+
     def test_a_provider_without_a_sign_in_or_one_that_fails_is_refused(self):
         with mock.patch("agent.auxiliary_client.resolve_provider_client", return_value=(None, None)):
             missing = self.client.post(
