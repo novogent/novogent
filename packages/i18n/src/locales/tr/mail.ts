@@ -5,11 +5,11 @@ export const mail: Catalog["mail"] = {
   open: "{{name}} için e-posta adresi",
   none: "Henüz yok",
   intro:
-    "Bir e-postayı {{name}} adlı Bota ilet, üstüne ne istediğini yaz. Cevap aynı yazışmada yalnızca sana gelir. İşi buradan da izlersin.",
+    "Bir e-postayı {{name}} adlı Bot’a ilet, üstüne ne istediğini yaz. Cevap aynı yazışmada yalnızca sana gelir. İşi buradan da izlersin.",
   loadError: "E-posta adresi yüklenemedi.",
   notSetUp: {
     title: "{{name}} için henüz e-posta adresi yok",
-    body: "Bir sahip, şirketin elindeki bir posta kutusuyla adres kurabilir.",
+    body: "Bir sahip, elinizdeki bir posta kutusuyla adres kurabilir.",
   },
   address: {
     copy: "Adresi kopyala",
@@ -35,7 +35,7 @@ export const mail: Catalog["mail"] = {
   setUp: {
     title: "Elindeki bir posta kutusunu kullan",
     change: "Posta kutusunu değiştir",
-    note: "Bu Bota ait bir kutu seç, örneğin şirketinde yeni açtığın bir kutu. {{name}} yalnızca kendi adresine gelen yeni e-postaları okur, ötekilere dokunmaz.",
+    note: "Bu Bot’a ait bir kutu seç, örneğin onun için yeni açtığın bir kutu. {{name}} yalnızca kendi adresine gelen yeni e-postaları okur, ötekilere dokunmaz.",
     mailbox: "Posta kutusu",
     mailboxHint: "Kutuya giriş yaptığın adres",
     invalid: "Adresin tamamını yaz, örneğin ada@sirket.com.",
@@ -60,8 +60,8 @@ export const mail: Catalog["mail"] = {
       "Bir Bot bu kutuya zaten mesajlaşma uygulaması olarak cevap veriyor. Önce orada E-postayı kapat.",
     missing: "Giriş bilgisi kaydedilemedi. Tekrar dene.",
     receiver:
-      "Bu kutu bir e-postayı gerçekte kimin gönderdiğini henüz göstermiyor, bu yüzden bir sahteci Bota iş verebilir. Kutuya iki farklı e-posta hizmetinden en az üç e-posta gönder, sonra tekrar dene. Böyle kalırsa başka bir hizmetin kutusunu kullan.",
-    taken: "Bu e-postalar zaten başka bir Bota gidiyor. Başka bir adres seç.",
+      "Bu kutu bir e-postayı gerçekte kimin gönderdiğini henüz göstermiyor, bu yüzden bir sahteci Bot’a iş verebilir. Kutuya iki farklı e-posta hizmetinden en az üç e-posta gönder, sonra tekrar dene. Böyle kalırsa başka bir hizmetin kutusunu kullan.",
+    taken: "Bu e-postalar zaten başka bir Bot’a gidiyor. Başka bir adres seç.",
   },
   turnOff: {
     action: "Adresi kaldır",
@@ -81,7 +81,7 @@ export const mail: Catalog["mail"] = {
       unknown: "Bu adresi burada kimse onaylamadı",
       automated: "Bir makine gönderdi, örneğin izin yanıtı",
       unproven: "Göndereni doğrulanamadı",
-      rights: "Bu kişi Bota iş veremez",
+      rights: "Bu kişi Bot’a iş veremez",
       large: "{{size}} MB sınırından büyük",
       many: "Bu kişiden bir saatte {{count}} e-postadan fazlası geldi",
     },
@@ -101,7 +101,7 @@ export const mail: Catalog["mail"] = {
   },
   my: {
     title: "E-posta adreslerin",
-    row: "Bu adreslerden bir Bota gönderdiğin e-postalar iş başlatır",
+    row: "Bu adreslerden bir Bot’a gönderdiğin e-postalar iş başlatır",
     intro:
       "E-posta adresi olan bir Bot, ona ilettiğin e-postalar üzerinde çalışır. Bir e-postayı yalnızca burada onayladığın bir adresten gelirse senin sayar. İçindekiler sohbetinde kalır. Göndereni ve konusu 90 gün saklanır, böylece aynı yazışmadaki sonraki e-postan o sohbette sürer.",
     loadError: "Adreslerin yüklenemedi.",
@@ -128,7 +128,7 @@ export const mail: Catalog["mail"] = {
   },
   link: {
     noMailbox:
-      "Yazabildiğin hiçbir Botun e-posta adresi yok, bu yüzden bağlantıyı gönderecek bir kutu da yok.",
+      "Yazabildiğin hiçbir Bot’un e-posta adresi yok, bu yüzden bağlantıyı gönderecek bir kutu da yok.",
     tooMany:
       "Şimdilik adres ya da bağlantı sayısı doldu. Bir saat sonra tekrar dene ya da birini kaldır.",
     taken: "Bu adres zaten bir hesap için onaylı.",
@@ -141,20 +141,20 @@ export const mail: Catalog["mail"] = {
       unproven: "Senin adına bir e-posta geldi ve doğrulanamadı",
       unknown: "Senin adına gelen bir e-posta iş başlatmadı",
       automated: "Senin adına gelen otomatik bir e-posta iş başlatmadı",
-      rights: "{{name}} adlı Bota e-postayla iş veremezsin",
+      rights: "{{name}} adlı Bot’a e-postayla iş veremezsin",
       large: "E-postan {{name}} için fazla büyüktü",
-      many: "{{name}} adlı Bota bir saatte çok e-posta gönderdin",
+      many: "{{name}} adlı Bot’a bir saatte çok e-posta gönderdin",
       read: "{{name}} e-postanı okuyamadı",
       work: "{{name}} e-postandaki işi bitiremedi",
       unsent: "{{name}} cevap yazdı ama e-posta ulaşmamış olabilir",
     },
     body: {
       unproven:
-        "Hiçbir iş başlamadı ve kimseye cevap gitmedi. Sen gönderdiysen {{name}} adlı Botun adresini Kime alanına yazıp yeniden gönder. Adres zaten oradaysa e-posta hizmetin bunun senden geldiğini kanıtlamadı, başka bir adresinden yaz. Sen göndermediysen biri adresini kullandı.",
+        "Hiçbir iş başlamadı ve kimseye cevap gitmedi. Sen gönderdiysen {{name}} adlı Bot’un adresini Kime alanına yazıp yeniden gönder. Adres zaten oradaysa e-posta hizmetin bunun senden geldiğini kanıtlamadı, başka bir adresinden yaz. Sen göndermediysen biri adresini kullandı.",
       unknown: "Onayladığın bir adresten yeniden gönder.",
       automated:
         "Kendin yazmadıysan yapacak bir şey yok. Yazdıysan yeni bir e-posta olarak yeniden gönder.",
-      rights: "Bir sahipten bu Bota iş verme hakkını iste, sonra yeniden gönder.",
+      rights: "Bir sahipten bu Bot’a iş verme hakkını iste, sonra yeniden gönder.",
       large:
         "En çok {{size}} MB büyüklüğünde e-posta alınır. Daha küçük dosyalarla gönder ya da dosyaları sohbete ekle.",
       many: "Bu e-posta saatte {{count}} sınırını aştı ve işlenmedi. Daha sonra yeniden gönder.",
@@ -175,6 +175,6 @@ export const mail: Catalog["mail"] = {
     answer: "{{name}} bunu Novogent'te cevapladı. Konuşmanın tamamı: {{url}}",
     confirmSubject: "Novogent için e-posta adresini onayla",
     confirm:
-      "Merhaba,\n\n{{address}} adresini onaylarsan oradan {{name}} adlı Bota e-posta iletebilir, cevabını yine burada alabilirsin.\n\nBu bağlantıyı kendi Novogent hesabınla giriş yapmışken aç. Bir gün geçerli:\n{{url}}\n\nBunun ne olduğunu bilmiyorsan hiçbir şey yapma.",
+      "Merhaba,\n\n{{address}} adresini onaylarsan oradan {{name}} adlı Bot’a e-posta iletebilir, cevabını yine burada alabilirsin.\n\nBu bağlantıyı kendi Novogent hesabınla giriş yapmışken aç. Bir gün geçerli:\n{{url}}\n\nBunun ne olduğunu bilmiyorsan hiçbir şey yapma.",
   },
 };

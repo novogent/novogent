@@ -8,7 +8,7 @@ export const mail = {
   loadError: "Couldn’t load the mail address.",
   notSetUp: {
     title: "{{name}} has no mail address yet",
-    body: "An owner can set one up with a mailbox the company already has.",
+    body: "An owner can set one up with a mailbox you already have.",
   },
   address: {
     copy: "Copy the address",
@@ -34,7 +34,7 @@ export const mail = {
   setUp: {
     title: "Use a mailbox you have",
     change: "Change the mailbox",
-    note: "Take one that belongs to this Bot, such as a new mailbox of your company. {{name}} reads only new mail sent to its address and leaves the rest alone.",
+    note: "Take one that belongs to this Bot, such as a new mailbox you opened for it. {{name}} reads only new mail sent to its address and leaves the rest alone.",
     mailbox: "Mailbox",
     mailboxHint: "The address you sign in to it with",
     invalid: "Write a whole address, such as ada@company.com.",
