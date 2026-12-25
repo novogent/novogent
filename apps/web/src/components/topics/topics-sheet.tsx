@@ -18,10 +18,10 @@ import { ListSkeleton, LoadError } from "@/components/states";
 
 import { askTopicDelete } from "./delete-target";
 import { TopicFilter } from "./filter";
-import { PinMark, RailStop, SharedMark, stopOf } from "./rail";
+import { PinMark, RailStop, SharedMark, stopOf, UnreadMark } from "./rail";
 import { TopicRenameField } from "./rename-field";
 import { TopicMenuItems } from "./topic-menu";
-import { usePinOrder, useTopicFilter, useTopicName, useTopics } from "@novogent/core/queries";
+import { useTopicFilter, useTopicName, useTopics } from "@novogent/core/queries";
 import { useKeeps, useTopicActions } from "./use-topics";
 
 const ROW = "relative flex h-15.5 items-center";
@@ -204,10 +204,7 @@ function TopicRow({
 }) {
   const { t } = useTranslation();
   const label = useTopicName()(topic);
-  const keeps = useKeeps()(topic);
-  const { pins } = usePinOrder(botId);
   const waits = topicsWaiting(useShell().roster.rows, botId).has(topic.id);
-  const offers = keeps || (topic.pinned && pins.length > 1);
   const [renaming, setRenaming] = useState(false);
   return (
     <li className={ROW}>
@@ -232,26 +229,24 @@ function TopicRow({
             onGo={onClose}
             className="pe-12"
           />
-          {!offers ? null : (
-            <Menu>
-              <MenuTrigger
-                data-topic-menu={topic.id}
-                aria-label={t("topics.menuFor", { name: label })}
-                className="pressable absolute end-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full text-ink-2 data-popup-open:bg-fill-2 data-popup-open:text-ink"
-              >
-                <Ellipsis aria-hidden className="size-4.5" strokeWidth={2} />
-              </MenuTrigger>
-              <MenuContent align="end">
-                {/* The sheet covers the toast that offers Undo, so archiving leaves it. */}
-                <TopicMenuItems
-                  botId={botId}
-                  topic={topic}
-                  onRename={() => setRenaming(true)}
-                  onArchive={onClose}
-                />
-              </MenuContent>
-            </Menu>
-          )}
+          <Menu>
+            <MenuTrigger
+              data-topic-menu={topic.id}
+              aria-label={t("topics.menuFor", { name: label })}
+              className="pressable absolute end-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full text-ink-2 data-popup-open:bg-fill-2 data-popup-open:text-ink"
+            >
+              <Ellipsis aria-hidden className="size-4.5" strokeWidth={2} />
+            </MenuTrigger>
+            <MenuContent align="end">
+              {/* The sheet covers the toast that offers Undo, so archiving leaves it. */}
+              <TopicMenuItems
+                botId={botId}
+                topic={topic}
+                onRename={() => setRenaming(true)}
+                onLeave={onClose}
+              />
+            </MenuContent>
+          </Menu>
         </>
       )}
     </li>
@@ -296,6 +291,7 @@ function TopicLink({
           <span className="truncate">{name(topic)}</span>
           {topic ? <PinMark topic={topic} /> : null}
           {topic ? <SharedMark topic={topic} /> : null}
+          {topic ? <UnreadMark botId={botId} topic={topic} /> : null}
         </span>
         {line ? <span className="truncate text-footnote text-ink-2">{line}</span> : null}
       </span>

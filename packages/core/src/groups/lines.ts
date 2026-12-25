@@ -1,4 +1,5 @@
 import type { Group, GroupItem, GroupSettings, GroupStatus } from "@novogent/api/schemas/groups";
+import { MARKED_UNREAD } from "@novogent/api/schemas/seen";
 
 import { readableLine } from "../chat/markdown.ts";
 import { addressed, toNames, type Mentionable } from "./mentions.ts";
@@ -156,11 +157,12 @@ export function groupsByActivity<G extends Pick<Group, "at" | "name">>(groups: r
   return [...groups].sort((a, b) => b.at - a.at || a.name.localeCompare(b.name));
 }
 
-/** True when a group moved since the person last looked at it. */
+/** True when a group moved since the person last looked at it, or they marked it as unread. */
 export function groupUnread(
   group: Pick<Group, "seq" | "recent">,
   seen: number | undefined,
 ): boolean {
+  if (seen === MARKED_UNREAD) return true;
   if (seen === undefined) return false;
   const newest = group.recent.at(-1);
   return group.seq > seen && newest !== undefined && newest.seq > seen && newest.kind === "reply";

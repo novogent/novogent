@@ -8,11 +8,5 @@ export { isRefused, watchSilence } from "./live.ts";
 export * from "./notifications/calls.ts";
 export * from "./notifications/desktop.ts";
 export { botsPutOff, putOffsOf, type PutOffs } from "./company/put-off.ts";
-export {
-  rosterRows,
-  welcomeBots,
-  type RestedAt,
-  type RosterRow,
-  type SeenMarks,
-} from "./roster.ts";
+export { rosterRows, welcomeBots, type RestedAt, type RosterRow } from "./roster.ts";
 export { machineLabels, rosterWords, type RosterTranslate } from "./roster-words.ts";

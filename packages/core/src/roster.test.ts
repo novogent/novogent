@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import type { Ask } from "@novogent/api/schemas/chat";
 import type { CallerRosterBot, RosterWork } from "@novogent/api/schemas/roster";
+import { MARKED_UNREAD } from "@novogent/api/schemas/seen";
 import { plainLook } from "@novogent/avatar";
 
 import {
@@ -14,10 +15,8 @@ import {
   homeRosterRow,
   LOOSE_PLACE,
   mainRosterRow,
-  markSeen,
   neighbourBot,
   nowOf,
-  readMarks,
   relativeTime,
   movePlace,
   orderSections,
@@ -288,18 +287,23 @@ test("a chat that moved after the person looked is unread, except while it works
   assert.equal(neverSeen.rows[0]?.unread, false);
 });
 
-test("Bots met for the first time start as read, and seen marks only move forward", () => {
+test("a chat its person marked as unread keeps its dot, also with nothing new in it", () => {
+  const ada = bot("ada", { last: { text: "old", at: 40 * MIN } });
+  const input = { primaryId: null, rested: {}, doneUntil: {}, now: 60 * MIN };
+  const marked = { ada: MARKED_UNREAD };
+  const away = rosterRows({ ...input, bots: [ada], seen: marked, viewing: null });
+  assert.equal(away.rows[0]?.unread, true);
+  const open = rosterRows({ ...input, bots: [ada], seen: marked, viewing: "ada" });
+  assert.equal(open.rows[0]?.unread, false);
+});
+
+test("Bots met for the first time start as read", () => {
   const welcomed = welcomeBots({ ada: 5 }, [
     bot("ada"),
     bot("bora", { last: { text: "x", at: 9 } }),
   ]);
   assert.deepEqual(welcomed, { ada: 5, bora: 9 });
   assert.equal(welcomeBots({ ada: 5 }, [bot("ada")]), null);
-  assert.deepEqual(markSeen({ ada: 5 }, "ada", 7), { ada: 7 });
-  assert.equal(markSeen({ ada: 7 }, "ada", 5), null);
-  assert.deepEqual(readMarks('{"ada": 3, "bora": "x", "cem": null}'), { ada: 3 });
-  assert.deepEqual(readMarks("not json"), {});
-  assert.deepEqual(readMarks("[1,2]"), {});
 });
 
 test("sections list loose Bots first, fold away but keep the selected Bot, and say when empty", () => {

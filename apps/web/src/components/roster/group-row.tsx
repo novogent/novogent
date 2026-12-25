@@ -1,14 +1,15 @@
 import { lastLine, type GroupRosterRow } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
-import { IconButton } from "@novogent/ui/components/button";
+import { IconButton, iconButtonVariants } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Trash2 } from "lucide-react";
+import { Ellipsis, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { deferPopup } from "@/components/deferred-popup";
 import { DeleteGroupConfirm } from "@/components/group/delete-confirm";
 import { FaceStack } from "@/components/group/faces";
 import { useShell } from "@/components/shell/shell-context";
@@ -26,12 +27,21 @@ import {
   UnreadDot,
   type Density,
 } from "./row";
+import { useLongPress } from "./use-long-press";
 import { useRosterWords } from "./words";
+
+const RowMenu = deferPopup("menu", () =>
+  import("./group-row-menu-popup").then((module) => module.GroupRowMenuPopup),
+);
+/** What the "…" button covers under the pointer. */
+const YIELDS =
+  "transition-opacity duration-150 pointer-fine:group-hover/row:opacity-0 pointer-fine:group-has-[[data-group-menu]:focus-visible]/row:opacity-0 pointer-fine:group-has-[[data-group-menu][data-popup-open]]/row:opacity-0";
 
 /**
  * One group chat on the roster, beside the Bots and in the same row box: its members' faces, its
  * name, when it last moved, and a line that says it is talking it over, that it needs the person,
- * or what was last said. A closed group opens nothing and only offers to be deleted.
+ * or what was last said. Its "…", a right click or a held
+ * finger marks it as unread. A closed group opens nothing and only offers to be deleted.
  */
 export function GroupRowView({
   row,
@@ -67,6 +77,8 @@ export function GroupRowView({
   const said = lastLine(group.recent, members);
   const from = said?.from;
   const me = authClient.useSession().data?.user.id;
+  const [menu, setMenu] = useState(false);
+  const press = useLongPress(() => setMenu(true));
   const mine = from?.kind === "person" && (from.id === null || from.id === me);
   const speaker =
     from?.kind === "bot"
@@ -94,18 +106,26 @@ export function GroupRowView({
       />
     );
   return (
-    <div className="group/row relative">
+    <div
+      className="group/row relative"
+      onContextMenu={(event) => {
+        event.preventDefault();
+        setMenu(true);
+      }}
+    >
       <Link
         to="/groups/$groupId"
         params={{ groupId: group.id }}
         aria-current={selected ? "page" : undefined}
         data-roster-group={group.id}
+        {...press}
         className={cn(
           "relative flex w-full items-center text-start transition-colors duration-150 select-none [-webkit-touch-callout:none]",
           ROW_LINK[density],
           roomy ? "hover:bg-fill-1 active:bg-fill-2" : "active:bg-fill-2",
           !roomy && !selected && "hover:bg-fill-1/50",
           !roomy && selected && "bg-fill-1",
+          menu && "bg-fill-2",
         )}
       >
         <FaceStack
@@ -126,7 +146,7 @@ export function GroupRowView({
         >
           <span className="flex items-baseline gap-2">
             <span className={cn(ROW_NAME[density], "flex-1")}>{group.name}</span>
-            <span className={ROW_TIME[density]}>{words.time(row.at, now)}</span>
+            <span className={cn(ROW_TIME[density], YIELDS)}>{words.time(row.at, now)}</span>
           </span>
           <span className={ROW_LINE}>
             <span
@@ -142,11 +162,30 @@ export function GroupRowView({
             >
               {subtitle}
             </span>
-            {row.unread ? <UnreadDot /> : null}
+            {row.unread ? <UnreadDot className={YIELDS} /> : null}
           </span>
         </span>
         {row.unread ? <span className="sr-only">{t("groups.roster.unread")}</span> : null}
       </Link>
+      <RowMenu
+        groupId={group.id}
+        open={menu}
+        onOpenChange={setMenu}
+        trigger={{
+          "data-group-menu": group.id,
+          "aria-label": t("roster.more", { name: group.name }),
+          title: t("roster.more", { name: group.name }),
+          className: cn(
+            iconButtonVariants({ size: "sm" }),
+            "absolute top-1/2 -translate-y-1/2 [&_svg]:size-4.5",
+            "opacity-0 transition-opacity duration-150 group-hover/row:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100",
+            // A finger holds the row instead; the button stays in place only to anchor the menu.
+            "pointer-coarse:pointer-events-none",
+            roomy ? "end-3 size-9" : "end-2 size-8",
+          ),
+          children: <Ellipsis strokeWidth={2} aria-hidden />,
+        }}
+      />
     </div>
   );
 }

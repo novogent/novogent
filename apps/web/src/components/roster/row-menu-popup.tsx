@@ -6,6 +6,7 @@ import {
   FolderOutput,
   FolderPlus,
   House,
+  MessageSquareDot,
   Pencil,
   Pin,
   PinOff,
@@ -26,6 +27,7 @@ import {
   MenuTrigger,
 } from "@/components/shell/menu";
 import { useShell } from "@/components/shell/shell-context";
+import { useMarkUnread } from "@/components/shell/use-mark-unread";
 import { useStartTopic } from "@/components/topics/use-topics";
 
 import { useSectionActions } from "./use-section-actions";
@@ -43,6 +45,7 @@ export function RowMenuPopup({
   const pinned = layout.pinned.includes(row.id);
   const sections = useSectionActions();
   const startTopic = useStartTopic(row.id);
+  const markUnread = useMarkUnread();
   const here = roster.sections.find((section) => section.id === row.sectionId);
   const toPage = () => void navigate({ to: "/bots/$botId/about", params: { botId: row.id } });
   const onHome = roster.primaryId === row.id;
@@ -61,6 +64,13 @@ export function RowMenuPopup({
           onClick={() => layout.setPinned(row.id, !pinned)}
         >
           {t(pinned ? "roster.menu.unpin" : "roster.menu.pin")}
+        </MenuItem>
+        <MenuItem
+          data-action="mark-unread"
+          icon={<MessageSquareDot aria-hidden />}
+          onClick={() => markUnread(row.id)}
+        >
+          {t("roster.markUnread")}
         </MenuItem>
         {row.can.message ? (
           <>

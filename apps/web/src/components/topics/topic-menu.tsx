@@ -1,32 +1,45 @@
+import { topicView } from "@novogent/api/schemas/topic-id";
 import type { Topic } from "@novogent/api/schemas/topics";
 import { usePinOrder } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import { Archive, ArrowDown, ArrowUp, Pencil, Pin, PinOff, Shapes, Trash2 } from "lucide-react";
+import {
+  Archive,
+  ArrowDown,
+  ArrowUp,
+  MessageSquareDot,
+  Pencil,
+  Pin,
+  PinOff,
+  Shapes,
+  Trash2,
+} from "lucide-react";
 
 import { MenuItem } from "@/components/shell/menu";
+import { useMarkUnread } from "@/components/shell/use-mark-unread";
 
 import { askTopicDelete } from "./delete-target";
 import { chooseTopicIcon } from "./icon-target";
 import { useKeeps, useTopicActions } from "./use-topics";
 
 /**
- * What a topic's menus offer: a pinned one's place among the pinned, which is everyone's own, and
- * for whoever keeps the topic its name, icon, pin, archive and delete.
+ * What a topic's menus offer: marking it as unread and a pinned one's place among the pinned, which
+ * are everyone's own, and for whoever keeps the topic its name, icon, pin, archive and delete.
  */
 export function TopicMenuItems({
   botId,
   topic,
   onRename,
-  onArchive,
+  onLeave,
 }: {
   botId: string;
   topic: Topic;
   onRename: () => void;
-  /** Called as the topic is archived, for a surface that has to make way. */
-  onArchive?: () => void;
+  /** Called as the topic is archived or left, for a surface that has to make way. */
+  onLeave?: () => void;
 }) {
   const { t } = useTranslation();
   const actions = useTopicActions(botId);
+  const markUnread = useMarkUnread();
   const keeps = useKeeps()(topic);
   const { pins, place } = usePinOrder(botId);
   const at = topic.pinned ? pins.indexOf(topic.id) : -1;
@@ -59,9 +72,28 @@ export function TopicMenuItems({
           </MenuItem>
         ))
       : null;
-  if (!keeps) return moves;
+  const unread = (
+    <MenuItem
+      data-action="mark-unread"
+      icon={<MessageSquareDot aria-hidden />}
+      onClick={() => {
+        onLeave?.();
+        markUnread(topicView(botId, topic.id));
+      }}
+    >
+      {t("roster.markUnread")}
+    </MenuItem>
+  );
+  if (!keeps)
+    return (
+      <>
+        {unread}
+        {moves}
+      </>
+    );
   return (
     <>
+      {unread}
       <MenuItem data-action="rename-topic" icon={<Pencil aria-hidden />} onClick={onRename}>
         {t("topics.rename")}
       </MenuItem>
@@ -84,7 +116,7 @@ export function TopicMenuItems({
         data-action="archive-topic"
         icon={<Archive aria-hidden />}
         onClick={() => {
-          onArchive?.();
+          onLeave?.();
           void actions.archive(topic, true);
         }}
       >

@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { holderOf } from "@novogent/auth/conversations";
 import { decision } from "@novogent/db/schema/company";
 import { chatPin } from "@novogent/db/schema/pins";
+import { chatSeen } from "@novogent/db/schema/seen";
 import { topicIcon, topicOrder } from "@novogent/db/schema/topics";
 import { createTestDatabase } from "@novogent/db/testing";
 import { ChatBusy, HermesHub } from "@novogent/hermes";
@@ -40,6 +41,8 @@ test("whoever holds a topic deletes it with what Novogent keeps of it, and nobod
   await testConversation(db, "mert", ada, "mert-main", true);
   await db.insert(topicIcon).values({ botId: ada, topic: "pay", icon: "rocket" });
   await db.insert(topicOrder).values({ userId: "mert", botId: ada, topics: ["pay", "other"] });
+  for (const topic of ["pay", "other"])
+    await db.insert(chatSeen).values({ userId: "mert", chat: `${ada}/${topic}`, seen: -1 });
   for (const [rowId, topic] of [
     [1, "pay"],
     [2, "other"],
@@ -75,6 +78,10 @@ test("whoever holds a topic deletes it with what Novogent keeps of it, and nobod
   assert.deepEqual(
     (await db.select().from(chatPin)).map(({ topic }) => topic),
     ["other"],
+  );
+  assert.deepEqual(
+    (await db.select().from(chatSeen)).map(({ chat }) => chat),
+    [`${ada}/other`],
   );
   assert.equal((await db.select().from(decision))[0]?.topic, null);
 });

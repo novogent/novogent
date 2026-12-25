@@ -1,15 +1,13 @@
 import { languages } from "@novogent/i18n/languages";
 import { z } from "zod";
 
-import { COMPANY_BOT_ID } from "./bot-id.ts";
 import { botIdSchema } from "./bots";
 import { callChoicesSchema, callSettingsSchema } from "./calls";
 import type { Ask } from "./chat";
-import { GROUP_ID_PATTERN } from "./group-id.ts";
+import { conversationSchema } from "./conversation.ts";
 import { routineIdSchema } from "./routines";
 import type { RuleScope } from "./rules";
 import { isZone, wallClock } from "./time-zone";
-import { TOPIC_ID_PATTERN } from "./topic-id.ts";
 
 const base64url = (bytes: number) =>
   z
@@ -184,18 +182,6 @@ const tabIdSchema = z
 /** A tab's count of its messages; each is its own request, so the server drops one that arrives late. */
 const presenceSeqSchema = z.number().int().nonnegative();
 
-/** The conversation in front of the person: a Bot's main one by its id, `topicView` or `groupView`. */
-const viewedSchema = z
-  .string()
-  .max(300)
-  .refine((view) => {
-    const cut = view.indexOf("/");
-    if (cut < 0) return COMPANY_BOT_ID.test(view);
-    const [of, id] = [view.slice(0, cut), view.slice(cut + 1)];
-    if (of === "group") return GROUP_ID_PATTERN.test(id);
-    return COMPANY_BOT_ID.test(of) && TOPIC_ID_PATTERN.test(id);
-  }, "A conversation");
-
 /**
  * Where the person is, as one tab of the app says it on every change and every 20 seconds:
  * `active` while it is in front, focused and touched lately; `here` while the person is at that
@@ -209,7 +195,7 @@ export const presenceInputSchema = z.union([
     device: deviceIdSchema.optional(),
     active: z.boolean(),
     here: z.boolean(),
-    viewing: viewedSchema.optional(),
+    viewing: conversationSchema.optional(),
     onCall: z.literal(true).optional(),
   }),
   z.object({ tab: tabIdSchema, seq: presenceSeqSchema, gone: z.literal(true) }),

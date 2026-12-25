@@ -17,6 +17,9 @@ export const roster = {
   },
   loading: "Loading Bots…",
   unread: "new messages",
+  markUnread: "Mark as unread",
+  unreadFailed: "Couldn’t mark it as unread. Try again.",
+  markedUnread: "marked as unread",
   more: "More for {{name}}",
   detail: "{{need}} · {{detail}}",
   line: {

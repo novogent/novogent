@@ -12,6 +12,7 @@ import { organizationDesk } from "../company/organization";
 import { pageProofs } from "../company/page-proofs";
 import { putOffDesk } from "../company/put-off";
 import { reportDesk } from "../company/reports";
+import { seenDesk } from "../company/seen";
 import { viewDesk } from "../company/views";
 import { ruleDesk } from "../company/rules";
 import { datasetDesk } from "../company/data";
@@ -76,6 +77,40 @@ function followAppRecords(
       // @allow-console
       .catch(console.error);
   });
+  return () => {
+    stopped = true;
+    release();
+  };
+}
+
+/** Sends how far the person read each conversation, first and whenever one of their devices moves it. */
+function followSeen({ db }: Context, userId: string, emit: Emit): () => void {
+  const desk = seenDesk(db);
+  let stopped = false;
+  let reading = false;
+  let again = false;
+  const send = async () => {
+    again = true;
+    if (reading) return;
+    reading = true;
+    try {
+      while (again && !stopped) {
+        again = false;
+        const marks = await desk.all(userId);
+        if (!stopped) emit({ type: "seen", marks });
+      }
+    } catch (error) {
+      // No caller waits on an emission; the next change or a new stream reads the marks again.
+      // @allow-console
+      console.error(error);
+    } finally {
+      reading = false;
+    }
+  };
+  const release = desk.subscribe((who) => {
+    if (who === userId) void send();
+  });
+  void send();
   return () => {
     stopped = true;
     release();
@@ -162,6 +197,8 @@ export const liveRouter = {
   }) {
     const superadmin = context.session.user.superadmin === true;
     yield* streamFrom<LiveEvent>((emit) => {
+      // Before the roster and the groups, whose rows are unread by these marks.
+      const seen = followSeen(context, context.session.user.id, emit);
       const company = followCompany(context, emit);
       const records = followAppRecords(context, context.session.user, emit);
       const menu = watchMenu(context.db, context.session.user.id, () => emit({ type: "menu" }));
@@ -173,6 +210,7 @@ export const liveRouter = {
       const calls = notifierFor(context.db).calls.subscribe(context.session.user.id, emit);
       return () => {
         calls();
+        seen();
         company();
         records();
         menu();

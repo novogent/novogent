@@ -9,6 +9,7 @@ export * from "./menu-pages.ts";
 export * from "./roster-words.ts";
 export * from "./person-storage.ts";
 export * from "./react/use-roster";
+export * from "./react/use-seen.ts";
 export * from "./react/use-roster-layout.ts";
 export * from "./reader-clock.ts";
 export * from "./connections";

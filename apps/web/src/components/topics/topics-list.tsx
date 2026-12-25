@@ -17,7 +17,7 @@ import { ListSkeleton, LoadError } from "@/components/states";
 import { askTopicDelete } from "./delete-target";
 import { TopicFilter } from "./filter";
 import { TopicDrag, useTopicSort } from "./order";
-import { PinMark, SharedMark, StopMark, stopOf } from "./rail";
+import { PinMark, SharedMark, StopMark, stopOf, UnreadMark } from "./rail";
 import { TopicRenameField } from "./rename-field";
 import { usePinOrder, useTopicFilter, useTopicName, useTopics } from "@novogent/core/queries";
 import { useKeeps, useTopicActions } from "./use-topics";
@@ -175,7 +175,6 @@ function TopicRow({
   const place = useChatPlace();
   const words = useRosterWords();
   const label = useTopicName()(topic);
-  const keeps = useKeeps()(topic) || movable;
   const sort = useTopicSort<HTMLDivElement>(topic, index, movable && sortable);
   const [renaming, setRenaming] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -201,7 +200,6 @@ function TopicRow({
         sort.isDragging && "rounded-lg bg-elevated shadow-float",
       )}
       onContextMenu={(event) => {
-        if (!keeps) return;
         event.preventDefault();
         setMenu(true);
       }}
@@ -212,7 +210,7 @@ function TopicRow({
         data-topic={topic.id}
         aria-current={current ? "page" : undefined}
         title={label}
-        className={cn(row, keeps && "pointer-coarse:pe-10", menu && "bg-fill-1")}
+        className={cn(row, "pointer-coarse:pe-10", menu && "bg-fill-1")}
       >
         <span className="grid size-4 flex-none place-items-center">
           <StopMark kind={stopOf(topic, current)} icon={topic.icon} />
@@ -221,14 +219,14 @@ function TopicRow({
           <span className="truncate">{label}</span>
           <PinMark topic={topic} />
           <SharedMark topic={topic} />
+          <UnreadMark botId={botId} topic={topic} />
         </span>
         {topic.running || topic.at ? (
           <span
             className={cn(
               "flex-none text-caption font-normal text-ink-2 tabular-nums",
-              keeps &&
-                "pointer-fine:group-focus-within/topic:opacity-0 pointer-fine:group-hover/topic:opacity-0 pointer-fine:group-has-data-popup-open/topic:opacity-0",
-              keeps && menu && "pointer-fine:opacity-0",
+              "pointer-fine:group-focus-within/topic:opacity-0 pointer-fine:group-hover/topic:opacity-0 pointer-fine:group-has-data-popup-open/topic:opacity-0",
+              menu && "pointer-fine:opacity-0",
             )}
           >
             {topicsWaiting(rows, botId).has(topic.id)
@@ -239,23 +237,21 @@ function TopicRow({
           </span>
         ) : null}
       </Link>
-      {keeps ? (
-        <TopicMenu
-          botId={botId}
-          topic={topic}
-          onRename={() => setRenaming(true)}
-          open={menu}
-          onOpenChange={setMenu}
-          trigger={{
-            "aria-label": t("topics.menuFor", { name: label }),
-            title: t("topics.menuFor", { name: label }),
-            "data-topic-menu": topic.id,
-            className:
-              "pressable absolute end-1.5 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-md text-ink-2 hover:bg-fill-2 hover:text-ink data-popup-open:bg-fill-2 data-popup-open:text-ink pointer-fine:opacity-0 pointer-fine:group-focus-within/topic:opacity-100 pointer-fine:group-hover/topic:opacity-100 pointer-fine:data-popup-open:opacity-100",
-            children: <Ellipsis className="size-4" strokeWidth={2} aria-hidden />,
-          }}
-        />
-      ) : null}
+      <TopicMenu
+        botId={botId}
+        topic={topic}
+        onRename={() => setRenaming(true)}
+        open={menu}
+        onOpenChange={setMenu}
+        trigger={{
+          "aria-label": t("topics.menuFor", { name: label }),
+          title: t("topics.menuFor", { name: label }),
+          "data-topic-menu": topic.id,
+          className:
+            "pressable absolute end-1.5 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-md text-ink-2 hover:bg-fill-2 hover:text-ink data-popup-open:bg-fill-2 data-popup-open:text-ink pointer-fine:opacity-0 pointer-fine:group-focus-within/topic:opacity-100 pointer-fine:group-hover/topic:opacity-100 pointer-fine:data-popup-open:opacity-100",
+          children: <Ellipsis className="size-4" strokeWidth={2} aria-hidden />,
+        }}
+      />
     </div>
   );
 }

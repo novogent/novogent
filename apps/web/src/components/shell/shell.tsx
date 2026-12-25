@@ -5,12 +5,14 @@ import {
   blockRows,
   botNumber,
   chatOnScreen,
+  conversationOnScreen,
   neighbourBot,
   PAGE_TITLES,
   rosterBlocks,
   speechLanguageOf,
   useAppearance,
   useGroups,
+  useOpenedTopic,
   useRoster,
   type RosterFilter,
   type RosterLayout,
@@ -103,11 +105,12 @@ export function Shell({ children }: { children: ReactNode }) {
     viewing: visible ? viewing : null,
     online,
   });
-  const groups = useGroups({
-    client,
-    storage: browserStorage,
-    viewing: visible ? (params.groupId ?? null) : null,
+  const groups = useGroups({ client, viewing: visible ? (params.groupId ?? null) : null });
+  const topicOpen = useRouterState({
+    select: ({ location }) =>
+      params.botId ? conversationOnScreen(location.pathname, location.searchStr) : null,
   });
+  useOpenedTopic(client, visible && topicOpen !== selectedId ? topicOpen : null);
   const [naming, setNaming] = useState<Naming | null>(null);
   const [listFilter, setListFilter] = useState<RosterFilter>("all");
   const access = useWaitingRequests();

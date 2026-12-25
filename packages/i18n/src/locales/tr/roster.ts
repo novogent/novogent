@@ -19,6 +19,9 @@ export const roster: Catalog["roster"] = {
   },
   loading: "Bot’lar yükleniyor…",
   unread: "yeni mesaj",
+  markUnread: "Okunmadı olarak işaretle",
+  unreadFailed: "Okunmadı olarak işaretlenemedi. Tekrar dene.",
+  markedUnread: "okunmadı olarak işaretli",
   more: "{{name}} için seçenekler",
   detail: "{{need}} · {{detail}}",
   line: {

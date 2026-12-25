@@ -54,6 +54,7 @@ import { topicsRouter } from "./topics";
 import { remoteAccessRouter } from "./remote-access";
 import { offersRouter } from "./offers";
 import { scansRouter } from "./scans";
+import { seenRouter } from "./seen";
 import { secretsRouter } from "./secrets";
 import { rulesRouter } from "./rules";
 import { viewsRouter } from "./views";
@@ -79,6 +80,7 @@ const company = {
   passwords: passwordsRouter,
   pins: pinsRouter,
   drafts: draftsRouter,
+  seen: seenRouter,
   roster: rosterRouter,
   routines: routinesRouter,
   data: dataRouter,

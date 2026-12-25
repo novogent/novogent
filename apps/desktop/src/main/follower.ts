@@ -5,6 +5,7 @@
  */
 import type { AppRouterClient } from "@novogent/api/routers/index";
 import type { CallerRoster } from "@novogent/api/schemas/roster";
+import type { SeenMarks } from "@novogent/api/schemas/seen";
 import {
   botsPutOff,
   BudgetNews,
@@ -27,7 +28,6 @@ import {
   type NoteChoices,
   type PutOffs,
   type RestedAt,
-  type SeenMarks,
 } from "@novogent/core/desktop";
 import { loadFixedT, type Language } from "@novogent/i18n";
 import { createORPCClient } from "@orpc/client";
@@ -59,7 +59,7 @@ export interface FollowerOptions {
   /** The company's origin. */
   server: string;
   fetch: SessionFetch;
-  /** The person's read marks on this device. */
+  /** The person's read marks as the company's page last had them, until the server sends its own. */
   seen: SeenMarks;
   language: Language;
   attention: (attention: Attention) => void;
@@ -242,6 +242,10 @@ export class CompanyFollower {
           break;
         case "roster":
           this.roster = signal.roster;
+          this.show();
+          break;
+        case "seen":
+          this.seen = { ...this.seen, ...signal.marks };
           this.show();
           break;
         case "company":

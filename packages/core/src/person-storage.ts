@@ -13,7 +13,6 @@ const THEIRS = [
   "novogent:draft:",
   "novogent:spoken:",
   "novogent:roster:",
-  "novogent:groups:seen",
   "novogent:palette-recent",
 ];
 

@@ -5,23 +5,21 @@ import {
   type CallerRoster,
   type Section,
 } from "@novogent/api/schemas/roster";
+import type { SeenMarks } from "@novogent/api/schemas/seen";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { followLive, restartLive } from "../live-feed.ts";
+import { useSeen, useSeenWhileOpen } from "./use-seen.ts";
 import {
   DONE_MS,
-  markSeen,
-  readMarks,
   rosterRows,
   waitingCards,
-  welcomeBots,
   type RestedAt,
   type RosterRow,
-  type SeenMarks,
   type WaitingCard,
 } from "../roster";
 
-/** Where a device keeps what the person saw; the web passes localStorage. */
+/** Where a device keeps the list between visits; the web passes localStorage. */
 export interface RosterStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -54,12 +52,13 @@ export interface RosterState {
   /** Whether the person is an owner, who alone removes Bots and opens what all of them share. */
   owner: boolean;
   waiting: WaitingCard[];
-  /** What the person has read of each Bot Chat on this device. */
+  /** How far the person read each conversation, on every device alike: `topicView` names a topic. */
   seen: SeenMarks;
   unreadCount: number;
   /** The time the rows were worked out at, for relative times. */
   now: number;
-  markSeen: (botId: string) => void;
+  /** Sets a conversation back to unread, on every device, until the person opens it again. */
+  markUnread: (chat: string) => Promise<void>;
   /** Reconnects at once and asks the server to read the Bots again. */
   retry: () => void;
   /** Chooses the Bot the person's home opens on, or none. */
@@ -72,7 +71,7 @@ export interface RosterState {
   fileBots: (botIds: string[], sectionId: string | null) => Promise<void>;
 }
 
-const SEEN_KEY = "novogent:roster:seen";
+const NO_MARKS: SeenMarks = {};
 const KEPT_KEY = "novogent:roster:kept";
 const TICK_MS = 30_000;
 
@@ -86,22 +85,6 @@ interface Filing {
 }
 
 const NO_FILING: Filing = { sections: {}, open: 0, landed: false };
-
-function read(storage: RosterStorage | undefined, key: string): Record<string, number> {
-  try {
-    return readMarks(storage?.getItem(key) ?? null);
-  } catch {
-    return {};
-  }
-}
-
-function write(storage: RosterStorage | undefined, key: string, value: object): void {
-  try {
-    storage?.setItem(key, JSON.stringify(value));
-  } catch {
-    // Storage refused (private mode, quota): the marks last for this visit.
-  }
-}
 
 /** The list this device keeps: who the Bots are and when each chat last moved, and nothing said. */
 function withoutWords(roster: CallerRoster): CallerRoster {
@@ -144,9 +127,9 @@ export function useRoster({
   const [connected, setConnected] = useState(false);
   const [failed, setFailed] = useState(false);
   const [now, setNow] = useState(() => Date.now());
-  const [seen, setSeen] = useState<SeenMarks>({});
+  const { marks, store } = useSeen(client);
+  const seen = marks ?? NO_MARKS;
   const scope = useRef<string | null>(null);
-  const seenKey = roster?.companyId ? `${SEEN_KEY}:${roster.companyId}` : null;
   const [filing, setFiling] = useState<Filing>(NO_FILING);
   const [doneUntil, setDoneUntil] = useState<Record<string, number>>({});
   const rested = useRef<RestedAt>({});
@@ -175,7 +158,6 @@ export function useRoster({
             scope.current = id;
             rested.current = {};
             endings.current = null;
-            setSeen(read(storage, `${SEEN_KEY}:${id}`));
             setFiling(NO_FILING);
             setDoneUntil({});
           }
@@ -224,15 +206,13 @@ export function useRoster({
 
   // Bots met for the first time start as read.
   useEffect(() => {
-    if (!roster || roster.status !== "ready") return;
-    const next = welcomeBots(
-      seen,
-      roster.bots.filter((entry) => entry.reachable),
+    if (!roster || roster.status !== "ready" || !marks) return;
+    store.meet(
+      roster.bots.flatMap(({ bot, reachable, last }) =>
+        reachable ? [{ chat: bot.id, at: last?.at ?? 0 }] : [],
+      ),
     );
-    if (!next) return;
-    setSeen(next);
-    if (seenKey) write(storage, seenKey, next);
-  }, [roster, seen, storage, seenKey]);
+  }, [roster, marks, store]);
 
   const view = useMemo(() => {
     const bots = (roster?.bots ?? []).map((entry) => {
@@ -256,27 +236,12 @@ export function useRoster({
     return computed.rows;
   }, [roster, filing, connected, failed, online, seen, doneUntil, viewing, now]);
 
-  const markBotSeen = useCallback(
-    (botId: string) => {
-      const at = roster?.bots.find((entry) => entry.bot.id === botId)?.last?.at;
-      if (at === undefined) return;
-      setSeen((current) => {
-        const next = markSeen(current, botId, at);
-        if (!next) return current;
-        if (seenKey) write(storage, seenKey, next);
-        return next;
-      });
-    },
-    [roster, storage, seenKey],
-  );
-
   // The chat on screen reads as seen whenever it moves.
   const viewedAt = viewing
     ? roster?.bots.find((entry) => entry.bot.id === viewing)?.last?.at
     : undefined;
-  useEffect(() => {
-    if (viewing && viewedAt !== undefined) markBotSeen(viewing);
-  }, [viewing, viewedAt, markBotSeen]);
+  useSeenWhileOpen(store, viewing, viewedAt);
+  const markUnread = useCallback((chat: string) => store.unread(chat), [store]);
 
   const retry = useCallback(() => {
     setFailed(false);
@@ -353,7 +318,7 @@ export function useRoster({
     seen,
     unreadCount: view.filter((row) => row.unread).length,
     now,
-    markSeen: markBotSeen,
+    markUnread,
     retry,
     setPrimary,
     createSection,

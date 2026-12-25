@@ -306,6 +306,13 @@ export const ACTION_LINES: {
       save: "Keep an unsent message of the person.",
     },
   },
+  seen: {
+    about: "Which conversations a person has read; only their own devices reach it.",
+    actions: {
+      read: "Note that the person read a conversation.",
+      unread: "Mark a conversation as unread for the person.",
+    },
+  },
   pins: {
     about: "Pinned chat messages.",
     actions: {

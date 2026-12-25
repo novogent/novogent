@@ -9,16 +9,22 @@ export type LiveSignal = LiveEvent | { type: "open" } | { type: "drop" };
 /** `replayed` is true for what a new follower hears of the state so far, before anything new. */
 export type LiveListener = (signal: LiveSignal, replayed: boolean) => void;
 
-type StateEvent = Extract<LiveEvent, { type: "roster" | "groups" | "requests" }>;
+type StateEvent = Extract<LiveEvent, { type: "roster" | "groups" | "seen" | "requests" }>;
 
 interface Feed {
   listeners: Set<LiveListener>;
   stop: AbortController;
   waker: StreamWaker;
   link: "connecting" | "open" | "drop";
-  /** The newest roster, groups and requests, for a follower that joins later. */
+  /** The newest roster, groups, read marks and requests, for a follower that joins later. */
   latest: Map<StateEvent["type"], StateEvent>;
 }
+
+const isState = (event: LiveEvent): event is StateEvent =>
+  event.type === "roster" ||
+  event.type === "groups" ||
+  event.type === "seen" ||
+  event.type === "requests";
 
 // One stream per client however many screens follow it: a browser keeps six HTTP/1.1 connections to
 // a server across all of its tabs, and every open stream holds one while the rest queue behind them.
@@ -47,8 +53,7 @@ function open(client: AppRouterClient): Feed {
       }
       for await (const event of stream) {
         if (signal.aborted) return;
-        if (event.type === "roster" || event.type === "groups" || event.type === "requests")
-          feed.latest.set(event.type, event);
+        if (isState(event)) feed.latest.set(event.type, event);
         tell(event);
       }
     },
@@ -65,8 +70,8 @@ function open(client: AppRouterClient): Feed {
 
 /**
  * Follows the server's live stream (`live.watch`) through the one connection this client shares. A
- * new follower first hears where the stream stands and the newest roster, groups and requests. The
- * stream closes when the last follower leaves. Returns the release.
+ * new follower first hears where the stream stands and the newest roster, groups, read marks and
+ * requests. The stream closes when the last follower leaves. Returns the release.
  */
 export function followLive(client: AppRouterClient, listener: LiveListener): () => void {
   let feed = feeds.get(client);

@@ -66,7 +66,7 @@ export function Shell({ children }: { children: ReactNode }) {
     online,
     keep: true,
   });
-  const groups = useGroups({ client, storage, viewing: front ? selectedGroup : null });
+  const groups = useGroups({ client, viewing: front ? selectedGroup : null });
   const access = useWaitingRequests();
   const appearance = useAppearance({ client, storage, visible: front });
   useAccountAppearance(appearance);

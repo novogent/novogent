@@ -7,6 +7,7 @@ import { groupsEventSchema } from "./groups";
 import { accessRequestsSchema } from "./messaging";
 import { pageProofIdSchema } from "./pages";
 import { callerRosterSchema } from "./roster";
+import { seenMarksSchema } from "./seen";
 
 /**
  * One event of `live.watch`, the stream every open app follows: the person's roster, their list
@@ -17,6 +18,8 @@ import { callerRosterSchema } from "./roster";
 export const liveEventSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("roster"), roster: callerRosterSchema }),
   z.object({ type: z.literal("groups"), groups: groupsEventSchema }),
+  /** How far this person read each conversation, first and again on every change. */
+  z.object({ type: z.literal("seen"), marks: seenMarksSchema }),
   companyChangeSchema.extend({ type: z.literal("company") }),
   z.object({
     type: z.literal("appRecords"),

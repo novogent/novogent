@@ -1,10 +1,14 @@
 import type { DrawnIcon } from "@novogent/api/schemas/icons";
+import { MARKED_UNREAD } from "@novogent/api/schemas/seen";
+import { topicView } from "@novogent/api/schemas/topic-id";
 import type { Topic } from "@novogent/api/schemas/topics";
 import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
 import { Hash, Pin, Plus, Users } from "lucide-react";
 
 import { AppIcon } from "@/components/apps/app-icon";
+import { UnreadDot } from "@/components/roster/row";
+import { useShell } from "@/components/shell/shell-context";
 
 /** What a stop on the rail marks: the open topic, one at work, a pinned one, another, or a new one. */
 export type StopKind = "open" | "running" | "pinned" | "plain" | "new";
@@ -46,6 +50,21 @@ export function SharedMark({ topic }: { topic: Topic }) {
       className="size-3.5 flex-none text-ink-2"
       strokeWidth={2}
     />
+  );
+}
+
+/** Beside the name of a topic the person marked as unread, until they open it. */
+export function UnreadMark({ botId, topic }: { botId: string; topic: Topic }) {
+  const { t } = useTranslation();
+  const { seen } = useShell().roster;
+  if (seen[topicView(botId, topic.id)] !== MARKED_UNREAD) return null;
+  return (
+    <>
+      <UnreadDot />
+      <span data-topic-unread={topic.id} className="sr-only">
+        {t("roster.markedUnread")}
+      </span>
+    </>
   );
 }
 

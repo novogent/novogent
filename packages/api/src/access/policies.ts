@@ -268,6 +268,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
   },
   pins: { list: chat, add: chat, remove: chat },
   drafts: { get: account, save: account },
+  seen: { read: account, unread: account },
   roster: {
     refresh: account,
     setPrimary: filtered("the Bots the caller may talk to"),

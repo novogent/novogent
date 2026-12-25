@@ -6,7 +6,6 @@ const LASTING = [
   "novogent:person",
   "novogent:appearance",
   "novogent:roster:",
-  "novogent:groups:seen",
   "novogent.files.view",
   "novogent:welcome",
 ];

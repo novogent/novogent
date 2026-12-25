@@ -10,6 +10,7 @@ import type {
 } from "@novogent/api/schemas/roster";
 import { LOOSE_PLACE, PINNED_PLACE } from "@novogent/api/schemas/section-id";
 import type { Group } from "@novogent/api/schemas/groups";
+import { MARKED_UNREAD, type SeenMarks } from "@novogent/api/schemas/seen";
 
 import { readableLine } from "./chat/markdown.ts";
 import { dayKey, daysApart, wallClock } from "./reader-clock.ts";
@@ -212,14 +213,12 @@ const BUSY_FACES: ReadonlySet<RosterFace> = new Set(["thinking", "working", "wai
  */
 export type RestedAt = Record<string, number>;
 
-/** When the person last looked at each Bot Chat, in the chat's own time (ms). */
-export type SeenMarks = Record<string, number>;
-
 export interface RosterRowsInput {
   bots: CallerRosterBot[];
   /** The Bot the person chose for their home. */
   primaryId: string | null;
   rested: RestedAt;
+  /** How far the person read each conversation. */
   seen: SeenMarks;
   doneUntil: Record<string, number>;
   /** The Bot whose chat is on screen: it is never unread. */
@@ -244,7 +243,9 @@ export function rosterRows(input: RosterRowsInput): { rows: RosterRow[]; rested:
     rested[entry.bot.id] = place;
     const seen = input.seen[entry.bot.id];
     const unread =
-      !busy && input.viewing !== entry.bot.id && at !== null && seen !== undefined && at > seen;
+      !busy &&
+      input.viewing !== entry.bot.id &&
+      (seen === MARKED_UNREAD || (at !== null && seen !== undefined && at > seen));
     const row: RosterRow = {
       id: entry.bot.id,
       bot: entry.bot,
@@ -282,33 +283,6 @@ export function welcomeBots(seen: SeenMarks, bots: RosterBot[]): SeenMarks | nul
     next[entry.bot.id] = entry.last?.at ?? 0;
   }
   return next;
-}
-
-/** How many seen marks a device keeps; older ones read as seen anyway. */
-const MAX_SEEN = 400;
-
-/** The person looked at a Bot Chat that had last moved at `at`. Returns null when nothing changed. */
-export function markSeen(seen: SeenMarks, botId: string, at: number): SeenMarks | null {
-  if ((seen[botId] ?? -1) >= at) return null;
-  let entries = Object.entries({ ...seen, [botId]: at });
-  if (entries.length > MAX_SEEN) entries = entries.sort((a, b) => b[1] - a[1]).slice(0, MAX_SEEN);
-  return Object.fromEntries(entries);
-}
-
-/** Reads stored numbers by key, dropping anything malformed. */
-export function readMarks(raw: string | null): Record<string, number> {
-  if (!raw) return {};
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
-    const out: Record<string, number> = {};
-    for (const [key, value] of Object.entries(parsed)) {
-      if (typeof value === "number" && Number.isFinite(value)) out[key] = value;
-    }
-    return out;
-  } catch {
-    return {};
-  }
 }
 
 /** A group chat as a roster row: its members' faces, its name, its last line and its time. */
