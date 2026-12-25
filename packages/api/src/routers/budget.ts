@@ -76,7 +76,8 @@ export const budgetRouter = {
 
   /**
    * The same period's usage by the work it was for: per kind, the ten costliest pieces of work and
-   * what made the costliest day. Work the caller may not read has its Bot and its sum, no name.
+   * what made the costliest day, for whoever may see the company's costs and on the Bots they see.
+   * Work they may not read has its Bot and its sum, no name.
    */
   workUsage: protectedProcedure
     .input(workUsageInputSchema)

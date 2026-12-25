@@ -498,7 +498,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
   budget: {
     state: filtered(BY_BOT),
     usage: filtered(BY_BOT),
-    workUsage: filtered(BY_BOT),
+    workUsage: budgets,
     workCost: filtered("the right to give the Bot work, or the conversation it was"),
     set: budgets,
     pauseAll: owner,

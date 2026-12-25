@@ -19,11 +19,15 @@ const LIVE_MS = 10_000;
 const CALM_MS = 60_000;
 const DAY_SECONDS = 86_400;
 
-/** The usage of the last `days` by the work it was for; the period before stays while one loads. */
-export function useWorkUsage(days: UsageWindow) {
+/**
+ * The usage of the last `days` by the work it was for, which only whoever may see the company's
+ * costs reads; the period before stays while one loads.
+ */
+export function useWorkUsage(days: UsageWindow, enabled = true) {
   const { orpc } = useApi();
   return useQuery({
     ...orpc.budget.workUsage.queryOptions({ input: { days } }),
+    enabled,
     placeholderData: keepPreviousData,
     meta: { ownErrorState: true },
   });
@@ -100,10 +104,18 @@ export function useUsageTotal({ days, total }: Pick<UsageHistory, "days" | "tota
   });
 }
 
-/** What made most of `day`, "mainly the ... routine"; null when no one piece of work did. */
-export function useDayCause(days: UsageWindow, day: string | null, botName: NameOfBot) {
+/**
+ * What made most of `day`, "mainly the ... routine"; null when no one piece of work did, and for
+ * a reader who may not see the company's costs (`enabled`).
+ */
+export function useDayCause(
+  days: UsageWindow,
+  day: string | null,
+  botName: NameOfBot,
+  enabled: boolean,
+) {
   const { cause } = useCostWords();
-  const usage = useWorkUsage(days);
+  const usage = useWorkUsage(days, enabled);
   if (!day || usage.isPlaceholderData) return null;
   const found = usage.data?.causes.find((each) => each.day === day);
   return found ? cause(found.work, botName) : null;

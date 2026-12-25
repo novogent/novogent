@@ -649,7 +649,7 @@ export function useDailySpend(state: BudgetState) {
     (best, day) => ((day.cost ?? 0) > (best?.cost ?? 0) ? day : best),
     null,
   );
-  const cause = useDayCause(span, peak?.day ?? null, useNamesOfBots(undefined));
+  const cause = useDayCause(span, peak?.day ?? null, useNamesOfBots(undefined), state.canEdit);
   const pace = rule && days > 0 ? rule.limitCents / 100 / days : null;
   const peakWords = peak
     ? { day: numbers.day(peak.day), peak: money(Math.round((peak.cost ?? 0) * 100)) }

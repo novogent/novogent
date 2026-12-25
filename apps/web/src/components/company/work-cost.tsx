@@ -4,6 +4,7 @@ import type { WorkLine } from "@novogent/api/schemas/work-cost";
 import type { ListedRun, Routine } from "@novogent/api/schemas/routines";
 import {
   costSomething,
+  errorCodeOf,
   useAskWhy,
   useBotCosts,
   useCardCost,
@@ -200,11 +201,15 @@ function placeOf({ kind, botId, id }: NonNullable<WorkRow["opens"]>) {
   } as const;
 }
 
-/** A period's usage by kind of work and its ten costliest pieces, each opening what it was. */
+/**
+ * A period's usage by kind of work and its ten costliest pieces, each opening what it was; nothing
+ * for a person who may not see the company's costs.
+ */
 export function UsageByWork({ days }: { days: UsageWindow }) {
   const { t } = useTranslation();
   const usage = useWorkUsage(days);
   if (usage.isPending) return <ListSkeleton label={t("common.loading")} rows={4} />;
+  if (errorCodeOf(usage.error) === "FORBIDDEN") return null;
   if (usage.isError)
     return (
       <LoadError
