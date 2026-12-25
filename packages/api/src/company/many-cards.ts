@@ -11,6 +11,7 @@ import type {
 } from "../schemas/many-cards";
 import { CardRefused } from "./board";
 import { bringBack } from "./card-returns";
+import { atWorkOn } from "./checks";
 import { assignCard, cardFor, moveCard, type Reader } from "./company-board";
 
 // One change over several cards (ADR-024): each goes through what changes a single card, so access,
@@ -21,6 +22,8 @@ export interface Asking {
   actor: CallerActor;
   name: string;
   asker: Asker;
+  /** The Bots behind the call; none for a person's own. */
+  bots?: readonly string[];
 }
 
 type Move = Omit<Parameters<typeof moveCard>[1], "id">;
@@ -30,15 +33,13 @@ export async function moveSeen(
   source: Reader,
   id: string,
   move: Move,
-  { actor, name, asker }: Asking,
+  { name, asker, bots = [] }: Asking,
 ): Promise<CardView> {
   const card = await cardFor(source, id);
-  const worksOnIt = card.status === "running" && card.botId === actor.id;
-  // Checked work ends by its check, so its own Bot cannot finish it here instead.
-  if (actor.kind === "bot" && move.to === "done" && worksOnIt && card.check)
-    throw new CardRefused(id);
   if (card.status === "archived" && move.to === "done" && card.completedAt !== null)
     return (await bringBack(source, id, name)).card;
+  // Checked work ends by its check, so the Bot at work on it cannot finish it here instead.
+  if (move.to === "done" && card.check && atWorkOn(card, bots)) throw new CardRefused(id);
   return moveCard(source, { id, ...move }, name, asker);
 }
 
@@ -75,7 +76,7 @@ export async function changeCards(
       if (refuses(before, change)) throw new CardRefused(id);
       const after =
         change.kind === "give"
-          ? await assignCard(source, { id, botId: change.botId }, asking.asker)
+          ? await assignCard(source, { id, botId: change.botId }, asking.asker, asking.bots)
           : await moveSeen(source, id, { to: change.to }, asking);
       cards.push({ id, mark: markOf(after), was: { status, botId, until } });
     } catch {
@@ -96,7 +97,7 @@ export async function undoCards(
       if (markOf(await cardFor(source, id)) !== mark) continue;
       if (back.kind === "give") {
         if (back.botId) source.access.require(back.botId, "assign");
-        await assignCard(source, { id, botId: back.botId }, asking.asker);
+        await assignCard(source, { id, botId: back.botId }, asking.asker, asking.bots);
       } else {
         const { to, until } = back;
         const later = to === "scheduled" && until !== undefined && until > Date.now();

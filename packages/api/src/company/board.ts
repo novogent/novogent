@@ -40,12 +40,15 @@ export class LinkRefused extends Error {
   }
 }
 
-/** Why a Bot cannot be the one that checks a card. */
+/** Why the check of a card cannot be set or changed so. */
 export class CheckRefused extends Error {
   override name = "CheckRefused";
   constructor(
-    /** It would check its own work, it is on another computer, or no line says what done means. */
-    readonly reason: "self" | "elsewhere" | "lines",
+    /**
+     * The Bot would check its own work, it is on another computer, no line says what done means, or
+     * the change comes from the Bot whose work is checked.
+     */
+    readonly reason: "self" | "elsewhere" | "lines" | "own",
   ) {
     super(reason);
   }

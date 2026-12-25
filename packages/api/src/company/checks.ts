@@ -65,6 +65,18 @@ export const makerOf = (
     ? check.makerBotId
     : undefined;
 
+/**
+ * Whether one of `bots`, those behind a call, is at work on the card: it has it, it did the work
+ * that lies with the check, or it was the last to have it. Such a Bot sets no terms for that work.
+ */
+export const atWorkOn = (
+  card: Pick<BoardCard, "botId" | "maker" | "transferTo" | "leftBy">,
+  bots: readonly string[],
+): boolean =>
+  [card.botId, card.maker, card.transferTo, card.leftBy].some(
+    (botId) => !!botId && bots.includes(botId),
+  );
+
 /** Every judgment of the card's work, oldest first. */
 export const verdictsOf = (db: Database, cardId: string): Promise<VerdictRow[]> =>
   db

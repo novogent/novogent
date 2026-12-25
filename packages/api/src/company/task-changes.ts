@@ -1,5 +1,3 @@
-import type { Asker } from "../access/authority";
-import type { CallerActor } from "../index";
 import type { CardHandling, CardView } from "../schemas/board";
 import { CardRefused } from "./board";
 import { keepChange } from "./card-runs";
@@ -16,6 +14,7 @@ import {
 } from "./company-board";
 import { joinBody } from "./done-when";
 import type { CompanySource } from "./installations";
+import type { Asking } from "./many-cards";
 
 /** The new words are kept, but the run on the old ones could not be ended. */
 export class RunNotStopped extends Error {
@@ -42,13 +41,13 @@ export function changeTask(
     doneWhen?: readonly string[];
     checkedBy?: string | null;
   },
-  { actor, name, asker }: { actor: CallerActor; name: string; asker: Asker },
+  { actor, name, asker, bots }: Asking,
 ): Promise<CardView> {
   const { id, checkedBy } = input;
   return withCompanyCard(source, id, async (home, native) => {
     const card = await companyCard(source, id);
     if (card.status === "done" || card.status === "archived") throw new CardRefused(id);
-    const { body, lines, manner, checker } = await wordsOf(source, home, card, input);
+    const { body, lines, manner, checker } = await wordsOf(source, home, card, input, bots);
     const { title, doneWhen, handling } = card;
     const before = { title, body: card.body, doneWhen, handling };
     const after = { title: input.title ?? title, body, doneWhen: [...lines], handling: manner };

@@ -44,7 +44,15 @@ import {
 } from "./board";
 import type { BoardAction, BoardResult } from "./board-actions";
 import { askedPulses, changesOf, changesView, pulseOf, quietOf } from "./card-runs";
-import { checksWithMaker, makerOf, returnsToMaker, setCheck, setMaker, withCheck } from "./checks";
+import {
+  atWorkOn,
+  checksWithMaker,
+  makerOf,
+  returnsToMaker,
+  setCheck,
+  setMaker,
+  withCheck,
+} from "./checks";
 import { joinBody, splitBody } from "./done-when";
 import { countSends } from "./earlier-sends";
 import { directoryOf, historicalOwners } from "./identity";
@@ -587,7 +595,10 @@ export function commentCard(
   });
 }
 
-/** What a card asks for once `input` is changed on it, and who checks it then; refuses an idle check. */
+/**
+ * What a card asks for once `input` is changed on it, and who checks it then. Refuses an idle check,
+ * and another check or other lines from `bots` when one of them does the work.
+ */
 export async function wordsOf(
   source: CompanySource,
   home: Home,
@@ -598,11 +609,16 @@ export async function wordsOf(
     doneWhen?: readonly string[];
     checkedBy?: string | null;
   },
+  bots: readonly string[] = [],
 ) {
   const typed = splitBody(input.body ?? card.body);
   const lines = input.doneWhen ?? (typed.doneWhen.length > 0 ? typed.doneWhen : card.doneWhen);
   const manner = input.handling ?? (typed.handling === "handle" ? card.handling : typed.handling);
   const checker = input.checkedBy === undefined ? (card.check?.botId ?? null) : input.checkedBy;
+  const otherCheck = card.check !== null && checker !== card.check.botId;
+  // Terms somebody set stay; a first check or first lines from the Bot itself only add to them.
+  const otherLines = card.doneWhen.length > 0 && card.doneWhen.join("\n") !== lines.join("\n");
+  if ((otherCheck || otherLines) && atWorkOn(card, bots)) throw new CheckRefused("own");
   if (checker && input.checkedBy !== undefined)
     await requireChecker(source, home.id, { checker, maker: card.maker ?? card.botId, lines });
   else if (checker && lines.length === 0) throw new CheckRefused("lines");
@@ -621,12 +637,13 @@ export function editCard(
     checkedBy?: string | null;
   },
   askedBy: Asker,
+  bots?: readonly string[],
 ) {
   const { title, body, priority, handling, doneWhen, checkedBy } = input;
   return withCompanyCard(source, input.id, async (home, id) => {
     const words = (body ?? handling ?? doneWhen) !== undefined;
     const card = words || checkedBy !== undefined ? await companyCard(source, input.id) : null;
-    const next = card && (await wordsOf(source, home, card, input));
+    const next = card && (await wordsOf(source, home, card, input, bots));
     // Before the change: a worker that starts meanwhile must not carry new words with old rights.
     if (title !== undefined || words || checkedBy !== undefined)
       await handTo(source, home, { id: input.id, cardId: id }, askedBy);
@@ -942,6 +959,7 @@ export function assignCard(
   source: CompanySource,
   input: { id: string; botId: string | null },
   askedBy: Asker,
+  bots: readonly string[] = [],
 ) {
   const { botId, id } = input;
   return serialize(source, id, async () => {
@@ -951,12 +969,14 @@ export function assignCard(
     if (botId && destination && destination !== row.installationId)
       return handOver(source, row, await homeOf(source, destination), botId, askedBy);
     const home = await homeOf(source, row.installationId);
-    const { botId: holder, status, maker } = await companyCard(source, id);
+    const card = await companyCard(source, id);
+    const { botId: holder, status, maker } = card;
     // Hermes refuses this too, but only after the card would have changed hands here.
     if (status === "running") throw new CardRefused(id);
     // A card that lies with its check goes to another checker; its maker stays who it was.
     if (maker && botId) {
       if (botId === maker) throw new CheckRefused("self");
+      if (atWorkOn(card, bots)) throw new CheckRefused("own");
       if (status === "done" || status === "archived") throw new CardRefused(id);
       await setCheck(source.db, id, botId);
     }

@@ -65,6 +65,10 @@ export function standingOf(context: Pick<Context, "session" | "bot">): Asker {
   return userId && !person && (work?.outside || work?.shared) ? { userId, outside: true } : userId;
 }
 
+/** The Bots behind a call: the one that makes it and those it acts for; none for a person's own. */
+export const botsBehind = ({ bot }: Pick<Context, "bot">): readonly string[] =>
+  bot ? [bot.profile, ...(bot.line ?? [])] : [];
+
 export const askerId = (asker: Asker): string | null =>
   typeof asker === "string" ? asker : (asker?.userId ?? null);
 

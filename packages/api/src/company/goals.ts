@@ -48,6 +48,7 @@ export const CHECK_REFUSALS: Readonly<Record<CheckRefused["reason"], string>> = 
   elsewhere:
     "The Bot in checked_by is on another computer than the one that does the work, so Hermes cannot give it the check. Name one on the same computer, or leave it out.",
   lines: "checked_by needs done_when: write what done means in one to five plain lines.",
+  own: "The Bot at work on a card changes neither its check nor what done means.",
 };
 
 /** The most of a goals section Hermes keeps beside the operating policy within its prompt budget. */

@@ -34,6 +34,11 @@ export interface BotCaller {
    * somebody outside may have written: a routine a webhook starts, and what such work started.
    */
   work?: { userId: string; shared?: true; outside?: true };
+  /**
+   * The Bots such work came through: those whose question the turn answers, the first that asked
+   * leading, or the Bot that handed the card over.
+   */
+  line?: readonly string[];
 }
 
 export type Context = {

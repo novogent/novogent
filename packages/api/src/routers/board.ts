@@ -1,7 +1,7 @@
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
-import { standingOf } from "../access/authority";
+import { botsBehind, standingOf } from "../access/authority";
 import { boardFor } from "../access/filters";
 import { CardGone, CardRefused, CheckRefused, LinkRefused } from "../company/board";
 import { LinesDiffer, reportCheck } from "../company/card-checks";
@@ -87,11 +87,18 @@ const checkErrors = {
   },
   /** No line says what done means. */
   CHECK_LINES: { status: 409, message: "A check needs at least one line of what done means." },
+  /** The change comes from the Bot whose work it is, or from one that acts for it. */
+  CHECK_OWN: {
+    status: 409,
+    message:
+      "The Bot at work on a card, or one it asked, changes neither its check nor what done means. Say in a comment on the card what should change and why: a person changes it on the card.",
+  },
 } as const;
 const CHECK_CODES = {
   self: "CHECK_SELF",
   elsewhere: "CHECK_ELSEWHERE",
   lines: "CHECK_LINES",
+  own: "CHECK_OWN",
 } as const;
 type CheckCode = (typeof CHECK_CODES)[keyof typeof CHECK_CODES];
 
@@ -110,6 +117,7 @@ const askingOf = (context: Parameters<typeof signature>[0] & Parameters<typeof s
   actor: context.actor,
   name: signature(context),
   asker: standingOf(context),
+  bots: botsBehind(context),
 });
 
 /** A board refusal as the error a client acts on. */
@@ -241,7 +249,7 @@ export const boardRouter = {
     .handler(({ context, input, errors }) => {
       if (input.botId) context.access.require(input.botId, "assign");
       return cardFor(context, input.id)
-        .then(() => assignCard(context, input, standingOf(context)))
+        .then(() => assignCard(context, input, standingOf(context), botsBehind(context)))
         .then((card) => linksFor(context, card))
         .catch((error: unknown) => refusal(error, errors));
     }),
@@ -266,7 +274,7 @@ export const boardRouter = {
     .handler(({ context, input, errors }) => {
       if (input.checkedBy) context.access.require(input.checkedBy, "assign");
       return cardFor(context, input.id)
-        .then(() => editCard(context, input, standingOf(context)))
+        .then(() => editCard(context, input, standingOf(context), botsBehind(context)))
         .then((card) => linksFor(context, card))
         .catch((error: unknown) => refusal(error, errors));
     }),

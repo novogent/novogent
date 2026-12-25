@@ -8,6 +8,7 @@ import { seesCard } from "../access/filters";
 import { boardRouter } from "../routers/board";
 import { CardRefused, CheckRefused } from "./board";
 import { checkNote, endCard, LinesDiffer, reportCheck } from "./card-checks";
+import { checkOf } from "./checks";
 import {
   assignCard,
   companyBoard,
@@ -139,6 +140,57 @@ test("the Bot at work on a checked card cannot finish it on the board instead", 
     code: "CARD_REFUSED",
   });
   assert.equal(detail(id).task.status, "running");
+});
+
+test("the Bot at work on a card changes neither its check nor its lines, nor through a Bot it asked", async (t) => {
+  const { source, ada, bora, mert, id, end, work, db } = await checkedCard(t);
+  const context = (profile: string, line?: string[]) => ({
+    ...source,
+    session: null,
+    bot: { profile, person: null, work: { userId: "mert" }, ...(line ? { line } : {}) },
+    trustedOrigins: [],
+  });
+  const less = { id, doneWhen: LINES.slice(1) };
+  const none = { id, checkedBy: null };
+  const own = { code: "CHECK_OWN" };
+  for (const by of [context(ada), context(bora, [ada])]) {
+    await assert.rejects(call(boardRouter.edit, none, { context: by }), own);
+    await assert.rejects(call(boardRouter.changeTask, less, { context: by }), own);
+    const body = joinBody("Add them up", less.doneWhen);
+    await assert.rejects(call(boardRouter.edit, { id, body }, { context: by }), own);
+  }
+  // Laid down, the card is still the work it had.
+  await call(boardRouter.assign, { id, botId: null }, { context: context(ada) });
+  await assert.rejects(call(boardRouter.edit, none, { context: context(ada) }), own);
+  await call(boardRouter.assign, { id, botId: ada }, { context: context(ada) });
+  work.start(id);
+  await end(ada, "review", "bora");
+  work.handToReview(id, "bora", "Totals are in totals.csv");
+  await assert.rejects(call(boardRouter.edit, none, { context: context(ada) }), own);
+  await assert.rejects(call(boardRouter.edit, less, { context: context(bora) }), own);
+  const kept = await companyCard(source, id);
+  assert.deepEqual([kept.check?.botId, kept.doneWhen], [bora, LINES]);
+
+  const person = { ...source, session: mert, trustedOrigins: [] };
+  assert.equal((await call(boardRouter.edit, none, { context: person })).check, null);
+  assert.equal(await checkOf(db, id), null);
+});
+
+test("a Bot changes the check of a card it does not work on, and rewords its own", async (t) => {
+  const { source, ada, bora, id } = await checkedCard(t);
+  const as = (profile: string) => ({
+    context: {
+      ...source,
+      session: null,
+      bot: { profile, person: null, work: { userId: "mert" } },
+      trustedOrigins: [],
+    },
+  });
+  const reworded = await call(boardRouter.edit, { id, body: "Add up the week" }, as(ada));
+  assert.deepEqual([reworded.body, reworded.doneWhen], ["Add up the week", LINES]);
+  const lines = ["Every total is there"];
+  const changed = await call(boardRouter.edit, { id, doneWhen: lines, checkedBy: null }, as(bora));
+  assert.deepEqual([changed.check, changed.doneWhen], [null, lines]);
 });
 
 test("the Bot that takes the work over cannot check it, though it checked an earlier attempt", async (t) => {

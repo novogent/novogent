@@ -270,7 +270,8 @@ test("an asked Bot works for the person behind the question until it has answere
   answering.set("bora", async () => {
     submission = running.get("bora") ?? "";
     const own = { profile: idOf("bora"), person: null };
-    assert.deepEqual(await caller("bora"), { ...own, work: { userId: "olga" } });
+    const line = [idOf("ada")];
+    assert.deepEqual(await caller("bora"), { ...own, work: { userId: "olga" }, line });
     const published = await act("bora", "publish_report", REPORT);
     assert.ok(published.ok, errorOf(published));
     // Another Bot that names this delivery was not asked by it.
@@ -353,7 +354,8 @@ test("a message sent with Hermes's own tool brings its person once Hermes named 
   const early = caller("bora");
   assert.deepEqual(await report("ada", "bora", first), taken);
   const work = { userId: "olga" };
-  assert.deepEqual(await early, { profile: idOf("bora"), person: null, work });
+  const line = [idOf("ada")];
+  assert.deepEqual(await early, { profile: idOf("bora"), person: null, work, line });
   assert.deepEqual(await report("ada", "bora", second), refused, "one approval, one delivery");
 
   // The chain goes on through either tool.
@@ -400,7 +402,7 @@ test("work an outsider may have written keeps that mark in the asked Bot's turn 
   keepQuestion(server.db, id, { bot: idOf("bora"), standing, line: [idOf("ada")] });
   await begin("bora", `relay-${id}`);
   const asked = await caller("bora");
-  assert.deepEqual(asked, { profile: idOf("bora"), person: null, work });
+  assert.deepEqual(asked, { profile: idOf("bora"), person: null, work, line: [idOf("ada")] });
   assert.deepEqual(await standingPassedOn(server, asked), work);
 });
 

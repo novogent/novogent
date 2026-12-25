@@ -2,6 +2,7 @@ import { readLinks } from "@novogent/auth/bot-access";
 import { readShared, readSharedOne, sharedTopicsOf } from "@novogent/auth/shared-conversations";
 import type { Database } from "@novogent/db";
 import { botConversation } from "@novogent/db/schema/conversations";
+import { workLink } from "@novogent/db/schema/goals";
 import { botBinding } from "@novogent/db/schema/installations";
 import { groups, kanban, ROOM_SOURCE, routineHooks, routines, teammates } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
@@ -237,7 +238,21 @@ export async function turnCaller(
         : questionAsker(source, botId, started, session)
   ).catch(() => null);
   const work = typeof asker === "string" ? { userId: asker } : asker;
-  return { profile: botId, person: null, ...(work ? { work } : {}) };
+  if (!work) return { profile: botId, person: null };
+  const line = run
+    ? await handedOverBy(source, botId, run)
+    : await askedThrough(source.db, botId, { session, turn });
+  return { profile: botId, person: null, work, ...(line?.length ? { line } : {}) };
+}
+
+/** The Bot that handed a run's card over with `assign_work`; none for a person's card or a routine. */
+async function handedOverBy(source: ServerContext, botId: string, run: Run): Promise<string[]> {
+  if (run.kind !== "card") return [];
+  const [link] = await source.db
+    .select({ by: workLink.assignedBy })
+    .from(workLink)
+    .where(eq(workLink.cardId, await workerCardId(source, botId, run.id)));
+  return link?.by && link.by !== botId ? [link.by] : [];
 }
 
 /** The account a routine or a card runs for; null when nobody is on record. */
