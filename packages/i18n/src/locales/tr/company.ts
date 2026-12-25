@@ -210,6 +210,10 @@ export const company: Catalog["company"] = {
     },
     quieter:
       "Takip kartlarına iki haftadır kimse bakmadı. {{bot}} bundan sonra haftada en çok bir tane açar. Birini değerlendirir, erteler ya da tamamlarsan eskisi gibi devam eder.",
+    standstill: {
+      title: "“{{title}}” ilerlemiyor",
+      body: "Bir günden uzun süredir takılı ve hiçbir Bot ilerletemedi. Neyin durdurduğunu görmek için görevi aç. Orada cevap verebilir ya da görevi başka bir Bot’a verebilirsin.",
+    },
     putOff: "Sonra",
     postpone: {
       hour: "Bir saat sonra",

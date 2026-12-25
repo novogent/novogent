@@ -1,14 +1,13 @@
 import type { Database } from "@novogent/db";
-import { userAppearance } from "@novogent/db/schema/appearance";
 import { openOwner } from "@novogent/auth/people";
 import { user } from "@novogent/db/schema/auth";
-import { languages, loadFixedT, type Language } from "@novogent/i18n/catalog";
-import { eq } from "drizzle-orm";
+import { loadFixedT, type Language } from "@novogent/i18n/catalog";
 
 import { cardDesk } from "../company/cards";
 import { personZone, serverZone } from "../company/clock";
 import type { CompanySource } from "../company/installations";
 import { directoryParts } from "../company/installations";
+import { personLanguage } from "../company/person-language";
 import { companyMain } from "../schemas/bot-id";
 
 // The main Bot's messages about Novogent's own updates. The server writes them as the Bot's cards,
@@ -26,20 +25,13 @@ export type UpdateNews =
 type Notes = { en: string; tr: string };
 type Need = "hermes" | "shared" | "off" | "container" | "noService";
 
-const languageOf = (value: string | null | undefined): Language | null =>
-  languages.find((language) => language === value) ?? null;
-
 /** Every owner of the company, with the language and the zone they read in. */
 async function owners(db: Database, fallback: Language) {
-  const rows = await db
-    .select({ id: user.id, language: userAppearance.language })
-    .from(user)
-    .leftJoin(userAppearance, eq(userAppearance.userId, user.id))
-    .where(openOwner);
+  const rows = await db.select({ id: user.id }).from(user).where(openOwner);
   return Promise.all(
-    rows.map(async ({ id, language }) => ({
+    rows.map(async ({ id }) => ({
       id,
-      language: languageOf(language) ?? fallback,
+      language: await personLanguage(db, id, fallback),
       zone: (await personZone(db, id)) ?? serverZone(),
     })),
   );

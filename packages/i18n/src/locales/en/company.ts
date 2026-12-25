@@ -210,6 +210,11 @@ export const company = {
     },
     quieter:
       "Nobody answered {{bot}}’s follow-ups for two weeks, so it raises at most one a week from now on. Once you rate, postpone or finish one, it raises them as before.",
+    /** The server writes it when no Bot could get a stuck task moving. */
+    standstill: {
+      title: "“{{title}}” is at a standstill",
+      body: "It has been stuck for more than a day, and no Bot got it moving. Open the task to see what stops it. You can answer there or give it to another Bot.",
+    },
     putOff: "Later",
     postpone: {
       hour: "In an hour",

@@ -33,9 +33,10 @@ import {
   type ReleaseState,
   type UpdateWay,
 } from "@novogent/installer/release";
-import { layoutOf, readInstallation } from "@novogent/installer";
+import { layoutOf } from "@novogent/installer";
 import { and, eq } from "drizzle-orm";
 
+import { installationLanguage } from "../company/person-language";
 import { NOVOGENT_UPDATE, type NovogentUpdates, type UpdateChange } from "../schemas/updates";
 import { NOVOGENT_VERSION } from "../version";
 import type { UpdateNews } from "./tell";
@@ -164,11 +165,6 @@ export class UpdateDesk {
     return build ?? { version: NOVOGENT_VERSION, builtAt: null };
   }
 
-  private language(): Language {
-    const { home } = this.source;
-    return (home && readInstallation(layoutOf(home))?.language) || "en";
-  }
-
   /** The release seen last, its signature checked again; null when none holds. */
   private release(state: ReleaseState): ReleaseManifest | null {
     if (!state.envelope) return null;
@@ -278,7 +274,7 @@ export class UpdateDesk {
     if (state.told[key]) return state;
     let cards: string[] | null = null;
     try {
-      cards = await this.source.tell(news, this.language());
+      cards = await this.source.tell(news, installationLanguage(this.source.home));
     } catch (error) {
       this.source.log(`Novogent update: nobody was told: ${String(error)}`);
     }
