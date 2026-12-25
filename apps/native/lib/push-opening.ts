@@ -1,6 +1,7 @@
 import { listsDevice, noteOpeningOf, type RosterState } from "@novogent/core";
 import { useApi } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
+import { closeSheets } from "@novogent/ui-native/open-sheets";
 import { useEffect, useSyncExternalStore } from "react";
 
 import { backTo, type Path } from "@/lib/go";
@@ -60,17 +61,18 @@ export function useNoteOpening(roster: RosterState, onOpen: () => void): void {
     const gone = () => tell({ text: t("phone.push.gone") });
     if (from !== id || (bot && !roster.rows.some((row) => row.id === bot))) return gone();
     if (device && device !== keptPush(id).device) return gone();
-    const open = () => {
+    const open = async () => {
       onOpen();
+      await closeSheets();
       backTo(href as Path);
     };
-    if (!device) return open();
+    if (!device) return void open();
     // Without an answer the page opens all the same: the phone knows the sign-up as its own.
     void listsDevice(client, device)
       .catch(() => true)
       .then((listed) => {
         if (keptPush(id).device !== device) return;
-        if (listed) open();
+        if (listed) void open();
         else gone();
       });
   }, [note, settled, roster.rows, id, client, tell, t, onOpen]);
