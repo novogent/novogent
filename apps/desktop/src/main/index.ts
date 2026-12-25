@@ -165,6 +165,7 @@ import {
   type SettingsStore,
   type WindowBounds,
 } from "./state.ts";
+import { spellingLanguages } from "./spelling.ts";
 import { createStrings, isLanguage, startLanguage, type Strings } from "./strings.ts";
 import { menuPointSchema, titleBarOptions } from "./title-bar.ts";
 import {
@@ -1621,10 +1622,24 @@ const verdictFor = ({ window, server }: Holder, permission: string, isMainFrame:
  * that company. Sign-in windows share their company's session and get none: the picture scheme
  * answers only the company's own origin.
  */
+/** Checks what is written on a company's pages in `language` and the computer's own languages. */
+function spellIn(ses: Session, language: Language): void {
+  // A Mac's own checker recognizes the language.
+  if (isMac) return;
+  ses.setSpellCheckerLanguages(
+    spellingLanguages(
+      language,
+      app.getPreferredSystemLanguages(),
+      ses.availableSpellCheckerLanguages,
+    ),
+  );
+}
+
 function prepareSession(ses: Session, id: string | null): void {
   if (prepared.has(ses)) return;
   prepared.add(ses);
   serveSetupPage(setupDirectory, ses);
+  if (id !== null) spellIn(ses, companyOf(id)?.follow?.language ?? strings.language);
   if (id !== null)
     servePictures(ses, () => {
       const files = localFiles(id);
@@ -2066,6 +2081,7 @@ function listen(): void {
     const sender = senderOf(event);
     if (sender.role !== "app" || !isLanguage(raw)) return;
     sender.slot.language = raw;
+    spellIn(event.sender.session, raw);
     if (frontCompany(settings.read())?.id === sender.slot.id) speak(raw);
   });
 
