@@ -148,6 +148,21 @@ appId: com.novogent.bot
     notVisible:
       id: "chat-stop"
     timeout: 60000
+# Maestro types as a real keyboard does, which hides an iPhone's own one until the next touch brings
+# it back, under the press on the field. The way out and in takes the focus from the message box.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: "back"
+      - tapOn:
+          id: "bot-.*"
+          index: 0
+      - extendedWaitUntil:
+          visible:
+            id: "composer"
+          timeout: 20000
 - scrollUntilVisible:
     element:
       id: "secret-save"
@@ -159,7 +174,6 @@ appId: com.novogent.bot
     direction: UP
     # Partly behind the header, a press on it would open the Bot's page.
     centerElement: true
-# A press on a list that still moves only stops it, and the words would go to the message box.
 - waitForAnimationToEnd
 - tapOn:
     id: "secret-0"
