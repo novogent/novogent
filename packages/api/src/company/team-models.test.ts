@@ -86,10 +86,15 @@ test("a warning or a model no Bot can use changes nothing", async () => {
 test("a changed workspace model reaches whoever follows the workspace, not a team with its own", async () => {
   const { desk, models, names } = fakeBots();
   await desk.setTeam(owner, TEAM, model("team"), false);
-  await desk.choose(MAIN, model("next"), async () => {
-    models.set(MAIN, model("next"));
-    return { outcome: "saved", warnings: [] };
-  });
+  const choose = (name: string, byOwner: boolean) =>
+    desk.choose(MAIN, model(name), byOwner, async () => {
+      models.set(MAIN, model(name));
+      return { outcome: "saved", warnings: [] };
+    });
+  await choose("managers", false);
+  await desk.settle();
+  assert.deepEqual(names(), ["managers", "team", "chosen", "base"], "only an owner moves others");
+  await choose("next", true);
   // The followers take it after the answer; the next call waits for them.
   await desk.settle();
   assert.deepEqual(names(), ["next", "team", "chosen", "next"]);

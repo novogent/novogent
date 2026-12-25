@@ -49,13 +49,13 @@ export const modelsRouter = {
 
   /**
    * Gives the Bot a model of its own; its Bot Chat uses it from the next reply on. The main Bot's is
-   * the workspace's, so the Bots that follow the workspace take it too.
+   * the workspace's when an owner sets it, so the Bots that follow the workspace take it too.
    */
   set: protectedProcedure
     .input(setModelInputSchema)
     .output(setModelResultSchema)
     .handler(({ context, input: { botId, confirmed, ...pick }, signal }) =>
-      teamModels(context).choose(botId, pick, async () => {
+      teamModels(context).choose(botId, pick, context.access.owner, async () => {
         const result = await picker(context, botId, { op: "set", ...pick, confirmed }, signal);
         if (result.op !== "set") throw new ORPCError("CONFLICT");
         return { outcome: result.outcome, warnings: result.warnings };

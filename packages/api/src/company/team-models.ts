@@ -19,12 +19,16 @@ import { reportingLines, teamsOf } from "./organization";
 // workspace's, which is the main Bot's. Hermes keeps one model in each profile and knows no team, so
 // the server writes a follower's profile whenever what it follows changes. A Bot whose profile holds
 // another model than it was last given was changed by somebody, and nothing here changes it again.
+//
+// Only an owner decides for the other Bots. When somebody else who manages the main Bot changes its
+// model, the workspace keeps the one it had, in a row of its own, until an owner chooses again.
 
 /** The audit subject of a team's model; the record is the member who leads the team. */
 export const TEAM_MODEL = "teamModel";
 
 const teamRow = (team: string) => `team:${team}`;
 const botRow = (botId: string) => `bot:${botId}`;
+const WORKSPACE_ROW = "workspace";
 const AT_ONCE = 4;
 
 const same = (a: ModelPick, b: ModelPick) => a.service === b.service && a.model === b.model;
@@ -144,7 +148,9 @@ export class TeamModels {
   }
 
   private async workspaceModel(main: string | null): Promise<ModelPick> {
-    const pick = main && (await this.hands.current(main));
+    const pick =
+      pickOf((await rowsOf(this.db)).get(WORKSPACE_ROW)) ??
+      (main && (await this.hands.current(main)));
     if (!pick) throw new Error("The main Bot's model was not read");
     return pick;
   }
@@ -249,8 +255,10 @@ export class TeamModels {
    */
   async changeWorkspace(change: () => Promise<SetModelResult>): Promise<SetModelResult> {
     const { main } = await this.hands.bots();
-    const before = main ? await this.hands.current(main).catch(() => null) : null;
+    const before = await this.workspaceModel(main).catch(() => null);
     const result = await change();
+    if (result.outcome === "saved")
+      await this.db.delete(modelChoice).where(eq(modelChoice.id, WORKSPACE_ROW));
     if (result.outcome === "saved" && before)
       void this.exclusive(async () => {
         const followers = await this.followers(before);
@@ -261,13 +269,28 @@ export class TeamModels {
     return result;
   }
 
-  /** Gives a Bot a model of its own, which its team no longer changes. */
-  async choose(botId: string, pick: ModelPick, change: () => Promise<SetModelResult>) {
+  /**
+   * Gives a Bot a model of its own, which its team no longer changes. The main Bot's becomes the
+   * workspace's when an owner chooses it.
+   */
+  async choose(
+    botId: string,
+    pick: ModelPick,
+    owner: boolean,
+    change: () => Promise<SetModelResult>,
+  ): Promise<SetModelResult> {
     const { main } = await this.hands.bots();
-    if (botId === main) return this.changeWorkspace(change);
+    if (botId === main && owner) return this.changeWorkspace(change);
     return this.exclusive(async () => {
+      const workspace = botId === main ? await this.workspaceModel(main).catch(() => null) : null;
       const result = await change();
-      if (result.outcome === "saved") await this.keep(botId, pick, true);
+      if (result.outcome !== "saved") return result;
+      if (botId !== main) await this.keep(botId, pick, true);
+      else if (workspace)
+        await this.db
+          .insert(modelChoice)
+          .values({ id: WORKSPACE_ROW, ...workspace, updatedAt: new Date() })
+          .onConflictDoNothing();
       return result;
     });
   }
@@ -307,7 +330,7 @@ export class TeamModels {
       return { own: pickOf(rows.get(teamRow(member.team))), team, pick };
     }
     const { botId } = member;
-    const current = botId === main ? workspace : await this.hands.current(botId);
+    const current = await this.hands.current(botId);
     if (botId === main) return { own: current, team: null, pick: null };
     const { team, pick } = this.follows(rows, lines, botRow(botId), workspace);
     const row = rows.get(botRow(botId));
