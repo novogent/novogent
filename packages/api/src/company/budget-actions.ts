@@ -27,6 +27,8 @@ export const budgetAction = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("release"), card }),
   z.strictObject({ op: z.literal("routines") }),
   z.strictObject({ op: z.literal("enable"), routine, enabled: z.boolean() }),
+  z.strictObject({ op: z.literal("missed"), held: z.array(routine) }),
+  z.strictObject({ op: z.literal("leaveOut"), routine }),
   z.strictObject({ op: z.literal("plan") }),
 ]);
 export type BudgetAction = z.infer<typeof budgetAction>;
@@ -39,6 +41,11 @@ export const budgetResult = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("release") }),
   z.strictObject({ op: z.literal("routines"), ids: z.array(routine) }),
   z.strictObject({ op: z.literal("enable") }),
+  z.strictObject({
+    op: z.literal("missed"),
+    runs: z.array(z.object({ id: routine, name: z.string(), dueAt: z.number() })),
+  }),
+  z.strictObject({ op: z.literal("leaveOut") }),
   z.strictObject({ op: z.literal("plan"), plan: botPlan.nullable() }),
 ]);
 
@@ -123,8 +130,25 @@ export async function controlBudget(
         },
       };
     }
+    // Those the stop turned off itself (`held`) count too; one a person turned off missed nothing.
+    case "missed":
+      return {
+        op,
+        runs: (await jobs.list(profile)).flatMap((job) => {
+          const dueAt = routines.overdueSince(job, Date.now());
+          return dueAt !== null && (job.enabled !== false || action.held.includes(job.id))
+            ? [{ id: job.id, name: routines.routineName(job), dueAt }]
+            : [];
+        }),
+      };
+    case "leaveOut":
+      await jobs.leaveOut(profile, action.routine);
+      return { op };
     case "enable": {
-      const job = await jobs.setEnabled(profile, action.routine, action.enabled);
+      const overdue =
+        action.enabled &&
+        routines.overdueSince(await jobs.get(profile, action.routine), Date.now()) !== null;
+      const job = await jobs.setEnabled(profile, action.routine, action.enabled, overdue);
       if (job.id !== action.routine || (job.enabled !== false) !== action.enabled)
         throw new BindingError("mismatch");
       return { op };

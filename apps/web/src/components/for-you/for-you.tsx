@@ -65,6 +65,7 @@ import { Repeats } from "./repeats";
 import { SendSuggestions } from "./send-trust";
 import { UnsentMessages } from "./unsent-messages";
 import { useWaitItems } from "./use-for-you";
+import { MissedWork, WorkPleas } from "./work-pleas";
 
 type Filter = "all" | AskKind;
 
@@ -99,6 +100,8 @@ export function ForYouScreen({ open }: { open?: string }) {
     later,
     repairs,
     limits,
+    pleas,
+    missed,
     repeats,
     suggestions,
     reminders,
@@ -173,7 +176,9 @@ export function ForYouScreen({ open }: { open?: string }) {
         <SecurityUpdateNotice />
         <SettledWaits />
         <Repairs repairs={repairs} />
+        <WorkPleas pleas={pleas} />
         <ReachedLimits limits={limits} />
+        <MissedWork missed={missed} />
         <Repeats repeats={repeats} />
         <SendSuggestions suggestions={suggestions} />
         <DueReminders reminders={reminders.due} />
@@ -200,6 +205,8 @@ export function ForYouScreen({ open }: { open?: string }) {
           boardUnread ||
           repairs.length > 0 ||
           limits.length > 0 ||
+          pleas.length > 0 ||
+          missed.length > 0 ||
           repeats.length > 0 ||
           suggestions.length > 0 ||
           reminders.due.length > 0 ||

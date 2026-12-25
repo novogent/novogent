@@ -592,6 +592,10 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     pauseAll: owner,
     resumeAll: owner,
     resume: budgets,
+    askOwner: message,
+    pleas: filtered(OWN_RECORD),
+    missed: owner,
+    leaveMissed: owner,
   },
   goals: {
     state: filtered(WORK),

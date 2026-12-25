@@ -30,6 +30,16 @@ import {
   type MeteredSpend,
 } from "./meter";
 import { latestPause, recordPause, rootPauses, type PauseTarget, type RootState } from "./pause";
+import {
+  askOwners,
+  closePleas,
+  EVERY_BOT,
+  keepMissed,
+  leaveMissed,
+  missedRuns,
+  openPleas,
+  type MissedRun,
+} from "./pleas";
 import { companySpend } from "./usage";
 import { withToolSpend } from "./tool-charges";
 import { refreshWorkUsage } from "./work-usage";
@@ -43,6 +53,7 @@ import {
   type BudgetValues,
 } from "../schemas/budget";
 import type { NoteFact } from "../schemas/notifications";
+import type { MissedRoutines, WorkPlea } from "../schemas/pleas";
 import { CompanyDesk } from "./desk";
 import { cardStands } from "./standing-work";
 import { profileName } from "./identity";
@@ -131,7 +142,12 @@ export interface BudgetHermes {
   /** Moves a parked card back to `ready` when it is still parked. */
   release(botId: string, cardId: string): Promise<void>;
   enabledRoutines(botId: string): Promise<string[]>;
+  /** Turned on again, a routine goes on at its next time and never makes up for one it missed. */
   setRoutine(botId: string, id: string, enabled: boolean): Promise<void>;
+  /** The routines whose time has passed, with those of `held` that the stop turned off. */
+  missed(botId: string, held: readonly string[]): Promise<MissedRun[]>;
+  /** Keeps Hermes from making up for a missed run by itself once the stop ends. */
+  leaveOut(botId: string, id: string): Promise<void>;
   botName(botId: string): Promise<string | null>;
   pauses(desired: boolean | null, scope?: PauseTarget): Promise<RootState[]>;
 }
@@ -212,6 +228,14 @@ export function budgetHermes(context: CompanySource): BudgetHermes {
     },
     setRoutine: async (botId, routine, enabled) => {
       await run(botId, { op: "enable", routine, enabled });
+    },
+    missed: async (botId, held) => {
+      const result = await run(botId, { op: "missed", held: [...held] });
+      if (result.op !== "missed") throw new BindingError("mismatch");
+      return result.runs;
+    },
+    leaveOut: async (botId, routine) => {
+      await run(botId, { op: "leaveOut", routine });
     },
     botName: async (botId) =>
       (await companyDirectory(context)).bots.find((bot) => bot.id === botId)?.name ?? null,
@@ -766,13 +790,100 @@ export class BudgetDesk extends CompanyDesk {
   private notePause(hermes: BudgetHermes) {
     const deliver = this.pauseTail.then(async () => {
       const decision = await latestPause(this.db);
+      // Hermes makes up for missed runs as soon as the pause ends, so they are taken out before.
+      if (decision && !decision.paused && (await hermes.pauses(null)).includes("paused"))
+        await Promise.all(
+          (await hermes.bots()).map((botId) =>
+            this.noteMissed(hermes, botId, []).catch(() =>
+              this.options.log?.("budget: missed routines were not read"),
+            ),
+          ),
+        );
       const observed = await hermes.pauses(decision?.paused ?? null);
+      await this.settlePleas();
       const seen = JSON.stringify([decision?.id, observed]);
       if (this.pauseSeen !== seen) this.changed();
       this.pauseSeen = seen;
     });
     this.pauseTail = deliver.catch(() => undefined);
     return deliver;
+  }
+
+  // ── What a stop leaves for a person ───────────────────────────────────────
+
+  /** Asks the owners to let the Bot work again; false when nothing holds it. */
+  async askOwner(person: { id: string; name: string }, botId: string): Promise<boolean> {
+    const everyBot = !!(await latestPause(this.db))?.paused;
+    if (!everyBot && !(await this.stoppedBy(botId))) return false;
+    const first = await askOwners(this.db, everyBot ? EVERY_BOT : botId, person.id, this.now());
+    this.changed();
+    if (!first) return true;
+    try {
+      const botName = everyBot
+        ? ""
+        : ((await (await this.hermes()).botName(botId).catch(() => null)) ?? "");
+      await notifierFor(this.db).hear({
+        kind: "note",
+        fact: {
+          kind: "plea",
+          botId: everyBot ? "" : botId,
+          botName,
+          who: person.name,
+          forOwner: true,
+        },
+      });
+    } catch (error) {
+      this.options.log?.(`budget: owners were not told (${String(error)})`);
+    }
+    return true;
+  }
+
+  /** What people ask the owners, for Bots something still holds. */
+  async pleas(): Promise<WorkPlea[]> {
+    const held = await this.heldNow();
+    return (await openPleas(this.db)).filter(({ botId }) => held.has(botId ?? EVERY_BOT));
+  }
+
+  /** The routines whose time passed during a stop that is over. */
+  async missed(): Promise<MissedRoutines[]> {
+    const held = await this.heldNow();
+    const byBot = new Map<string, MissedRoutines>();
+    if (held.has(EVERY_BOT)) return [];
+    for (const { botId, routineId, name, dueAt } of await missedRuns(this.db, this.now())) {
+      if (held.has(botId)) continue;
+      const bot = byBot.get(botId) ?? { botId, routines: [] };
+      bot.routines.push({ id: routineId, name, dueAt: dueAt.getTime() });
+      byBot.set(botId, bot);
+    }
+    return [...byBot.values()];
+  }
+
+  async leaveMissed(botId: string, routineId?: string): Promise<boolean> {
+    const left = await leaveMissed(this.db, botId, routineId);
+    if (left) this.changed();
+    return left;
+  }
+
+  /** The Bots a stop holds, and `EVERY_BOT` while the workspace is paused. */
+  private async heldNow(): Promise<Set<string>> {
+    const held = new Set((await activeStops(this.db)).flatMap(({ botId }) => botId ?? []));
+    if ((await latestPause(this.db))?.paused) held.add(EVERY_BOT);
+    return held;
+  }
+
+  private async settlePleas(): Promise<void> {
+    if (await closePleas(this.db, await this.heldNow())) this.changed();
+  }
+
+  /** Lists what the Bot missed for a person to decide on, before Hermes could make up for it. */
+  private async noteMissed(
+    hermes: BudgetHermes,
+    botId: string,
+    held: readonly string[],
+  ): Promise<void> {
+    const runs = await hermes.missed(botId, held);
+    await keepMissed(this.db, botId, runs, this.now());
+    for (const { id } of runs) if (!held.includes(id)) await hermes.leaveOut(botId, id);
   }
 
   private async pauseView(): Promise<Pick<BudgetState, "paused" | "pauseDelivery">> {
@@ -1065,6 +1176,7 @@ export class BudgetDesk extends CompanyDesk {
           }
           if (entries.length > 1) await save();
         } else {
+          await this.noteMissed(hermes, botId, [...routines]);
           await hermes.resume(botId);
           for (const id of routines) await hermes.setRoutine(botId, id, true);
           for (const card of cards)
@@ -1087,6 +1199,7 @@ export class BudgetDesk extends CompanyDesk {
       if (!confirmed || previous?.workEnded !== workEnded || previous?.status !== status)
         this.changed();
     }
+    await this.settlePleas();
   }
 
   /**

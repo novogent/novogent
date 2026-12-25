@@ -85,6 +85,7 @@ import { orpc } from "@/utils/orpc";
 
 import "./chat.css";
 import { AskCard } from "./ask-card";
+import { HeldNote } from "./ask-owner";
 import { BranchContext } from "./branch";
 import { CarryCard } from "./carry-card";
 import { WaitCards } from "./wait-cards";
@@ -601,6 +602,17 @@ export function ChatScreen({
   useEffect(() => {
     shownChat.current = draftKey;
   }, [draftKey]);
+  const keepLater = async (text: string, files: StagedFile[], sendAt?: number) => {
+    const picked = files.flatMap(({ file }) => (file instanceof File ? [file] : []));
+    const kept = await setLater(draftKey, {
+      text,
+      files: picked,
+      ...(sendAt === undefined ? {} : { sendAt }),
+    });
+    // Files that did not go come back only to the box they were in.
+    if (!kept && shownChat.current === draftKey) composer.current?.addFiles(picked);
+    return kept;
+  };
   const compose = useChatCompose({
     chatKey: draftKey,
     chat,
@@ -610,13 +622,8 @@ export function ChatScreen({
     put: putDraft,
     onSent: stick,
     onModel: openModel,
-    onLater: async (text, files, at) => {
-      const picked = files.flatMap(({ file }) => (file instanceof File ? [file] : []));
-      const kept = await setLater(draftKey, { text, files: picked, sendAt: at });
-      // Files that did not go come back only to the box they were in.
-      if (!kept && shownChat.current === draftKey) composer.current?.addFiles(picked);
-      return kept;
-    },
+    onLater: keepLater,
+    ...(paused || stoppedBy ? { onHold: keepLater } : {}),
     onModelRefused: () =>
       void toast(t("botPage.notGiven.title", { name }), {
         description: t("botPage.notGiven.body"),
@@ -913,9 +920,13 @@ export function ChatScreen({
               ) : null}
               <WaitCards botId={botId} topic={topic} name={name} />
               {paused ? (
-                <PausedNotice />
+                <PausedNotice>
+                  <HeldNote botId={botId} everyBot />
+                </PausedNotice>
               ) : stoppedBy ? (
-                <BudgetNote by={stoppedBy} name={name} />
+                <BudgetNote by={stoppedBy} name={name}>
+                  <HeldNote botId={botId} />
+                </BudgetNote>
               ) : problem ? (
                 <ErrorNote {...problem} />
               ) : null}

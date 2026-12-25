@@ -2,6 +2,8 @@ import type { Database } from "@novogent/db";
 import { call, ORPCError } from "@orpc/server";
 
 import { currentPerson } from "../access/access";
+import { BindingError } from "../company/bindings";
+import { budgetDesk } from "../company/budget";
 import type { Context, Person, ServerContext } from "../context";
 import type { Upload } from "../schemas/chat";
 import { conversationPlace, type ConversationPlace } from "../schemas/conversation";
@@ -142,6 +144,17 @@ async function send(server: Server, message: LaterTry): Promise<LaterOutcome> {
     : toChat(context, place, message);
 }
 
+/** Whether a stop still holds the chat's Bot; one that is gone lets the send say so. */
+async function mayWork(server: Server, chat: string): Promise<boolean> {
+  const place = conversationPlace(chat);
+  if (place?.kind !== "chat") return true;
+  try {
+    return await budgetDesk(server).canStart(place.botId);
+  } catch (error) {
+    return error instanceof BindingError && ["unknown", "removed"].includes(error.reason);
+  }
+}
+
 const desks = new WeakMap<Database, LaterDesk>();
 
 /** The company's one desk; it sends nothing by itself until the server starts it. */
@@ -150,7 +163,12 @@ export function laterDesk(source: Server, log?: (line: string) => void): LaterDe
   if (!desk) {
     const { db, hermes, installations, trustedOrigins } = source;
     const server: Server = { db, hermes, installations, trustedOrigins };
-    desk = new LaterDesk({ db, log, send: (message) => send(server, message) });
+    desk = new LaterDesk({
+      db,
+      log,
+      send: (message) => send(server, message),
+      mayWork: (chat) => mayWork(server, chat),
+    });
     desks.set(db, desk);
   }
   return desk;

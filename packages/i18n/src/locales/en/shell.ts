@@ -86,6 +86,21 @@ export const shell = {
         card: "In the task “{{name}}” you kept trying the same step ({{step}}). Do this instead: ",
       },
     },
+    plea: {
+      title: "{{name}} is stopped",
+      asks_one: "{{names}} asks you to let it work again.",
+      asks_other: "{{names}} ask you to let it work again.",
+      asksEveryBot_one: "{{names}} asks you to let the Bots work again.",
+      asksEveryBot_other: "{{names}} ask you to let the Bots work again.",
+      resume: "Let it work again",
+      resumeEveryBot: "Let the Bots work again",
+      raise: "Raise the limit",
+    },
+    missed: {
+      title: "{{name}} is working again",
+      body: "These didn’t run while it was stopped, and they don’t make up for it by themselves:",
+      due: "Was due {{when}}",
+    },
     repair: {
       /** The first page or press that puts each cause right. */
       fix: {

@@ -48,6 +48,7 @@ export function useChatCompose({
   onModel,
   onModelRefused,
   onLater,
+  onHold,
 }: {
   /** Names the open chat, so what was begun in one is not finished in another. */
   chatKey: string;
@@ -68,6 +69,8 @@ export function useChatCompose({
   onModelRefused: () => void;
   /** Keeps a message for its time; false when it was not kept, and it then comes back. */
   onLater?: (text: string, files: StagedFile[], at: number) => Promise<boolean>;
+  /** Given while a stop holds the Bot: keeps a message until it may work, false as for `onLater`. */
+  onHold?: (text: string, files: StagedFile[]) => Promise<boolean>;
 }) {
   const { t } = useTranslation();
   const { tell } = useApi();
@@ -190,6 +193,17 @@ export function useChatCompose({
       background(words, files);
       return;
     }
+    const keep = (kept: Promise<boolean> | undefined) => {
+      clear();
+      setCarriedAt(null);
+      void kept?.then((done) => {
+        if (done) return;
+        // What was written since the files began to go up stays, under what came back.
+        const since = openChat.current === chatKey ? now.current.trim() : "";
+        setText(since ? `${words}\n\n${since}` : words);
+        setQuotes((held) => [...quotes, ...held]);
+      });
+    };
     const slash = files.length === 0 ? parseSlash(words) : null;
     if (typeof how === "object") {
       const command =
@@ -201,15 +215,7 @@ export function useChatCompose({
         tell({ text: t("chat.later.noCommands") });
         return;
       }
-      clear();
-      setCarriedAt(null);
-      void onLater?.(withQuotes(quotes, words, sending), files, how.at).then((kept) => {
-        if (kept) return;
-        // What was written since the files began to go up stays, under what came back.
-        const since = openChat.current === chatKey ? now.current.trim() : "";
-        setText(since ? `${words}\n\n${since}` : words);
-        setQuotes((held) => [...quotes, ...held]);
-      });
+      keep(onLater?.(withQuotes(quotes, words, sending), files, how.at));
       return;
     }
     if (slash && (OWN.has(slash.name) || commands.some(({ name }) => name === slash.name))) {
@@ -248,6 +254,10 @@ export function useChatCompose({
     }
     if (slash && UNAVAILABLE_COMMANDS.has(slash.name)) {
       tell({ text: t("chat.commands.unavailable", { name: slash.name }) });
+      return;
+    }
+    if (onHold) {
+      keep(onHold(withQuotes(quotes, words, sending), files));
       return;
     }
     clear();

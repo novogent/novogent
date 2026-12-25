@@ -34,7 +34,8 @@ const AS_IT_IS: LaterWords = { shown: (text) => text, sent: (text) => text };
 
 /**
  * The person's messages for later over the message box of the chat they go to: what waits with its
- * time, what could not go with the reason, and what went late. Nobody else sees them.
+ * time or for a stopped Bot, what could not go with the reason, and what went late. Nobody else
+ * sees them.
  */
 export function LaterStrip({
   chat,
@@ -49,14 +50,14 @@ export function LaterStrip({
 }) {
   const { t } = useTranslation();
   const { moment } = useRoutineWords();
-  const { waiting, late, unsent } = useLaterMessages(chat);
+  const { waiting, held, late, unsent } = useLaterMessages(chat);
   const later = useLater(audience);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<LaterMessage | null>(null);
   const [moving, setMoving] = useState<LaterMessage | null>(null);
   const listId = useId();
   const [next] = waiting;
-  if (!next && late.length + unsent.length === 0) return null;
+  if (!next && held.length + late.length + unsent.length === 0) return null;
   const folded = waiting.length > 1 && !open;
   const row = (message: LaterMessage) => (
     <LaterRow
@@ -99,6 +100,7 @@ export function LaterStrip({
           </li>
         ))}
       </ul>
+      <ul>{held.map(row)}</ul>
       {next && waiting.length > 1 ? (
         <Button
           variant="accent"
@@ -161,13 +163,16 @@ function LaterRow({
   const why = useLaterWhy();
   const { id, state, problem, sendAt, files } = message;
   const unsent = state === "unsent";
+  const held = state === "held";
   const count = files.length ? t("chat.later.files", { count: files.length }) : "";
   const line = readableLine(text) || text || count;
   const about = unsent
     ? t("chat.later.notSent", { why: why(problem) })
     : state === "sending"
       ? t("chat.later.sending")
-      : t("chat.later.goes", { when: moment(sendAt) });
+      : held
+        ? t("chat.held.waits")
+        : t("chat.later.goes", { when: moment(sendAt) });
   return (
     <li
       data-later-message={id}
@@ -202,12 +207,20 @@ function LaterRow({
           <MenuItem data-action="later-edit" icon={<Pencil aria-hidden />} onClick={onEdit}>
             {t("chat.later.edit")}
           </MenuItem>
-          <MenuItem data-action="later-now" icon={<ArrowUp aria-hidden />} onClick={onNow}>
-            {t("chat.sendNow")}
-          </MenuItem>
-          <MenuItem data-action="later-move" icon={<CalendarClock aria-hidden />} onClick={onMove}>
-            {t("chat.later.move")}
-          </MenuItem>
+          {held ? null : (
+            <>
+              <MenuItem data-action="later-now" icon={<ArrowUp aria-hidden />} onClick={onNow}>
+                {t("chat.sendNow")}
+              </MenuItem>
+              <MenuItem
+                data-action="later-move"
+                icon={<CalendarClock aria-hidden />}
+                onClick={onMove}
+              >
+                {t("chat.later.move")}
+              </MenuItem>
+            </>
+          )}
           <MenuItem data-action="later-take-back" icon={<Undo2 aria-hidden />} onClick={onTakeBack}>
             {t("chat.takeBack")}
           </MenuItem>

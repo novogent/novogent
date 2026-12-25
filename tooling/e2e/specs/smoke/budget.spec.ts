@@ -28,9 +28,9 @@ const fixtures = useDevelopmentBots();
 
 // Budgets (ADR-024) on the development Hermes with the fake model, which declares a price, so
 // Hermes estimates every call at $0.04. A Bot this spec makes gets a tiny budget and is driven
-// past it in its chat: people are told at the warning share and when it stops, a new message is
-// refused, its due routine and waiting card do not start, and letting it work again or raising
-// the budget lifts the stop. The company budget is set only far above any spend: a company stop
+// past it in its chat: people are told at the warning share and when it stops, a new message waits
+// for it, its due routine and waiting card do not start, and letting it work again or raising the
+// budget lifts the stop. A member asks the owner for a stopped Bot, whose answer comes by itself. The company budget is set only far above any spend: a company stop
 // would write Hermes's stop into every Bot of the development home. Elements are found by id,
 // name, value and data attributes, never by translated text.
 
@@ -119,6 +119,8 @@ const toast = (page: Page) => page.locator("[data-sonner-toast]");
 const editor = (page: Page) => page.locator("form[data-budget-editor]");
 const botRow = (page: Page) => page.locator(`[id="budget-bot-${testBotId}"]`);
 const companyRow = (page: Page) => page.locator("#budget-company");
+/** The messages that wait for the stopped Bot. */
+const held = (page: Page) => page.locator('[data-later-message][data-state="held"]');
 const settled = (page: Page) =>
   expect(log(page).locator('article[aria-busy="true"]')).toHaveCount(0, { timeout: 120_000 });
 
@@ -135,7 +137,13 @@ async function openChat(page: Page): Promise<void> {
 async function say(page: Page, text: string): Promise<void> {
   await composer(page).fill(text);
   await composer(page).press("Enter");
-  await expect(log(page).getByText(text, { exact: true }).last()).toBeVisible({ timeout: 30_000 });
+  // A stop that lands meanwhile keeps the message over the box instead.
+  await expect(
+    log(page)
+      .getByText(text, { exact: true })
+      .or(held(page).getByText(text, { exact: true }))
+      .last(),
+  ).toBeVisible({ timeout: 30_000 });
   await settled(page);
 }
 
@@ -344,15 +352,19 @@ test("the Bot is told about at its warning share and stopped at its limit, and i
     expect(notes().at(-1)).toMatchObject({ href: "/company/budget" });
     expect(String(notes()[0]?.title)).toContain(`Purse ${tag}`);
 
-    // The chat says why, and a new message is refused with that reason.
+    // The chat says why, and a new message waits over the box until the Bot works again.
     await expect(page.locator("#budget-note")).toBeVisible({ timeout: 30_000 });
     await composer(page).fill(`After the stop ${tag}`);
     await composer(page).press("Enter");
-    await expect(log(page).getByText(`After the stop ${tag}`, { exact: true })).toBeVisible();
+    await expect(held(page).filter({ hasText: `After the stop ${tag}` })).toBeVisible();
+    await expect(
+      page.locator('#budget-note [data-action="ask-owner"]'),
+      "an owner ends the stop instead of asking for it",
+    ).toHaveCount(0);
     await expect(page.locator("#budget-note a[href='/company/budget']")).toBeVisible();
     const replies = await log(page).locator("article").count();
     await page.waitForTimeout(3_000);
-    expect(await log(page).locator("article").count(), "no reply to a refused message").toBe(
+    expect(await log(page).locator("article").count(), "no reply to a message that waits").toBe(
       replies,
     );
     await capture("chat-budget-stopped", async (each) => {
@@ -483,6 +495,11 @@ test("letting the Bot work again or raising its budget lifts the stop, and its w
 
   await openChat(page);
   await expect(page.locator("#budget-note")).toHaveCount(0);
+  await expect(log(page).getByText(`After the stop ${tag}`, { exact: true })).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(held(page)).toHaveCount(0);
+  await settled(page);
   await say(page, `Back at work ${tag}`);
   await expect(log(page).locator("article").last()).toContainText("Fake reply");
 
@@ -500,6 +517,94 @@ test("letting the Bot work again or raising its budget lifts the stop, and its w
   await setBudget(page, `[id="budget-bot-${testBotId}"]`, "100", "80");
   await expect(botRow(page)).not.toHaveAttribute("data-stopped", /./, { timeout: 30_000 });
   expect(botSpend(await budgetNow(stack, cookies))?.stoppedBy).toBeNull();
+});
+
+test("a member's messages to a stopped Bot are answered in order once the owner lets it work", async ({
+  page,
+  browser,
+  owner,
+  stack,
+  capture,
+}) => {
+  const { cookies } = await owner.session();
+  const name = `Smoke asker ${tag}`;
+  const member = await signUp(
+    stack,
+    newCredentials(name),
+    await createInvitationToken(stack, cookies, name),
+  );
+  const context = await browser.newContext({
+    baseURL: stack.web,
+    serviceWorkers: "block",
+    storageState: { cookies: member, origins: [] },
+  });
+  const first = `First while stopped ${tag}`;
+  const second = `Second while stopped ${tag}`;
+  try {
+    await rpc(
+      stack,
+      "budget/set",
+      { team: null, botId: testBotId, limitCents: 21, warnPercent: 50 },
+      cookies,
+    );
+    await expect
+      .poll(async () => botSpend(await budgetNow(stack, cookies))?.stoppedBy, { timeout: 45_000 })
+      .toBe("bot");
+    const view = await context.newPage();
+    await openChat(view);
+    await expect(view.locator("#budget-note")).toBeVisible({ timeout: 30_000 });
+    for (const text of [first, second]) {
+      await composer(view).fill(text);
+      await composer(view).press("Enter");
+      await expect(held(view).filter({ hasText: text })).toBeVisible({ timeout: 30_000 });
+    }
+    await view.locator('#budget-note [data-action="ask-owner"]').click();
+    await expect(view.locator("#budget-note [data-asked]")).toBeVisible({ timeout: 30_000 });
+    await context.close();
+
+    const plea = (each: Page) => each.locator(`[data-plea="${testBotId}"]`);
+    await page.goto("/waiting");
+    await expect(plea(page)).toHaveCount(1, { timeout: 60_000 });
+    await expect(plea(page)).toContainText(name);
+    await expect(plea(page).locator('[data-action="raise-limit"]')).toBeVisible();
+    await capture("for-you-plea", async (each) => {
+      await each.goto("/waiting");
+      await expect(plea(each)).toBeVisible({ timeout: 60_000 });
+    });
+    await plea(page).locator('[data-action="let-work"]').click();
+    await expect(plea(page)).toHaveCount(0, { timeout: 60_000 });
+
+    // The member is away; both messages went and were answered, the first one first.
+    await expect
+      .poll(async () => JSON.stringify(await rpc(stack, "later/list", undefined, member)), {
+        timeout: 120_000,
+      })
+      .not.toContain(`while stopped ${tag}`);
+    const again = await browser.newContext({
+      baseURL: stack.web,
+      serviceWorkers: "block",
+      storageState: { cookies: member, origins: [] },
+    });
+    try {
+      const back = await again.newPage();
+      await openChat(back);
+      await expect(log(back).getByText(second, { exact: true })).toBeVisible({ timeout: 60_000 });
+      await settled(back);
+      const said = (await log(back).textContent()) ?? "";
+      expect(said.indexOf(first)).toBeGreaterThanOrEqual(0);
+      expect(said.indexOf(first)).toBeLessThan(said.indexOf(second));
+      await expect(log(back).locator("article").last()).toContainText("Fake reply");
+    } finally {
+      await again.close();
+    }
+  } finally {
+    await rpc(
+      stack,
+      "budget/set",
+      { team: null, botId: testBotId, limitCents: 10_000, warnPercent: 80 },
+      cookies,
+    );
+  }
 });
 
 test("a team budget from the organization chart stops the Bots under its lead until it is removed", async ({

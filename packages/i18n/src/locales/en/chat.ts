@@ -139,14 +139,23 @@ export const chat = {
   notKeptApart:
     "Not sent. The computer {{name}} runs on didn’t confirm the settings that protect your chats. Try again in a minute.",
   notTaken: "{{name}} finished that reply before your message reached it, so it wasn’t sent.",
-  budgetStopped: "{{name}} reached its budget for this month, so it takes no new messages.",
+  budgetStopped: "{{name}} reached its budget for this month, so it isn’t working now.",
   budgetStoppedCompany:
-    "The workspace reached its budget for this month, so {{name}} takes no new messages.",
+    "The workspace reached its budget for this month, so {{name}} isn’t working now.",
   budgetStoppedTeam:
-    "{{name}} takes no new messages: the team it belongs to reached its budget for this month.",
+    "The team {{name}} belongs to reached its budget for this month, so it isn’t working now.",
   planStopped:
-    "The subscription {{name}} runs on is down to the share kept back, so it takes no new messages until the subscription renews.",
+    "The subscription {{name}} runs on is down to the share kept back, so it isn’t working until the subscription renews.",
   budgetOpen: "Open Budget",
+  held: {
+    note: "What you send now waits here and goes out once it works again.",
+    noteEveryBot: "What you send now waits here and goes out once the Bots work again.",
+    kept: "Your message is kept. It goes out once the Bot works again.",
+    waits: "Goes out once the Bot works again",
+    ask: "Ask an owner",
+    asked: "The owners know that you’re waiting.",
+    askFailed: "The owners weren’t asked. Try again.",
+  },
   stopped: "Stopped",
   failed: "{{name}} couldn’t finish this reply.",
   failedDetail: "Hermes said: {{message}}",

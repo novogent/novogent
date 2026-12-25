@@ -139,14 +139,24 @@ export const chat: Catalog["chat"] = {
   notKeptApart:
     "Gönderilmedi. {{name}} Bot’unun çalıştığı bilgisayar, sohbetlerini koruyan ayarları doğrulamadı. Bir dakika sonra yeniden dene.",
   notTaken: "{{name}} mesajın ulaşmadan o cevabı bitirdi, bu yüzden mesajın gönderilmedi.",
-  budgetStopped: "{{name}} bu ayki bütçesine ulaştı, bu yüzden yeni mesaj almıyor.",
+  budgetStopped: "{{name}} bu ayki bütçesine ulaştı, bu yüzden şu an çalışmıyor.",
   budgetStoppedCompany:
-    "Çalışma alanı bu ayki bütçesine ulaştı, bu yüzden {{name}} yeni mesaj almıyor.",
+    "Çalışma alanı bu ayki bütçesine ulaştı, bu yüzden {{name}} şu an çalışmıyor.",
   budgetStoppedTeam:
-    "Bağlı olduğu ekibin bu ayki bütçesi doldu, bu yüzden {{name}} yeni mesaj almıyor.",
+    "Bağlı olduğu ekibin bu ayki bütçesi doldu, bu yüzden {{name}} şu an çalışmıyor.",
   planStopped:
-    "{{name}} için kullanılan abonelikte yalnızca ayrılan pay kaldı. Abonelik yenilenene kadar yeni mesaj almıyor.",
+    "{{name}} için kullanılan abonelikte yalnızca ayrılan pay kaldı. Abonelik yenilenene kadar çalışmıyor.",
   budgetOpen: "Bütçeyi aç",
+  held: {
+    note: "Şimdi gönderdiklerin burada bekler ve yeniden çalışmaya başlayınca gider.",
+    noteEveryBot:
+      "Şimdi gönderdiklerin burada bekler ve Bot’lar yeniden çalışmaya başlayınca gider.",
+    kept: "Mesajın saklandı. Bot yeniden çalışmaya başlayınca gidecek.",
+    waits: "Bot yeniden çalışmaya başlayınca gidecek",
+    ask: "Bir sahibe sor",
+    asked: "Beklediğini sahipler biliyor.",
+    askFailed: "Sahiplere sorulamadı. Tekrar dene.",
+  },
   stopped: "Durduruldu",
   failed: "{{name}} bu cevabı bitiremedi.",
   failedDetail: "Hermes’in dediği: {{message}}",

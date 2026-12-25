@@ -18,6 +18,12 @@ const cronScheduleSchema = z.object({
   display: text,
 });
 
+/** When a job that has not run since was due; null while its time is still to come. */
+export function overdueSince({ next_run_at }: Pick<CronJob, "next_run_at">, now: number) {
+  const due = Date.parse(next_run_at ?? "");
+  return due <= now ? due : null;
+}
+
 /** The string Hermes parses back into this schedule; null for one that runs once or is unreadable. */
 function repeating(schedule: z.infer<typeof cronScheduleSchema> | null | undefined): string | null {
   if (schedule?.kind === "cron") return schedule.expr ?? null;
@@ -446,6 +452,16 @@ export class HermesRoutines {
     });
     const schedule = enabled && skipMissed ? repeating(job.schedule) : null;
     return schedule ? this.update(profile, id, { schedule }) : job;
+  }
+
+  /**
+   * Leaves out a run that came due while the profile was stopped, before Hermes makes up for it: a
+   * repeating job goes on at its next time, and one that runs once is turned off instead of dropped.
+   */
+  async leaveOut(profile: string, id: string): Promise<void> {
+    const schedule = repeating((await this.get(profile, id)).schedule);
+    if (schedule) await this.update(profile, id, { schedule });
+    else await this.setEnabled(profile, id, false);
   }
 
   /**

@@ -48,6 +48,8 @@ const MAX_TIMER_MS = 6 * HOUR_MS;
 /** A Bot whose Hermes is away is tried again this often, this many times. */
 const AGAIN_MS = 30_000;
 const AGAIN_TIMES = 20;
+/** How often a stopped Bot is looked at while a message waits for it; its release hurries this. */
+const HELD_MS = 60_000;
 
 type Row = typeof laterMessage.$inferSelect;
 
@@ -88,6 +90,8 @@ export type LaterOutcome =
 export interface LaterOptions {
   db: Database;
   send(attempt: LaterTry): Promise<LaterOutcome>;
+  /** Whether the chat's Bot may work now, so that what is held for it can go. */
+  mayWork?(chat: string): Promise<boolean>;
   now?: () => number;
   log?: (line: string) => void;
 }
@@ -141,6 +145,11 @@ export class LaterDesk {
     this.timer = null;
   }
 
+  /** Some Bot may have been let work again. */
+  hurry(): void {
+    if (!this.stopped) this.wake();
+  }
+
   /** The person's messages that wait, went late or did not go, the next first. */
   async list(userId: string): Promise<LaterMessage[]> {
     const rows = await this.db
@@ -166,12 +175,15 @@ export class LaterDesk {
     return kept;
   }
 
+  /** Without `sendAt` it goes once the chat's stopped Bot may work, which it may do already. */
   async set(
     userId: string,
-    given: { chat: string; text: string; files: string[]; audience?: string; sendAt: number },
+    given: { chat: string; text: string; files: string[]; audience?: string; sendAt?: number },
   ): Promise<LaterMessage> {
-    requirePutOffTime(given.sendAt, this.now());
     const { files, sendAt, ...fields } = given;
+    if (sendAt !== undefined) requirePutOffTime(sendAt, this.now());
+    else if (isGroup(given.chat)) throw new LaterRefused("A group's message needs a time");
+    const at = new Date(sendAt ?? this.now());
     if (!given.text && files.length === 0) throw new LaterRefused("Nothing to send");
     const row = await this.db.transaction(async (tx) => {
       const [held] = await tx
@@ -181,7 +193,13 @@ export class LaterDesk {
       if ((held?.open ?? 0) >= LATER_MAX) throw new TooManyLater();
       const [made] = await tx
         .insert(laterMessage)
-        .values({ ...fields, id: newId(), userId, sendAt: new Date(sendAt) })
+        .values({
+          ...fields,
+          id: newId(),
+          userId,
+          sendAt: at,
+          ...(sendAt === undefined ? { state: "held" as const, heldSince: at } : {}),
+        })
         .returning();
       if (!made) throw new Error("The message was not kept");
       const sizes: number[] = [];
@@ -229,7 +247,12 @@ export class LaterDesk {
       ...(audience === undefined ? {} : { audience }),
       ...(sendAt === undefined
         ? {}
-        : { sendAt: new Date(sendAt), state: "waiting" as const, problem: null }),
+        : {
+            sendAt: new Date(sendAt),
+            state: "waiting" as const,
+            problem: null,
+            heldSince: null,
+          }),
     });
     if (!next) throw new LaterOnItsWay(id);
     this.wake();
@@ -251,8 +274,8 @@ export class LaterDesk {
       return null;
     }
     const problem = outcome.kind === "again" ? "unreachable" : outcome.problem;
-    const waits = row.state === "waiting" && problem !== "unknown";
-    await this.put(claimed, waits ? { state: "waiting" } : { state: "unsent", problem });
+    const waits = row.state !== "unsent" && problem !== "unknown";
+    await this.put(claimed, waits ? { state: row.state } : { state: "unsent", problem });
     if (waits) this.wake();
     return problem;
   }
@@ -337,6 +360,7 @@ export class LaterDesk {
   private async look(): Promise<void> {
     if (this.stopped) return;
     await this.drop();
+    await this.release();
     const now = this.now();
     const due = await this.db
       .select()
@@ -368,6 +392,25 @@ export class LaterDesk {
     if (going.length > 0) await this.schedule();
   }
 
+  /**
+   * Lets the messages of a Bot that may work again go, in their order. One older than a day asks
+   * its writer first, since what it says may no longer hold.
+   */
+  private async release(): Promise<void> {
+    const held = await this.db
+      .select()
+      .from(laterMessage)
+      .where(and(eq(laterMessage.state, "held"), isNull(laterMessage.takenAt)));
+    const free = new Map<string, boolean>();
+    for (const row of held) {
+      const { chat, sendAt } = row;
+      if (!free.has(chat)) free.set(chat, (await this.options.mayWork?.(chat)) ?? true);
+      if (!free.get(chat)) continue;
+      if (this.now() - sendAt.getTime() >= TOO_LATE_MS) await this.keep(row, "old");
+      else await this.put(row, { state: "waiting" });
+    }
+  }
+
   private async schedule(): Promise<void> {
     if (this.stopped) return;
     const rows = await this.db
@@ -376,16 +419,21 @@ export class LaterDesk {
         userId: laterMessage.userId,
         chat: laterMessage.chat,
         at: laterMessage.sendAt,
+        state: laterMessage.state,
       })
       .from(laterMessage)
-      .where(and(eq(laterMessage.state, "waiting"), isNull(laterMessage.takenAt)));
+      .where(and(inArray(laterMessage.state, ["waiting", "held"]), isNull(laterMessage.takenAt)));
     if (this.stopped) return;
     const waiting = rows.filter((row) => !this.busy.has(lineOf(row)));
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
     if (waiting.length === 0) return;
     const next = Math.min(
-      ...waiting.map(({ id, at }) => Math.max(at.getTime(), this.tries.get(id)?.next ?? 0)),
+      ...waiting.map(({ id, at, state }) =>
+        state === "held"
+          ? this.now() + HELD_MS
+          : Math.max(at.getTime(), this.tries.get(id)?.next ?? 0),
+      ),
     );
     this.timer = setTimeout(
       () => this.wake(),
@@ -395,18 +443,27 @@ export class LaterDesk {
   }
 
   private async go(row: Row): Promise<void> {
-    if (this.now() - row.sendAt.getTime() >= TOO_LATE_MS) return this.keep(row, "missed");
+    if (this.now() - row.sendAt.getTime() >= TOO_LATE_MS)
+      return this.keep(row, row.heldSince ? "old" : "missed");
     const claimed = await this.put(row, { state: "sending" });
     if (!claimed) return;
     const outcome = await this.send(claimed);
     if (outcome.kind === "sent") {
       this.tries.delete(row.id);
-      if (this.now() - row.sendAt.getTime() < LATE_MS) return this.gone(claimed);
+      // One held for a stopped Bot was never meant for a moment, so it is not late.
+      if (row.heldSince || this.now() - row.sendAt.getTime() < LATE_MS) return this.gone(claimed);
       await this.put(claimed, { state: "late" });
       await this.db.delete(laterFile).where(eq(laterFile.messageId, row.id));
       return;
     }
-    if (outcome.kind === "problem") return this.keep(claimed, outcome.problem);
+    if (outcome.kind === "problem") {
+      const { problem } = outcome;
+      // Stopped again before it went: it goes back to waiting for the Bot.
+      if (row.heldSince && (problem === "paused" || problem === "budget"))
+        await this.put(claimed, { state: "held" });
+      else await this.keep(claimed, problem);
+      return;
+    }
     const times = (this.tries.get(row.id)?.times ?? 0) + 1;
     if (times >= AGAIN_TIMES) return this.keep(claimed, "unreachable");
     this.tries.set(row.id, { times, next: this.now() + AGAIN_MS });

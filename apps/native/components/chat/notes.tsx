@@ -1,6 +1,6 @@
 import type { TurnFailure } from "@novogent/api/schemas/turn-failure";
 import { type Aside, type BudgetStopper, hasFormatting } from "@novogent/core";
-import { useApi, useFailedWords } from "@novogent/core/queries";
+import { useApi, useFailedWords, useStopWords } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui-native/components/button";
 import { Icon } from "@novogent/ui-native/components/icon";
@@ -28,6 +28,7 @@ import { Markdown, MONO } from "./markdown";
  */
 export function BudgetNote({ by, name }: { by: BudgetStopper; name: string }) {
   const { t } = useTranslation();
+  const words = useStopWords();
   return (
     <Notice
       tone="danger"
@@ -38,13 +39,7 @@ export function BudgetNote({ by, name }: { by: BudgetStopper; name: string }) {
         </Button>
       }
     >
-      {by === "company"
-        ? t("chat.budgetStoppedCompany", { name })
-        : by === "team"
-          ? t("chat.budgetStoppedTeam", { name })
-          : by === "plan"
-            ? t("chat.planStopped", { name })
-            : t("chat.budgetStopped", { name })}
+      {words(by, name)}
     </Notice>
   );
 }

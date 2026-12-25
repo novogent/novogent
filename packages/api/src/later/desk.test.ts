@@ -107,6 +107,56 @@ test("a message more than a day past its time is kept instead of sent", async ()
   assert.equal((await desk.list("deniz"))[0]?.problem, "missed");
 });
 
+/** A desk whose Bot works or not as `bot.works` says. */
+function heldDesk() {
+  const clock = { now: START };
+  const bot = { works: false };
+  const went: string[] = [];
+  const desk = new LaterDesk({
+    db: store.db,
+    now: () => clock.now,
+    mayWork: async () => bot.works,
+    send: async ({ text }) => {
+      went.push(text);
+      return { kind: "sent" };
+    },
+  });
+  return { clock, bot, went, desk };
+}
+
+test("messages to a stopped Bot go in order once it may work, without being called late", async () => {
+  const { clock, bot, went, desk } = heldDesk();
+  await desk.set("deniz", { chat: ada, text: "First", files: [] });
+  clock.now += 1000;
+  await desk.set("deniz", { chat: ada, text: "Second", files: [] });
+  clock.now += HOUR;
+  await desk.start();
+  assert.deepEqual(went, []);
+  assert.deepEqual(
+    (await desk.list("deniz")).map(({ state }) => state),
+    ["held", "held"],
+  );
+  bot.works = true;
+  await desk.start();
+  desk.stop();
+  assert.deepEqual(went, ["First", "Second"]);
+  assert.deepEqual(await desk.list("deniz"), []);
+});
+
+test("a message held for more than a day asks its writer first, and a group's needs a time", async () => {
+  const { clock, bot, went, desk } = heldDesk();
+  await desk.set("deniz", { chat: ada, text: "For today's meeting", files: [] });
+  clock.now += 25 * HOUR;
+  bot.works = true;
+  await desk.start();
+  const [kept] = await desk.list("deniz");
+  assert.deepEqual([kept?.state, kept?.problem, went], ["unsent", "old", []]);
+  assert.equal(await desk.sendNow("deniz", kept?.id ?? ""), null);
+  desk.stop();
+  assert.deepEqual(went, ["For today's meeting"]);
+  await assert.rejects(desk.set("deniz", { chat: "group/g1", text: "Hello", files: [] }));
+});
+
 test("a try the server broke off in a Bot's chat is never repeated by itself", async () => {
   const { clock, went, make } = deskWith(() => ({ kind: "sent" }));
   const breaks = new LaterDesk({

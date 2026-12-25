@@ -1,6 +1,6 @@
 import type { TurnFailure } from "@novogent/api/schemas/turn-failure";
 import { hasFormatting, type Aside, type BudgetStopper } from "@novogent/core";
-import { useFailedWords } from "@novogent/core/queries";
+import { useAccessStatus, useFailedWords, useStopWords } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants, IconButton } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
@@ -24,11 +24,22 @@ import { Markdown } from "./markdown";
 import { useChatPlace, usePaneId } from "./pane";
 
 /**
- * The Bot is stopped by a budget or by the share of its subscription kept back: it takes no new
- * messages until a person raises the budget or lets it work again, both on the Budget screen.
+ * The Bot is stopped by a budget or by the share of its subscription kept back, until a person
+ * raises the budget or lets it work again, both on the Budget screen, which opens for whoever may.
  */
-export function BudgetNote({ by, name }: { by: BudgetStopper; name: string }) {
+export function BudgetNote({
+  by,
+  name,
+  children,
+}: {
+  by: BudgetStopper;
+  name: string;
+  /** What the stop means for a message. */
+  children?: ReactNode;
+}) {
   const { t } = useTranslation();
+  const words = useStopWords();
+  const { may } = useAccessStatus();
   const noteId = usePaneId("budget-note");
   return (
     <Notice
@@ -36,18 +47,15 @@ export function BudgetNote({ by, name }: { by: BudgetStopper; name: string }) {
       tone="danger"
       icon={<AlertCircle />}
       action={
-        <Link to="/company/budget" className={buttonVariants({ size: "sm" })}>
-          {t("chat.budgetOpen")}
-        </Link>
+        may("budget") ? (
+          <Link to="/company/budget" className={buttonVariants({ size: "sm" })}>
+            {t("chat.budgetOpen")}
+          </Link>
+        ) : null
       }
     >
-      {by === "company"
-        ? t("chat.budgetStoppedCompany", { name })
-        : by === "team"
-          ? t("chat.budgetStoppedTeam", { name })
-          : by === "plan"
-            ? t("chat.planStopped", { name })
-            : t("chat.budgetStopped", { name })}
+      <p>{words(by, name)}</p>
+      {children}
     </Notice>
   );
 }

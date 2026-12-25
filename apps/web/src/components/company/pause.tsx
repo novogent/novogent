@@ -2,10 +2,18 @@ import { usePause, usePauseNotice } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
 import { CirclePause } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { Notice } from "@/components/states";
 
-export function PausedNotice({ className }: { className?: string }) {
+/** `children` follow the facts, in a Bot's chat what the pause means for a message. */
+export function PausedNotice({
+  className,
+  children,
+}: {
+  className?: string;
+  children?: ReactNode;
+}) {
   const { t } = useTranslation();
   const notice = usePauseNotice();
   if (!notice) return null;
@@ -40,6 +48,7 @@ export function PausedNotice({ className }: { className?: string }) {
         {line ? <p className="mt-0.5 text-footnote text-ink-2">{line}</p> : null}
         {unconfirmed ? <p>{unconfirmed}</p> : null}
         {independent ? <p>{independent}</p> : null}
+        {children}
       </Notice>
     </section>
   );

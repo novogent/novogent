@@ -456,7 +456,12 @@ export type NoteFact =
       /** A backup model does the work meanwhile. */
       covered: boolean;
       waits: string[];
-    };
+    }
+  /**
+   * The person `who` asks the owners to let a stopped Bot work again; told for the first who asks.
+   * `botId` and `botName` are empty while the whole workspace is paused.
+   */
+  | { kind: "plea"; botId: string; botName: string; who: string; forOwner: true };
 
 /** What a person hears at the `needs` level: what only a person can give, and the risks. */
 const NEEDS: ReadonlySet<NoteFact["kind"]> = new Set([
@@ -471,6 +476,7 @@ const NEEDS: ReadonlySet<NoteFact["kind"]> = new Set([
   "routineFailed",
   "cardQuiet",
   "repair",
+  "plea",
   "call",
 ]);
 

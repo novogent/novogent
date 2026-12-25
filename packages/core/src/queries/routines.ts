@@ -269,11 +269,12 @@ export function useRunAgain() {
       mutation.isPending &&
       mutation.variables?.botId === run.botId &&
       mutation.variables.routineId === run.routineId,
-    start: (run: RunOf) =>
+    start: (run: RunOf, onStarted?: () => void) =>
       mutation.mutate(
         { botId: run.botId, routineId: run.routineId },
         {
           onSuccess: () => {
+            onStarted?.();
             tell({ tone: "success", text: t("chat.run.started") });
             void queryClient.invalidateQueries({ queryKey: orpc.routines.key() });
           },

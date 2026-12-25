@@ -60,6 +60,11 @@ export type NoteKey =
   | "notifications.note.reminder"
   | "notifications.note.reminderHidden"
   | "notifications.note.unsent"
+  | "notifications.note.plea.title"
+  | "notifications.note.plea.everyBotTitle"
+  | "notifications.note.plea.body"
+  | "notifications.note.plea.everyBot"
+  | "notifications.note.plea.hidden"
   | `chat.later.problem.${LaterProblem}`
   | "notifications.note.ruleTitle"
   | "notifications.note.ruleHidden"
@@ -367,6 +372,24 @@ export function noteText(
       return {
         title: t("notifications.note.unsent"),
         body: hideContent ? why : clip(oneLine(`${why} ${readableText(fact.text)}`)),
+      };
+    }
+    case "plea": {
+      const who = oneLine(fact.who);
+      return {
+        title: fact.botId
+          ? clip(
+              t("notifications.note.plea.title", { name: oneLine(fact.botName) }),
+              NOTE_TITLE_MAX,
+            )
+          : t("notifications.note.plea.everyBotTitle"),
+        body: hideContent
+          ? t("notifications.note.plea.hidden")
+          : clip(
+              t(fact.botId ? "notifications.note.plea.body" : "notifications.note.plea.everyBot", {
+                who,
+              }),
+            ),
       };
     }
     case "takeover":

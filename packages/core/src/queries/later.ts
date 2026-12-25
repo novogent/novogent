@@ -21,7 +21,8 @@ const NONE: LaterMessage[] = [];
 export interface NewLater {
   text: string;
   files: Parameters<AppRouterClient["later"]["attach"]>[0]["file"][];
-  sendAt: number;
+  /** Left out for a stopped Bot: it goes once the Bot may work again. */
+  sendAt?: number;
 }
 
 /**
@@ -87,9 +88,16 @@ export function useLater(audience?: string) {
     try {
       const kept: string[] = [];
       for (const file of files) kept.push((await client.later.attach({ file })).id);
-      const { id } = await client.later.set({ chat, text, files: kept, sendAt, ...readers });
+      const { id } = await client.later.set({
+        chat,
+        text,
+        files: kept,
+        ...(sendAt === undefined ? {} : { sendAt }),
+        ...readers,
+      });
       tell({
-        text: t("chat.later.set", { when: when(sendAt) }),
+        text:
+          sendAt === undefined ? t("chat.held.kept") : t("chat.later.set", { when: when(sendAt) }),
         action: undo(() => takeBack(id)),
       });
       return true;

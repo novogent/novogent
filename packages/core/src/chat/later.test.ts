@@ -25,12 +25,14 @@ test("a chat shows only its own messages, each by what became of it", () => {
       message("b", { state: "unsent", problem: "paused" }),
       message("c", { state: "late" }),
       message("d", { state: "sending" }),
+      message("f", { state: "held" }),
       message("e", { chat: "ada/20261225_101010_abcdef" }),
     ],
     "ada",
   );
   const ids = (messages: readonly LaterMessage[]) => messages.map(({ id }) => id);
   assert.deepEqual(ids(shown.waiting), ["a", "d"]);
+  assert.deepEqual(ids(shown.held), ["f"]);
   assert.deepEqual(ids(shown.unsent), ["b"]);
   assert.deepEqual(ids(shown.late), ["c"]);
 });

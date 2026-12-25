@@ -15,10 +15,17 @@ export function laterChoices(
 export function splitLater(
   messages: readonly LaterMessage[],
   chat?: string,
-): { waiting: LaterMessage[]; late: LaterMessage[]; unsent: LaterMessage[] } {
+): {
+  waiting: LaterMessage[];
+  /** They wait for their stopped Bot rather than for a time. */
+  held: LaterMessage[];
+  late: LaterMessage[];
+  unsent: LaterMessage[];
+} {
   const here = messages.filter((message) => chat === undefined || message.chat === chat);
   return {
     waiting: here.filter(({ state }) => state === "waiting" || state === "sending"),
+    held: here.filter(({ state }) => state === "held"),
     late: here.filter(({ state }) => state === "late"),
     unsent: here.filter(({ state }) => state === "unsent"),
   };

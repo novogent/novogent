@@ -88,6 +88,21 @@ export const shell: Catalog["shell"] = {
         card: "“{{name}}” görevinde aynı adımı deneyip durdun ({{step}}). Bunun yerine şunu yap: ",
       },
     },
+    plea: {
+      title: "{{name}} durduruldu",
+      asks_one: "{{names}} yeniden çalışmasına izin vermeni istiyor.",
+      asks_other: "{{names}} yeniden çalışmasına izin vermeni istiyor.",
+      asksEveryBot_one: "{{names}} Bot’ların yeniden çalışmasına izin vermeni istiyor.",
+      asksEveryBot_other: "{{names}} Bot’ların yeniden çalışmasına izin vermeni istiyor.",
+      resume: "Yeniden çalışsın",
+      resumeEveryBot: "Bot’lar yeniden çalışsın",
+      raise: "Sınırı yükselt",
+    },
+    missed: {
+      title: "{{name}} yeniden çalışıyor",
+      body: "Durdurulduğu sırada bunlar çalışmadı. Kendiliğinden de çalışmazlar:",
+      due: "Zamanı: {{when}}",
+    },
     repair: {
       /** The first page or press that puts each cause right. */
       fix: {

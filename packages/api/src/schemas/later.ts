@@ -63,7 +63,8 @@ export const setLaterSchema = z.object({
   files: z.array(idSchema).max(LATER_FILES).default([]),
   /** The `revision` of the readers its writer saw, in a chat several people read. */
   audience: audienceRevisionSchema.optional(),
-  sendAt: sendAtSchema,
+  /** Left out for a message to a stopped Bot, which goes once the Bot may work again. */
+  sendAt: sendAtSchema.optional(),
 });
 
 /** `audience`, when given, is the readers its writer sees now. */

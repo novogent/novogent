@@ -41,6 +41,8 @@ function fakeHermes(bots = [MAIN_ID, ADA_ID, BORA_ID]) {
   const routines = new Map<string, Map<string, boolean>>(
     bots.map((id) => [id, new Map([[`${id}-daily`, true]])]),
   );
+  /** The routines whose time passed, with the time; a routine left out goes on at its next one. */
+  const due = new Map<string, number>();
   const cards = new Map<string, { assignee: string; status: string }>([
     ["card-1", { assignee: ADA_ID, status: "ready" }],
     ["card-2", { assignee: ADA_ID, status: "running" }],
@@ -96,6 +98,14 @@ function fakeHermes(bots = [MAIN_ID, ADA_ID, BORA_ID]) {
     setRoutine: async (botId, id, enabled) => {
       routines.get(botId)?.set(id, enabled);
     },
+    missed: async (botId, held) =>
+      [...(routines.get(botId) ?? [])].flatMap(([id, on]) => {
+        const dueAt = due.get(id);
+        return dueAt !== undefined && (on || held.includes(id)) ? [{ id, name: id, dueAt }] : [];
+      }),
+    leaveOut: async (_botId, id) => {
+      due.delete(id);
+    },
     botName: async (botId) => (botId === ADA_ID ? "ADA" : null),
     pauses: async (desired) => {
       if (pause.held?.by === null) return ["independent"];
@@ -105,7 +115,7 @@ function fakeHermes(bots = [MAIN_ID, ADA_ID, BORA_ID]) {
       return [pause.held ? "paused" : "running"];
     },
   };
-  return { hermes, spend, free, auxiliary, stopped, routines, cards, ended, pause, plans };
+  return { hermes, spend, free, auxiliary, stopped, routines, due, cards, ended, pause, plans };
 }
 
 type Told = { botId: string; event: string; spentCents: number; limitCents: number };
@@ -169,6 +179,56 @@ test("a Bot's budget tells people once at its warning share, then stops the Bot 
   assert.deepEqual(state.warned, [{ botId: ADA_ID, team: null }]);
   assert.equal(await desk.stoppedBy(ADA_ID), "bot");
   assert.equal(await desk.stoppedBy(BORA_ID), null);
+});
+
+test("people ask for a stopped Bot in one item, which goes with the routines it missed once it works", async () => {
+  await store.db.insert(user).values({ id: "u2", name: "Ela", email: "ela@example.test" });
+  const deniz = { id: "u1", name: "Deniz" };
+  const fake = fakeHermes();
+  const now = { at: december(3) };
+  const { desk } = deskFor(fake, now);
+  assert.equal(await desk.askOwner(deniz, ADA_ID), false, "nothing holds the Bot");
+  fake.spend.set(ADA_ID, 2);
+  await desk.check();
+  await desk.setRule(owner, bot(ADA_ID), { limitCents: 100, warnPercent: 80 });
+  // No notifier runs here, which the desk reports; the wish is kept all the same.
+  const quiet = new BudgetDesk(store.db, async () => fake.hermes, { now: () => now.at });
+  assert.equal(await quiet.askOwner(deniz, ADA_ID), true);
+  now.at += 1000;
+  assert.equal(await quiet.askOwner({ id: "u2", name: "Ela" }, ADA_ID), true);
+  const [plea, ...more] = await desk.pleas();
+  assert.equal(more.length, 0);
+  assert.deepEqual([plea?.botId, plea?.people.map(({ name }) => name)], [ADA_ID, ["Deniz", "Ela"]]);
+
+  fake.due.set(`${ADA_ID}-daily`, now.at);
+  assert.deepEqual(await desk.missed(), []);
+  await desk.resume(owner, ADA_ID);
+  assert.deepEqual(await desk.pleas(), []);
+  assert.equal(fake.due.size, 0, "Hermes has no run left to make up for");
+  assert.deepEqual(await desk.missed(), [
+    {
+      botId: ADA_ID,
+      routines: [{ id: `${ADA_ID}-daily`, name: `${ADA_ID}-daily`, dueAt: now.at }],
+    },
+  ]);
+  assert.equal(await desk.leaveMissed(ADA_ID, `${ADA_ID}-daily`), true);
+  assert.deepEqual(await desk.missed(), []);
+});
+
+test("the workspace's pause lists what every Bot missed once it ends", async () => {
+  const fake = fakeHermes();
+  const now = { at: december(3) };
+  const { desk } = deskFor(fake, now);
+  // This company's own pause, which the fake tells from one placed outside it.
+  await desk.pauseAll(owner);
+  fake.due.set(`${BORA_ID}-daily`, now.at);
+  assert.deepEqual(await desk.missed(), []);
+  await desk.resumeAll(owner);
+  assert.deepEqual(
+    (await desk.missed()).map(({ botId }) => botId),
+    [BORA_ID],
+  );
+  assert.equal(fake.due.size, 0);
 });
 
 async function keepBack(planReserve: OperatingPolicy["planReserve"]) {

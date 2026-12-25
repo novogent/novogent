@@ -530,7 +530,7 @@ export const ACTION_LINES: {
     actions: {
       list: "List the person's messages that wait for their time or could not go.",
       attach: "Keep a file for a message to be sent later.",
-      set: "Send a message to a chat at a time.",
+      set: "Send a message to a chat at a time, or once its stopped Bot works again.",
       change: "Change the words or the time of a waiting message.",
       sendNow: "Send a waiting message now.",
       remove: "Take a waiting message back.",
@@ -947,6 +947,10 @@ export const ACTION_LINES: {
       pauseAll: "Pause the whole company: stop every Bot's work.",
       resumeAll: "End the company-wide pause.",
       resume: "Let a Bot its budget stopped work again.",
+      askOwner: "Ask the owners to let a stopped Bot work again; only a person's own device.",
+      pleas: "List who asks the owners to let a stopped Bot work again.",
+      missed: "List the routines whose time passed while their Bot was stopped.",
+      leaveMissed: "Take a missed routine off that list, or all of a Bot's.",
     },
   },
   goals: {

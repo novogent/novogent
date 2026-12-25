@@ -5,6 +5,7 @@ import { APP_FRAME_ROUTE, serveAppFrame, workspaceFrameKey } from "@novogent/api
 import { BACKUP_FILE_ROUTE, serveBackup } from "@novogent/api/backups/files";
 import { scheduleBackups } from "@novogent/api/backups/job";
 import { carryOnDesk } from "@novogent/api/carry-on/start";
+import { budgetDesk } from "@novogent/api/company/budget";
 import { limitEverySender } from "@novogent/api/company/sender-limits";
 import { type CompanyLayer, startCompany } from "@novogent/api/company/start";
 import { viewDesk } from "@novogent/api/company/views";
@@ -332,6 +333,8 @@ export async function workspaceApplication(
         stopLimiting = limitEverySender({ db, installations, hermes }, log);
         push = startPush(services);
         carryOn.start().catch((error: unknown) => log(`carry on: ${String(error)}`));
+        // Messages held for a stopped Bot go once its stop ends, which this desk tells of.
+        budgetDesk(serverContext).subscribe(() => later.hurry());
         // After the notifier, which tells people of a message that could not go.
         void push
           .then(() => later.start())

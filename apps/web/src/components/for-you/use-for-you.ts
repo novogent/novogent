@@ -1,5 +1,6 @@
 import {
   useLaterMessages,
+  useMissedRoutines,
   useReachedLimits,
   useReminders,
   useRepairs,
@@ -7,6 +8,7 @@ import {
   useSendTrust,
   useWaiting,
   useWaitItems as useItems,
+  useWorkPleas,
 } from "@novogent/core/queries";
 
 import { needKind } from "@/components/roster/row";
@@ -20,6 +22,8 @@ function useWithOwn<T extends { count: number }>(waiting: T) {
   const { repairs, unread: repairsUnread, reread: rereadRepairs } = useRepairs();
   const open = repairs.filter((repair) => !repair.fixed).length;
   const limits = useReachedLimits();
+  const pleas = useWorkPleas();
+  const missed = useMissedRoutines();
   const repeats = useRepeats();
   const { suggestions } = useSendTrust();
   const reminders = useReminders();
@@ -30,6 +34,8 @@ function useWithOwn<T extends { count: number }>(waiting: T) {
     repairsUnread,
     rereadRepairs,
     limits,
+    pleas,
+    missed,
     repeats,
     suggestions,
     reminders,

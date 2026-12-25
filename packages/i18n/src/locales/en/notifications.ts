@@ -5,6 +5,14 @@ export const notifications = {
     replyFailed: "Couldn’t finish its reply",
     replyFailedWhy: "Couldn’t finish its reply: {{reason}}",
     inGroup: "{{bot}} in {{group}}",
+    /** The one quiet line a phone keeps while a reply takes long. */
+    working: {
+      now: "{{done}} of {{total}} done. {{now}}",
+      count: "{{done}} of {{total}} steps done",
+      busy: "Working on it",
+      waits: "Waiting for you",
+      stop: "Stop",
+    },
     testTitle: "Notifications work here",
     test: "What your Bots have to tell you arrives like this.",
     wantsToRun: "Wants to run “{{command}}”",
@@ -39,6 +47,13 @@ export const notifications = {
       waitsMore_other: "Can’t run until then: {{names}} and {{count}} more",
       covered: "A backup model does the work until then",
       hidden: "Open it to put it right",
+    },
+    plea: {
+      title: "{{name}} is stopped",
+      everyBotTitle: "All work is paused",
+      body: "{{who}} asks you to let it work again",
+      everyBot: "{{who}} asks you to let the Bots work again",
+      hidden: "Someone asks you to let work go on",
     },
     decisionTitle: "{{bot}} needs your decision",
     decision: "{{title}} · Recommends: {{option}}",

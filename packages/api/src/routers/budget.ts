@@ -17,7 +17,12 @@ import { planPricesSchema, setPlanPriceSchema } from "../schemas/plan-prices";
 import { leaveWorth, worthALook } from "../company/worth";
 import { memoryUsageOver } from "../memory/model";
 import { noSuchBot, type Access } from "../access/access";
-import { personProcedure, protectedProcedure, superadminProcedure } from "../index";
+import {
+  personProcedure,
+  protectedProcedure,
+  signedInProcedure,
+  superadminProcedure,
+} from "../index";
 import { botIdSchema } from "../schemas/bots";
 import {
   budgetStateSchema,
@@ -39,6 +44,7 @@ import {
   workLimitsSchema,
   type LimitScope,
 } from "../schemas/work-limits";
+import { leaveMissedSchema, missedRoutinesSchema, workPleaSchema } from "../schemas/pleas";
 import { leaveWorthInputSchema, worthItemSchema } from "../schemas/worth";
 import { listRoutines } from "./routines";
 
@@ -231,6 +237,42 @@ export const budgetRouter = {
     .output(z.object({ resumed: z.boolean() }))
     .handler(async ({ context }) => ({
       resumed: await budgetDesk(context).resumeAll(context.actor),
+    })),
+
+  /**
+   * Asks the owners to let the Bot, or the paused workspace, work again. However many ask, the
+   * owners have one item; `asked` is false when nothing holds the Bot.
+   */
+  askOwner: signedInProcedure
+    .input(z.object({ botId: botIdSchema }))
+    .output(z.object({ asked: z.boolean() }))
+    .handler(async ({ context, input: { botId } }) => {
+      const { id, name } = context.session.user;
+      return { asked: await budgetDesk(context).askOwner({ id, name }, botId) };
+    }),
+
+  /** Who asks for which stopped Bot: everybody for an owner, a person's own wishes for anyone else. */
+  pleas: signedInProcedure.output(z.array(workPleaSchema)).handler(async ({ context }) => {
+    const pleas = await budgetDesk(context).pleas();
+    if (context.access.owner) return pleas;
+    const mine = context.session.user.id;
+    return pleas.flatMap((plea) => {
+      const people = plea.people.filter(({ id }) => id === mine);
+      return people.length > 0 ? [{ ...plea, people }] : [];
+    });
+  }),
+
+  /** The routines whose time passed while their Bot was stopped; no Bot makes up for them itself. */
+  missed: superadminProcedure
+    .output(z.array(missedRoutinesSchema))
+    .handler(({ context }) => budgetDesk(context).missed()),
+
+  /** Takes a missed routine off the list, or all of a Bot's. */
+  leaveMissed: superadminProcedure
+    .input(leaveMissedSchema)
+    .output(z.object({ left: z.boolean() }))
+    .handler(async ({ context, input: { botId, routineId } }) => ({
+      left: await budgetDesk(context).leaveMissed(botId, routineId),
     })),
 
   /** Lets a Bot a budget stopped run for the rest of the month. */
