@@ -1,10 +1,19 @@
 import assert from "node:assert/strict";
-import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 
-import { GATEWAY_CLIENT_PATH } from "@novogent/hermes/install";
+import { GATEWAY_CLIENT_PATH, HERMES_TESTED_INSTALL } from "@novogent/hermes/install";
 
 import { holdRunning } from "./backup/running.ts";
 import { pairCompanion } from "./companion.ts";
@@ -106,6 +115,37 @@ test("a named Hermes that does not run stops the install and changes no other He
     },
   );
   assert.deepEqual(attached, [], "no update and no installer ran");
+});
+
+test("a new Hermes installed instead of the old one named is used, and installed once", async (t) => {
+  const { bin } = machine(t, { runs: true });
+  const person = process.env.HOME ?? "";
+  const old = join(person, "old-hermes");
+  writeFileSync(old, '#!/bin/sh\necho "Hermes Agent v0.9.0 (2026.1.1) · stable"\n');
+  chmodSync(old, 0o755);
+  const pinned = { ...HERMES_TESTED_INSTALL.sha256 };
+  t.after(() => void Object.assign(HERMES_TESTED_INSTALL.sha256, pinned));
+  const hash = createHash("sha256").update("the installer").digest("hex");
+  Object.assign(HERMES_TESTED_INSTALL.sha256, { "install.sh": hash, "install.ps1": hash });
+  t.mock.method(globalThis, "fetch", () => Promise.resolve(new Response("the installer")));
+
+  const { ui } = await unattendedUi();
+  ui.select = async (_message, choices) => {
+    const choice = choices.find(({ value }) => value === "install");
+    if (!choice) throw new Error("no way to install a new Hermes");
+    return choice.value;
+  };
+  const launcher = join(person, ".local", "bin", "hermes");
+  let installs = 0;
+  ui.attach = () => {
+    installs += 1;
+    mkdirSync(join(launcher, ".."), { recursive: true });
+    symlinkSync(bin, launcher);
+    return Promise.resolve(0);
+  };
+  const hermes = await settleHermes(ui, { hermesBin: old, skipBrowser: true });
+  assert.equal(hermes.bin, launcher);
+  assert.equal(installs, 1);
 });
 
 /** A person who picks "It is in another folder" and types `folders` until one is accepted. */

@@ -158,7 +158,7 @@ export const installer = {
     folderTaken:
       "This folder belongs to a Novogent installed on this computer. Choose another folder.",
     folderNoProgram:
-      "This folder holds a Hermes's agents, but not the program that runs them. Choose another folder, or go back and install Hermes.",
+      "This folder holds a Hermes's agents, but not the program that runs them. Choose another folder. To keep these agents, cancel, start again, install a new Hermes, and name this folder when asked where the Bots live.",
     stop: "Stop here",
     stopHint: "Install Hermes yourself, then run this again",
     missingQuestion: "This machine has no Hermes Novogent can use. Install it now?",

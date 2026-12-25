@@ -198,7 +198,9 @@ export async function settleHermes(
   /** The home the person pointed at, whose program is the named Hermes from then on. */
   let folder: string | null = null;
   for (let round = 0; round < 3; round += 1) {
-    const wanted = (folder && programIn(folder)) ?? flags.hermesBin;
+    // The old Hermes somebody named is not asked about again once they had a new one installed.
+    const asked = installedNow ? undefined : flags.hermesBin;
+    const wanted = (folder && programIn(folder)) ?? asked;
     const env = {
       ...process.env,
       ...(wanted ? { HERMES_BIN: wanted } : {}),
@@ -222,7 +224,8 @@ export async function settleHermes(
     if (sharedRuntime && (!usable || !named))
       throw new Stop(t("hermes.stopped", { url: installerUrl() }));
     // With the named Hermes gone, another one is changed only when the person picks it.
-    const otherHermes = Boolean(wanted) && !named;
+    // Nor is the installer an unattended answer twice.
+    const otherHermes = (Boolean(wanted) || installedNow) && !named;
 
     const elsewhere = { value: "folder", label: t("hermes.folder") } as const;
     let action: HermesAction;
@@ -233,7 +236,7 @@ export async function settleHermes(
         t("hermes.oldQuestion", { version: best.version, min: report.minVersion }),
         [
           { value: "update", label: t("hermes.update"), hint: `${best.bin} update` },
-          { value: "install", label: t("hermes.install"), hint: installerUrl() },
+          { value: "install", label: t("hermes.install"), hint: testedInstallerUrl() },
           ...(named ? [] : [elsewhere]),
           { value: "stop", label: t("hermes.stop") },
         ],
@@ -243,7 +246,7 @@ export async function settleHermes(
       action = await ui.select<HermesAction>(
         t("hermes.missingQuestion"),
         [
-          { value: "install", label: t("hermes.install"), hint: installerUrl() },
+          { value: "install", label: t("hermes.install"), hint: testedInstallerUrl() },
           elsewhere,
           { value: "stop", label: t("hermes.stop"), hint: t("hermes.stopHint") },
         ],
@@ -268,17 +271,22 @@ export async function settleHermes(
     const code = await runInstaller(ui, flags.skipBrowser);
     if (code !== 0) throw new Stop(t("hermes.installFailed", { code }));
     installedNow = true;
+    folder = null;
     ui.ok(t("hermes.installed"));
   }
   throw new Stop(t("hermes.notSettled"));
 }
+
+/** How a home is recorded: null is Hermes's own default, which only holds while `HERMES_HOME` is unset. */
+const recordedHome = (home: string): string | null =>
+  !hermesHomeRoot() && sameFile(home, defaultHermesHome()) ? null : home;
 
 /**
  * The home that "your Hermes" means, null for Hermes's own default: the folder the person just named,
  * `HERMES_HOME`, the one this installation already lives in, or where the only Hermes keeps its own.
  */
 function ownHome(hermes: HermesCandidate, previous: HermesChoice | undefined): string | null {
-  if (hermes.source === "folder") return hermes.home;
+  if (hermes.source === "folder" && hermes.home) return recordedHome(hermes.home);
   const envRoot = hermesHomeRoot();
   if (envRoot) return envRoot;
   if (previous?.mode === "existing") return previous.home;
@@ -349,7 +357,7 @@ export async function chooseHome(
       mode: "existing",
       bin: runs.bin,
       agentDir: runs.agentDir ?? "",
-      home: sameFile(home, defaultHermesHome()) ? null : home,
+      home: recordedHome(home),
       lockDir: null,
       version: runs.version,
     };

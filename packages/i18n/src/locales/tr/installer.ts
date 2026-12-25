@@ -156,7 +156,7 @@ export const installer: Catalog["installer"] = {
     folderEmpty: "Bu klasörde Hermes yok. İçinde Hermes’in config.yaml dosyası olan klasörü seç.",
     folderTaken: "Bu klasör bu bilgisayarda kurulu bir Novogent’e ait. Başka bir klasör seç.",
     folderNoProgram:
-      "Bu klasörde Hermes’in ajanları var ama onları çalıştıran program yok. Başka bir klasör seç ya da geri dönüp Hermes’i kur.",
+      "Bu klasörde Hermes’in ajanları var ama onları çalıştıran program yok. Başka bir klasör seç. Bu ajanları kullanmak için iptal edip yeniden başla, yeni bir Hermes kur ve Bot’ların nerede yaşayacağı sorulunca bu klasörü göster.",
     stop: "Burada dur",
     stopHint: "Hermes’i kendin kurup bunu yeniden çalıştır",
     missingQuestion: "Bu makinede Novogent’in kullanabileceği bir Hermes yok. Şimdi kurulsun mu?",
