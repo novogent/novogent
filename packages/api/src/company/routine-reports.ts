@@ -2,14 +2,13 @@ import type { Database } from "@novogent/db";
 import { routineReport } from "@novogent/db/schema/routines";
 import { and, eq, inArray } from "drizzle-orm";
 
-import { accessFor } from "../access/access";
-import { askerId, standingBehind, type Asker } from "../access/authority";
+import { standingBehind, type Asker } from "../access/authority";
 import { listRoutines, toRun } from "../routers/routines";
 import type { ReportVerdict, Routine } from "../schemas/routines";
 import { runRoutineAction } from "./ability-dispatch";
-import { companyCard, createCompanyCard } from "./company-board";
-import { companyDirectory, type CompanySource } from "./installations";
-import { botsAbove } from "./leads";
+import { cardEnded, createCompanyCard } from "./company-board";
+import type { CompanySource } from "./installations";
+import { botsAbove, nearestWorker } from "./leads";
 
 // Who answers for what a routine brings back (ADR-024). The server sees every run end, so no model
 // has to notice that a result failed, never came or came back empty: it gives the Bot that answers
@@ -49,14 +48,13 @@ const at = (routine: Pick<Routine, "botId" | "id">) =>
 
 /** The nearest Bot that answers for this routine and that the person behind it may give work. */
 async function reviewerOf(source: CompanySource, routine: Routine, asker: Asker) {
-  const userId = askerId(asker);
-  if (!userId) return null;
-  const { bots } = await companyDirectory(source);
-  const here = new Set(bots.map((bot) => bot.id));
-  const access = await accessFor(source, userId);
-  const chosen = routine.reportsTo && here.has(routine.reportsTo) ? [routine.reportsTo] : [];
+  const chosen = routine.reportsTo ? [routine.reportsTo] : [];
   const candidates = [...chosen, ...(await botsAbove(source, routine.botId))];
-  return candidates.find((id) => id !== routine.botId && access.may(id, "assign")) ?? null;
+  return nearestWorker(
+    source,
+    candidates.filter((id) => id !== routine.botId),
+    asker,
+  );
 }
 
 /**
@@ -198,9 +196,8 @@ async function look(
     if (!row) return;
   }
   if (row.status === "open") {
-    const card = row.cardId ? await companyCard(source, row.cardId).catch(() => null) : null;
     // A card that ended without a verdict counts as a correction, which the next run judges.
-    if (card && card.status !== "done") return;
+    if (row.cardId && !(await cardEnded(source, row.cardId))) return;
     const next = corrected(row);
     await save(db, routine, next);
     row = { ...row, ...next };

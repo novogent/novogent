@@ -225,6 +225,17 @@ async function cardOn(source: CompanySource, home: Home, id: string): Promise<st
   return row.cardId;
 }
 
+/** Whether nobody works on the card any more: done, put away or gone. A board out of reach throws. */
+export async function cardEnded(source: CompanySource, id: string): Promise<boolean> {
+  try {
+    const { status } = await companyCard(source, id);
+    return status === "done" || status === "archived";
+  } catch (error) {
+    if (error instanceof CardGone) return true;
+    throw error;
+  }
+}
+
 export async function createCompanyCard(
   source: CompanySource,
   input: {
