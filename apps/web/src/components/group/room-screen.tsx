@@ -1,10 +1,12 @@
 import { readFileRef } from "@novogent/api/schemas/file-ref";
+import { groupView } from "@novogent/api/schemas/group-id";
 import { GROUP_MAX_FILES } from "@novogent/api/schemas/group-limits";
 import {
   checkGroupFiles,
   groupDraftKey,
   outgoingText,
   roomReplies,
+  takeableInRoom,
   toNames,
   withoutMentions,
   type FileMark,
@@ -21,6 +23,8 @@ import { LaterStrip } from "@/components/chat/later-strip";
 import { LatestButton } from "@/components/chat/latest-button";
 import { ConnectionLine, ErrorNote } from "@/components/chat/notes";
 import { useQuotes } from "@/components/chat/quotes";
+import { useReaderMark } from "@/components/chat/speaker";
+import { TakingContext, useTaking } from "@/components/chat/taking";
 import { useFollowEnd } from "@/components/chat/use-follow-end";
 import "@/components/chat/chat.css";
 import { PausedNotice } from "@/components/company/pause";
@@ -88,6 +92,24 @@ export function RoomScreen({ groupId }: { groupId: string }) {
     if (file.kind === "chat")
       setPicture({ kind: "chat", door: file.door, path: file.path, name, size: version.size });
   }, []);
+  const self = useReaderMark();
+  const { speakers } = view;
+  const readTakeable = useCallback(
+    () =>
+      takeableInRoom(entries, {
+        groupId,
+        reader: { id: self.id, name: self.name },
+        nameOf: (botId) =>
+          speakers.find(({ id }) => id === botId)?.name ?? t("groups.notes.someone"),
+      }),
+    [entries, groupId, self.id, self.name, speakers, t],
+  );
+  const {
+    taking,
+    stop: stopTaking,
+    passage,
+    bar: takeBar,
+  } = useTaking({ chat: groupView(groupId), botId: null, read: readTakeable });
   const quoting = useQuotes({
     thread: scroller,
     quotes,
@@ -95,6 +117,7 @@ export function RoomScreen({ groupId }: { groupId: string }) {
     wide,
     focus: focusComposer,
     clean: withoutMentions,
+    onTask: passage ?? undefined,
     onFile: showMarked,
   });
   const quote = quoting.add;
@@ -150,7 +173,10 @@ export function RoomScreen({ groupId }: { groupId: string }) {
       if (event.defaultPrevented) return;
       const layer = document.querySelector("dialog[open], [role='menu'], [role='listbox']");
       if (event.key === "Escape") {
-        if (!layer && working) {
+        if (!layer && taking.on) {
+          event.preventDefault();
+          stopTaking();
+        } else if (!layer && working) {
           event.preventDefault();
           onStop();
         }
@@ -170,7 +196,7 @@ export function RoomScreen({ groupId }: { groupId: string }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [working, onStop]);
+  }, [working, onStop, taking.on, stopTaking]);
 
   if (room.gone) return <RoomGone groupId={groupId} />;
 
@@ -290,6 +316,7 @@ export function RoomScreen({ groupId }: { groupId: string }) {
           {audience && audience.people.length > 1 ? (
             <AudienceLine audience={audience} onOpen={() => setSheetOpen(true)} />
           ) : null}
+          {takeBar}
           <LaterStrip
             chat={`group/${groupId}`}
             words={laterWords}
@@ -344,7 +371,9 @@ export function RoomScreen({ groupId }: { groupId: string }) {
   return (
     <MarkingContext.Provider value={quoting.marking}>
       <SentMarkContext.Provider value={showSentMark}>
-        <ReplyNotesContext.Provider value={replyNotes}>{screen}</ReplyNotesContext.Provider>
+        <ReplyNotesContext.Provider value={replyNotes}>
+          <TakingContext.Provider value={taking}>{screen}</TakingContext.Provider>
+        </ReplyNotesContext.Provider>
       </SentMarkContext.Provider>
     </MarkingContext.Provider>
   );

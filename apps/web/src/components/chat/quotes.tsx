@@ -17,7 +17,15 @@ import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
 import { Popover, PopoverContent } from "@novogent/ui/components/popover";
 import { cn } from "@novogent/ui/lib/utils";
-import { ArrowUp, Check, MessageCircleQuestion, TextQuote, Trash2, X } from "lucide-react";
+import {
+  ArrowUp,
+  Check,
+  ListTodo,
+  MessageCircleQuestion,
+  TextQuote,
+  Trash2,
+  X,
+} from "lucide-react";
 import {
   Fragment,
   useCallback,
@@ -87,6 +95,19 @@ function pickedIn(root: HTMLElement): Picked | null {
   return { text, from: id ? { id, nth } : null, words, frame };
 }
 
+/** The stored message a picked passage stands in; none in a group. */
+function rowOf(
+  thread: RefObject<HTMLElement | null> | undefined,
+  from: Place | null,
+): number | null {
+  const row =
+    from &&
+    thread?.current
+      ?.querySelector(`[data-reply-card][data-find="${CSS.escape(from.id)}"]`)
+      ?.closest<HTMLElement>("[data-row]")?.dataset.row;
+  return row ? Number(row) : null;
+}
+
 /** The quoted words in the thread, or null while their reply is not in it. */
 function rangeOf(root: HTMLElement, quote: DraftQuote): { card: HTMLElement; range: Range } | null {
   if (!quote.from) return null;
@@ -144,6 +165,7 @@ export function useQuotes({
   focus,
   clean = asWritten,
   onAsk,
+  onTask,
   onFile,
   mic,
 }: {
@@ -158,6 +180,8 @@ export function useQuotes({
   clean?: (text: string) => string;
   /** Asks about the words beside the running work; without it only quoting is offered. */
   onAsk?: (quote: DraftQuote, question: string) => void;
+  /** Makes the words a task; `rowId` is the stored message they stand in. */
+  onTask?: ((text: string, rowId: number | null) => void) | undefined;
   /** Opens a commented file, whose reader brings the comment's place into view. */
   onFile?: (mark: FileMark) => void;
   /** A microphone that adds what it hears to a comment. */
@@ -421,6 +445,16 @@ export function useQuotes({
                         },
                         at: picked.words,
                       }),
+                  },
+                ]
+              : []),
+            ...(onTask
+              ? [
+                  {
+                    action: "task-selection",
+                    label: t("chat.take.passage"),
+                    icon: <ListTodo aria-hidden />,
+                    onPick: ({ text, from }: Picked) => onTask(clean(text), rowOf(thread, from)),
                   },
                 ]
               : []),
@@ -829,7 +863,8 @@ export function OfferBar<T extends Offered>({
   onTaken: () => void;
 }) {
   const { words, frame } = picked;
-  const half = (actions.length > 1 ? 256 : 112) / 2;
+  const wanted = actions.length > 2 ? 368 : actions.length > 1 ? 256 : 112;
+  const half = Math.min(wanted, frame.width) / 2;
   // A finger's own selection menu stands above the words, so the offer goes below them.
   const above =
     !window.matchMedia("(pointer: coarse)").matches && words.top - HEIGHT_PX - GAP_PX > frame.top;

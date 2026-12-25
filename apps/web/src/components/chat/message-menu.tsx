@@ -1,3 +1,4 @@
+import { conversationPlace } from "@novogent/api/schemas/conversation";
 import { useTranslation } from "@novogent/i18n";
 import { iconButtonVariants } from "@novogent/ui/components/button";
 import { Ellipsis } from "lucide-react";
@@ -34,6 +35,8 @@ export function MessageMenu({ message }: { message: MenuMessage }) {
   const { t } = useTranslation();
   const place = useContext(MessagePlaceContext);
   if (!place) return null;
+  // In a Bot's chat a message without a row is not stored yet.
+  if (message.rowId === null && conversationPlace(place.chat)?.kind !== "group") return null;
   return (
     <Menu
       place={place}

@@ -1,6 +1,16 @@
 import type { Bot } from "@novogent/api/schemas/bots";
 import { cardStatusSchema, type CardView } from "@novogent/api/schemas/board";
-import { cardMoves, cardQuestions, checkDraft, checkStory, doneProblem } from "@novogent/core";
+import { conversationPlace } from "@novogent/api/schemas/conversation";
+import {
+  cardMoves,
+  cardQuestions,
+  type CardSource,
+  checkDraft,
+  checkStory,
+  doneProblem,
+  joinSource,
+  splitSource,
+} from "@novogent/core";
 import {
   cardAnswerKey,
   cardStory,
@@ -60,6 +70,7 @@ import {
 } from "@/components/company/blocked-card";
 import { CardCost } from "@/components/company/work-cost";
 import { KeptAnswers } from "@/components/for-you/kept-answers";
+import { ShowInChat, usePlaceName } from "@/components/for-you/reminders";
 import { Page } from "@/components/page";
 import { PersonMark } from "@/components/person-mark";
 import { Menu, MenuContent, MenuTrigger } from "@/components/shell/menu";
@@ -119,6 +130,21 @@ function Tile({ children }: { children: ReactNode }) {
   );
 }
 
+/** The chat the card's words were taken from, with the way back to the message. */
+function Source({ source: { chat, rowId } }: { source: CardSource }) {
+  const { t } = useTranslation();
+  const name = usePlaceName(chat);
+  const group = conversationPlace(chat)?.kind === "group";
+  return (
+    <div data-card-source className="mt-2 flex items-center gap-3 ps-1">
+      <p className="min-w-0 flex-1 truncate text-footnote text-ink-2 compact:text-subhead">
+        {t(group ? "board.card.sourceGroup" : "board.card.source", { name })}
+      </p>
+      <ShowInChat chat={chat} rowId={rowId} />
+    </div>
+  );
+}
+
 /** Where the card stands and whether its Bot keeps going until done, as chips. */
 function Standing({ card }: { card: CardView }) {
   const { t } = useTranslation();
@@ -154,7 +180,7 @@ function Change({ change, bots }: { change: TaskChange; bots: Bot[] }) {
             <dd className="mt-0.5 whitespace-pre-wrap break-words">
               <span className="font-medium">{change[version].title}</span>
               {[
-                change[version].body,
+                splitSource(change[version].body).body,
                 ...change[version].doneWhen.map((point) => `- ${point}`),
                 change[version].handling === "handle"
                   ? ""
@@ -326,7 +352,9 @@ function EditSheet({
   const { t } = useTranslation();
   const formId = useId();
   const [title, setTitle] = useState(card.title);
-  const [body, setBody] = useState(card.body);
+  // Where the card was taken from is no part of the words a person edits, and stays.
+  const { body: kept, source } = splitSource(card.body);
+  const [body, setBody] = useState(kept);
   const [check, setCheck] = useState(() => checkDraft(card));
   const [checkChanged, setCheckChanged] = useState(false);
   const [handling, setHandling] = useState(card.handling);
@@ -362,7 +390,7 @@ function EditSheet({
           if (!title.trim()) return;
           const words = {
             title: title.trim(),
-            body: body.trim(),
+            body: joinSource(body.trim(), source),
             ...(checkChanged ? { check } : {}),
           };
           if (running) task.save({ ...words, handling });
@@ -781,6 +809,7 @@ function CardBody({ card, bots, place }: { card: CardView; bots: Bot[]; place: P
   const bot = bots.find((each) => each.id === cardTarget(card));
   const held = heldBy(card);
   const { verdicts, left, unchecked } = checkStory(card);
+  const { body, source } = splitSource(card.body);
   const accepted = card.status === "done" && !unchecked;
   return (
     <div>
@@ -802,7 +831,8 @@ function CardBody({ card, bots, place }: { card: CardView; bots: Bot[]; place: P
         </Notice>
       ) : null}
       <Block title={t("board.card.what")} id="card-what" place={place}>
-        <Tile>{card.body || t("board.card.noDetails")}</Tile>
+        <Tile>{body || t("board.card.noDetails")}</Tile>
+        {source ? <Source source={source} /> : null}
       </Block>
       {card.doneWhen.length > 0 ? (
         <Block title={t("board.check.doneWhen")} id="card-done-when" place={place}>

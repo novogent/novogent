@@ -494,9 +494,7 @@ export function ReplyActions({
         {rowId !== null && text ? <BranchAction rowId={rowId} /> : null}
         {rowId !== null ? <ReactionPicker mine={mine} onPick={react} /> : null}
         {extra}
-        {text && rowId !== null ? (
-          <MessageMenu message={{ rowId, role: "assistant", text }} />
-        ) : null}
+        {text ? <MessageMenu message={{ rowId, role: "assistant", text }} /> : null}
         {at !== null ? (
           <span className="px-1 text-caption text-ink-2 tabular-nums">
             {messageClock(at, i18n.language)}

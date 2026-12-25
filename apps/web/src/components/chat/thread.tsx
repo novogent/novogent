@@ -17,6 +17,7 @@ import { OfferAnswerLine } from "./offer-card";
 import { ScanEndLine } from "./scan-card";
 import { SecretAnswerLine } from "./secret-card";
 import { BotSpeaker, usePeoplePictures, useReaderMark } from "./speaker";
+import { TakeMark } from "./taking";
 import { BoardEvents, TeammateMessage } from "./teammate";
 import { finishedReply, TurnView, type TurnContext } from "./turn";
 
@@ -165,23 +166,24 @@ export const Thread = memo(function Thread({
                 }
               : { name: self.name || reader?.name || "", picture: self.picture };
             return (
-              <UserMessage
-                key={entry.id}
-                entry={entry}
-                botId={ctx.botId}
-                botName={ctx.botName}
-                {...(opens ? { writer } : {})}
-                other={other}
-                editable={
-                  !other && !entry.pending && entry.rowId !== null && entry.rowId === editableRow
-                }
-                dimmed={dimmed}
-                onEdit={onEdit}
-                onRetry={onRetry}
-                onTakeBack={onTakeBack}
-                onQueued={onQueued}
-                spoken={spoken?.has(entry.id) ?? false}
-              />
+              <TakeMark key={entry.id} id={entry.id}>
+                <UserMessage
+                  entry={entry}
+                  botId={ctx.botId}
+                  botName={ctx.botName}
+                  {...(opens ? { writer } : {})}
+                  other={other}
+                  editable={
+                    !other && !entry.pending && entry.rowId !== null && entry.rowId === editableRow
+                  }
+                  dimmed={dimmed}
+                  onEdit={onEdit}
+                  onRetry={onRetry}
+                  onTakeBack={onTakeBack}
+                  onQueued={onQueued}
+                  spoken={spoken?.has(entry.id) ?? false}
+                />
+              </TakeMark>
             );
           }
           case "teammate":
@@ -285,21 +287,22 @@ export const Thread = memo(function Thread({
             // A review of a routine's result is drawn inside the result's card.
             if (before?.kind === "routine" && before.reviewed) return null;
             return (
-              <div
-                key={entry.id}
-                className={`flex flex-col gap-3 transition-opacity ${dimmed ? "opacity-40" : ""}`}
-              >
-                {before?.kind === "turn" ? null : (
-                  <BotSpeaker
-                    botId={ctx.botId}
-                    hue={ctx.hue}
-                    name={ctx.botName}
-                    live={liveRun(entries, index)}
-                    at={entry.startedAt}
-                  />
-                )}
-                <TurnView turn={entry} ctx={ctx} latest={entry.id === latestReply} />
-              </div>
+              <TakeMark key={entry.id} id={entry.id}>
+                <div
+                  className={`flex flex-col gap-3 transition-opacity ${dimmed ? "opacity-40" : ""}`}
+                >
+                  {before?.kind === "turn" ? null : (
+                    <BotSpeaker
+                      botId={ctx.botId}
+                      hue={ctx.hue}
+                      name={ctx.botName}
+                      live={liveRun(entries, index)}
+                      at={entry.startedAt}
+                    />
+                  )}
+                  <TurnView turn={entry} ctx={ctx} latest={entry.id === latestReply} />
+                </div>
+              </TakeMark>
             );
         }
       })}

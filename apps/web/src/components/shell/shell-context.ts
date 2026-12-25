@@ -6,7 +6,7 @@ import type {
   RosterLayout,
   RosterState,
 } from "@novogent/core";
-import type { Naming } from "@novogent/core/queries";
+import type { GiveStart, Naming } from "@novogent/core/queries";
 import { createContext, useContext } from "react";
 
 import type { MentionMember } from "@/components/chat/mention";
@@ -84,8 +84,11 @@ export interface ShellState {
   lookout: LookoutChoice;
   speechLanguage: SpeechLanguageState;
   timeZone: TimeZoneState;
-  /** Opens Give a task over whatever page is open, for a Bot when one is named. */
-  giveTask: (botId?: string) => void;
+  /**
+   * Opens Give a task over whatever page is open, for a Bot when one is named and filled in with
+   * what was taken from a chat.
+   */
+  giveTask: (botId?: string, start?: GiveStart) => void;
   /** Opens the same personal menu sheet from Settings and from a search. */
   editMenu: () => void;
   /** The company's Bots as words may mention them, by name or by profile name. */

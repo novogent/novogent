@@ -185,6 +185,8 @@ export const board: Catalog["board"] = {
     unavailable: "Bu görevin bulunduğu bilgisayara ulaşılamıyor.",
     gone: "Bu görev artık panoda değil.",
     what: "Ne yapılacak",
+    source: "Alındığı sohbet: {{name}}",
+    sourceGroup: "Alındığı grup: {{name}}",
     noDetails: "Ayrıntı yok.",
     summary: "Son özet",
     result: "Sonuç",

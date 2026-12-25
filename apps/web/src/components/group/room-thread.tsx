@@ -19,6 +19,7 @@ import {
   usePeoplePictures,
   useReaderMark,
 } from "@/components/chat/speaker";
+import { TakeMark } from "@/components/chat/taking";
 import { finishedReply, TurnView, type TurnContext } from "@/components/chat/turn";
 
 import { MessageFiles, PendingFiles } from "./message-files";
@@ -69,7 +70,9 @@ const SpeakerSection = memo(function SpeakerSection({
         at={section.turns[0]?.startedAt ?? null}
       />
       {section.turns.map((turn) => (
-        <TurnView key={turn.id} turn={turn} ctx={ctx} latest={turn.id === latestReply} />
+        <TakeMark key={turn.id} id={turn.id}>
+          <TurnView turn={turn} ctx={ctx} latest={turn.id === latestReply} />
+        </TakeMark>
       ))}
     </section>
   );
@@ -222,73 +225,71 @@ export const RoomThread = memo(function RoomThread({
               case "person": {
                 const from = entry.from?.id === self.id ? null : entry.from;
                 return (
-                  <div
-                    key={entry.id}
-                    data-role="user"
-                    className="group flex flex-col items-end gap-1.5"
-                  >
-                    {writerOf(entries[index - 1]) === writerOf(entry) ? null : (
-                      <PersonSpeaker
-                        name={from ? from.name : self.name}
-                        picture={from ? (pictures.get(personId(from.id)) ?? null) : self.picture}
-                      />
-                    )}
-                    {entry.files ? (
-                      <MessageFiles
-                        groupId={groupId}
-                        messageId={entry.files.messageId}
-                        files={entry.files.list}
-                      />
-                    ) : entry.pendingFiles ? (
-                      <PendingFiles files={entry.pendingFiles} />
-                    ) : null}
-                    {entry.text ? (
-                      <PersonBubble
-                        waiting={entry.pending === "sending"}
-                        failed={entry.pending === "failed"}
-                        text={entry.text}
-                      />
-                    ) : null}
-                    {entry.text && !entry.pending ? (
-                      <div
-                        data-message-actions
-                        className="-me-2 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 has-[[data-popup-open]]:opacity-100 pointer-coarse:opacity-100 pointer-coarse:[&_button]:size-11"
-                      >
-                        <MessageMenu message={{ rowId: null, role: "user", text: entry.text }} />
-                      </div>
-                    ) : null}
-                    {entry.pending === "sending" ? (
-                      <span className="inline-flex items-center gap-1 text-caption text-ink-2">
-                        <Spinner className="size-3" />
-                        {t("chat.sending")}
-                      </span>
-                    ) : entry.pending === "failed" && entry.pendingId ? (
-                      <span className="flex items-center gap-1 text-caption">
-                        <AlertCircle aria-hidden className="size-3.5 text-danger" />
-                        <span className="text-danger">{t("chat.notSent")}</span>
-                        <Button
-                          variant="accent"
-                          size="sm"
-                          icon={<RotateCw aria-hidden />}
-                          onClick={() => onRetrySend(entry.pendingId ?? "")}
+                  <TakeMark key={entry.id} id={entry.id}>
+                    <div data-role="user" className="group flex flex-col items-end gap-1.5">
+                      {writerOf(entries[index - 1]) === writerOf(entry) ? null : (
+                        <PersonSpeaker
+                          name={from ? from.name : self.name}
+                          picture={from ? (pictures.get(personId(from.id)) ?? null) : self.picture}
+                        />
+                      )}
+                      {entry.files ? (
+                        <MessageFiles
+                          groupId={groupId}
+                          messageId={entry.files.messageId}
+                          files={entry.files.list}
+                        />
+                      ) : entry.pendingFiles ? (
+                        <PendingFiles files={entry.pendingFiles} />
+                      ) : null}
+                      {entry.text ? (
+                        <PersonBubble
+                          waiting={entry.pending === "sending"}
+                          failed={entry.pending === "failed"}
+                          text={entry.text}
+                        />
+                      ) : null}
+                      {entry.text && !entry.pending ? (
+                        <div
+                          data-message-actions
+                          className="-me-2 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 has-[[data-popup-open]]:opacity-100 pointer-coarse:opacity-100 pointer-coarse:[&_button]:size-11"
                         >
-                          {t("chat.sendAgain")}
-                        </Button>
-                        <Button
-                          variant="quiet"
-                          size="sm"
-                          onClick={() => onTakeBack(entry.pendingId ?? "")}
-                        >
-                          {t("chat.editUnsent")}
-                        </Button>
-                      </span>
-                    ) : null}
-                    {entry.audienceChanged ? (
-                      <p role="alert" className="text-end text-caption text-ink-2">
-                        {t("groups.people.changed")}
-                      </p>
-                    ) : null}
-                  </div>
+                          <MessageMenu message={{ rowId: null, role: "user", text: entry.text }} />
+                        </div>
+                      ) : null}
+                      {entry.pending === "sending" ? (
+                        <span className="inline-flex items-center gap-1 text-caption text-ink-2">
+                          <Spinner className="size-3" />
+                          {t("chat.sending")}
+                        </span>
+                      ) : entry.pending === "failed" && entry.pendingId ? (
+                        <span className="flex items-center gap-1 text-caption">
+                          <AlertCircle aria-hidden className="size-3.5 text-danger" />
+                          <span className="text-danger">{t("chat.notSent")}</span>
+                          <Button
+                            variant="accent"
+                            size="sm"
+                            icon={<RotateCw aria-hidden />}
+                            onClick={() => onRetrySend(entry.pendingId ?? "")}
+                          >
+                            {t("chat.sendAgain")}
+                          </Button>
+                          <Button
+                            variant="quiet"
+                            size="sm"
+                            onClick={() => onTakeBack(entry.pendingId ?? "")}
+                          >
+                            {t("chat.editUnsent")}
+                          </Button>
+                        </span>
+                      ) : null}
+                      {entry.audienceChanged ? (
+                        <p role="alert" className="text-end text-caption text-ink-2">
+                          {t("groups.people.changed")}
+                        </p>
+                      ) : null}
+                    </div>
+                  </TakeMark>
                 );
               }
               case "routine":

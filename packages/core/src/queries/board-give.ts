@@ -10,6 +10,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
+  CARD_BODY_MAX,
+  type CardSource,
   createInput,
   dayKey,
   describeWhen,
@@ -18,6 +20,7 @@ import {
   draftWhen,
   draftZone,
   EVERY_DAY,
+  joinSource,
   mainRosterRow,
   nameFromInstruction,
   normalizeDays,
@@ -53,6 +56,16 @@ export interface GivenFile {
   landed?: string;
 }
 
+/** What the form opens filled in with, when the task was taken from a chat. */
+export interface GiveStart {
+  text: string;
+  /** Files that go along, read as the form opens. */
+  files: readonly { key: string; name: string; read: () => Promise<File> }[];
+  /** The chat it was taken from, which the card leads back to. */
+  source: CardSource;
+}
+const NO_FILES: GiveStart["files"] = [];
+
 /** A task's title is its first line, cut to the board's limit; the rest is its body. */
 function cardInput(text: string): { title: string; body: string } {
   const [first = "", ...rest] = text.trim().split("\n");
@@ -75,18 +88,21 @@ const daysFor = (often: GiveOften, zone: string) =>
  * picked. Now puts a task on the board; a chosen time sets up a routine that runs once then, and a
  * repeat one that runs every day, on weekdays or on today's weekday. Files upload into the working
  * folder's attachments on send, and an upload under way is let go when the form closes. `asked` is
- * the Bot the form opened for; `sender` sends the files where a client has its own way.
+ * the Bot the form opened for; `sender` sends the files where a client has its own way; `start` is
+ * what was taken from a chat.
  */
 export function useGiveTask({
   asked,
   roster,
   machines,
   sender,
+  start,
 }: {
   asked: string | null;
   roster: Pick<RosterState, "rows" | "primaryId">;
   machines: ReadonlyMap<string, { botName: string }>;
   sender?: ReturnType<typeof useApi>["client"];
+  start?: GiveStart | undefined;
 }) {
   const { t, i18n } = useTranslation();
   const { client, orpc } = useApi();
@@ -102,7 +118,10 @@ export function useGiveTask({
     ...orpc.organization.chart.queryOptions(),
     meta: { ownErrorState: true },
   });
-  const [text, setText] = useState("");
+  const [text, setText] = useState(start?.text ?? "");
+  const [source, setSource] = useState<CardSource | null>(start?.source ?? null);
+  // Files of the chat still being read; the task waits for them, so none stays behind unseen.
+  const [bringing, setBringing] = useState(start?.files ?? NO_FILES);
   const [picked, setPicked] = useState<string | null>(asked);
   const [when, setWhen] = useState<GiveWhen>("now");
   const [handling, setHandling] = useState<CardHandling>("handle");
@@ -134,6 +153,23 @@ export function useGiveTask({
     },
     [t],
   );
+
+  // Read once as the form opens. One taken off meanwhile is not attached when it comes.
+  const wanted = useRef(new Set(bringing.map(({ key }) => key)));
+  const brought = useRef(false);
+  useEffect(() => {
+    if (brought.current) return;
+    brought.current = true;
+    for (const { key, name, read } of bringing)
+      void read()
+        .then((file) => {
+          if (wanted.current.has(key)) attach([file]);
+        })
+        .catch(() => {
+          if (wanted.current.has(key)) setFailed(t("shell.give.bringFailed", { name }));
+        })
+        .finally(() => setBringing((list) => list.filter((each) => each.key !== key)));
+  }, [bringing, attach, t]);
 
   // The lists refresh from the mutations' own options, which still run after the form is gone.
   const card = useMutation(
@@ -168,7 +204,7 @@ export function useGiveTask({
         rows.find((row) => row.id === id)?.bot.name ??
         t("board.unknownBot"))
       : "";
-  const busy = uploading || card.isPending || routine.isPending;
+  const busy = uploading || card.isPending || routine.isPending || bringing.length > 0;
 
   const company = useCompanyZone();
   // The routine the draft becomes for the time or repeat picked, with the words written so far.
@@ -264,8 +300,13 @@ export function useGiveTask({
         });
         return;
       }
-      const { title, body } = cardInput(words);
-      const input = { title, body: withFiles(body, paths), botId, goalMode: false, handling };
+      const { title, body: rest } = cardInput(words);
+      const body = joinSource(withFiles(rest, paths), source);
+      if (body.length > CARD_BODY_MAX) {
+        setFailed(t("shell.give.tooLong", { count: body.length - CARD_BODY_MAX }));
+        return;
+      }
+      const input = { title, body, botId, goalMode: false, handling };
       card.mutate(input, {
         onSuccess: (made) => setGiven({ kind: "card", botId, cardId: made.id, title }),
         onError: () => setFailed(t("board.newCard.failed")),
@@ -339,6 +380,14 @@ export function useGiveTask({
     attached,
     attach,
     detach: (key: string) => setAttached((list) => list.filter((each) => each.key !== key)),
+    bringing,
+    leaveOut: (key: string) => {
+      wanted.current.delete(key);
+      setBringing((list) => list.filter((each) => each.key !== key));
+    },
+    /** The chat a card leads back to; a routine keeps none. */
+    source: when === "now" ? source : null,
+    dropSource: () => setSource(null),
     busy,
     failed,
     submit,
@@ -368,6 +417,7 @@ export function useGiveTask({
       setFailed(null);
       setGiven(null);
       setAttached([]);
+      setSource(null);
     },
   };
 }

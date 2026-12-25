@@ -1,6 +1,7 @@
+import { conversationPlace } from "@novogent/api/schemas/conversation";
 import { fileCategory } from "@novogent/api/schemas/file-kinds";
 import { dayKey, draftZone, fileSize } from "@novogent/core";
-import { useGiveTask } from "@novogent/core/queries";
+import { useGiveTask, type GiveStart } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Button, buttonVariants, IconButton, MainAction } from "@novogent/ui/components/button";
@@ -8,7 +9,7 @@ import { Segmented } from "@novogent/ui/components/segmented";
 import { Spinner } from "@novogent/ui/components/spinner";
 import { cn } from "@novogent/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight, Paperclip, X } from "lucide-react";
+import { ArrowUpRight, CornerUpLeft, Paperclip, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 
 import { HandlingChoice } from "@/components/board/plan-fields";
@@ -17,6 +18,7 @@ import { Sheet } from "@/components/bot-page/sheet";
 import { composerField } from "@/components/chat/composer-parts";
 import { DateField } from "@/components/date-field";
 import { FILE_ICONS } from "@/components/files/icons";
+import { usePlaceName } from "@/components/for-you/reminders";
 import { Keys } from "@/components/palette/keys";
 import { applePlatform } from "@/components/palette/state";
 import { useBotMachines } from "@/components/roster/machines";
@@ -44,23 +46,52 @@ export function GiveTaskSheet({
   open,
   onOpenChange,
   botId,
+  start,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** The Bot it opens for; the person may still pick another. */
   botId: string | null;
+  /** What was taken from a chat, filled in for the person to change. */
+  start?: GiveStart;
 }) {
   const { t } = useTranslation();
   // The sheet mounts its content on each opening and drops it on closing, so the form starts empty
   // every time and a send still on its way is let go instead of answering the next opening.
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title={t("shell.give.title")} width="wide">
-      <GiveTask close={() => onOpenChange(false)} botId={botId} />
+      <GiveTask close={() => onOpenChange(false)} botId={botId} start={start} />
     </Sheet>
   );
 }
 
-function GiveTask({ close, botId: asked }: { close: () => void; botId: string | null }) {
+/** That the card will lead back to the chat its words were taken from, and the way to leave it out. */
+function SourceLine({ chat, onDrop }: { chat: string; onDrop: () => void }) {
+  const { t } = useTranslation();
+  const name = usePlaceName(chat);
+  const group = conversationPlace(chat)?.kind === "group";
+  return (
+    <div data-give-source className="flex min-h-11 items-center gap-2 ps-1 text-ink-2">
+      <CornerUpLeft aria-hidden className="size-4 flex-none" strokeWidth={1.8} />
+      <span className="min-w-0 flex-1 truncate text-footnote">
+        {t(group ? "shell.give.sourceGroup" : "shell.give.source", { name })}
+      </span>
+      <IconButton label={t("shell.give.dropSource")} onClick={onDrop}>
+        <X aria-hidden />
+      </IconButton>
+    </div>
+  );
+}
+
+function GiveTask({
+  close,
+  botId: asked,
+  start,
+}: {
+  close: () => void;
+  botId: string | null;
+  start: GiveStart | undefined;
+}) {
   const { t, i18n } = useTranslation();
   const ids = {
     what: useId(),
@@ -72,7 +103,7 @@ function GiveTask({ close, botId: asked }: { close: () => void; botId: string | 
     often: useId(),
   };
   const { roster, wide } = useShell();
-  const give = useGiveTask({ asked, roster, machines: useBotMachines() });
+  const give = useGiveTask({ asked, roster, machines: useBotMachines(), start });
   const { text, setText, options, botId, whoNote, needsTarget, nameOf, attach, attached } = give;
   const { when, often, draft, setDraftPart, scheduled, late, busy, failed, given } = give;
   // A file dragged from the computer is over the sheet.
@@ -257,6 +288,26 @@ function GiveTask({ close, botId: asked }: { close: () => void; botId: string | 
                 </span>
               );
             })}
+            {give.bringing.map(({ key, name }) => (
+              <span
+                key={key}
+                role="status"
+                className="flex h-11 min-w-0 flex-[1_1_12rem] items-center gap-2 rounded-full bg-elevated ps-3.5 min-[900px]:h-10 min-[900px]:flex-[0_1_auto]"
+              >
+                <Spinner className="size-4 flex-none" />
+                <span className="min-w-0 flex-1 truncate text-footnote compact:text-subhead">
+                  {t("shell.give.bringing", { name })}
+                </span>
+                <button
+                  type="button"
+                  aria-label={t("shell.give.detach", { name })}
+                  onClick={() => give.leaveOut(key)}
+                  className="grid h-11 w-10 flex-none place-items-center rounded-full text-ink-2 outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-focus-ring min-[900px]:h-10 min-[900px]:w-9"
+                >
+                  <X aria-hidden className="size-3.5" strokeWidth={2} />
+                </button>
+              </span>
+            ))}
             <span className="ms-auto hidden pe-1.5 text-caption text-ink-3 min-[900px]:block compact:text-footnote">
               {t("shell.give.dropHint")}
             </span>
@@ -267,6 +318,7 @@ function GiveTask({ close, botId: asked }: { close: () => void; botId: string | 
             {t("shell.give.needWords")}
           </p>
         ) : null}
+        {give.source ? <SourceLine chat={give.source.chat} onDrop={give.dropSource} /> : null}
       </div>
 
       {needsTarget ? (

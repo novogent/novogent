@@ -27,6 +27,7 @@ export * from "./scans.ts";
 export * from "./secrets.ts";
 export * from "./slash.ts";
 export * from "./steps.ts";
+export * from "./taken.ts";
 export * from "./times.ts";
 export * from "./timeline.ts";
 export * from "./transcript.ts";

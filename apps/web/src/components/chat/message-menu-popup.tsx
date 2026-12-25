@@ -1,8 +1,15 @@
 import { postponeChoices } from "@novogent/core";
 import { reminderText, useRemind, useSaveMessages } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import { AlarmClock, BookmarkPlus, CalendarClock, CornerLeftUp } from "lucide-react";
-import { useLayoutEffect, useState } from "react";
+import {
+  AlarmClock,
+  BookmarkPlus,
+  CalendarClock,
+  CornerLeftUp,
+  ListChecks,
+  ListTodo,
+} from "lucide-react";
+import { useContext, useLayoutEffect, useState } from "react";
 
 import type { DeferredPopupProps } from "@/components/deferred-popup";
 import { PickMoment } from "@/components/for-you/later-menu";
@@ -16,8 +23,12 @@ import {
 } from "@/components/shell/menu";
 
 import type { MenuMessage, MessagePlace } from "./message-menu";
+import { TakeIdContext, TakingContext } from "./taking";
 
-/** A message's menu, loaded on its first use: the way to its question, keeping it, reminders. */
+/**
+ * A message's menu, loaded on its first use: the way to its question, keeping it, taking it to a
+ * task or to another Bot, reminders.
+ */
 export function MessageMenuPopup({
   place,
   message,
@@ -30,6 +41,8 @@ export function MessageMenuPopup({
   const remind = useRemind();
   const { keep } = useSaveMessages();
   const { rowId, role } = message;
+  const taking = useContext(TakingContext);
+  const takeId = useContext(TakeIdContext);
   const [question, setQuestion] = useState<number | null>(null);
   useLayoutEffect(() => {
     if (open && rowId !== null && role === "assistant")
@@ -64,6 +77,33 @@ export function MessageMenuPopup({
               onClick={() => keep(message.text)}
             >
               {t("chat.saved.save")}
+            </MenuItem>
+          ) : null}
+          {taking?.task ? (
+            <MenuItem
+              data-action="take-one"
+              icon={<ListTodo aria-hidden />}
+              onClick={() => taking.task?.({ id: takeId, rowId, text: message.text })}
+            >
+              {t("chat.take.task")}
+            </MenuItem>
+          ) : null}
+          {taking && takeId !== null && !taking.picked.has(takeId) ? (
+            <MenuItem
+              data-action="take-select"
+              icon={<ListChecks aria-hidden />}
+              onClick={() => taking.toggle(takeId)}
+            >
+              {t("chat.take.select")}
+            </MenuItem>
+          ) : null}
+          {taking?.to && takeId !== null ? (
+            <MenuItem
+              data-action="take-range"
+              icon={<ListChecks aria-hidden />}
+              onClick={() => taking.to?.(takeId)}
+            >
+              {t("chat.take.toHere")}
             </MenuItem>
           ) : null}
           <MenuGroup>

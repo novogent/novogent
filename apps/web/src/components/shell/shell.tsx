@@ -38,6 +38,7 @@ import {
   useCompanyLive,
   useCompanyZone,
   useWaitingRequests,
+  type GiveStart,
   type Naming,
 } from "@novogent/core/queries";
 import { BotLooks, type FaceLook } from "@/components/bot-face";
@@ -185,8 +186,10 @@ export function Shell({ children }: { children: ReactNode }) {
   const editMenu = useCallback(() => setEditing(true), []);
   const [giving, setGiving] = useState(false);
   const [giveTo, setGiveTo] = useState<string | null>(null);
-  const giveTask = useCallback((botId?: string) => {
+  const [giveStart, setGiveStart] = useState<GiveStart>();
+  const giveTask = useCallback((botId?: string, start?: GiveStart) => {
     setGiveTo(botId ?? null);
+    setGiveStart(start);
     setGiving(true);
   }, []);
   useDocumentTitle(roster, selectedId, visible);
@@ -444,7 +447,12 @@ export function Shell({ children }: { children: ReactNode }) {
         </ScrollRoot.Provider>
         {tabs ? <TabBar onGive={giveTask} /> : null}
         {/* Beside the tabs, not in them, so an open sheet stays open past 900 px. */}
-        <GiveTaskSheet open={giving} onOpenChange={setGiving} botId={giveTo} />
+        <GiveTaskSheet
+          open={giving}
+          onOpenChange={setGiving}
+          botId={giveTo}
+          {...(giveStart ? { start: giveStart } : {})}
+        />
         {editing ? (
           <Suspense fallback={null}>
             <MenuEditor onClose={() => setEditing(false)} />

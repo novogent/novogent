@@ -184,6 +184,8 @@ export const board = {
     unavailable: "Can’t reach the computer that holds this task.",
     gone: "This task is no longer on the board.",
     what: "What to do",
+    source: "From the chat with {{name}}",
+    sourceGroup: "From the group {{name}}",
     noDetails: "No details.",
     summary: "Latest summary",
     result: "What came of it",

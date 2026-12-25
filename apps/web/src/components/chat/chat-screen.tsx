@@ -20,6 +20,7 @@ import {
   newestAddress,
   viewerOf,
   tellsStop,
+  takeable,
   withStarter,
   type DraftQuote,
   type FileMark,
@@ -126,6 +127,7 @@ import { PanelFileContext, panelFileName, type PanelFile, type PanelItem } from 
 import { ChatRunsContext, PanelRunContext, type PanelRun } from "./panel-run";
 import { useChatPanel, type PanelTab } from "./panel-state";
 import { ChatTray } from "./chat-tray";
+import { TakingContext, useTaking } from "./taking";
 
 // Sheets a person opens now and then load on first use, so the chat itself starts lighter.
 const ModelSheet = lazy(() =>
@@ -515,6 +517,16 @@ export function ChatScreen({
     },
     [showFile, t],
   );
+  const readTakeable = useCallback(
+    () => takeable(drawn, { botId, botName: name, reader }),
+    [drawn, botId, name, reader],
+  );
+  const {
+    taking,
+    stop: stopTaking,
+    passage,
+    bar: takeBar,
+  } = useTaking({ chat: draftKey, botId, read: readTakeable });
   const quoting = useQuotes({
     thread: scroller,
     quotes,
@@ -522,6 +534,7 @@ export function ChatScreen({
     wide,
     focus: focusComposer,
     onFile: showMarked,
+    onTask: passage ?? undefined,
     onAsk: (asked, question) => {
       toEnd(true);
       chat
@@ -654,7 +667,10 @@ export function ChatScreen({
       const layer = document.querySelector("dialog[open], [role='menu'], [role='listbox']");
       if (event.key === "Escape") {
         if (layer || finding) return;
-        if (editing) {
+        if (taking.on) {
+          event.preventDefault();
+          stopTaking();
+        } else if (editing) {
           event.preventDefault();
           leaveEdit();
         } else if (busy) {
@@ -683,7 +699,7 @@ export function ChatScreen({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [keysHere, finding, editing, leaveEdit, busy, chat, openFind]);
+  }, [keysHere, finding, editing, leaveEdit, busy, chat, openFind, taking.on, stopTaking]);
 
   const onDrop = (event: DragEvent) => {
     event.preventDefault();
@@ -999,6 +1015,7 @@ export function ChatScreen({
             ) : topic && empty ? (
               <OwnTopicReaders botId={botId} topic={topic} keep={draft.trim() !== ""} />
             ) : null}
+            {takeBar}
             <LaterStrip
               key={`later-${draftKey}`}
               chat={draftKey}
@@ -1158,7 +1175,9 @@ export function ChatScreen({
           <SnapshotsContext.Provider value={snapshots}>
             <BranchContext.Provider value={talks ? branch : null}>
               <MarkingContext.Provider value={talks ? quoting.marking : null}>
-                <SentMarkContext.Provider value={showSentMark}>{screen}</SentMarkContext.Provider>
+                <SentMarkContext.Provider value={showSentMark}>
+                  <TakingContext.Provider value={taking}>{screen}</TakingContext.Provider>
+                </SentMarkContext.Provider>
               </MarkingContext.Provider>
             </BranchContext.Provider>
           </SnapshotsContext.Provider>

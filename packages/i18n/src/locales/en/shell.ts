@@ -118,6 +118,13 @@ export const shell = {
     detach: "Remove {{name}}",
     dropHint: "or drop a file here",
     attachFailed: "Couldn't attach {{name}}. Try again, or remove it to give the task without it.",
+    bringing: "Getting {{name}}",
+    bringFailed:
+      "Couldn't get {{name}} from the chat. The task goes without it unless you attach it.",
+    tooLong: "The task is {{count}} characters too long. Shorten it first.",
+    source: "Links back to the chat with {{name}}",
+    sourceGroup: "Links back to the group {{name}}",
+    dropSource: "Don't link back",
     who: "Who does it?",
     chooses: "{{name}} chooses",
     choosesNote: "{{name}} reads the task and hands it to the Bot that fits.",
