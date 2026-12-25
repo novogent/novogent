@@ -1,11 +1,12 @@
 import type { DecisionView } from "@novogent/api/schemas/company";
 import type { BlockedCard } from "@novogent/api/schemas/hub";
-import type { ShownRequest } from "@novogent/core";
+import type { Away, ShownRequest } from "@novogent/core";
 import {
   answeredKey,
   ASK_KINDS,
   askPlace,
   DECISION,
+  standingOf,
   useAnsweredToday,
   useAnsweredWords,
   useBudgetWarning,
@@ -56,6 +57,7 @@ import { authClient } from "@/lib/auth-client";
 
 import { ASK_BUTTON } from "./ask-card";
 import { SettledWaits } from "./kept-answers";
+import { BringBack, ItemLater, PutOffList } from "./put-off";
 import { useWaitItems } from "./use-for-you";
 
 type Filter = "all" | AskKind;
@@ -70,13 +72,14 @@ type Opened = Waits | { type: "decision"; key: string; id: string; view?: Decisi
  * a question, permission); on a phone each item opens as a page of its own with Back to the list.
  * `open` names the open item: `decision:<id>`, `ask:<bot>:<ask>`, `card:<id>` or
  * `request:<bot>:<platform>:<id>`.
+ * Later puts an open item off for this person alone, and what they put off folds under the list.
  * A warning follows while the company's spending nears its budget; when nothing waits the Bots
  * look back happy.
  */
 export function ForYouScreen({ open }: { open?: string }) {
   const { t } = useTranslation();
   const wide = useWide();
-  const { decisions, loading, boardUnread, count, asks, items } = useWaitItems();
+  const { decisions, loading, boardUnread, count, asks, items, later } = useWaitItems();
   const [filter, setFilter] = useState<Filter>("all");
 
   // An ask answered here stays in the list as answered, so today's answers leave it out.
@@ -93,6 +96,7 @@ export function ForYouScreen({ open }: { open?: string }) {
   const named: Opened | undefined = !open
     ? undefined
     : (items.find((each) => each.key === open) ??
+      later.find(({ item }) => item.key === open)?.item ??
       (open.startsWith(DECISION)
         ? {
             type: "decision",
@@ -105,8 +109,10 @@ export function ForYouScreen({ open }: { open?: string }) {
         : undefined));
   const target = named ?? (wide ? (listed.find((each) => each.open) ?? listed[0]) : undefined);
 
+  const until = later.find(({ item }) => item.key === target?.key)?.until ?? null;
+
   if (!wide && named)
-    return <PhoneOpened key={named.key} item={named} onAnswered={asks.answered} />;
+    return <PhoneOpened key={named.key} item={named} until={until} onAnswered={asks.answered} />;
 
   const nothing = items.length === 0 && answered.length === 0;
   const filters =
@@ -161,6 +167,7 @@ export function ForYouScreen({ open }: { open?: string }) {
           <div className="grid grid-cols-[minmax(16rem,2fr)_minmax(0,3fr)] items-start gap-4 min-[1240px]:grid-cols-[25.25rem_minmax(0,1fr)]">
             <div className="flex min-w-0 flex-col gap-3">
               <WideList items={listed} answered={answered} current={target?.key} />
+              <PutOffItems later={later} />
               <BudgetWarning />
             </div>
             <div className="min-w-0">
@@ -168,7 +175,13 @@ export function ForYouScreen({ open }: { open?: string }) {
                 // The address names the item shown first, so it stays open once answered.
                 <Navigate to="/waiting" search={{ open: target.key }} replace />
               ) : target ? (
-                <OpenItem key={target.key} item={target} titled onAnswered={asks.answered} />
+                <OpenItem
+                  key={target.key}
+                  item={target}
+                  until={until}
+                  titled
+                  onAnswered={asks.answered}
+                />
               ) : (
                 <NothingWaits card />
               )}
@@ -177,9 +190,27 @@ export function ForYouScreen({ open }: { open?: string }) {
         ) : (
           <PhoneList items={items} answered={answered} />
         )}
+        {nothing || !wide ? <PutOffItems later={later} /> : null}
         {nothing || !wide ? <BudgetWarning /> : null}
       </div>
     </Page>
+  );
+}
+
+/** What the person put off, each opening as it does in the list. */
+function PutOffItems({ later }: { later: Away<Waits>[] }) {
+  const words = useWaitWords(useDecisionWords(), useMessagingWords().person);
+  return (
+    <PutOffList items={later.map(({ item, until }) => ({ key: item.key, item, until }))}>
+      {(item) => ({
+        title: (
+          <Link to="/waiting" search={{ open: item.key }} className="hover:underline">
+            {words(item).title}
+          </Link>
+        ),
+        back: <BringBack standing={standingOf(item)} />,
+      })}
+    </PutOffList>
   );
 }
 
@@ -457,20 +488,31 @@ function WaitFace({ item, size }: { item: Waits; size: 36 | 40 }) {
   );
 }
 
+interface OpenItemProps {
+  item: Opened;
+  /** When it is back, for one the person put off. */
+  until: number | null;
+  titled: boolean;
+  onAnswered: OnAnswered;
+}
+
+/** The open item with Later under it while it waits, or when it is back once put off. */
+function OpenItem(props: OpenItemProps) {
+  const { item, until } = props;
+  return (
+    <>
+      <ItemDetail {...props} />
+      {"open" in item ? <ItemLater item={item} until={until} /> : null}
+    </>
+  );
+}
+
 /**
- * The open item: a decision as the Decisions page draws it, a Bot's ask, a blocked card or a
+ * The item itself: a decision as the Decisions page draws it, a Bot's ask, a blocked card or a
  * person's request under the ink plate with its answers. `titled` leaves the title to the page on
  * a phone.
  */
-function OpenItem({
-  item,
-  titled,
-  onAnswered,
-}: {
-  item: Opened;
-  titled: boolean;
-  onAnswered: OnAnswered;
-}) {
+function ItemDetail({ item, titled, onAnswered }: Omit<OpenItemProps, "until">) {
   if (item.type === "decision")
     return (
       <OpenDecision id={"id" in item ? item.id : item.view.id} view={item.view} titled={titled} />
@@ -665,16 +707,21 @@ function OpenRequest({ request, titled }: { request: ShownRequest; titled: boole
 }
 
 /** The open item as a page of its own on a phone, its title on the page and Back to the list. */
-function PhoneOpened({ item, onAnswered }: { item: Opened; onAnswered: OnAnswered }) {
-  if (item.type === "decision")
-    return <PhoneDecision id={"id" in item ? item.id : item.view.id} view={item.view} />;
-  return <PhoneWait item={item} onAnswered={onAnswered} />;
+function PhoneOpened({ item, until, onAnswered }: Omit<OpenItemProps, "titled">) {
+  if (item.type === "decision") return <PhoneDecision item={item} until={until} />;
+  return <PhoneWait item={item} until={until} onAnswered={onAnswered} />;
 }
 
-function PhoneDecision({ id, view }: { id: string; view: DecisionView | undefined }) {
+function PhoneDecision({
+  item,
+  until,
+}: {
+  item: Extract<Opened, { type: "decision" }>;
+  until: number | null;
+}) {
   const { t } = useTranslation();
   const words = useDecisionWords();
-  const decision = useDecision(id, view);
+  const decision = useDecision("id" in item ? item.id : item.view.id, item.view);
   return (
     <Page
       title={decision.data ? words.title(decision.data) : t("company.decisions.detailTitle")}
@@ -683,15 +730,18 @@ function PhoneDecision({ id, view }: { id: string; view: DecisionView | undefine
       <DecisionLoaded decision={decision}>
         {(loaded) => <DecisionDetail view={loaded} titled={false} />}
       </DecisionLoaded>
+      {"open" in item ? <ItemLater item={item} until={until} /> : null}
     </Page>
   );
 }
 
 function PhoneWait({
   item,
+  until,
   onAnswered,
 }: {
   item: Extract<Waits, { type: "ask" | "card" | "request" }>;
+  until: number | null;
   onAnswered: OnAnswered;
 }) {
   const { t } = useTranslation();
@@ -708,7 +758,7 @@ function PhoneWait({
           });
   return (
     <Page title={title} back={{ to: "/waiting" }}>
-      <OpenItem item={item} titled={false} onAnswered={onAnswered} />
+      <OpenItem item={item} until={until} titled={false} onAnswered={onAnswered} />
     </Page>
   );
 }

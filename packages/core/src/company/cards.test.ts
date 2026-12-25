@@ -16,6 +16,12 @@ test("a card is postponed to an hour on, this evening, tomorrow and next Monday 
   assert.deepEqual([at("evening").getDate(), at("evening").getHours()], [2, 18]);
   assert.deepEqual([at("tomorrow").getDate(), at("tomorrow").getHours()], [3, 9]);
   assert.deepEqual([at("nextWeek").getDay(), at("nextWeek").getDate()], [1, 7]);
+  assert.deepEqual(
+    postponeChoices(now, now + 2 * 3_600_000).map((each) => each.choice),
+    ["hour"],
+    "nothing past the moment it closes",
+  );
+  assert.equal(postponeChoices(now, now - 1).length, 4, "what is overdue can still wait");
 });
 
 test("late in the day there is no evening left, and a Monday's next week is a week on", () => {

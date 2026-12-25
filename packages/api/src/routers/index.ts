@@ -18,6 +18,7 @@ import { memoryRouter } from "./memory";
 import { passwordsRouter } from "./passwords";
 import { devicesRouter } from "./devices";
 import { draftsRouter } from "./drafts";
+import { putOffRouter } from "./put-off";
 import { pinsRouter } from "./pins";
 import { plansRouter } from "./plans";
 import { rosterRouter } from "./roster";
@@ -82,8 +83,9 @@ const company = {
   routines: routinesRouter,
   data: dataRouter,
   cards: cardsRouter,
-  lookout: lookoutRouter,
+  putOff: putOffRouter,
   carryOn: carryOnRouter,
+  lookout: lookoutRouter,
   templates: templatesRouter,
   plans: plansRouter,
 };

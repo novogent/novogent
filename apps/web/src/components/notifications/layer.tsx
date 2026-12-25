@@ -1,4 +1,5 @@
 import {
+  askStanding,
   chatOnScreen,
   conversationOnScreen,
   needNoticeKey,
@@ -10,6 +11,7 @@ import {
   useNeedNotices,
   useNotificationOffer,
   usePresence,
+  usePutOffs,
 } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
@@ -122,7 +124,9 @@ export function NotificationsLayer({ roster }: { roster: RosterState }) {
       }),
   });
 
-  useAppBadge(ready ? roster.unreadCount + roster.waiting.length : null);
+  // What the person put off counts again once it is back.
+  const waiting = usePutOffs().split(roster.waiting, askStanding).here.length;
+  useAppBadge(ready ? roster.unreadCount + waiting : null);
 
   const offer = useNotificationOffer(roster.rows, shouldOffer, inFront);
   if (!offer.bot) return null;

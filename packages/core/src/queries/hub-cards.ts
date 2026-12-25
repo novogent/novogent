@@ -1,10 +1,10 @@
 import type { BotCard, CardRating } from "@novogent/api/schemas/cards";
 import { useTranslation } from "@novogent/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo } from "react";
 
-import { dateFormat, deadlineState, postponeChoices } from "../index.ts";
+import { deadlineState, postponeChoices, type PostponeChoice } from "../index.ts";
 import { useApi } from "./api.ts";
+import { useWhenBack } from "./put-off.ts";
 
 /** A body longer than this starts folded, with a way to read it all. */
 export const HUB_CARD_FOLD = 320;
@@ -20,25 +20,14 @@ export function useHubCards() {
  * the last two; a failure says so and changes nothing. `due` is its deadline in words, if it has one.
  */
 export function useHubCard(card: BotCard) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { client, orpc, tell } = useApi();
   const queryClient = useQueryClient();
-  const when = useMemo(() => {
-    const format = dateFormat(i18n.language, {
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-    return (ms: number) => format.format(ms);
-  }, [i18n.language]);
+  const when = useWhenBack();
   const refresh = () => queryClient.invalidateQueries({ queryKey: orpc.cards.list.key() });
   const failed = () => tell({ tone: "error", text: t("company.cards.failed") });
-  const undo = {
-    label: t("company.cards.undo"),
-    onPress: () => void client.cards.restore({ id: card.id }).then(refresh).catch(failed),
-  };
+  const restore = () => void client.cards.restore({ id: card.id }).then(refresh).catch(failed);
+  const undo = { label: t("company.cards.undo"), onPress: restore };
   const rate = useMutation({
     mutationFn: (rating: CardRating | null) => client.cards.rate({ id: card.id, rating }),
     onSuccess: () => void refresh(),
@@ -64,11 +53,16 @@ export function useHubCard(card: BotCard) {
   return {
     busy: rate.isPending || postpone.isPending || done.isPending,
     rate: (rating: CardRating) => rate.mutate(card.rating === rating ? null : rating),
-    /** The time is worked out at the moment it is picked. */
-    postpone: (choice: ReturnType<typeof postponeChoices>[number]["choice"]) => {
-      const now = postponeChoices(Date.now()).find((one) => one.choice === choice);
-      if (now) postpone.mutate(now.until);
+    /** To a time, or to a choice worked out at the moment it is picked; for this person alone. */
+    postpone: (to: PostponeChoice | number) => {
+      const until =
+        typeof to === "number"
+          ? to
+          : postponeChoices(Date.now()).find((one) => one.choice === to)?.until;
+      if (until) postpone.mutate(until);
     },
+    /** Shows a card the person postponed again now. */
+    bringBack: restore,
     done: () => done.mutate(),
     due:
       card.dueAt === null || state === null

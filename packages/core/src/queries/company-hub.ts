@@ -4,11 +4,19 @@ import type { ReportSummary } from "@novogent/api/schemas/reports";
 import { useTranslation } from "@novogent/i18n";
 import { useQuery } from "@tanstack/react-query";
 
-import { dateFormat, type AccessRequestsState, type RosterRow } from "../index.ts";
+import {
+  cardStanding,
+  dateFormat,
+  decisionStanding,
+  requestStanding,
+  type AccessRequestsState,
+  type RosterRow,
+} from "../index.ts";
 import { useApi } from "./api.ts";
 import { usePendingDecisions } from "./company.ts";
 import type { NameOfBot } from "./decisions.ts";
 import type { useHubBoard } from "./hub-board.ts";
+import { usePutOffs } from "./put-off.ts";
 
 type HubBoard = ReturnType<typeof useHubBoard>;
 
@@ -63,7 +71,10 @@ export function useHubTally(
   return kinds.map((kind) => ({ kind, count: count[kind] }));
 }
 
-/** Everything that waits for the person on the Company page, and what of it could not be read. */
+/**
+ * Everything that waits for the person on the Company page, without what they put off, and what of
+ * it could not be read.
+ */
 export function useHubWaiting({
   board,
   asks,
@@ -71,7 +82,7 @@ export function useHubWaiting({
   loading,
 }: {
   board: HubBoard;
-  /** How many Bots ask in their chats. */
+  /** How many Bots ask in their chats, without what the person put off. */
   asks: number;
   access: AccessRequestsState;
   /** The roster is still loading. */
@@ -79,17 +90,19 @@ export function useHubWaiting({
 }) {
   const { t } = useTranslation();
   const decisions = usePendingDecisions();
-  const pending = decisions.data?.decisions ?? [];
-  const blocked = board.data?.blocked ?? [];
+  const { split } = usePutOffs();
+  const pending = split(decisions.data?.decisions ?? [], decisionStanding).here;
+  const blocked = split(board.data?.blocked ?? [], cardStanding).here;
+  const requests = split(access.requests, requestStanding).here;
   const requestsUnread = access.status === "unreachable" || access.offline.length > 0;
-  const quiet =
-    pending.length === 0 && asks === 0 && blocked.length === 0 && access.requests.length === 0;
+  const quiet = pending.length === 0 && asks === 0 && blocked.length === 0 && requests.length === 0;
   const busy = decisions.isPending || board.isPending || loading;
   const boardUnread = board.data !== undefined && !board.data.boardRead;
   return {
     decisions,
     pending,
     blocked,
+    requests,
     busy,
     quiet,
     /** Nothing waits and everything was read, so there is nothing to say. */

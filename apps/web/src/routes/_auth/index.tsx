@@ -20,6 +20,7 @@ import { HermesRepairLink } from "@/components/settings/hermes-offline";
 import { Suggestion } from "@/components/roster/suggestion";
 import { useToday } from "@/components/roster/today";
 import { TodayWork } from "@/components/roster/today-work";
+import { useForYou } from "@/components/for-you/use-for-you";
 import { WaitingTile } from "@/components/roster/waiting";
 import { MenuButton } from "@/components/shell/menu-button";
 import { NewMenu } from "@/components/shell/new-menu";
@@ -251,8 +252,8 @@ function HomeComposer({ bot }: { bot: Bot }) {
 /** The first three Bots waiting for the person, with the way to everything that waits. */
 function WaitingTiles() {
   const { t } = useTranslation();
-  const { roster } = useShell();
-  if (roster.waiting.length === 0) return null;
+  const { waiting } = useForYou();
+  if (waiting.length === 0) return null;
   return (
     <section aria-labelledby="home-waiting" className="flex w-full max-w-150 flex-col gap-2.5">
       <div className="flex items-baseline justify-between gap-3 px-1">
@@ -264,7 +265,7 @@ function WaitingTiles() {
         </Link>
       </div>
       <ul className="grid grid-cols-3 gap-2.5">
-        {roster.waiting.slice(0, 3).map((card) => (
+        {waiting.slice(0, 3).map((card) => (
           <li key={card.bot.id} className="grid min-w-0">
             <WaitingTile card={card} />
           </li>

@@ -112,8 +112,12 @@ test("a Bot's card is rated, postponed and brought back, then marked done on the
     await card(page).locator('[data-action="postpone"]').click();
     await page.locator('[role="menuitem"][data-choice="tomorrow"]').click();
     await expect(card(page)).toHaveCount(0, ACT);
+    const away = page.locator("#hub-cards [data-put-off]");
+    await away.locator("button[aria-expanded]").click(ACT);
+    await expect(away.locator("[data-put-off-item]").filter({ hasText: TITLE })).toBeVisible();
     await page.locator("[data-sonner-toast] button[data-action]").last().click(ACT);
     await expect(card(page)).toBeVisible(ACT);
+    await expect(away).toHaveCount(0, ACT);
 
     // Done takes it off the Hub, by keyboard.
     await card(page).locator('button[name="card-done"]').focus();

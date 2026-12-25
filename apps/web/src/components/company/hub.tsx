@@ -1,6 +1,6 @@
 import type { Bot } from "@novogent/api/schemas/bots";
 import type { BlockedCard } from "@novogent/api/schemas/hub";
-import { goalTrend, type RosterRow } from "@novogent/core";
+import { askStanding, goalTrend, type RosterRow } from "@novogent/core";
 import {
   atWork,
   botsAtWork,
@@ -10,6 +10,7 @@ import {
   useHappened,
   useHubTally,
   useHubWaiting,
+  usePutOffs,
   workingCards,
   type HubTally as Tally,
   type useHubBoard,
@@ -70,7 +71,8 @@ export function HubWaiting({
 }) {
   const { t } = useTranslation();
   const { roster, access } = useShell();
-  const asks = useWaitingEntries(roster.waiting);
+  const { split } = usePutOffs();
+  const asks = useWaitingEntries(split(roster.waiting, askStanding).here);
   const waiting = useHubWaiting({
     board,
     asks: asks.entries.length,
@@ -123,7 +125,7 @@ export function HubWaiting({
           {blocked.map((card) => (
             <BlockedCardItem key={card.id} card={card} bot={botOf(card.botId)} />
           ))}
-          {access.requests.map((request) => (
+          {waiting.requests.map((request) => (
             <li key={`${request.botId}:${request.platform}:${request.requestId}`}>
               <RequestCard request={request} access={access} density="roomy" />
             </li>

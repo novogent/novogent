@@ -28,6 +28,20 @@ export const shell: Catalog["shell"] = {
     card: {
       open: "Görevi aç",
     },
+    later: {
+      pick: "Gün ve saat seç",
+      title: "Ne zamana kadar ertelensin?",
+      save: "Ertele",
+      hint: "Yalnızca senin için. Diğer herkes bunu beklerken görmeye devam eder.",
+      range: "Önümüzdeki bir ay içinde bir zaman seç.",
+      before: "Son tarihten önce bir zaman seç: {{when}}.",
+      closes: "Bu ertelenemez. Son tarihi {{when}}.",
+      count_one: "{{count}} ertelenen, dönüşü {{when}}",
+      count_other: "{{count}} ertelenen, ilk dönüş {{when}}",
+      until: "Dönüşü {{when}}",
+      back: "Şimdi geri getir",
+      returned: "Ertelemiştin",
+    },
     answered: {
       title: "Bugün cevapladıkların",
       approved: "Onayladın",

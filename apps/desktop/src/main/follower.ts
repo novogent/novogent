@@ -6,6 +6,7 @@
 import type { AppRouterClient } from "@novogent/api/routers/index";
 import type { CallerRoster } from "@novogent/api/schemas/roster";
 import {
+  botsPutOff,
   BudgetNews,
   DecisionNews,
   desktopAttention,
@@ -14,6 +15,7 @@ import {
   followLive,
   isRefused,
   machineLabels,
+  putOffsOf,
   restartLive,
   RosterNews,
   rosterRows,
@@ -23,6 +25,7 @@ import {
   welcomeBots,
   type DesktopNote,
   type NoteChoices,
+  type PutOffs,
   type RestedAt,
   type SeenMarks,
 } from "@novogent/core/desktop";
@@ -101,6 +104,8 @@ export class CompanyFollower {
   private readonly decisionNews = new DecisionNews();
   private readonly budgetNews = new BudgetNews();
   private roster: CallerRoster | null = null;
+  /** What the person put off, which the tray does not count until it is back. */
+  private putOffs: PutOffs = new Map();
   private connected = false;
   private choices: NoteChoices = UNREAD_CHOICES;
   private seen: SeenMarks;
@@ -189,6 +194,7 @@ export class CompanyFollower {
       this.stopLive?.();
       this.stopLive = null;
       this.roster = null;
+      this.putOffs = new Map();
       this.attention = EMPTY_ATTENTION;
       this.options.signedOut();
       this.settle();
@@ -198,7 +204,7 @@ export class CompanyFollower {
       await Promise.all([this.readChoices(), this.readLook()]);
       if (this.stopped) return;
       this.show();
-    }
+    } else if (this.putOffs.size > 0) this.show();
     if (!this.stopLive) this.follow();
     if (this.missed.delete("decisions")) void this.readDecisions();
     if (this.missed.delete("budget")) void this.readBudget();
@@ -225,6 +231,7 @@ export class CompanyFollower {
           this.connected = true;
           void this.readDecisions();
           void this.readBudget();
+          void this.readPutOffs();
           break;
         case "drop":
           this.connected = false;
@@ -240,6 +247,7 @@ export class CompanyFollower {
         case "company":
           if (signal.topic === "decisions") void this.readDecisions();
           if (signal.topic === "budget") void this.readBudget();
+          if (signal.topic === "cards") void this.readPutOffs();
           break;
         case "call": {
           // No page is loaded to play a tone, so the note makes its own sound.
@@ -288,6 +296,13 @@ export class CompanyFollower {
     }
   }
 
+  private async readPutOffs(): Promise<void> {
+    const list = await this.client.putOff.list().catch(() => null);
+    if (!list || this.stopped) return;
+    this.putOffs = putOffsOf(list.items);
+    this.show();
+  }
+
   private async readBudget(): Promise<void> {
     try {
       const state = await this.client.budget.state();
@@ -318,7 +333,14 @@ export class CompanyFollower {
     this.rested = rested;
     const { t, roster: words } = this.words;
     const attention = attentionSchema.safeParse(
-      desktopAttention(rows, primaryId, this.choices, words, t),
+      desktopAttention(
+        rows,
+        primaryId,
+        this.choices,
+        words,
+        t,
+        botsPutOff(rows, this.putOffs, Date.now()),
+      ),
     );
     if (attention.success) {
       this.attention = attention.data;

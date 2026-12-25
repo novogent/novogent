@@ -2,8 +2,9 @@ import { ORPCError } from "@orpc/server";
 
 import type { Access } from "../access/access";
 import { seesRaised, viewerOf } from "../access/filters";
-import { cardDesk, CardNotFound, CardTimeRefused, type CardDesk } from "../company/cards";
+import { cardDesk, CardNotFound, type CardDesk } from "../company/cards";
 import type { CompanySource } from "../company/installations";
+import { PutOffTimeRefused } from "../company/put-off";
 import { personProcedure, protectedProcedure } from "../index";
 import {
   botCardSchema,
@@ -20,7 +21,7 @@ import {
 /** A card that is gone or finished, or a postpone time out of range, as the procedure's error. */
 function refusal(error: unknown): never {
   if (error instanceof CardNotFound) throw new ORPCError("NOT_FOUND", { message: "No such card." });
-  if (error instanceof CardTimeRefused)
+  if (error instanceof PutOffTimeRefused)
     throw new ORPCError("BAD_REQUEST", { message: "Postpone to a time within the next month." });
   throw error;
 }
@@ -38,7 +39,7 @@ export const cardsRouter = {
   /** The cards showing now, the brief first, and how many wait for a later time. */
   list: protectedProcedure.output(cardListSchema).handler(async ({ context }) => {
     const viewer = await viewerOf(context.db, context.access);
-    return cardDesk(context).list((card) => seesRaised(context.access, card, viewer));
+    return cardDesk(context).list((card) => seesRaised(context.access, card, viewer), viewer);
   }),
 
   /** Rates a card helpful or not, or takes the rating back; the Bot reads it from its next turn on. */
@@ -51,7 +52,7 @@ export const cardsRouter = {
         .catch(refusal),
     ),
 
-  /** Hides a card until `until`, when it shows and is announced again. */
+  /** Hides a card from the person until `until`, when it shows to them and they are told again. */
   postpone: personProcedure
     .input(postponeCardInputSchema)
     .output(botCardSchema)
@@ -69,11 +70,13 @@ export const cardsRouter = {
       (await cardsOf(context, input.id)).done(input.id, context.person.id).catch(refusal),
     ),
 
-  /** Undoes a done or a postpone: the card shows again now. */
+  /** Undoes a done, or the person's own postpone: the card shows to them again now. */
   restore: protectedProcedure
     .input(cardRefInputSchema)
     .output(botCardSchema)
     .handler(async ({ context, input }) =>
-      (await cardsOf(context, input.id)).restore(input.id).catch(refusal),
+      (await cardsOf(context, input.id))
+        .restore(input.id, await viewerOf(context.db, context.access))
+        .catch(refusal),
     ),
 };

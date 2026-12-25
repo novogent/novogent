@@ -10,6 +10,7 @@ import { decisionDesk } from "../company/decisions";
 import { goalDesk } from "../company/goals";
 import { organizationDesk } from "../company/organization";
 import { pageProofs } from "../company/page-proofs";
+import { putOffDesk } from "../company/put-off";
 import { reportDesk } from "../company/reports";
 import { viewDesk } from "../company/views";
 import { ruleDesk } from "../company/rules";
@@ -43,6 +44,9 @@ function followCompany(context: Context, emit: Emit): () => void {
     reportDesk(db).subscribe(() => emit({ type: "company", topic: "reports" })),
     boardDesk(context).subscribe(() => emit({ type: "company", topic: "board" })),
     cardDesk(context).subscribe(() => emit({ type: "company", topic: "cards" })),
+    putOffDesk(db).subscribe((userId) => {
+      if (userId === context.session?.user.id) emit({ type: "company", topic: "cards" });
+    }),
     viewDesk(db).subscribe(() => emit({ type: "company", topic: "views" })),
     appDesk(db).subscribe(() => emit({ type: "company", topic: "apps" })),
     ruleDesk(db).subscribe(() => emit({ type: "company", topic: "rules" })),

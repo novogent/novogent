@@ -61,6 +61,13 @@ test("hidden content keeps a reply's words off the tray and the note, and a Bot 
   assert.deepEqual(news.hear([row("ada", { unread: true, at: 3 })], off, words, say), []);
 });
 
+test("a Bot whose question the person put off is not counted until it is back", () => {
+  const asks = row("ada", { face: "waiting" });
+  assert.equal(desktopAttention([asks], null, heard, words, say).waiting.length, 1);
+  const off = new Set(["ada"]);
+  assert.deepEqual(desktopAttention([asks], null, heard, words, say, off).waiting, []);
+});
+
 test("a decision that starts waiting offers its recommendation and one other option", () => {
   const view = (id: string) =>
     ({

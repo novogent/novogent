@@ -20,14 +20,16 @@ export const botCardSchema = z.object({
   /** Markdown, as the Bot wrote it. */
   body: z.string(),
   dueAt: z.number().nullable(),
-  /** When it shows: when it was raised, or the time it was postponed to. */
+  /** When it shows: when it was raised, or for whoever postponed it the time it is back. */
   showAt: z.number(),
   rating: cardRatingSchema.nullable(),
-  /** How many times a person postponed it. */
+  /** How many times people postponed it, each for themselves. */
   postponed: z.number().int().nonnegative(),
   /** The Kanban task the card is about, when the Bot named one. */
   taskId: z.string().nullable(),
   createdAt: z.number(),
+  /** The reader postponed it and it is back. */
+  returned: z.literal(true).optional(),
 });
 export type BotCard = z.infer<typeof botCardSchema>;
 
@@ -35,6 +37,8 @@ export type BotCard = z.infer<typeof botCardSchema>;
 export const cardListSchema = z.object({
   cards: z.array(botCardSchema),
   later: z.number().int().nonnegative(),
+  /** Those of `later` the reader postponed, the next one back first. */
+  putOff: z.array(botCardSchema).optional(),
 });
 export type CardList = z.infer<typeof cardListSchema>;
 
@@ -43,9 +47,6 @@ export const rateCardInputSchema = z.object({
   /** Null takes the rating back. */
   rating: cardRatingSchema.nullable(),
 });
-
-/** At most a month on, so a postponed card comes back while it still matters. */
-export const CARD_POSTPONE_MAX_MS = 31 * 86_400_000;
 
 export const postponeCardInputSchema = z.object({
   id: cardIdSchema,

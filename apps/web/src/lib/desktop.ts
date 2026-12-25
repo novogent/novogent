@@ -14,6 +14,7 @@
  * and the tray, and quiet hours show notes without sound.
  */
 import {
+  botsPutOff,
   desktopAttention,
   desktopCallNote,
   desktopRing,
@@ -41,6 +42,7 @@ import {
   useBudgetNews,
   useDecisionNews,
   useNoteRules,
+  usePutOffs,
 } from "@novogent/core/queries";
 import { useRosterWords } from "@/components/roster/words";
 import { usePageHeld } from "@/lib/page-hold";
@@ -397,6 +399,7 @@ export function useDesktopShell(roster: RosterState): void {
   const words = useRosterWords();
   const { t } = useTranslation();
   const choices = useNoteRules(main !== undefined);
+  const { putOffs, now } = usePutOffs();
   const router = useRouter();
   const queryClient = useQueryClient();
   const sessionId = useQuery({ ...sessionQuery, enabled: false }).data?.session.id;
@@ -411,12 +414,13 @@ export function useDesktopShell(roster: RosterState): void {
   useEffect(() => {
     if (!main || !sessionId || !known || !choices) return;
     const say: NoteTranslate = (key, values) => t(key, values ?? {});
-    main.setAttention(desktopAttention(roster.rows, roster.primaryId, choices, words, say));
+    const off = botsPutOff(roster.rows, putOffs, now);
+    main.setAttention(desktopAttention(roster.rows, roster.primaryId, choices, words, say, off));
     // The shell shows a note only while its window is not in front.
     if (!settled) return;
     news.current ??= new RosterNews();
     for (const note of news.current.hear(roster.rows, choices, words, say)) main.notify(note);
-  }, [known, settled, roster.rows, roster.primaryId, words, choices, t, sessionId]);
+  }, [known, settled, roster.rows, roster.primaryId, words, choices, t, sessionId, putOffs, now]);
 
   const busy = usePageHeld();
   const { seen } = roster;

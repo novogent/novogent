@@ -1,16 +1,24 @@
 import { useQuery } from "@tanstack/react-query";
 
 import type { AccessRequestsState } from "../messaging/index.ts";
+import {
+  askStanding,
+  cardStanding,
+  decisionStanding,
+  requestStanding,
+} from "../company/put-off.ts";
 import type { RosterState } from "../react/use-roster.ts";
 import { useApi } from "./api.ts";
 import { useHubBoard } from "./hub-board.ts";
+import { usePutOffs } from "./put-off.ts";
 
 /**
  * What waits for the person, as For you lists it: the company decisions waiting for a person, each
  * Bot asking in its chat, each card a Bot blocked on a person on the board, and each person asking
  * to message a Bot. `count` is what is still theirs to do, the number the For you tab carries; a
  * request just allowed stays as its receipt. Until `loading` is over and while `boardUnread` holds,
- * an empty list does not mean that nothing waits.
+ * an empty list does not mean that nothing waits. What the person put off is in `away` instead,
+ * and counts again once it is back.
  */
 export function useWaiting({
   roster,
@@ -25,17 +33,27 @@ export function useWaiting({
     meta: { ownErrorState: true },
   });
   const board = useHubBoard();
-  const pending = decisions.data?.decisions ?? [];
-  const blocked = board.data?.blocked ?? [];
-  const open = access.requests.filter((request) => !request.allowed).length;
+  const { loading, putOffs, split } = usePutOffs();
+  const pending = split(decisions.data?.decisions ?? [], decisionStanding);
+  const blocked = split(board.data?.blocked ?? [], cardStanding);
+  const waiting = split(roster.waiting, askStanding);
+  const requests = split(access.requests, requestStanding);
+  const open = requests.here.filter((request) => !request.allowed).length;
   return {
     decisions,
-    loading: decisions.isPending || board.isPending || roster.status === "loading",
+    loading: decisions.isPending || board.isPending || roster.status === "loading" || loading,
     boardUnread: board.data ? !board.data.boardRead : board.isError,
-    pending,
-    blocked,
-    waiting: roster.waiting,
-    requests: access.requests,
-    count: pending.length + roster.waiting.length + blocked.length + open,
+    pending: pending.here,
+    blocked: blocked.here,
+    waiting: waiting.here,
+    requests: requests.here,
+    away: {
+      pending: pending.away,
+      blocked: blocked.away,
+      waiting: waiting.away,
+      requests: requests.away,
+    },
+    putOffs,
+    count: pending.here.length + waiting.here.length + blocked.here.length + open,
   };
 }

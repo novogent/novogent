@@ -82,13 +82,17 @@ function lineOf(
   ).slice(0, LINE_MAX);
 }
 
-/** The Bots that need the person, for the tray and the badge, and the Bot quick chat opens. */
+/**
+ * The Bots that need the person, for the tray and the badge, and the Bot quick chat opens. Those in
+ * `putOff` ask something the person put off, so they are not counted until it is back.
+ */
 export function desktopAttention(
   rows: readonly RosterRow[],
   primaryId: string | null,
   choices: NoteChoices,
   words: RosterWords,
   t: NoteTranslate,
+  putOff: ReadonlySet<string> = new Set(),
 ): DesktopAttention {
   const item = (row: RosterRow): DesktopItem => ({
     id: row.id,
@@ -100,7 +104,7 @@ export function desktopAttention(
   });
   const quick = homeRosterRow(rows, primaryId)?.bot;
   return {
-    waiting: rows.filter((row) => row.face === "waiting").map(item),
+    waiting: rows.filter((row) => row.face === "waiting" && !putOff.has(row.id)).map(item),
     unread: rows.filter((row) => row.unread && row.face !== "waiting").map(item),
     quickChat: quick ? { id: quick.id, name: quick.name } : null,
   };

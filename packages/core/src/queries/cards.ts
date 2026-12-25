@@ -16,21 +16,27 @@ import {
 import { useCallback, useMemo, useState } from "react";
 
 import {
+  askStanding,
   budgetStanding,
+  cardStanding,
   COMPANY_SCOPE,
   dateFormat,
   dayKey,
+  decisionStanding,
   doneLabel,
   limitReachedOn,
   machineLabels,
   platformName,
+  requestStanding,
   rosterWords,
   startOfToday,
   type AccessRequestsState,
   type AskNeed,
+  type Away,
   type Receipt,
   type RosterState,
   type ShownRequest,
+  type Standing,
   type WaitingCard,
 } from "../index.ts";
 import { askHeading } from "./answers.ts";
@@ -249,18 +255,32 @@ export const DECISION = "decision:";
  * One thing waiting for the person, by what answers it: a company decision, a Bot's ask in its
  * chat, a card a Bot blocked on the board, or a person asking to message a Bot. `key` is what For
  * you's `open` names; `open` turns false once it is answered on the page, and the row keeps its
- * place until the page is left.
+ * place until the page is left. `returned`: the person had put it off and it is back.
  */
-export type Waits = { key: string; kind: AskKind; at: number; open: boolean } & (
+export type Waits = {
+  key: string;
+  kind: AskKind;
+  at: number;
+  open: boolean;
+  returned?: boolean;
+} & (
   | { type: "decision"; view: DecisionView }
   | { type: "ask"; entry: WaitingEntry }
   | { type: "card"; card: BlockedCard }
   | { type: "request"; request: ShownRequest }
 );
 
+/** How a waiting item stands, for putting it off. */
+export function standingOf(item: Waits): Standing {
+  if (item.type === "decision") return decisionStanding(item.view);
+  if (item.type === "ask") return askStanding(item.entry.card);
+  return item.type === "card" ? cardStanding(item.card) : requestStanding(item.request);
+}
+
 /**
- * For you's list, newest first: every waiting item, with the asks' own answered state. `kindOf`
- * says what a Bot's need asks of the person.
+ * For you's list: what the person had put off and is back, then the newest first, with the asks' own
+ * answered state. `later` is what they put off, the next one back first. `kindOf` says what a Bot's
+ * need asks of the person.
  */
 export function useWaitItems(
   shell: { roster: RosterState; access: AccessRequestsState },
@@ -270,42 +290,58 @@ export function useWaitItems(
   const forYou = useWaiting(shell);
   const asks = useWaitingEntries(forYou.waiting);
   const askedAt = (botId: string) => roster.rows.find((row) => row.id === botId)?.at ?? 0;
-  const items: Waits[] = [
-    ...forYou.pending.map((view): Waits => ({
-      key: `${DECISION}${view.id}`,
-      type: "decision",
-      kind: decisionKind(view),
-      at: view.createdAt,
-      open: true,
-      view,
-    })),
-    ...asks.entries.map((entry): Waits => ({
-      key: `ask:${entry.card.bot.id}:${entry.card.ask.id}`,
-      type: "ask",
-      kind: kindOf(entry.card.need),
-      at: askedAt(entry.card.bot.id),
-      open: entry.done === null,
-      entry,
-    })),
-    // Whatever its kind, a blocked card waits on the person's answer.
-    ...forYou.blocked.map((card): Waits => ({
-      key: `card:${card.id}`,
-      type: "card",
-      kind: "question",
-      at: card.since ?? 0,
-      open: true,
-      card,
-    })),
-    ...forYou.requests.map((request): Waits => ({
-      key: `request:${request.botId}:${request.platform}:${request.requestId}`,
-      type: "request",
-      kind: "permission",
-      at: request.at,
-      open: !request.allowed,
-      request,
-    })),
-  ].sort((a, b) => b.at - a.at);
-  return { ...forYou, asks, items };
+  const ofDecision = (view: DecisionView): Waits => ({
+    key: decisionStanding(view).key,
+    type: "decision",
+    kind: decisionKind(view),
+    at: view.createdAt,
+    open: true,
+    view,
+  });
+  const ofAsk = (entry: WaitingEntry): Waits => ({
+    key: askStanding(entry.card).key,
+    type: "ask",
+    kind: kindOf(entry.card.need),
+    at: askedAt(entry.card.bot.id),
+    open: entry.done === null,
+    entry,
+  });
+  // Whatever its kind, a blocked card waits on the person's answer.
+  const ofCard = (card: BlockedCard): Waits => ({
+    key: cardStanding(card).key,
+    type: "card",
+    kind: "question",
+    at: card.since ?? 0,
+    open: true,
+    card,
+  });
+  const ofRequest = (request: ShownRequest): Waits => ({
+    key: requestStanding(request).key,
+    type: "request",
+    kind: "permission",
+    at: request.at,
+    open: !request.allowed,
+    request,
+  });
+  const items = [
+    ...forYou.pending.map(ofDecision),
+    ...asks.entries.map(ofAsk),
+    ...forYou.blocked.map(ofCard),
+    ...forYou.requests.map(ofRequest),
+  ]
+    .map((item): Waits => ({ ...item, returned: forYou.putOffs.has(item.key) }))
+    .sort((a, b) => Number(b.returned) - Number(a.returned) || b.at - a.at);
+  const listed = new Set(items.map(({ key }) => key));
+  const { away } = forYou;
+  const later: Away<Waits>[] = [
+    ...away.pending.map(({ item, until }) => ({ item: ofDecision(item), until })),
+    ...away.waiting.map(({ item, until }) => ({ item: ofAsk({ card: item, done: null }), until })),
+    ...away.blocked.map(({ item, until }) => ({ item: ofCard(item), until })),
+    ...away.requests.map(({ item, until }) => ({ item: ofRequest(item), until })),
+  ]
+    .filter(({ item }) => !listed.has(item.key))
+    .sort((a, b) => a.until - b.until);
+  return { ...forYou, asks, items, later };
 }
 
 type DecisionText = ReturnType<typeof useDecisionText>;
@@ -321,7 +357,7 @@ export function useWaitWords(decision: DecisionText, person: (request: ShownRequ
   const ago = useAgo();
   const blockedLine = useBlockedLine();
   const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
-  return (item: Waits): { title: string; amount?: string | null; line: string } => {
+  const words = (item: Waits): { title: string; amount?: string | null; line: string } => {
     const kind = t(`roster.tag.${item.kind}`);
     if (item.type === "decision")
       return {
@@ -358,6 +394,12 @@ export function useWaitWords(decision: DecisionText, person: (request: ShownRequ
         ? parts(platformName(request.platform), kind, ago(request.at))
         : parts(platformName(request.platform), t("messaging.request.youAllowed")),
     };
+  };
+  return (item: Waits) => {
+    const said = words(item);
+    return item.returned && item.open
+      ? { ...said, line: parts(t("shell.forYou.later.returned"), said.line) }
+      : said;
   };
 }
 

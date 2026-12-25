@@ -2,19 +2,20 @@ import { randomBytes } from "node:crypto";
 
 import type { Database } from "@novogent/db";
 import { botCard } from "@novogent/db/schema/cards";
+import { putOff } from "@novogent/db/schema/put-off";
 import { kanban } from "@novogent/hermes";
-import { and, desc, eq, gt, inArray, isNull, lte } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, like, lte } from "drizzle-orm";
 import { z } from "zod";
 
 import { notifierFor } from "../push/notifier";
 import {
-  CARD_POSTPONE_MAX_MS,
   cardKindSchema,
   type BotCard,
   type CardKind,
   type CardList,
   type CardRating,
 } from "../schemas/cards";
+import { returnsAt } from "../schemas/put-off";
 import { BindingError } from "./bindings";
 import { CardGone, CardRefused } from "./board";
 import { boardValue, onBoard, withCompanyCard, workerCardId } from "./company-board";
@@ -22,6 +23,7 @@ import { CompanyDesk, ToolRefusal } from "./desk";
 import { writePromptFile } from "./files";
 import { verifyTargets } from "./identity";
 import { companyDirectory, type CompanySource } from "./installations";
+import { RAISED, requirePutOffTime } from "./put-off";
 
 // Cards Bots raise for the company's people (`raise_card`): the morning brief, follow-ups and
 // deadlines. People rate, postpone or finish them; each Bot reads its ratings back in its prompt
@@ -65,8 +67,6 @@ export type RaiseCardArgs = z.infer<typeof raiseCardArgs>;
 
 /** A card a person asked about that is not there, or is already finished. */
 export class CardNotFound extends Error {}
-/** A postpone time in the past or more than a month on. */
-export class CardTimeRefused extends Error {}
 
 /** What the card desk needs from the company's Hermes. */
 export interface CardHermes {
@@ -93,10 +93,26 @@ const toCard = (row: Row): BotCard => ({
   createdAt: row.createdAt.getTime(),
 });
 
-/** A deadline counts from the later of its date and its showing, so a postpone is kept. */
-const closesAt = (row: Pick<Row, "kind" | "showAt" | "dueAt">) =>
-  Math.max(row.showAt.getTime(), row.kind === "deadline" ? (row.dueAt?.getTime() ?? 0) : 0) +
-  CLOSES_AFTER_MS[row.kind];
+/** The date a card must be back before for whoever postponed it. */
+const dueOf = (row: Pick<Row, "kind" | "dueAt">): number | null =>
+  row.kind === "deadline" ? (row.dueAt?.getTime() ?? null) : null;
+
+type PutOffRow = typeof putOff.$inferSelect;
+
+/** When a card is back for the person who postponed it. */
+const backAt = (row: Pick<Row, "kind" | "dueAt">, record: Pick<PutOffRow, "until" | "since">) =>
+  returnsAt({ until: record.until.getTime(), since: record.since.getTime() }, dueOf(row));
+
+/**
+ * Counted from the latest of its showing, a deadline's date and the time anybody postponed it to, so
+ * nobody's postponed card closes before it is back.
+ */
+const closesAt = (row: Pick<Row, "id" | "kind" | "showAt" | "dueAt">, records: PutOffRow[]) =>
+  Math.max(
+    row.showAt.getTime(),
+    dueOf(row) ?? 0,
+    ...records.filter(({ item }) => item === RAISED + row.id).map(({ until }) => until.getTime()),
+  ) + CLOSES_AFTER_MS[row.kind];
 
 /** When an open deadline is told again, or null when once is enough. */
 const noticeAt = (row: Pick<Row, "kind" | "dueAt" | "toldAt">) => {
@@ -107,8 +123,12 @@ const noticeAt = (row: Pick<Row, "kind" | "dueAt" | "toldAt">) => {
 
 const ORDER: Record<CardKind, number> = { brief: 0, deadline: 1, follow_up: 2 };
 
-/** The brief first, then deadlines by how soon they fall due, then the newest follow-ups. */
+/**
+ * What the reader had postponed and is back on top, then the brief, deadlines by how soon they fall
+ * due, and the newest follow-ups.
+ */
 export function cardOrder(a: BotCard, b: BotCard): number {
+  if (a.returned !== b.returned) return a.returned ? -1 : 1;
   if (a.kind !== b.kind) return ORDER[a.kind] - ORDER[b.kind];
   if (a.kind === "deadline") return (a.dueAt ?? 0) - (b.dueAt ?? 0);
   return b.showAt - a.showAt;
@@ -281,17 +301,46 @@ export class CardDesk extends CompanyDesk {
     return row ?? null;
   }
 
-  /** The cards showing now that `seen` lets through, as people read them, and how many show later. */
-  async list(seen: (card: CardAbout) => boolean = () => true): Promise<CardList> {
+  /**
+   * The cards showing now that `seen` lets through, as `viewer` reads them, and how many show
+   * later: those a Bot holds back, and those the viewer postponed for themselves.
+   */
+  async list(
+    seen: (card: CardAbout) => boolean = () => true,
+    viewer: string | null = null,
+  ): Promise<CardList> {
     await this.closeStale();
-    const now = new Date(this.now());
+    const now = this.now();
     const open = await this.db.select().from(botCard).where(isNull(botCard.doneAt));
     const rows = open.filter((row) => seen(row));
-    const showing = rows.filter((row) => row.showAt <= now).map(toCard);
+    const records = viewer ? await this.postponed(viewer) : [];
+    const cards: BotCard[] = [];
+    const away: BotCard[] = [];
+    for (const row of rows) {
+      if (row.showAt.getTime() > now) continue;
+      const record = records.find(({ item }) => item === RAISED + row.id);
+      const back = record ? backAt(row, record) : null;
+      if (back !== null && back > now) away.push({ ...toCard(row), showAt: back });
+      else cards.push({ ...toCard(row), ...(record ? { returned: true as const } : {}) });
+    }
     return {
-      cards: showing.sort(cardOrder),
-      later: rows.length - showing.length,
+      cards: cards.sort(cardOrder),
+      later: rows.length - cards.length,
+      ...(away.length > 0 ? { putOff: away.sort((a, b) => a.showAt - b.showAt) } : {}),
     };
+  }
+
+  /** The open and settled cards people postponed, one person's or everybody's. */
+  private postponed(userId?: string): Promise<PutOffRow[]> {
+    return this.db
+      .select()
+      .from(putOff)
+      .where(
+        and(
+          like(putOff.item, `${RAISED}%`),
+          userId === undefined ? undefined : eq(putOff.userId, userId),
+        ),
+      );
   }
 
   async rate(id: string, rating: CardRating | null, by: string): Promise<BotCard> {
@@ -300,22 +349,24 @@ export class CardDesk extends CompanyDesk {
     return toCard(row);
   }
 
-  /** Hides the card until `until`, then shows and announces it again. */
+  /**
+   * Hides the card from `by` until `until`, then shows it and tells them again; everybody else
+   * keeps seeing it. The Bot reads how often its cards are postponed, never by whom.
+   */
   async postpone(id: string, until: number, by: string): Promise<BotCard> {
     const now = this.now();
-    if (until <= now || until - now > CARD_POSTPONE_MAX_MS) throw new CardTimeRefused(id);
+    requirePutOffTime(until, now);
     const [current] = await this.db.select().from(botCard).where(eq(botCard.id, id)).limit(1);
     if (!current || current.doneAt) throw new CardNotFound(id);
-    const row = await this.update(id, {
-      showAt: new Date(until),
-      postponed: current.postponed + 1,
-      toldAt: null,
-      doneBy: null,
-      ratedBy: current.ratedBy ?? (current.rating ? by : null),
-    });
+    const record = { until: new Date(until), since: new Date(now), toldAt: null };
+    await this.db
+      .insert(putOff)
+      .values({ userId: by, item: RAISED + id, ...record })
+      .onConflictDoUpdate({ target: [putOff.userId, putOff.item], set: record });
+    const row = await this.update(id, { postponed: current.postponed + 1 });
     await this.publishRatings();
     void this.schedule();
-    return toCard(row);
+    return { ...toCard(row), showAt: backAt(row, record) };
   }
 
   async done(id: string, by: string): Promise<BotCard> {
@@ -332,20 +383,23 @@ export class CardDesk extends CompanyDesk {
     if (closed.length > 0) this.changed();
   }
 
-  /** Undoes a done or a postpone: the card shows again now. */
-  async restore(id: string): Promise<BotCard> {
+  /** Undoes a done, or the postpone of the person `by`: the card shows to them again now. */
+  async restore(id: string, by: string | null): Promise<BotCard> {
     const [current] = await this.db.select().from(botCard).where(eq(botCard.id, id)).limit(1);
     if (!current) throw new CardNotFound(id);
-    const now = new Date(this.now());
-    const waiting = current.showAt > now;
+    const records = by && !current.doneAt ? await this.postponed(by) : [];
+    const own = records.find(({ item }) => item === RAISED + id);
+    const waiting = own !== undefined && backAt(current, own) > this.now();
+    if (own && waiting)
+      await this.db
+        .delete(putOff)
+        .where(and(eq(putOff.userId, own.userId), eq(putOff.item, own.item)));
     const [row] = await this.db
       .update(botCard)
       .set({
         doneAt: null,
         doneBy: null,
-        showAt: waiting ? now : current.showAt,
         postponed: waiting ? Math.max(0, current.postponed - 1) : current.postponed,
-        toldAt: waiting ? now : current.toldAt,
       })
       .where(eq(botCard.id, id))
       .returning();
@@ -404,7 +458,8 @@ export class CardDesk extends CompanyDesk {
       .select({ id: botCard.id, kind: botCard.kind, showAt: botCard.showAt, dueAt: botCard.dueAt })
       .from(botCard)
       .where(isNull(botCard.doneAt));
-    const stale = open.filter((row) => closesAt(row) <= now).map((row) => row.id);
+    const records = await this.postponed();
+    const stale = open.filter((row) => closesAt(row, records) <= now).map((row) => row.id);
     if (stale.length === 0) return;
     await this.db
       .update(botCard)
@@ -415,7 +470,7 @@ export class CardDesk extends CompanyDesk {
 
   /**
    * Closes stale cards and tells people about the cards that show now, then times the next of
-   * these moments: a card showing, a deadline told again, a card closing.
+   * these moments: a card showing, a deadline told again, a postponed card back, a card closing.
    */
   private async schedule(): Promise<void> {
     if (this.stopped) return;
@@ -425,9 +480,15 @@ export class CardDesk extends CompanyDesk {
     await this.tellDue();
     const now = this.now();
     const open = await this.db.select().from(botCard).where(isNull(botCard.doneAt));
+    const records = await this.postponed();
     let next = Infinity;
     for (const row of open)
-      for (const moment of [row.showAt.getTime(), noticeAt(row) ?? Infinity, closesAt(row)])
+      for (const moment of [
+        row.showAt.getTime(),
+        noticeAt(row) ?? Infinity,
+        closesAt(row, records),
+        ...records.filter(({ item }) => item === RAISED + row.id).map((each) => backAt(row, each)),
+      ])
         if (moment > now && moment < next) next = moment;
     if (next === Infinity || this.stopped) return;
     const wait = Math.min(next - now, MAX_TIMER_MS);
@@ -439,7 +500,10 @@ export class CardDesk extends CompanyDesk {
     this.timer.unref?.();
   }
 
-  /** Cards showing that were not told yet, and deadlines due their second notice. */
+  /**
+   * Cards showing that were not told yet and deadlines due their second notice, to everybody, and
+   * each postponed card that is back, to who postponed it, unless one of the others says it already.
+   */
   private async tellDue(): Promise<void> {
     const now = new Date(this.now());
     const showing = await this.db
@@ -450,10 +514,28 @@ export class CardDesk extends CompanyDesk {
       const notice = noticeAt(row);
       return row.toldAt === null || (notice !== null && notice <= now.getTime());
     });
-    if (due.length === 0) return;
-    const hermes = await this.hermes().catch(() => null);
-    for (const row of due) {
+    const back = (await this.postponed()).flatMap((record) => {
+      const row = showing.find(({ id }) => record.item === RAISED + id);
+      return row && record.toldAt === null && backAt(row, record) <= now.getTime()
+        ? [{ row, record }]
+        : [];
+    });
+    if (due.length === 0 && back.length === 0) return;
+    for (const row of due)
       await this.db.update(botCard).set({ toldAt: now }).where(eq(botCard.id, row.id));
+    for (const { record } of back)
+      await this.db
+        .update(putOff)
+        .set({ toldAt: now })
+        .where(and(eq(putOff.userId, record.userId), eq(putOff.item, record.item)));
+    const hermes = await this.hermes().catch(() => null);
+    const told = [
+      ...due.map((row) => ({ row, forUser: row.forUser })),
+      ...back
+        .filter(({ row }) => !due.includes(row))
+        .map(({ row, record }) => ({ row, forUser: record.userId })),
+    ];
+    for (const { row, forUser } of told) {
       let notifier;
       try {
         notifier = notifierFor(this.db);
@@ -465,7 +547,7 @@ export class CardDesk extends CompanyDesk {
         kind: "note",
         fact: {
           kind: "card",
-          ...(row.forUser ? { forUser: row.forUser } : {}),
+          ...(forUser ? { forUser } : {}),
           ...(row.taskId ? { onCard: true as const } : {}),
           botId: row.botId,
           botName,

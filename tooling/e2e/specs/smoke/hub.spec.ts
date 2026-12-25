@@ -211,6 +211,14 @@ test("what waits is answered in place in a phone's Hub, and a card a Bot blocked
     await each.goto(`/waiting?open=card:${card}`);
     await expect(each.locator(`#for-you-card-${card}`)).toContainText(need, { timeout: 60_000 });
   });
+  // Later puts it off for this person alone: it folds under the list and comes back when they say so.
+  const under = page.locator(`[data-later-for="card:${card}"]`);
+  await under.locator('[data-action="postpone"]').click();
+  await page.locator('[role="menuitem"][data-choice="tomorrow"]').click();
+  await expect(row).toHaveCount(0, { timeout: 30_000 });
+  await expect(page.locator("[data-put-off]")).toBeVisible();
+  await under.locator('[data-action="bring-back"]').click();
+  await expect(row).toBeVisible({ timeout: 30_000 });
   // A picture goes with the words, and the answer names its path in the working folder.
   const answer = `The blue one ${tag}`;
   await opened.locator('textarea[name="card-answer"]').fill(answer);

@@ -21,10 +21,13 @@ const EVENING_HOUR = 18;
 const MORNING_HOUR = 9;
 
 /**
- * When a postponed card comes back, in the person's own time zone: in an hour, this evening (until
- * an hour before it), tomorrow morning, and next Monday morning.
+ * When what waits comes back, in the person's own time zone: in an hour, this evening (until an hour
+ * before it), tomorrow morning, and next Monday morning; only those before `closes`, when it is due.
  */
-export function postponeChoices(now: number): { choice: PostponeChoice; until: number }[] {
+export function postponeChoices(
+  now: number,
+  closes: number | null = null,
+): { choice: PostponeChoice; until: number }[] {
   const today = dayKey(now);
   const at = (days: number, hour: number) => dayStart(addDays(today, days), undefined, hour);
   const untilMonday = (8 - weekdayOf(today)) % 7 || 7;
@@ -35,7 +38,7 @@ export function postponeChoices(now: number): { choice: PostponeChoice; until: n
       : []),
     { choice: "tomorrow" as const, until: at(1, MORNING_HOUR) },
     { choice: "nextWeek" as const, until: at(untilMonday, MORNING_HOUR) },
-  ];
+  ].filter(({ until }) => closes === null || closes <= now || until < closes);
 }
 
 /** Whether a deadline has passed, falls due within a day, or is further out. */

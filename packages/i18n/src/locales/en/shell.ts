@@ -26,6 +26,20 @@ export const shell = {
     card: {
       open: "Open the task",
     },
+    later: {
+      pick: "Pick a day and time",
+      title: "Put it off until",
+      save: "Put off",
+      hint: "Only for you. Everyone else still sees it waiting.",
+      range: "Pick a time within the next month.",
+      before: "Pick a time before {{when}}, when it is due.",
+      closes: "This can’t wait for later. It is due {{when}}.",
+      count_one: "{{count}} put off, back {{when}}",
+      count_other: "{{count}} put off, next {{when}}",
+      until: "Back {{when}}",
+      back: "Bring back now",
+      returned: "You put this off",
+    },
     answered: {
       title: "Answered today",
       approved: "You approved",

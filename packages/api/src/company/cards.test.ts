@@ -16,13 +16,13 @@ import {
   CardDesk,
   cardHermes,
   CardNotFound,
-  CardTimeRefused,
   raiseCardArgs,
   type CardHermes,
 } from "./cards";
 import { companyCard } from "./company-board";
 import { ToolRefusal } from "./desk";
 import { enrollmentFixture } from "./enrollment.fixtures";
+import { PutOffTimeRefused } from "./put-off";
 
 // Cards through the desk the plugin's raise_card and the cards router call: what shows, what waits,
 // what a person's rating and postponing tell the Bot, and what the desk refuses.
@@ -36,7 +36,10 @@ let desk: CardDesk;
 
 beforeEach(async () => {
   store = createTestDatabase();
-  await store.db.insert(user).values({ id: "user-1", name: "Deniz", email: "deniz@example.test" });
+  await store.db.insert(user).values([
+    { id: "user-1", name: "Deniz", email: "deniz@example.test" },
+    { id: "user-2", name: "Mert", email: "mert@example.test" },
+  ]);
   at = Date.UTC(2026, 11, 2, 7, 0);
   published = {};
   const hermes: CardHermes = {
@@ -240,7 +243,7 @@ test("a reminder keeps its own board and Bot across namesakes, duplicate replies
   assert.deepEqual(JSON.parse(saved), { [a.id]: sections[a.id] });
   assert.equal((await cards.done(remote.id, owner.user.id)).taskId, remote.taskId);
   await assert.rejects(cards.done(remote.id, owner.user.id), CardNotFound);
-  assert.equal((await cards.restore(remote.id)).taskId, remote.taskId);
+  assert.equal((await cards.restore(remote.id, owner.user.id)).taskId, remote.taskId);
 
   remoteId = "different";
   await assert.rejects(remind(b.id, "Wrong task"), ToolRefusal);
@@ -260,14 +263,10 @@ test("a rating and repeated postponing reach the Bot's section, and done or post
   assert.match(published.ada ?? "", /Helpful: "Order paper"|Helpful: "Call the bank back"/);
   assert.equal(published.bora, undefined, "a Bot with nothing rated gets no section");
 
-  await assert.rejects(desk.postpone(second.id, at - 1, "user-1"), CardTimeRefused);
-  await assert.rejects(desk.postpone(second.id, at + 40 * 24 * HOUR, "user-1"), CardTimeRefused);
+  await assert.rejects(desk.postpone(second.id, at - 1, "user-1"), PutOffTimeRefused);
+  await assert.rejects(desk.postpone(second.id, at + 40 * DAY, "user-1"), PutOffTimeRefused);
   await desk.postpone(second.id, at + HOUR, "user-1");
-  assert.deepEqual(
-    (await desk.list()).cards.map((card) => card.id),
-    [first.id],
-  );
-  await desk.restore(second.id);
+  await desk.restore(second.id, "user-1");
   at += 1;
   await desk.postpone(second.id, at + HOUR, "user-1");
   at += HOUR;
@@ -275,7 +274,39 @@ test("a rating and repeated postponing reach the Bot's section, and done or post
   assert.match(published.ada ?? "", /Postponed more than once: "/);
 
   await desk.done(first.id, "user-1");
-  assert.equal((await desk.list()).cards.length, 0);
-  await desk.restore(first.id);
   assert.equal((await desk.list()).cards.length, 1);
+  await desk.restore(first.id, "user-1");
+  assert.equal((await desk.list()).cards.length, 2);
+});
+
+test("a postponed card waits for one person only and is back for them on top", async () => {
+  const seen = async (person: string) => {
+    const { cards, later, putOff } = await desk.list(undefined, person);
+    return {
+      cards: cards.map((card) => card.title),
+      later,
+      off: putOff?.map((card) => card.title),
+    };
+  };
+  await raise("ada", { kind: "follow_up", title: "Order paper" });
+  at += 1;
+  await raise("ada", { kind: "follow_up", title: "Call the bank back" });
+  const paper = (await desk.list()).cards.find((card) => card.title === "Order paper");
+  assert.ok(paper);
+  assert.equal((await desk.postpone(paper.id, at + HOUR, "user-1")).showAt, at + HOUR);
+  assert.deepEqual(await seen("user-1"), {
+    cards: ["Call the bank back"],
+    later: 1,
+    off: ["Order paper"],
+  });
+  const all = { cards: ["Call the bank back", "Order paper"], later: 0, off: undefined };
+  assert.deepEqual(await seen("user-2"), all);
+
+  await desk.restore(paper.id, "user-2");
+  assert.equal((await seen("user-1")).later, 1, "nobody else brings it back");
+  at += HOUR;
+  assert.deepEqual(await seen("user-1"), {
+    ...all,
+    cards: ["Order paper", "Call the bank back"],
+  });
 });

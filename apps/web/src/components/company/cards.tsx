@@ -1,26 +1,27 @@
 import type { BotCard, CardRating } from "@novogent/api/schemas/cards";
-import { postponeChoices } from "@novogent/core";
 import { HUB_CARD_FOLD, useHubCard, useHubCards } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { DEFAULT_BOT_HUE, hueForBot } from "@novogent/tokens";
-import { Button, buttonVariants, IconButton } from "@novogent/ui/components/button";
+import { Button, IconButton } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
-import { Check, ChevronDown, ThumbsDown, ThumbsUp } from "lucide-react";
+import { Check, ThumbsDown, ThumbsUp } from "lucide-react";
 import { useId, useState } from "react";
 
 import { BotFace } from "@/components/bot-face";
 import { Markdown } from "@/components/chat/markdown";
 import { CompanyCardLink } from "@/components/company/card-link";
+import { LaterMenu } from "@/components/for-you/later-menu";
+import { PutOffList } from "@/components/for-you/put-off";
 import { Section } from "@/components/page";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/shell/menu";
 import { useShell } from "@/components/shell/shell-context";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
 import { useBotNames } from "@/lib/use-bot-names";
 
 /**
  * For you: the cards Bots raised (the morning brief, follow-ups and deadlines), each rated helpful
- * or not, postponed to a later time or marked done, with Undo for the last two. With
+ * or not, postponed for the person alone or marked done, with Undo for the last two;
+ * those they postponed fold under the list, and one that is back leads it. With
  * `hideWhenQuiet` it shows nothing while no card is there, as on a phone.
  */
 export function HubCards({ hideWhenQuiet = false }: { hideWhenQuiet?: boolean }) {
@@ -28,6 +29,8 @@ export function HubCards({ hideWhenQuiet = false }: { hideWhenQuiet?: boolean })
   const botName = useBotNames();
   const cards = useHubCards();
   const list = cards.data?.cards ?? [];
+  const away = cards.data?.putOff ?? [];
+  const held = (cards.data?.later ?? 0) - away.length;
   if (hideWhenQuiet && cards.data && list.length === 0 && cards.data.later === 0) return null;
 
   return (
@@ -50,13 +53,28 @@ export function HubCards({ hideWhenQuiet = false }: { hideWhenQuiet?: boolean })
             ))}
           </ul>
         )}
-        {cards.data && cards.data.later > 0 ? (
+        <PutOffList
+          items={away.map((card) => ({ key: `raised:${card.id}`, until: card.showAt, item: card }))}
+        >
+          {(card) => ({ title: card.title, back: <CardBack card={card} /> })}
+        </PutOffList>
+        {held > 0 ? (
           <p className="px-1 text-footnote text-ink-2">
-            {t("company.cards.later", { count: cards.data.later })}
+            {t("company.cards.later", { count: held })}
           </p>
         ) : null}
       </Section>
     </div>
+  );
+}
+
+function CardBack({ card }: { card: BotCard }) {
+  const { t } = useTranslation();
+  const { bringBack } = useHubCard(card);
+  return (
+    <Button size="sm" data-action="bring-back" onClick={bringBack}>
+      {t("shell.forYou.later.back")}
+    </Button>
   );
 }
 
@@ -85,6 +103,14 @@ function CardItem({ card, author }: { card: BotCard; author: string }) {
         </Link>
         <span aria-hidden>·</span>
         <span className="shrink-0">{t(`company.cards.kind.${card.kind}`)}</span>
+        {card.returned ? (
+          <>
+            <span aria-hidden>·</span>
+            <span data-returned className="truncate">
+              {t("shell.forYou.later.returned")}
+            </span>
+          </>
+        ) : null}
       </div>
       <h3 id={titleId} className="mt-2 text-subhead font-semibold text-pretty break-words">
         {card.title}
@@ -136,7 +162,11 @@ function CardItem({ card, author }: { card: BotCard; author: string }) {
         <RateButton rating="helpful" current={card.rating} disabled={busy} onRate={act.rate} />
         <RateButton rating="not_helpful" current={card.rating} disabled={busy} onRate={act.rate} />
         <span className="flex-1" />
-        <PostponeMenu disabled={busy} onPick={act.postpone} />
+        <LaterMenu
+          disabled={busy}
+          closes={card.kind === "deadline" ? card.dueAt : null}
+          onPick={act.postpone}
+        />
         <Button
           variant="primary"
           name="card-done"
@@ -181,31 +211,5 @@ function RateButton({
     >
       <Icon aria-hidden strokeWidth={2} fill={on ? "currentColor" : "none"} />
     </IconButton>
-  );
-}
-
-/** Later: a menu of when the card comes back. */
-function PostponeMenu({
-  disabled,
-  onPick,
-}: {
-  disabled: boolean;
-  onPick: ReturnType<typeof useHubCard>["postpone"];
-}) {
-  const { t } = useTranslation();
-  return (
-    <Menu>
-      <MenuTrigger data-action="postpone" disabled={disabled} className={buttonVariants()}>
-        {t("company.cards.putOff")}
-        <ChevronDown aria-hidden className="text-ink-2" strokeWidth={2} />
-      </MenuTrigger>
-      <MenuContent align="end">
-        {postponeChoices(Date.now()).map((each) => (
-          <MenuItem key={each.choice} data-choice={each.choice} onClick={() => onPick(each.choice)}>
-            {t(`company.cards.postpone.${each.choice}`)}
-          </MenuItem>
-        ))}
-      </MenuContent>
-    </Menu>
   );
 }
