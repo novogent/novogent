@@ -174,22 +174,19 @@ function FromCalendar({
   const { ahead } = useWhen();
   const { data, isPending, isError } = form.upcoming;
   if (isPending) return null;
-  const connects = data?.connected === false && data.meetings.length === 0;
+  if (isError || (data.connected && data.meetings.length === 0))
+    return (
+      <p id="meetings-upcoming" className="px-1 text-footnote text-pretty text-ink-2">
+        {t(isError ? "meetings.upcoming.failed" : "meetings.upcoming.none")}
+      </p>
+    );
   return (
     <div id="meetings-upcoming">
       <ListGroup
         title={t("meetings.upcoming.title")}
-        footer={
-          connects
-            ? null
-            : isError
-              ? t("meetings.upcoming.failed")
-              : data.meetings.length === 0
-                ? t("meetings.upcoming.none")
-                : t("meetings.upcoming.footer")
-        }
+        footer={data.connected ? t("meetings.upcoming.footer") : null}
       >
-        {connects ? (
+        {data.connected ? null : (
           <LinkRow
             to="/bots/$botId/connections"
             params={{ botId }}
@@ -202,26 +199,25 @@ function FromCalendar({
             subtitle={t("meetings.upcoming.connectNote")}
             wrap
           />
-        ) : (
-          data?.meetings.map((each) => (
-            <ButtonRow
-              key={`${each.link} ${each.startsAt}`}
-              icon={
-                <Tile>
-                  <CalendarDays />
-                </Tile>
-              }
-              title={each.title || t("meetings.untitled")}
-              detail={ahead(each.startsAt)}
-              trailing={
-                form.chosen(each) ? (
-                  <Check aria-hidden className="size-4.5 shrink-0" strokeWidth={2} />
-                ) : null
-              }
-              onClick={() => form.choose(each)}
-            />
-          ))
         )}
+        {data.meetings.map((each) => (
+          <ButtonRow
+            key={`${each.link} ${each.startsAt}`}
+            icon={
+              <Tile>
+                <CalendarDays />
+              </Tile>
+            }
+            title={each.title || t("meetings.untitled")}
+            detail={ahead(each.startsAt)}
+            trailing={
+              form.chosen(each) ? (
+                <Check aria-hidden className="size-4.5 shrink-0" strokeWidth={2} />
+              ) : null
+            }
+            onClick={() => form.choose(each)}
+          />
+        ))}
       </ListGroup>
     </div>
   );
