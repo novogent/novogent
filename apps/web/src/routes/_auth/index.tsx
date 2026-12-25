@@ -267,7 +267,7 @@ function WaitingTiles() {
       </div>
       <ul className="grid grid-cols-3 gap-2.5">
         {waiting.slice(0, 3).map((card) => (
-          <li key={card.bot.id} className="grid min-w-0">
+          <li key={card.ask.id} className="grid min-w-0">
             <WaitingTile card={card} />
           </li>
         ))}

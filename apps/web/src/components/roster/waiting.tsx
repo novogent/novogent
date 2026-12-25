@@ -109,18 +109,20 @@ function useAskedAt(botId: string): number | null {
 
 /**
  * One Bot that waits on the person as a tile of the wide home: its face, its name and the lime tag
- * of what it waits for, two lines of the request, and Reply; it opens the chat.
+ * of what it waits for, two lines of the request, and Reply; it opens the chat, or the group it
+ * asks in, which it then names.
  */
 export function WaitingTile({ card }: { card: WaitingCard }) {
   const { t } = useTranslation();
   const words = useRosterWords();
-  return (
-    <Link
-      to="/bots/$botId"
-      params={{ botId: card.bot.id }}
-      data-waiting-tile={card.bot.id}
-      className="pressable flex min-w-0 flex-col gap-2.5 rounded-2xl bg-elevated p-3.5 transition-colors duration-150 hover:bg-elevated-hover"
-    >
+  const { group } = card;
+  const look = {
+    "data-waiting-tile": card.bot.id,
+    className:
+      "pressable flex min-w-0 flex-col gap-2.5 rounded-2xl bg-elevated p-3.5 transition-colors duration-150 hover:bg-elevated-hover",
+  };
+  const inside = (
+    <>
       <span className="flex min-w-0 items-center gap-2">
         <BotFace botId={card.bot.id} hue={hueForBot(card.bot)} size={28} state="waiting" />
         <span className="min-w-0 flex-1 truncate font-heading text-subhead leading-4.5 compact:text-body">
@@ -129,12 +131,21 @@ export function WaitingTile({ card }: { card: WaitingCard }) {
         <NeedTag need={card.need} />
       </span>
       <span className="line-clamp-2 min-h-9 text-footnote leading-4.5 break-words">
-        {words.need(card.need)}
+        {group ? `${group.name} · ${words.need(card.need)}` : words.need(card.need)}
       </span>
       <span className="flex items-center gap-1 text-footnote text-ink-2">
-        {t("roster.pane.reply")}
+        {t(group ? "roster.now.openGroup" : "roster.pane.reply")}
         <ArrowRight aria-hidden className="size-3.5" />
       </span>
+    </>
+  );
+  return group ? (
+    <Link to="/groups/$groupId" params={{ groupId: group.id }} {...look}>
+      {inside}
+    </Link>
+  ) : (
+    <Link to="/bots/$botId" params={{ botId: card.bot.id }} {...look}>
+      {inside}
     </Link>
   );
 }
