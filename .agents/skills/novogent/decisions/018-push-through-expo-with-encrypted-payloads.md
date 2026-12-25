@@ -24,6 +24,7 @@ A notification to an app distributed through the stores can only be sent with th
 - The relay takes at most 60 notes a minute for one phone and refuses a note larger than Apple carries. A fault of its own key never reaches a server as a refusal, because the server would forget the phone.
 - Decision options appear as action buttons that answer without opening the app. The default per Bot is "tell me when done or when waiting for me", with quiet hours, device choice and a "hide content" option.
 - A Bot may call a person inside their open web and desktop apps, never on a phone number and not through push. Nothing rings until the person switches calls on, and every other case leaves an ordinary notification. A Bot calls on its own judgment only where the person chose that Bot for it. The server owns each call, in memory, and the first device to answer gets it.
+- The publisher runs one relay for every installation of the published app. A company that builds the app under its own Apple account and app id runs its own relay with its own key ([how to run it](../../../../apps/relay/README.md)).
 - The publisher's Apple account and push key are the maintainer's.
 
 ## Alternatives and consequences
@@ -47,7 +48,7 @@ On Android the module [modules/push](../../../../apps/native/modules/push/index.
 
 An iPhone or iPad signs up through [push-carrier.ts](../../../../apps/native/lib/push-carrier.ts) at the relay its build names in `EXPO_PUBLIC_NOVOGENT_RELAY`. The app makes each workspace's keys and keeps them in a Keychain group it shares with the notification service extension ([NoteService.swift](../../../../apps/native/modules/push/extension/NoteService.swift)). The extension decrypts a note, shows it with its buttons, and shows the general text when it cannot. [push-plugin.ts](../../../../apps/native/scripts/push-plugin.ts) adds the extension to the generated iOS project.
 
-A build that names no relay, and a phone that has not reached it, writes local notifications from the live channel while the app is open ([push-news.ts](../../../../apps/native/lib/push-news.ts)), by the rules the desktop app uses. The relay has no permanent public address yet, so a distributed build needs one first.
+A build that names no relay, and a phone that has not reached it, writes local notifications from the live channel while the app is open ([push-news.ts](../../../../apps/native/lib/push-news.ts)), by the rules the desktop app uses. The relay has no permanent public address yet, and the updates a server hands out do not name one, so a distributed build needs both first.
 
 ## Verification
 
