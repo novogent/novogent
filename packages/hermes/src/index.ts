@@ -110,7 +110,8 @@ export type {
   TranscriptPage,
   TranscriptRow,
 } from "./schemas";
-export { ROOM_SOURCE, sessionPeer, sessionSource } from "./session-source";
+export * as channelChats from "./channel-chats";
+export { fromMessagingApp, ROOM_SOURCE, sessionPeer, sessionSource } from "./session-source";
 export { storedToolCall } from "./tool-rows";
 export * as answerStyles from "./answer-style";
 export * as documents from "./documents";

@@ -32,6 +32,7 @@ export * from "./messaging";
 export * from "./actions";
 export * from "./routines";
 export * from "./routine-help";
+export * from "./sent-mail";
 export * from "./departures";
 export * from "./trash";
 export * from "./team-settings";

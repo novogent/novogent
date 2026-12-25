@@ -8,7 +8,7 @@ import { relayDigest, teammateMessage } from "../company/teammate-message";
 import { turnMoment, type TurnMoment } from "../company/turn";
 import { seatBotId } from "../live/group-live";
 import { COMPANY_BOT_ID } from "../schemas/bot-id";
-import { groups, NoSuchBot, ROOM_SOURCE, unlabelled } from "@novogent/hermes";
+import { fromMessagingApp, groups, NoSuchBot, ROOM_SOURCE, unlabelled } from "@novogent/hermes";
 import {
   groupOfTitle,
   isHealthFact,
@@ -33,7 +33,7 @@ import { refuseReviewForget } from "./review-limit";
 import { accessOf, currentPerson } from "../access/access";
 import { readNote } from "../lookout/mark";
 import { runMemoryAction } from "../company/ability-dispatch";
-import { botSession, fromMessagingApp, memoryOf, verifyMemoryTarget } from "./runtime";
+import { botSession, memoryOf, verifyMemoryTarget } from "./runtime";
 import { memorySilence } from "./silence";
 import { memoryShareArgs } from "../schemas/memory-shares";
 import { askToShare } from "./sharing";

@@ -27,6 +27,36 @@ export interface SessionPeer {
 /** What Hermes calls the session a Bot sits in a group with; nobody can give it to another one. */
 export const ROOM_SOURCE = "bot_room";
 
+/**
+ * What Hermes calls a session that no messaging app brought; the app's own name is any other. Hermes
+ * writes `import`, `recovered` and `unknown` when it has no source, so those may be an app's too.
+ */
+export const OWN_SOURCES: readonly string[] = [
+  "",
+  "local",
+  "cli",
+  "tui",
+  "gui",
+  "desktop",
+  "codex",
+  "acp",
+  "oneshot",
+  "tool",
+  "gateway",
+  "kanban",
+  "cron",
+  "subagent",
+  ROOM_SOURCE,
+  "a2a",
+  "api_server",
+  "webhook",
+  "msgraph_webhook",
+];
+
+/** Whether a messaging app brought the session, whose writers have no account here. */
+export const fromMessagingApp = (source: string | null | undefined): boolean =>
+  !OWN_SOURCES.includes((source ?? "").trim().toLowerCase());
+
 /** A stored session's row, hidden and archived ones included; null when the profile holds none. */
 async function sessionRow(api: Pick<HermesApi, "request">, profile: string, id: string) {
   assertProfileName(profile);

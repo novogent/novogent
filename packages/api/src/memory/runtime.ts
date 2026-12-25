@@ -3,7 +3,7 @@ import type { Database } from "@novogent/db";
 import { openAccount } from "@novogent/auth/people";
 import { user } from "@novogent/db/schema/auth";
 import { memoryService, memorySpace } from "@novogent/db/schema/memory";
-import { company, type HermesHub } from "@novogent/hermes";
+import { company, fromMessagingApp, type HermesHub } from "@novogent/hermes";
 import {
   Honcho,
   HonchoPulse,
@@ -78,36 +78,6 @@ export async function verifyMemoryTarget(source: CompanySource, ref: MemoryRef):
 
 /** Hermes session IDs can repeat across Bots. Review and sync must qualify them identically. */
 export const botSession = (botId: string, sessionId: string) => `${botId}:${sessionId}`;
-
-/**
- * What Hermes calls a session that no messaging app brought; the app's own name is any other. Hermes
- * writes `import`, `recovered` and `unknown` when it has no source, so those may be an app's too.
- */
-const OWN_SOURCES: ReadonlySet<string> = new Set([
-  "",
-  "local",
-  "cli",
-  "tui",
-  "gui",
-  "desktop",
-  "codex",
-  "acp",
-  "oneshot",
-  "tool",
-  "gateway",
-  "kanban",
-  "cron",
-  "subagent",
-  "bot_room",
-  "a2a",
-  "api_server",
-  "webhook",
-  "msgraph_webhook",
-]);
-
-/** Whether a messaging app brought the session, whose writers have no account here. */
-export const fromMessagingApp = (source: string | null | undefined): boolean =>
-  !OWN_SOURCES.has((source ?? "").trim().toLowerCase());
 
 /** Sessions with turns since `after` across every Bot but the memory Bot, from Hermes's own lists. */
 function sessionsFrom(source: CompanySource, memoryBot: string | null): SessionSource {

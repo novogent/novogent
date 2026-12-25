@@ -14,6 +14,7 @@ import { hookAction, hookResult, executeHook } from "./hook-actions";
 import { routineAction, routineResult, executeRoutine } from "./routine-actions";
 import { teammateAction, teammateResult, executeTeammate } from "./teammate-actions";
 import { messagingAction, messagingResult, executeMessaging } from "./messaging-actions";
+import { channelChatAction, channelChatResult, executeChannelChat } from "./channel-chat-actions";
 import { computerAction, computerResult, executeComputer } from "./computer-actions";
 
 import { speechAction, speechResult, executeSpeech } from "./speech-actions";
@@ -41,6 +42,7 @@ export const abilityRequest = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("speech"), action: speechAction }),
   z.strictObject({ kind: z.literal("computer"), action: computerAction }),
   z.strictObject({ kind: z.literal("messaging"), action: messagingAction }),
+  z.strictObject({ kind: z.literal("channelChat"), action: channelChatAction }),
   z.strictObject({ kind: z.literal("teammate"), action: teammateAction }),
   z.strictObject({ kind: z.literal("routine"), action: routineAction }),
   z.strictObject({ kind: z.literal("hook"), action: hookAction }),
@@ -67,6 +69,7 @@ export const abilityReply = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("speech"), result: speechResult }),
   z.strictObject({ kind: z.literal("computer"), result: computerResult }),
   z.strictObject({ kind: z.literal("messaging"), result: messagingResult }),
+  z.strictObject({ kind: z.literal("channelChat"), result: channelChatResult }),
   z.strictObject({ kind: z.literal("teammate"), result: teammateResult }),
   z.strictObject({ kind: z.literal("routine"), result: routineResult }),
   z.strictObject({ kind: z.literal("hook"), result: hookResult }),
@@ -111,6 +114,8 @@ export async function executeAbility(
       return { kind, result: await executeComputer(hub, profile, input.action, lifetime) };
     case "messaging":
       return { kind, result: await executeMessaging(hub, profile, input.action, lifetime) };
+    case "channelChat":
+      return { kind, result: await executeChannelChat(hub, profile, input.action) };
     case "teammate":
       return { kind, result: await executeTeammate(hub, profile, input.action) };
     case "routine":

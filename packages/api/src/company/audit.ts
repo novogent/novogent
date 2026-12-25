@@ -142,7 +142,7 @@ const linkValues = z.object({ allowed: z.boolean() });
 const settingValue = (value: unknown) => settingRecordSchema.safeParse(value).data?.value ?? null;
 const workPlaceOf = (value: unknown): WorkPlaceValue =>
   z.object({ value: workPlaceValueSchema }).catch({ value: "people" }).parse(value).value;
-const channelOwnerValues = (value: unknown) =>
+export const channelOwnerValues = (value: unknown) =>
   channelOwnerValuesSchema.catch({ named: false, account: null }).parse(value);
 
 /** The outside senders and webhooks a restore closed; the installer writes it into the copy. */
@@ -204,9 +204,13 @@ export function routineOf(subjectId: string): { botId: string; routineId: string
 }
 
 /** Who decides on a Bot's messaging channel; the record is `<bot>:<platform>:<the platform's id>`. */
-const CHANNEL_OWNER = "channelOwner";
+export const CHANNEL_OWNER = "channelOwner";
 
-function channelOwnerOf(subjectId: string): { botId: string; platform: string; userId: string } {
+export function channelOwnerOf(subjectId: string): {
+  botId: string;
+  platform: string;
+  userId: string;
+} {
   const [botId = "", platform = "", ...id] = subjectId.split(":");
   return { botId, platform, userId: id.join(":") };
 }

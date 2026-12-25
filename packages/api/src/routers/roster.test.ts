@@ -10,9 +10,10 @@ import { call, ORPCError } from "@orpc/server";
 import { titleHas } from "../company/filing";
 import { botIdOf } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
+import { snippetParts } from "../company/snippets";
 import type { Context } from "../context";
 import { appRouter } from "./index";
-import { chatPassages, foundWords, snippetParts } from "./roster";
+import { chatPassages, foundWords } from "./roster";
 
 // The roster procedures with the context the server builds per request: a caller without a session
 // and an input out of bounds are refused before Hermes is reached; a search passage reads as pieces.

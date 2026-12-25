@@ -328,6 +328,15 @@ export const ACTION_LINES: {
       removeKey: "Remove a key a Bot holds.",
     },
   },
+  channelChats: {
+    about:
+      "What people outside write to a Bot in messaging apps; only a person's own devices reach it.",
+    actions: {
+      list: "List a Bot's conversations in messaging apps.",
+      read: "Read one of a Bot's conversations in a messaging app.",
+      search: "Search a Bot's conversations in messaging apps.",
+    },
+  },
   drafts: {
     about: "Messages a person wrote and has not sent; only their own devices reach them.",
     actions: {

@@ -14,6 +14,7 @@ import type { HookAction, HookResult } from "./hook-actions";
 import type { RoutineAction, RoutineResult } from "./routine-actions";
 import type { TeammateAction, TeammateResult } from "./teammate-actions";
 import type { MessagingAction, MessagingResult } from "./messaging-actions";
+import type { ChannelChatAction, ChannelChatResult } from "./channel-chat-actions";
 import { NoSuchBot } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 
@@ -135,6 +136,19 @@ export async function runComputerAction(
   const reply = await atBot(source, id, { kind: "computer", action }, signal);
   if (reply.kind !== "computer" || (reply.result.op !== "refused" && reply.result.op !== action.op))
     throw new BindingError("mismatch");
+  return reply.result;
+}
+
+export async function runChannelChatAction<T extends ChannelChatAction>(
+  source: CompanySource,
+  id: string,
+  action: T,
+): Promise<Extract<ChannelChatResult, { op: T["op"] }>> {
+  const isAnswer = (
+    result: ChannelChatResult,
+  ): result is Extract<ChannelChatResult, { op: T["op"] }> => result.op === action.op;
+  const reply = await atBot(source, id, { kind: "channelChat", action });
+  if (reply.kind !== "channelChat" || !isAnswer(reply.result)) throw new BindingError("mismatch");
   return reply.result;
 }
 

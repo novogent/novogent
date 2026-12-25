@@ -10,6 +10,7 @@ import { appsRouter } from "./apps";
 import { botsRouter } from "./bots";
 import { capabilitiesRouter } from "./capabilities";
 import { carryOnRouter } from "./carry-on";
+import { channelChatsRouter } from "./channel-chats";
 import { checkpointsRouter } from "./checkpoints";
 import { connectionsRouter } from "./connections";
 import { invitationsRouter } from "./invitations";
@@ -131,6 +132,7 @@ const shared = {
   models: modelsRouter,
   setup: setupRouter,
   messaging: messagingRouter,
+  channelChats: channelChatsRouter,
   computer: computerRouter,
   devices: devicesRouter,
 };

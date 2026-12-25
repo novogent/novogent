@@ -525,6 +525,8 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     closeOnboarding: owner,
     finishIntroduction: account,
   },
+  // Which of the conversations a caller reads is asked in `company/channel-chats.ts`.
+  channelChats: { list: see, read: see, search: see },
   messaging: {
     overview: manage,
     setups: manage,
