@@ -26,6 +26,7 @@ export const accessRouter = {
       },
       version: NOVOGENT_VERSION,
       oldestApp: OLDEST_APP,
+      ...(owner && context.dataFolder ? { dataFolder: context.dataFolder } : {}),
     };
   }),
 };

@@ -5,6 +5,12 @@ export const auth = {
   signInHint: "New here? Ask the person who set up Novogent for an invitation link.",
   ownerTitle: "Set up Novogent",
   ownerIntro: "You’re the first person here. You can manage this workspace and invite others.",
+  dataMissing:
+    "If this Novogent already had a company, stop here: its data is not connected to this server.",
+  dataMissingCheck:
+    "Then don’t create an account here. Connect the volume or folder that held the company at /opt/data again and restart Novogent. Your company comes back as it was. If this is a new Novogent, go on below.",
+  dataLost:
+    "This server doesn’t keep its data. Everything in it is lost when the server is updated or replaced. Connect a named volume or a folder at /opt/data before you create the account.",
   ownerCode: "Setup code",
   ownerCodeHint: "The code at the end of the installation, or NOVOGENT_OWNER_CODE on a container.",
   ownerCodeMissing: "Enter the setup code",

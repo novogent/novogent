@@ -4,6 +4,7 @@ import type { HermesHub } from "@novogent/hermes";
 
 import type { Run } from "./company/callbacks";
 import type { CompanyHermes } from "./company/installations";
+import type { DataFolder } from "./schemas/access";
 import type { Workspace, WorkspaceStep } from "./schemas/workspaces";
 
 export interface WorkspaceManager {
@@ -65,6 +66,8 @@ export type Context = {
    * installation in it (`install.json`), only the database and secrets.
    */
   installation?: string;
+  /** Where a container keeps the installation folder; absent outside a container. */
+  dataFolder?: DataFolder;
   /** Only this workspace's recent lines when several companies share the service journal. */
   recentLog?: () => string[] | undefined;
   /** The folder of ready-made templates; absent means the repository's own (`templates/`). */

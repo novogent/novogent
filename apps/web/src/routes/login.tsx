@@ -90,15 +90,35 @@ function LoginScreen() {
   if (status.isError) return <Unreachable onRetry={() => void status.refetch()} />;
   // Keyed by mode, so a change of mode starts with empty fields.
   const mode = status.data.signUp === "owner" ? "owner" : "sign-in";
+  const { dataFolder } = status.data;
   return (
     <AuthForm
       key={mode}
       mode={mode}
+      notice={dataFolder ? <DataNotice lost={dataFolder === "lost"} /> : null}
       next={redirect}
       foot={otherWorkspaces()}
       ownerCodeNeeded={status.data.ownerCode}
       {...(ownerCode ? { ownerCodeFromLink: ownerCode } : {})}
     />
+  );
+}
+
+/**
+ * On a container, where a data folder that is not connected looks like a new installation, the
+ * first account's page asks whether there was a company before.
+ */
+function DataNotice({ lost }: { lost: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <div
+      role="note"
+      className="mb-5 space-y-2 rounded-xl bg-warning-soft px-4 py-3 text-subhead text-pretty text-ink"
+    >
+      {lost ? <p className="font-semibold">{t("auth.dataLost")}</p> : null}
+      <p className={lost ? undefined : "font-semibold"}>{t("auth.dataMissing")}</p>
+      <p>{t("auth.dataMissingCheck")}</p>
+    </div>
   );
 }
 

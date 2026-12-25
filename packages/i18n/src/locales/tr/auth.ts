@@ -8,6 +8,12 @@ export const auth: Catalog["auth"] = {
   ownerTitle: "Novogent’i kur",
   ownerIntro:
     "Buradaki ilk kişi sensin. Bu çalışma alanını yönetebilir ve başkalarını davet edebilirsin.",
+  dataMissing:
+    "Bu Novogent’te zaten bir şirket vardıysa burada dur: verisi bu sunucuya bağlı değil.",
+  dataMissingCheck:
+    "O zaman burada hesap oluşturma. Şirketin durduğu birimi ya da klasörü yeniden /opt/data yoluna bağla ve Novogent’i yeniden başlat. Şirketin olduğu gibi geri gelir. Bu yeni bir Novogent ise aşağıdan devam et.",
+  dataLost:
+    "Bu sunucu verisini saklamıyor. Sunucu güncellendiğinde ya da değiştirildiğinde içindeki her şey silinir. Hesabı oluşturmadan önce /opt/data yoluna adı olan bir birim ya da bir klasör bağla.",
   ownerCode: "Kurulum kodu",
   ownerCodeHint: "Kurulumun sonunda verilen kod ya da konteynerde NOVOGENT_OWNER_CODE.",
   ownerCodeMissing: "Kurulum kodunu gir",

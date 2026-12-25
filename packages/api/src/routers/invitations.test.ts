@@ -86,7 +86,12 @@ test("access.status offers the owner sign-up only until the first account exists
     superadmin: false,
     ...versions,
   });
+  const inContainer = { ...withCode, dataFolder: "lost" as const };
+  const first = await call(appRouter.access.status, undefined, { context: inContainer });
+  assert.equal(first.dataFolder, "lost");
   const owner = await signUp();
+  const later = await call(appRouter.access.status, undefined, { context: inContainer });
+  assert.equal(later.dataFolder, undefined, "only the first account's page is told");
   assert.deepEqual(await call(appRouter.access.status, undefined, { context: withCode }), {
     signUp: "invitation",
     ownerCode: false,

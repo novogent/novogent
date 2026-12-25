@@ -100,7 +100,7 @@ function FailureNote({ failure }: { failure: Failure }) {
  * main way in wherever the page can use one, and in the desktop app a sign-in through the
  * person's browser; a password is the fallback. `onSignedIn` keeps the person on the page,
  * `next` is the in-app address a sign-in opens instead of the home, `intro` says why it asks, and
- * `foot` stands under the form. An account with an authenticator app is asked for its code next.
+ * `notice` stands above the form and `foot` under it. An account with an authenticator app is asked for its code next.
  */
 export function AuthForm({
   mode,
@@ -108,6 +108,7 @@ export function AuthForm({
   ownerCodeNeeded,
   ownerCodeFromLink,
   intro,
+  notice,
   next,
   foot,
   onBack,
@@ -120,6 +121,7 @@ export function AuthForm({
   /** The owner code the installer's link carried, sent without asking unless it is refused. */
   ownerCodeFromLink?: string;
   intro?: string;
+  notice?: ReactNode;
   next?: string;
   foot?: ReactNode;
   onBack?: () => void;
@@ -294,6 +296,7 @@ export function AuthForm({
         </>
       }
     >
+      {notice}
       {!signUp && passkeys ? (
         <div className="space-y-4">
           <Button

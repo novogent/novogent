@@ -14,12 +14,18 @@ export {
   PHONE_CLIENT_ID,
 } from "@novogent/auth/codes";
 
+/** Where a container keeps the company's data: `lost` when a new container would not have it. */
+export const dataFolderSchema = z.enum(["kept", "lost", "unknown"]);
+export type DataFolder = z.infer<typeof dataFolderSchema>;
+
 /**
  * What this installation lets a visitor do now: create the first account (which becomes the
  * superadmin) or only accept an invitation; whether that first account needs the owner code the
  * installer printed; and whether the signed-in caller is a superadmin, with what they may do in the company beside their
  * Bots. The versions let a phone
  * app, which updates on its own schedule, tell whether it and this server fit (`appFit` in core).
+ * `dataFolder` is there only for the first account of a server in a container, which cannot tell a
+ * new installation from one whose data is not connected.
  */
 export const accessStatusSchema = z.object({
   signUp: z.enum(["owner", "invitation"]),
@@ -28,6 +34,7 @@ export const accessStatusSchema = z.object({
   permissions: permissionsSchema,
   version: z.string(),
   oldestApp: z.string(),
+  dataFolder: dataFolderSchema.optional(),
 });
 export type AccessStatus = z.infer<typeof accessStatusSchema>;
 
