@@ -1,5 +1,5 @@
 import { readFileRef } from "@novogent/api/schemas/file-ref";
-import { chatImageKey } from "@novogent/core";
+import { chatImageCopies, chatImageKey } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { ORPCError } from "@orpc/client";
 import { useQuery } from "@tanstack/react-query";
@@ -11,6 +11,7 @@ import { useFileMarks, type MarkableFile } from "@/components/marks/marking";
 import { usePictureMarks } from "@/components/marks/picture";
 import { pictureOnComputer } from "@/lib/desktop";
 import { useBlobUrl } from "@/lib/use-blob-url";
+import { queryClient } from "@/utils/orpc";
 
 import { chatMark, readChatFile, useChatFileDownload } from "./chat-file";
 
@@ -53,6 +54,11 @@ export function StepImage({
   const image = useQuery({
     queryKey: chatImageKey(botId, path),
     queryFn: ({ signal }) => readChatFile("image", botId, path, signal),
+    // A newer version is read under a key of its own; the copy at hand shows until it is here.
+    placeholderData: () =>
+      queryClient
+        .getQueriesData<Blob>({ queryKey: chatImageCopies(botId, path) })
+        .findLast(([, copy]) => copy)?.[1],
     staleTime: Number.POSITIVE_INFINITY,
     retry: 1,
     meta: { ownErrorState: true },

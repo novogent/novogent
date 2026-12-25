@@ -1,5 +1,5 @@
 import type { AppRouterClient } from "@novogent/api/routers/index";
-import { fileRefKey } from "@novogent/api/schemas/file-ref";
+import { fileRefKey, readFileRef } from "@novogent/api/schemas/file-ref";
 import type { PageFile } from "@novogent/api/schemas/files";
 
 /** How the server reads a file a chat named: a picture, a file handed over or one a person sent. */
@@ -34,9 +34,16 @@ export function chatPageReader(
   };
 }
 
+/** When the conversation last had the file in hand: a Bot may have written it anew since a read. */
+const inHand = (path: string) => readFileRef(path)?.at ?? 0;
+
+/** Every copy of a chat's picture that was read, whichever version of the file it holds. */
+export const chatImageCopies = (botId: string, path: string) =>
+  ["chat-image", botId, fileRefKey(path)] as const;
+
 /** Where a chat's picture is kept once read: the chat, the lightbox and the panel share it. */
 export const chatImageKey = (botId: string, path: string) =>
-  ["chat-image", botId, fileRefKey(path)] as const;
+  [...chatImageCopies(botId, path), inHand(path)] as const;
 
 /** Where a file a chat named is kept once read as `as`; a picture's blob is the chat's own. */
 export function chatFileKey(
@@ -46,5 +53,5 @@ export function chatFileKey(
 ): readonly unknown[] {
   return file.door === "image" && as === "blob"
     ? chatImageKey(botId, file.path)
-    : ["chat-file", file.door, botId, fileRefKey(file.path), as];
+    : ["chat-file", file.door, botId, fileRefKey(file.path), inHand(file.path), as];
 }
