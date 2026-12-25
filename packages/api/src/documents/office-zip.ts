@@ -3,7 +3,8 @@ import { posix } from "node:path";
 import { unzipSync } from "fflate";
 
 // A PowerPoint or Word file is a zip of XML. Its words and parts are read without drawing it. The
-// file may come from anywhere, so what is unpacked is counted before it is.
+// file may come from anywhere, so what is unpacked is counted before it is, and no pattern here reads
+// past the next `<`: one that did would search a hostile part from every tag to its end.
 
 const PART_BYTES = 20 * 1024 * 1024;
 const TOTAL_BYTES = 80 * 1024 * 1024;
@@ -20,11 +21,13 @@ export function officeParts(bytes: Uint8Array): OfficeParts | null {
   let total = 0;
   try {
     const files = unzipSync(bytes, {
-      filter: ({ name, originalSize }) => {
+      filter: ({ name, size, originalSize }) => {
         names.add(name);
         if (names.size > PARTS) throw new Error("too many parts");
-        if (!/\.(?:xml|rels)$/.test(name) || originalSize > PART_BYTES) return false;
-        total += originalSize;
+        // A part that is not packed is copied at `size`, whatever size it claims to have.
+        const taken = Math.max(size, originalSize);
+        if (!/\.(?:xml|rels)$/.test(name) || taken > PART_BYTES) return false;
+        total += taken;
         if (total > TOTAL_BYTES) throw new Error("too large");
         return true;
       },
@@ -72,7 +75,7 @@ interface Relation {
 function relations(parts: OfficeParts, part: string): Relation[] {
   const folder = posix.dirname(part);
   const text = parts.text(`${folder}/_rels/${posix.basename(part)}.rels`) ?? "";
-  return [...text.matchAll(/<Relationship\s[^>]*>/g)].flatMap(([tag]) => {
+  return [...text.matchAll(/<Relationship\s[^<>]*>/g)].flatMap(([tag]) => {
     const id = attribute(tag, "Id");
     const target = attribute(tag, "Target");
     if (!id || target === null) return [];
@@ -94,7 +97,7 @@ function relations(parts: OfficeParts, part: string): Relation[] {
 function slideNames(parts: OfficeParts): string[] {
   const main = "ppt/presentation.xml";
   const targets = new Map(relations(parts, main).map(({ id, target }) => [id, target]));
-  return [...(parts.text(main) ?? "").matchAll(/<p:sldId\s[^>]*>/g)].flatMap(([tag]) => {
+  return [...(parts.text(main) ?? "").matchAll(/<p:sldId\s[^<>]*>/g)].flatMap(([tag]) => {
     const target = targets.get(attribute(tag, "r:id") ?? "");
     return target && parts.names.has(target) ? [target] : [];
   });
@@ -106,15 +109,13 @@ export function slideWords(bytes: Uint8Array, most: number): string[][] | null {
   const names = parts ? slideNames(parts) : [];
   if (!parts || names.length === 0) return null;
   return names.slice(0, most).map((name) =>
-    [...(parts.text(name) ?? "").matchAll(/<a:p(?:\s[^>]*)?>([\s\S]*?)<\/a:p>/g)].flatMap(
-      ([, paragraph = ""]) => {
-        const line = [...paragraph.matchAll(/<a:t(?:\s[^>]*)?>([^<]*)<\/a:t>|<a:br\b/g)]
-          .map(([, words]) => (words === undefined ? " " : unescape(words)))
-          .join("")
-          .trim();
-        return line ? [line] : [];
-      },
-    ),
+    (parts.text(name) ?? "").split("</a:p>").flatMap((paragraph) => {
+      const line = [...paragraph.matchAll(/<a:t(?:\s[^<>]*)?>([^<]*)<\/a:t>|<a:br\b/g)]
+        .map(([, words]) => (words === undefined ? " " : unescape(words)))
+        .join("")
+        .trim();
+      return line ? [line] : [];
+    }),
   );
 }
 

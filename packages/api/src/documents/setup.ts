@@ -31,6 +31,12 @@ async function word(hub: HermesHub): Promise<boolean> {
   return writes;
 }
 
+/** Asks Hermes anew after a file was not written: what wrote Word files may be gone since. */
+export async function stillWritesWord(hub: HermesHub): Promise<boolean> {
+  asked.delete(hub);
+  return word(hub).catch(() => false);
+}
+
 export async function documentsState(context: Where): Promise<DocumentsState> {
   const hub = await context.hermes();
   return {

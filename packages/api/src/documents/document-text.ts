@@ -21,12 +21,18 @@ const WIDGET = /^::(\w+)\{(.*)\}\s*$/;
 const TARGET = String.raw`\(\s*(?:<([^<>]+)>|((?:[^()<>\s]|\([^()\s]*\))+))(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)`;
 const LINKED_PICTURE = new RegExp(String.raw`\[!\[([^\]]*)\]${TARGET}\]${TARGET}`, "g");
 const PICTURE = new RegExp(String.raw`!\[([^\]]*)\]${TARGET}`, "g");
+/** A link whose words hold inline code, which is cut out before the links of a line are read. */
+const CODE_LINK = new RegExp(String.raw`(?<!!)\[([^\[\]]*\`[^\[\]]*)\]${TARGET}`, "g");
 const LINK = new RegExp(String.raw`(?<!!)\[([^\[\]]*)\]${TARGET}`, "g");
 /** What would read as a broken link or picture to the writer, beside the whole ones it passes. */
 const BROKEN = new RegExp(
   String.raw`(!?\[[^\[\]]*\]${TARGET})|!?\[[^\[\]]+\](?=\(|\[(?!\^?\d+\])|:\s*https?:\/\/)`,
   "g",
 );
+
+/** YAML before the text; its first line names a value, where a text between two rules does not. */
+const FRONT_MATTER =
+  /^\uFEFF?---[ \t]*\r?\n(?=[A-Za-z_][\w-]*[ \t]*:(?:[ \t]|\r?\n))[\s\S]*?\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/;
 
 const isWeb = (target: string) => /^https?:\/\//i.test(target);
 
@@ -106,7 +112,7 @@ export async function documentText(
   place: PlacePicture,
 ): Promise<{ text: string; leftOut: LeftOut }> {
   const leftOut: LeftOut = { pictures: 0, drawings: 0 };
-  const lines = markdown.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, "").split(/\r?\n/);
+  const lines = markdown.replace(FRONT_MATTER, "").split(/\r?\n/);
   const sources = listedSources(lines);
   const references = new Map<string, string>();
   for (const line of lines) {
@@ -155,6 +161,14 @@ export async function documentText(
       .replace(BROKEN, (whole, sound) => (sound ? whole : `\`${whole}\``));
   };
 
+  const prose = (line: string) =>
+    outsideCode(
+      line.replace(CODE_LINK, (_, label: string, a?: string, b?: string) =>
+        link(label.replaceAll("`", ""), a ?? b ?? ""),
+      ),
+      inline,
+    );
+
   const out: string[] = [];
   const listed = new Set<string>();
   let fence: { mark: string; drawn: boolean } | null = null;
@@ -192,8 +206,8 @@ export async function documentText(
       continue;
     }
     const note = NOTE.exec(line);
-    if (note) out.push("", `\`[${note[1]}]\` ${await outsideCode(note[2] ?? "", inline)}`, "");
-    else out.push(await outsideCode(line, inline));
+    if (note) out.push("", `\`[${note[1]}]\` ${await prose(note[2] ?? "")}`, "");
+    else out.push(await prose(line));
   }
   const text = out.join("\n").trim();
   const headed = /^#{1,2}\s/.test(text);

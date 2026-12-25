@@ -16,6 +16,8 @@ export interface RunOptions {
   cwd?: string;
   timeoutMs?: number;
   input?: string;
+  /** On Windows, hands the arguments over as written, for a program that reads its own quotes. */
+  verbatim?: boolean;
   /** Ends the program when aborted; the result, a failed one, still comes after its exit. */
   signal?: AbortSignal;
 }
@@ -32,6 +34,7 @@ export function run(command: string, args: readonly string[], options: RunOption
         timeout: options.timeoutMs ?? 60_000,
         maxBuffer: 16 << 20,
         windowsHide: true,
+        windowsVerbatimArguments: options.verbatim ?? false,
         signal: options.signal,
       },
       (error, stdout, stderr) => {

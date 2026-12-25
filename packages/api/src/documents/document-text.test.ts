@@ -60,6 +60,24 @@ test("what a Word file cannot hold is rewritten or counted, never left to be ref
   assert.deepEqual(leftOut, { pictures: 1, drawings: 1 });
 });
 
+test("a link on inline code to a file stays as its words, and one to the web stays a link", async () => {
+  const { text } = await documentText(
+    "# Notes\n\nSee [`src/app.ts`](src/app.ts) and [the `run` page](https://example.com/run).",
+    "Notes",
+    none,
+  );
+  assert.equal(text, "# Notes\n\nSee src/app.ts and [the run page](https://example.com/run).\n");
+});
+
+test("front matter is left out, and words between two rules are not", async () => {
+  assert.equal(
+    (await documentText("---\ntitle: Week 3\n---\n# Report\n", "Report", none)).text,
+    "# Report\n",
+  );
+  const ruled = "---\n\nRead this first.\n\n---\n\nThe rest.";
+  assert.equal((await documentText(ruled, "Report", none)).text, `# Report\n\n${ruled}\n`);
+});
+
 test("a citation keeps pointing to a source the text lists", async () => {
   const cited = "# Report\n\nA claim [1].\n\n## Sources\n\n[1] https://example.com — Shop\n";
   assert.equal((await documentText(cited, "Report", none)).text, cited);

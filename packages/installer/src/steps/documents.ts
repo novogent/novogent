@@ -167,8 +167,8 @@ async function download(
 }
 
 /** Runs a system tool of the unpacking, and fails with what it said. */
-async function tool(command: string, args: readonly string[]): Promise<void> {
-  const result = await run(command, args, { timeoutMs: UNPACK_MS });
+async function tool(command: string, args: readonly string[], verbatim = false): Promise<void> {
+  const result = await run(command, args, { timeoutMs: UNPACK_MS, verbatim });
   if (!result.ok)
     throw new OfficeError("unpack", `${command}: ${result.stderr.trim() || result.stdout.trim()}`);
 }
@@ -196,7 +196,9 @@ async function unpack(file: string, work: string, target: string): Promise<void>
   }
   if (process.platform === "win32") {
     // An administrative install only lays the files out: it registers nothing and asks for nobody.
-    await tool("msiexec", ["/a", file, "/qn", `TARGETDIR=${target}`]);
+    // It wants the quotes around a property's value, not around the whole argument as Node sets them
+    // for a path with a space in it.
+    await tool("msiexec", ["/a", `"${file}"`, "/qn", `TARGETDIR="${target}"`], true);
     return;
   }
   const packages = join(work, "packages");

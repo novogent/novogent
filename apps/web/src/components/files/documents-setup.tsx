@@ -68,7 +68,8 @@ function SetupBody({ state }: { state: DocumentsState }) {
   const start = useSetUpDocuments();
   const { word, drawing, setup, download } = state;
   if (setup.state === "running") return <SetupProgress setup={setup} />;
-  if (word && drawing)
+  const failed = setup.state === "failed";
+  if (word && drawing && !failed)
     return (
       <Notice icon={<CircleCheck />} data-documents-setup="ready">
         {t("files.documents.ready")}
@@ -77,12 +78,12 @@ function SetupBody({ state }: { state: DocumentsState }) {
   const brings = !drawing && download !== null;
   return (
     <div className="flex flex-col gap-4">
-      {setup.state === "failed" ? (
+      {failed ? (
         <Notice tone="danger" icon={<TriangleAlert />}>
           {t(`files.documents.problem.${setup.problem}`)}
         </Notice>
       ) : null}
-      {brings || !word ? (
+      {brings || !word || failed ? (
         <>
           <p className="text-subhead text-pretty">
             {brings
@@ -96,7 +97,7 @@ function SetupBody({ state }: { state: DocumentsState }) {
             onClick={() => start.mutate()}
             className="self-start"
           >
-            {t(setup.state === "failed" ? "files.documents.again" : "files.documents.start")}
+            {t(failed ? "files.documents.again" : "files.documents.start")}
           </Button>
         </>
       ) : null}

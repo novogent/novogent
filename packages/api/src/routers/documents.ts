@@ -8,7 +8,7 @@ import { companyBot, profileName } from "../company/identity";
 import { lookAt } from "../documents/look";
 import { drawPdf } from "../documents/office";
 import { exportWord, fileNameOf } from "../documents/save";
-import { documentsState, setUpDocuments } from "../documents/setup";
+import { documentsState, setUpDocuments, stillWritesWord } from "../documents/setup";
 import { protectedProcedure, superadminProcedure } from "../index";
 import { botIdSchema } from "../schemas/bots";
 import {
@@ -59,8 +59,9 @@ export const documentsRouter = {
       const program = findOffice(context.installation);
       if (input.format === "pdf" && !program) throw errors.NOT_SET_UP();
       const { bytes, leftOut } = await exportWord(hub.api, input).catch(async (error: unknown) => {
+        // Hermes refuses a text the same way where it has nothing that writes Word files.
+        if (!(await stillWritesWord(hub))) throw errors.NOT_SET_UP({ cause: error });
         if (error instanceof documents.ReportRefused) throw errors.NOT_WRITTEN({ cause: error });
-        if (!(await documentsState(context)).word) throw errors.NOT_SET_UP({ cause: error });
         throw error;
       });
       const written = input.format === "docx" ? bytes : await drawPdf(program ?? "", bytes, "docx");

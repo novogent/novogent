@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
-import { HermesHub } from "@novogent/hermes";
+import { HermesApiError, HermesHub } from "@novogent/hermes";
 import { call, ORPCError } from "@orpc/server";
 
 import { testPerson } from "../access/access.fixtures";
@@ -66,6 +66,21 @@ test("a person saves a text they read as a Word file named after it", async () =
   assert.equal(await file.text(), "a Word file");
   assert.deepEqual(written, ["# Sales: week 3\n\nAll *good*.\n\nChart\n"]);
   assert.deepEqual(leftOut, { pictures: 1, drawings: 0 });
+});
+
+test("a refusal tells a server that writes no Word files from a text that cannot be written", async () => {
+  const deniz = as(await testPerson(store.db, "deniz"));
+  let available = false;
+  Object.assign(hub.api, {
+    request: async (method: string) => {
+      if (method === "POST") throw new HermesApiError("refused", 422, { detail: "no" });
+      return { formats: { docx: { available } } };
+    },
+  });
+  const text = { name: "Report", text: "All good.", format: "docx" as const };
+  await assert.rejects(call(appRouter.documents.save, text, deniz), refusedAs("NOT_SET_UP"));
+  available = true;
+  await assert.rejects(call(appRouter.documents.save, text, deniz), refusedAs("NOT_WRITTEN"));
 });
 
 test("nobody reads the working folder's pictures, sets the server up or switches a Bot's check without the right", async () => {
