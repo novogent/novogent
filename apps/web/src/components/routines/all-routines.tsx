@@ -23,8 +23,9 @@ import { orpc } from "@/utils/orpc";
 
 import { useRoutineToggle } from "./actions";
 import { ChatWaits } from "./chat-waits";
+import { JobSheet } from "./job-sheet";
 import { RoutinesHeld } from "./parts";
-import { ReadyJobs } from "./ready-jobs";
+import { ReadyJobs, type ChosenJob } from "./ready-jobs";
 import { RoutineCalendar } from "./routine-calendar";
 import { RoutineList } from "./routine-list";
 import { RoutinePane } from "./routine-pane";
@@ -54,6 +55,7 @@ export function AllRoutines({
   const all = useEveryRoutine();
   const toggle = useRoutineToggle();
   const [choosing, setChoosing] = useState(false);
+  const [job, setJob] = useState<ChosenJob | null>(null);
 
   const machines = useBotMachines();
   const known = (bots.data ?? []).map((bot) => ({
@@ -183,7 +185,7 @@ export function AllRoutines({
             <div className="max-w-160 space-y-4">
               {wide || !any ? null : views}
               <p className="px-1 text-subhead text-pretty text-ink-2">{t("readyJobs.intro")}</p>
-              <ReadyJobs />
+              <ReadyJobs onChoose={setJob} />
               <OwnRoutine bots={available} />
             </div>
           ) : !any && offline.size ? null : !any ? (
@@ -198,7 +200,7 @@ export function AllRoutines({
               </p>
               {available.length ? (
                 <div className="mx-auto mt-6 max-w-160 space-y-4 text-start">
-                  <ReadyJobs />
+                  <ReadyJobs onChoose={setJob} />
                   <OwnRoutine bots={available} />
                 </div>
               ) : null}
@@ -270,6 +272,7 @@ export function AllRoutines({
         </Link>
         <BotChoices bots={available} />
       </Sheet>
+      {job ? <JobSheet job={job.key} bots={job.bots} onClose={() => setJob(null)} /> : null}
     </Page>
   );
 }

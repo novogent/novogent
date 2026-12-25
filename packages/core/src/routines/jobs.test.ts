@@ -32,5 +32,7 @@ test("every job makes a routine the server takes, marked as that job", () => {
     for (const answer of JOB_ASKS[job].options) {
       const made = jobRoutine(job, answer, { botId: BOT, name: "Mail", timezone: "Europe/Berlin" });
       assert.equal(createRoutineInputSchema.parse(made).job, job);
+      // One that looks all day wakes its Bot only for something new.
+      assert.equal(made.when.kind === "every", made.startsWhen !== undefined);
     }
 });

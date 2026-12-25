@@ -2,42 +2,45 @@ import { useReadyJobs, type ListedJob } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
 
 import { ListSkeleton, LoadError } from "@/components/states";
 import { useBotNames } from "@/lib/use-bot-names";
 
-import { JobSheet } from "./job-sheet";
-
 /** The app whose account each kind of job reads, as a Bot's Connections page opens it. */
 const APP = { mail: "gmail", calendar: "googlecalendar" } as const;
 
+/** A job somebody chose, with the Bots that could do it at that moment. */
+export interface ChosenJob {
+  key: ListedJob["key"];
+  bots: readonly string[];
+}
+
 /**
  * The ready jobs, one a row: named by what comes out of it, with an example of a result and whether
- * it can start now. Choosing one asks what it needs and shows a first result before anything stays.
+ * it can start now. The page holds the sheet of the chosen one: this list goes as soon as the first
+ * routine is made, and the sheet has to stay to show its result.
  */
-export function ReadyJobs() {
+export function ReadyJobs({ onChoose }: { onChoose: (job: ChosenJob) => void }) {
   const { t } = useTranslation();
   const { jobs, pending, failed, retry } = useReadyJobs();
-  const [chosen, setChosen] = useState<ListedJob["key"] | null>(null);
-  const open = jobs.find(({ key }) => key === chosen);
   if (pending) return <ListSkeleton label={t("common.loading")} rows={4} />;
   if (failed) return <LoadError message={t("readyJobs.loadError")} onRetry={retry} />;
   return (
-    <>
-      <ul id="ready-jobs" className="card overflow-hidden">
-        {jobs.map((job) => (
-          <JobRow key={job.key} job={job} onChoose={() => setChosen(job.key)} />
-        ))}
-      </ul>
-      {open?.state?.state === "ready" ? (
-        <JobSheet job={open.key} bots={open.state.bots} onClose={() => setChosen(null)} />
-      ) : null}
-    </>
+    <ul id="ready-jobs" className="card overflow-hidden">
+      {jobs.map((job) => (
+        <JobRow key={job.key} job={job} onChoose={(bots) => onChoose({ key: job.key, bots })} />
+      ))}
+    </ul>
   );
 }
 
-function JobRow({ job, onChoose }: { job: ListedJob; onChoose: () => void }) {
+function JobRow({
+  job,
+  onChoose,
+}: {
+  job: ListedJob;
+  onChoose: (bots: readonly string[]) => void;
+}) {
   const { t, i18n } = useTranslation();
   const botName = useBotNames();
   const { key, state, done } = job;
@@ -92,7 +95,7 @@ function JobRow({ job, onChoose }: { job: ListedJob; onChoose: () => void }) {
         <Button
           data-action="choose-job"
           aria-label={`${t("readyJobs.choose")}: ${name}`}
-          onClick={onChoose}
+          onClick={() => onChoose(state.bots)}
         >
           {t("readyJobs.choose")}
         </Button>

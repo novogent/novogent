@@ -125,7 +125,7 @@ const INSTRUCTIONS: Record<SetUpJob, (answer: number) => string> = {
     [
       "Sort the new mail with labels, so the person sees at a glance what each one is.",
       "Use only these four labels and create one that is missing, named in the person's language: needs an answer, waits for somebody else, to read, receipt.",
-      "Give each mail that came in since your last report, or in the last day when there is none, exactly one of them. Leave a mail that has one of them as it is.",
+      `Give each new mail named above exactly one of them. ${TRIED} Leave a mail that has one of them as it is.`,
       "Only add labels. Never delete, archive, mark as read or move a mail.",
       `Report one line: how many mails got which label. ${INFORMATION} ${NOTHING} ${LANGUAGE}`,
     ].join("\n"),
@@ -178,7 +178,11 @@ export function jobRoutine(
         when: { kind: "time", hour: 9, minute: 0, days: [1, 2, 3, 4, 5] },
       };
     case "mail-sort":
-      return { ...common, when: { kind: "every", minutes: answer } };
+      return {
+        ...common,
+        when: { kind: "every", minutes: answer },
+        startsWhen: { kind: "mail" },
+      };
     case "meeting-page":
       return {
         ...common,

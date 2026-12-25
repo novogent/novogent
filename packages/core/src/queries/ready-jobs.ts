@@ -56,7 +56,8 @@ export function useReadyJobs() {
   return {
     jobs,
     pending: accounts.isPending,
-    failed: accounts.isError,
+    // What was read stays when reading it again fails.
+    failed: accounts.isLoadingError,
     retry: () => void accounts.refetch(),
   };
 }
