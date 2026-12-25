@@ -25,10 +25,13 @@ export const colleagues = {
       "Your colleagues read this first and can change it. Their Bots use their accounts, never yours.",
     due: "Until when?",
     dueHint: "Whoever hasn’t answered is reminded a day before.",
+    dueSoonHint: "This is too soon for a reminder.",
     send: "Send request",
     noPeople: "Pick at least one colleague.",
+    manyPeople: "One request goes to at most {{most}} people. Pick fewer.",
     noWords: "Say what you need and what their Bot should do.",
     tooSoon: "Pick a later time.",
+    tooFar: "Pick a day in the next {{days}} days.",
     tooMany: "You have too many open requests. Withdraw one first.",
     failed: "Couldn’t send the request. Try again.",
     sent_one: "Asked one colleague",
@@ -61,6 +64,7 @@ export const colleagues = {
   writeUp: {
     action: "Have a Bot write it up",
     pick: "Which Bot?",
+    tooLong: "The answers are too long for one message. Copy the summary instead.",
     message:
       "I asked colleagues for this, and these are their answers. Put them together in one overview. Keep every figure as it is, and name who declined or hasn’t answered.",
   },

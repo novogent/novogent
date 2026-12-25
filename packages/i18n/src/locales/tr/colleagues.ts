@@ -27,10 +27,13 @@ export const colleagues: Catalog["colleagues"] = {
       "İş arkadaşların önce bunu okur ve değiştirebilir. Botları senin değil, onların hesaplarını kullanır.",
     due: "Ne zamana kadar?",
     dueHint: "Yanıtlamayanlara bir gün önce hatırlatılır.",
+    dueSoonHint: "Hatırlatma için çok yakın bir zaman.",
     send: "İsteği gönder",
     noPeople: "En az bir iş arkadaşı seç.",
+    manyPeople: "Bir istek en fazla {{most}} kişiye gider. Daha az kişi seç.",
     noWords: "Neye ihtiyacın olduğunu ve botlarının ne yapacağını yaz.",
     tooSoon: "Daha geç bir saat seç.",
+    tooFar: "Önümüzdeki {{days}} gün içinden bir gün seç.",
     tooMany: "Çok fazla açık isteğin var. Önce birini geri çek.",
     failed: "İstek gönderilemedi. Tekrar dene.",
     sent_one: "Bir iş arkadaşına soruldu",
@@ -63,6 +66,7 @@ export const colleagues: Catalog["colleagues"] = {
   writeUp: {
     action: "Bir bota derlet",
     pick: "Hangi bot?",
+    tooLong: "Yanıtlar tek bir mesaja sığmıyor. Bunun yerine özeti kopyala.",
     message:
       "İş arkadaşlarımdan bunu istedim, yanıtları aşağıda. Hepsini tek bir özette topla. Rakamları olduğu gibi bırak, reddedenleri ve yanıtlamayanları adıyla yaz.",
   },

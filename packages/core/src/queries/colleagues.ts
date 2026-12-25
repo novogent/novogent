@@ -1,15 +1,19 @@
 import {
+  COLLEAGUES_MAX,
   DECLINE_MAX,
+  DUE_MAX_MS,
   DUE_MIN_MS,
+  WRITE_UP_MAX,
   type ReceivedRequest,
   type SentRequest,
 } from "@novogent/api/schemas/colleagues";
 import { useTranslation } from "@novogent/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 import { asQuote, dayKey, dayStart } from "../index.ts";
 import {
+  hasReminder,
   lastReply,
   proposedDay,
   requestMessage,
@@ -114,6 +118,8 @@ export function useAskColleagues(onAsked: (request: SentRequest) => void) {
     setDay,
     minutes,
     setMinutes,
+    /** Whoever has not answered is reminded a day before; a request due soon has no reminder. */
+    reminds: hasReminder({ due, at: Date.now() }),
     failure,
     busy: send.isPending,
     /** Sends it, or says what is missing. */
@@ -122,11 +128,15 @@ export function useAskColleagues(onAsked: (request: SentRequest) => void) {
       const missing =
         asked.length === 0
           ? t("colleagues.ask.noPeople")
-          : !title.trim() || !prompt.trim()
-            ? t("colleagues.ask.noWords")
-            : due < Date.now() + DUE_MIN_MS
-              ? t("colleagues.ask.tooSoon")
-              : null;
+          : asked.length > COLLEAGUES_MAX
+            ? t("colleagues.ask.manyPeople", { most: COLLEAGUES_MAX })
+            : !title.trim() || !prompt.trim()
+              ? t("colleagues.ask.noWords")
+              : due < Date.now() + DUE_MIN_MS
+                ? t("colleagues.ask.tooSoon")
+                : due > Date.now() + DUE_MAX_MS
+                  ? t("colleagues.ask.tooFar", { days: DUE_MAX_MS / 86_400_000 })
+                  : null;
       setFailure(missing);
       if (!missing) send.mutate();
     },
@@ -144,6 +154,7 @@ export function useSentRequest(
   const refreshTopics = useRefreshTopics();
   const topic = useRef<{ botId: string; topic: string } | null>(null);
   const summary = requestSummary(request, (key, values) => t(key, values ?? {}));
+  const words = [t("colleagues.writeUp.message"), asQuote(summary)].join("\n\n");
   const failed = () => tell({ tone: "error", text: t("colleagues.failed") });
   const put = (withdrawn: boolean) => client.colleagues.withdraw({ id: request.id, withdrawn });
   const withdraw = useMutation({
@@ -171,7 +182,7 @@ export function useSentRequest(
       topic.current = place;
       await client.bots.send({
         ...place,
-        text: [t("colleagues.writeUp.message"), asQuote(summary)].join("\n\n"),
+        text: words,
         ...(await mark(place)),
       });
       return place;
@@ -185,6 +196,8 @@ export function useSentRequest(
   });
   return {
     summary,
+    /** The answers are longer than one message to a Bot may be. */
+    tooLong: words.length > WRITE_UP_MAX,
     withdraw: withdraw.mutate,
     writeUp: writeUp.mutate,
     busy: withdraw.isPending || writeUp.isPending,
@@ -293,8 +306,8 @@ export function useAnswerRequest(request: ReceivedRequest, onDone?: () => void) 
 
 /**
  * The answer to a request before the person sends it. It starts with what they sent before, or the
- * Bot's last words in the request's topic, followed until the person changes them. It stays on
- * their device: the server hears nothing before Send.
+ * Bot's last words in the request's topic as they stand now, until the person changes them. It stays
+ * on their device: the server hears nothing before Send.
  */
 export function useOwnAnswer({ botId, topic, text: sent }: ReceivedRequest) {
   const { client, orpc } = useApi();
@@ -312,21 +325,19 @@ export function useOwnAnswer({ botId, topic, text: sent }: ReceivedRequest) {
     },
     enabled: place !== null,
     staleTime: 0,
+    // Opened again, the box never shows words the Bot has replaced since.
+    gcTime: 0,
     refetchInterval: ({ state }) => (state.data?.text ? false : AWAITED_MS),
     meta: { ownErrorState: true },
   });
   const [own, setOwn] = useState<string | null>(sent);
   const written = reply.data?.text ?? null;
-  // The Bot's words stand in the box once they are there, and later ones never replace the person's.
-  useEffect(() => {
-    if (written !== null) setOwn((prior) => prior ?? written);
-  }, [written]);
   return {
-    text: own ?? "",
+    text: own ?? written ?? "",
     change: setOwn,
     /** The Bot still works on it. */
     working: reply.data?.working ?? false,
     /** The words in the box are the Bot's as it wrote them. */
-    fromBot: written !== null && own === written,
+    fromBot: written !== null && (own === null || own === written),
   };
 }

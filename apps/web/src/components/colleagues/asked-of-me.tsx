@@ -154,6 +154,8 @@ interface SheetProps {
 
 function AcceptSheet({ request, open, close }: SheetProps) {
   const { t } = useTranslation();
+  // Kept outside the sheet, so one closed on the way and opened again starts no second chat.
+  const accept = useAcceptRequest(request, { mark: useSentFrom(), open: close });
   return (
     <Sheet
       open={open}
@@ -162,18 +164,23 @@ function AcceptSheet({ request, open, close }: SheetProps) {
       title={t("colleagues.accept.title")}
       description={t("colleagues.accept.detail", { name: request.from.name })}
     >
-      <AcceptForm request={request} close={close} />
+      <AcceptForm request={request} accept={accept} />
     </Sheet>
   );
 }
 
-function AcceptForm({ request, close }: Omit<SheetProps, "open">) {
+function AcceptForm({
+  request,
+  accept,
+}: {
+  request: ReceivedRequest;
+  accept: ReturnType<typeof useAcceptRequest>;
+}) {
   const { t } = useTranslation();
   const { roster } = useShell();
   const bots = roster.rows.filter((row) => row.can.message);
   const [picked, setPicked] = useState<string | null>(null);
   const [prompt, setPrompt] = useState(request.prompt);
-  const accept = useAcceptRequest(request, { mark: useSentFrom(), open: close });
   const bot = bots.find((row) => row.id === picked) ?? mainRosterRow(bots) ?? bots[0];
   if (!bot) return <Notice tone="warning">{t("colleagues.accept.noBot")}</Notice>;
   return (

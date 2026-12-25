@@ -48,7 +48,10 @@ export const colleagueAnswer = sqliteTable(
     /** The Bot they chose and their own topic with it, once they accepted. */
     botId: text("bot_id"),
     topic: text("topic"),
-    /** What they sent the author: the answer, or a word with a no. */
+    /**
+     * What they sent the author: the answer, or a word with a no. While the state is not settled it
+     * is an answer they took back, which only they read.
+     */
     text: text("text"),
     /** When they sent an answer or said no. */
     settledAt: integer("settled_at", { mode: "timestamp_ms" }),

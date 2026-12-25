@@ -138,7 +138,7 @@ export const colleaguesRouter = {
       refused(colleagueDesk(context.db).decline(context.session.user.id, id, text)),
     ),
 
-  /** Takes an answer or a no back, with its words. */
+  /** Takes an answer or a no back; the words of an answer stay with the person as their draft. */
   takeBack: signedInProcedure
     .input(requestRefSchema)
     .output(receivedRequestSchema)

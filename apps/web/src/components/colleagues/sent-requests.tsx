@@ -64,7 +64,7 @@ function SentCard({
   const { copied, copy } = useCopy();
   const bodyId = useId();
   const { id, title, prompt, due, withdrawn, answers } = request;
-  const { summary, withdraw, writeUp, busy } = useSentRequest(request, {
+  const { summary, tooLong, withdraw, writeUp, busy } = useSentRequest(request, {
     mark: useSentFrom(),
     open: ({ botId, topic }) =>
       void navigate({ to: "/bots/$botId", params: { botId }, search: { topic } }),
@@ -149,7 +149,11 @@ function SentCard({
         </div>
       </div>
       <Sheet open={writing} onOpenChange={setWriting} title={t("colleagues.writeUp.action")}>
-        <WriteUp busy={busy} onPick={writeUp} />
+        {tooLong ? (
+          <Notice tone="warning">{t("colleagues.writeUp.tooLong")}</Notice>
+        ) : (
+          <WriteUp busy={busy} onPick={writeUp} />
+        )}
       </Sheet>
     </li>
   );

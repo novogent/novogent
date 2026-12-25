@@ -12,6 +12,8 @@ export const REQUEST_TITLE_MAX = 160;
 export const REQUEST_PROMPT_MAX = 4000;
 export const ANSWER_MAX = 20_000;
 export const DECLINE_MAX = 500;
+/** What a Bot takes in one message, less what the server adds to it. */
+export const WRITE_UP_MAX = 90_000;
 /** The soonest and the furthest a request may be due. */
 export const DUE_MIN_MS = 15 * 60_000;
 export const DUE_MAX_MS = 90 * 86_400_000;
@@ -75,6 +77,7 @@ export const receivedRequestSchema = requestSchema.extend({
   /** The Bot the caller chose and their topic with it. */
   botId: z.string().nullable(),
   topic: z.string().nullable(),
+  /** What the caller sent, or the words of an answer they took back, which nobody else reads. */
   text: z.string().nullable(),
 });
 export type ReceivedRequest = z.infer<typeof receivedRequestSchema>;

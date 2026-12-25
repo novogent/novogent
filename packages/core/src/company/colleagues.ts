@@ -17,9 +17,13 @@ export const toAnswer = (
   now: number,
 ): boolean => (state === "waiting" || state === "accepted") && now < due + LATE_MS;
 
-/** Whether the moment of a request's reminder has come; one due soon after it was made has none. */
-export const reminderPassed = ({ due, at }: { due: number; at: number }, now: number): boolean =>
-  due - REMIND_BEFORE_MS >= at + REMIND_AFTER_MS && now >= due - REMIND_BEFORE_MS;
+/** Whether a request made `at` has a reminder; one due soon after it was made has none. */
+export const hasReminder = ({ due, at }: { due: number; at: number }): boolean =>
+  due - REMIND_BEFORE_MS >= at + REMIND_AFTER_MS;
+
+/** Whether the moment of a request's reminder has come. */
+export const reminderPassed = (request: { due: number; at: number }, now: number): boolean =>
+  hasReminder(request) && now >= request.due - REMIND_BEFORE_MS;
 
 /** How a request's answers stand in the summary: what came in first, then who said no. */
 export const ANSWER_ORDER = [
@@ -65,14 +69,17 @@ export function requestSummary(
 
 /**
  * What the colleague's Bot is sent: what is wanted, which names the topic, what to do as the person
- * left it, and that they send the answer themselves.
+ * left it, and that they send the answer themselves. The title stands in bold because a colleague
+ * wrote it: a message that starts with their "/" would run as a command.
  */
 export const requestMessage = (
   { title, from }: Pick<ReceivedRequest, "title" | "from">,
   prompt: string,
   t: RequestSay<"colleagues.toBot">,
 ): string =>
-  [title, prompt.trim(), t("colleagues.toBot", { name: from.name })].filter(Boolean).join("\n\n");
+  [`**${title}**`, prompt.trim(), t("colleagues.toBot", { name: from.name })]
+    .filter(Boolean)
+    .join("\n\n");
 
 /** The Bot's words after the person's last message in a chat page, or null while it wrote none. */
 export function lastReply(items: readonly HistoryItem[]): string | null {

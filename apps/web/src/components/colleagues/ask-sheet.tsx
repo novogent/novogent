@@ -123,7 +123,7 @@ function AskForm({ onAsked }: { onAsked: (request: SentRequest) => void }) {
           />
         </div>
         <p id={dueNote} className="text-footnote text-pretty text-ink-2">
-          {t("colleagues.ask.dueHint")}
+          {t(ask.reminds ? "colleagues.ask.dueHint" : "colleagues.ask.dueSoonHint")}
         </p>
       </div>
       {ask.failure ? <Notice tone="danger">{ask.failure}</Notice> : null}

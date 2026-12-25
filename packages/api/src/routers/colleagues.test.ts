@@ -97,6 +97,9 @@ test("two answer, one declines, and only what they sent reaches the author", asy
 
   await call(colleagues.takeBack, { id }, mert);
   assert.deepEqual((await states(deniz))?.[2], ["mert", "accepted", null]);
+  // The author reads it no longer, and its writer still has the words.
+  const { requests } = await call(colleagues.received, undefined, mert);
+  assert.equal(requests[0]?.text, "120 orders");
 });
 
 test("nobody else reads, answers or withdraws a request, and a withdrawn one is gone", async () => {

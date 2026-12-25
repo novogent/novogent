@@ -176,7 +176,8 @@ export class ColleagueDesk {
         .map(({ answer, name, closedAt }) => ({
           person: { id: answer.userId, name },
           state: closedAt !== null && !isSettled(answer) ? ("gone" as const) : answer.state,
-          text: answer.text,
+          // One taken back is its writer's draft again.
+          text: isSettled(answer) ? answer.text : null,
           at: answer.settledAt?.getTime() ?? null,
         })),
     }));
@@ -231,7 +232,7 @@ export class ColleagueDesk {
     id: string,
     { botId, topic }: { botId: string; topic: string },
   ): Promise<ReceivedRequest> {
-    return this.answer(userId, id, { state: "accepted", botId, topic }, pending);
+    return this.answer(userId, id, { state: "accepted", botId, topic, text: null }, pending);
   }
 
   /** Sends the author the person's words; sending again puts the new ones in place of the old. */
@@ -247,13 +248,13 @@ export class ColleagueDesk {
     });
   }
 
-  /** Takes an answer or a no back, with its words. */
+  /** Takes an answer or a no back. The author loses the words; those of an answer stay a draft. */
   async takeBack(userId: string, id: string): Promise<ReceivedRequest> {
     const [now] = await this.received(userId, id);
     if (!now) throw new RequestNotFound(id);
     return this.answer(userId, id, {
       state: now.topic === null ? "waiting" : "accepted",
-      text: null,
+      text: now.state === "declined" ? null : now.text,
       settledAt: null,
     });
   }
