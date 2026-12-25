@@ -205,9 +205,14 @@ async function withUntouched(source: CompanySource, cards: BoardCard[], now: num
 export async function companyCard(source: CompanySource, id: string): Promise<CardView> {
   const row = await findRoute(source, id);
   const { card: read, handed, touched, began } = await viewAt(source, row);
-  const current = await withCheck(source.db, { ...read, id }, row.installationId);
-  current.sends = await countSends(source.db, { kind: "card", id });
   const [changed, pulse] = await Promise.all([changesOf(source.db, id), pulseOf(source.db, id)]);
+  const current = await withCheck(
+    source.db,
+    { ...read, id },
+    row.installationId,
+    changed.at(-1)?.at,
+  );
+  current.sends = await countSends(source.db, { kind: "card", id });
   if (changed.length > 0) current.changes = changesView(changed);
   const quiet = quietOf(current, pulse);
   if (quiet) current.quiet = quiet;

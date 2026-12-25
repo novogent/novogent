@@ -157,11 +157,15 @@ export async function canCheck(
   return !!asker && (await accessFor({ db }, asker, checker)).may(checker, "assign");
 }
 
-/** A card with whose work it is and what its checks found. */
+/**
+ * A card with whose work it is and what its checks found. A judgment from before the task last
+ * changed, at `changedAt`, accepts nothing of the task as it is.
+ */
 export async function withCheck(
   db: Database,
   card: CardView,
   installationId: string,
+  changedAt?: Date,
 ): Promise<CardView> {
   const check = await checkOf(db, card.id);
   if (!check) return card;
@@ -169,6 +173,7 @@ export async function withCheck(
   // Work sent back by hand is in the card's history, not among its checks.
   const verdicts = judged.filter(({ round }) => round > 0);
   const maker = makerOf(card, check);
+  const last = lastVerdict(judged);
   return {
     ...card,
     ...(maker ? { maker } : {}),
@@ -179,7 +184,7 @@ export async function withCheck(
         { cardId: card.id, checker: check.checkerBotId, maker: maker ?? card.botId },
         installationId,
       ),
-      accepted: lastVerdict(judged)?.passed === true,
+      accepted: last?.passed === true && (!changedAt || last.at > changedAt),
       verdicts: verdicts.map(({ id, byId, round, passed, lines, left, at }) => ({
         id,
         botId: byId,

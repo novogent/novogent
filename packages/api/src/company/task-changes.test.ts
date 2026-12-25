@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { changeNote } from "./card-runs";
 import { noteSteps } from "./card-steps";
+import { addVerdict, setCheck } from "./checks";
 import { commentCard, companyCard, createCompanyCard } from "./company-board";
 import { reviewBoard } from "./review-board.fixtures";
 import { changeTask, RunNotStopped } from "./task-changes";
@@ -39,6 +40,16 @@ test("a task changed under its Bot ends the run, goes back up next and keeps bot
     ],
   );
   assert.match(await changeNote(db, id), /Hotels in Izmir[\s\S]*do not hand over the old result/);
+});
+
+test("a check that passed before the task changed does not accept the new one", async (t) => {
+  const { source, db, ada, bora, id } = await running(t);
+  await setCheck(db, id, ada);
+  const verdict = { cardId: id, makerBotId: bora, byKind: "bot", byId: ada, round: 1 } as const;
+  await addVerdict(db, { ...verdict, passed: true, lines: [] });
+  assert.equal((await companyCard(source, id)).check?.accepted, true);
+  await changeTask(source, { id, doneWhen: ["Three hotels in Izmir"] }, ECE);
+  assert.equal((await companyCard(source, id)).check?.accepted, false);
 });
 
 test("a run that cannot be stopped keeps the new task and starts no second run", async (t) => {
