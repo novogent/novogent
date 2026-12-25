@@ -40,6 +40,7 @@ import { useId, useState, type FormEvent, type KeyboardEvent, type ReactNode } f
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { RecentChanges, useUndoChange } from "@/components/company/changes";
+import { NeverRules } from "@/components/company/never-rules";
 import { SendCounts } from "@/components/company/send-counts";
 import { SpendInput } from "@/components/company/spend-input";
 import { useOwnComputerRule } from "@/components/company/work-place";
@@ -406,6 +407,7 @@ function PolicyForm({
   );
   const toggles = (
     <>
+      <NeverRules canEdit={canEdit} wide={wide} />
       <ToggleCard
         id="file-snapshots"
         heading={t("company.policy.snapshots.heading")}

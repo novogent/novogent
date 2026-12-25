@@ -61,11 +61,14 @@ export function failureCause(failure: Failure, reason: string): string {
 /** Hermes's own way to put a connection's name into the names of its tools. */
 const inToolName = (name: string) => name.replace(/[^A-Za-z0-9_]/g, "_");
 
+/** What the names of a connection's tools start with, unless Hermes shortened one. */
+export const toolPrefixOf = (connection: string) => `mcp__${inToolName(connection)}__`;
+
 const TOOL_NAME_MAX = 64;
 
 /** The name Hermes calls a connection's tool by; a longer one ends in a hash of the whole name. */
 export function toolNameOf(connection: string, tool: string): string {
-  const name = `mcp__${inToolName(connection)}__${inToolName(tool)}`;
+  const name = `${toolPrefixOf(connection)}${inToolName(tool)}`;
   if (name.length <= TOOL_NAME_MAX) return name;
   const end = `_${createHash("sha256").update(name).digest("hex").slice(0, 8)}`;
   return name.slice(0, TOOL_NAME_MAX - end.length) + end;

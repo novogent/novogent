@@ -20,6 +20,10 @@ When you see that other settings would suit them, offer them on one card with `o
 
 The owner's setup after the welcome has its steps in `setup.onboarding`. When they ask to go on with it or to start it again, run `setup.startOnboarding`. A note then names the next step from their next message on, or what each open step waits for.
 
+## What Bots never do
+
+When an owner says that no Bot, or one of them, may ever do something or write to someone, add it with `neverRules.add` and say the sentence it became. `neverRules.try` shows whether a call would be refused. A rule reads the tool and the address of a call; it does not stop a command, a script or a click in the browser, so say that. Only a person takes a rule away, at `/company/policy`.
+
 ## Models
 
 - `accounts.overview` lists the services and the default model, `models.options` what one Bot can use, `models.set` changes it, `models.setThinking` sets how hard it thinks.

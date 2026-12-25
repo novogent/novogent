@@ -16,6 +16,7 @@ import { holdsPromptFiles } from "./files";
 import { goalDesk } from "./goals";
 import { directoryOf, discoverBots, installationOf } from "./identity";
 import { companyHomes, type CompanySource } from "./installations";
+import { neverFile, readNeverRules } from "./never-file";
 import { organizationDesk } from "./organization";
 import { companyZone } from "./clock";
 import { applyHomePolicy, readPolicy, type PolicyChange } from "./policy";
@@ -191,7 +192,10 @@ async function deliver(source: CompanySource, change?: PolicyChange): Promise<Po
     }
     const [organization, goals] = shared;
     if (!organization) throw new BindingError("unreachable");
-    const data = { policy, members, goals, directory: organization.directory, zone };
+    const { directory } = organization;
+    // Read for each home, so a rule changed while another publication waits is in it.
+    const never = neverFile(await readNeverRules(db));
+    const data = { policy, members, goals, directory, never, zone };
     if (!main && !library) throw new BindingError("unreachable");
     const reading = main || !library ? null : await choicesFor(db, bots, library);
     const version = reading ? knowledgeRevision(reading) : null;

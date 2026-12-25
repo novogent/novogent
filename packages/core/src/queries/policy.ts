@@ -25,8 +25,8 @@ export const LEVEL_MAX = 300;
 /** The longest words of one of the company's own topics. */
 export const TOPIC_MAX = 200;
 
-/** The page's history also shows the rule on where Bots work, which its own choice saves. */
-export const POLICY_PAGE_CHANGES = ["policy", "autonomy", "workPlace"] as const;
+/** The page's history also shows where Bots work and what they never do, which save by themselves. */
+export const POLICY_PAGE_CHANGES = ["policy", "autonomy", "workPlace", "neverRule"] as const;
 const POLICY_ONLY = ["policy"] as const;
 
 export type PolicyLevel = keyof OperatingPolicy["levels"];

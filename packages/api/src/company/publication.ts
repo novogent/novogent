@@ -25,6 +25,8 @@ export const publication = z
     policy: operatingPolicySchema,
     directory: z.string(),
     goals: z.string(),
+    /** What Bots never do, as the plugin reads it (never-file.ts). */
+    never: z.string(),
     /** The company's time zone, for the reviews this home keeps. */
     zone: timezoneSchema,
   })
@@ -122,6 +124,7 @@ export async function publishAt(
           })),
         ),
       );
+      await writePromptFile(hub, "never.json", value.never);
       await writePromptFile(hub, "goals.md", value.goals);
       await writePromptFile(hub, "directory.md", value.directory);
       await writePromptFile(hub, "roles.json", sections(members, "role"));

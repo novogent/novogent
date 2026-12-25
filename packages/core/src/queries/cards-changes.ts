@@ -23,6 +23,7 @@ import {
 import { useApi } from "./api.ts";
 import type { NameOfBot } from "./decisions.ts";
 import { useGoalWords } from "./goals.ts";
+import { useNeverWords } from "./never-rules.ts";
 
 const isPolicyField = (field: string): field is PolicyField =>
   (POLICY_FIELDS as readonly string[]).includes(field);
@@ -46,6 +47,7 @@ export function useChangeText({ botName, money, number, setting: known }: Change
   const { t, i18n } = useTranslation();
   const { orpc } = useApi();
   const goalWords = useGoalWords();
+  const neverWords = useNeverWords(botName);
   // The menu keeps this list warm; a removed app keeps its name.
   const apps = useQuery(orpc.apps.list.queryOptions());
   const appTitle = (name: string) => apps.data?.find((app) => app.name === name)?.title ?? name;
@@ -192,6 +194,8 @@ export function useChangeText({ botName, money, number, setting: known }: Change
         name,
         service: (entry.after ?? entry.before)?.name ?? "",
       });
+    if (entry.subject === "neverRule")
+      return t(entry.added ? "company.changes.neverAdded" : "company.changes.neverGone", { name });
     if (entry.subject === "toolPrice") {
       const names = {
         name,
@@ -469,6 +473,8 @@ export function useChangeText({ botName, money, number, setting: known }: Change
             currency: entry.after.currency,
           }).format(entry.after.amount / 100)
         : null;
+    if (entry.subject === "neverRule")
+      return entry.rule && `${neverWords.sentence(entry.rule)} · ${neverWords.scope(entry.rule)}`;
     if (entry.subject === "toolPrice")
       return t("company.changes.toolPrices", { count: entry.tools });
     if (entry.subject === "cardsArchived") {
@@ -637,6 +643,9 @@ export function useUndoLogged(handedOver: (queryClient: QueryClient, left: numbe
       } else if (result.subject === "planPrice") {
         void queryClient.invalidateQueries({ queryKey: orpc.budget.plans.key() });
         tell({ text: t("company.changes.undonePlanPriceToast") });
+      } else if (result.subject === "neverRule") {
+        void queryClient.invalidateQueries({ queryKey: orpc.neverRules.key() });
+        tell({ text: t("company.changes.undoneNeverToast") });
       } else if (result.subject === "toolPrice") {
         void queryClient.invalidateQueries({ queryKey: orpc.connections.prices.key() });
         tell({ text: t("company.changes.undoneToolPriceToast") });

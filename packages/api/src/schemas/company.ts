@@ -1,6 +1,7 @@
 import { botIdSchema } from "@novogent/api/schemas/bots";
 import { kindValuesSchema } from "@novogent/api/schemas/kind-values";
 import { workLimitValuesSchema } from "@novogent/api/schemas/limit-values";
+import { neverRuleValuesSchema } from "@novogent/api/schemas/never-rules";
 import { permissionsSchema } from "@novogent/api/schemas/people";
 import { pictureSchema } from "@novogent/api/schemas/picture";
 import { planPriceSchema } from "@novogent/api/schemas/plan-prices";
@@ -471,6 +472,13 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
     subject: z.literal("planPrice"),
     before: planPriceSchema.omit({ service: true }).nullable(),
     after: planPriceSchema.omit({ service: true }).nullable(),
+  }),
+  z.object({
+    ...auditEntryBase,
+    /** What Bots never do: a rule added or taken away; null when it can no longer be read. */
+    subject: z.literal("neverRule"),
+    added: z.boolean(),
+    rule: neverRuleValuesSchema.nullable(),
   }),
   z.object({
     ...auditEntryBase,

@@ -474,3 +474,64 @@ test("undoing the change in the change log lets sends out again", async ({
   expect((await policyNow(stack, cookies)).policy.holdSends).toBe(false);
   expect(holdFile()).toEqual({ hold: false });
 });
+
+test("what Bots never do is refused with nobody asked, shown by an example, and undone", async ({
+  page,
+  owner,
+  stack,
+}) => {
+  const { cookies } = await owner.session();
+  const rules = page.locator("section#never");
+  const sheet = page.locator("[data-never-form]");
+  const words = `Our last offer ${tag}.`;
+  received.length = 0;
+  const waiting = (await draftsOf(stack, cookies)).length;
+
+  // The owner forbids one address, then every message; the first says nothing of the peer.
+  await openPolicy(page);
+  await rules.locator('[data-action="add-never"]').click();
+  await sheet.locator('textarea[name="addresses"]').fill("Anna <Anna@Buyer.example>");
+  await expect(sheet.locator("[data-never-sentence]")).toContainText("anna@buyer.example");
+  await sheet.locator('[data-action="save-never"]').click();
+  await expect(rules.locator("[data-never]")).toHaveCount(1, { timeout: 30_000 });
+
+  // The check itself answers: that address in a list is refused, another one goes through.
+  await rules.locator('[data-action="try-never"]').click();
+  const example = page.locator("[data-never-example]");
+  const ask = async (to: string, answer: "goes" | "refused") => {
+    await example.locator('input[name="example-to"]').fill(to);
+    await example.locator('[data-action="run-never-example"]').click();
+    await expect(example.locator(`[data-never-answer="${answer}"]`)).toBeVisible({
+      timeout: 30_000,
+    });
+  };
+  await ask("Bora <bora@partner.example>, Anna <anna@buyer.example>", "refused");
+  await ask("bora@partner.example", "goes");
+  await page.keyboard.press("Escape");
+
+  await rpc(
+    stack,
+    "neverRules/add",
+    { bots: [testBotId], what: "send", connection: null, tool: null, to: "anyone", addresses: [] },
+    cookies,
+  );
+  await openChat(page);
+  await say(page, quote(words));
+  await expect(log(page).locator("article").last()).toContainText("never send a message", {
+    timeout: 120_000,
+  });
+  expect(received, "a forbidden message never reaches the peer").toEqual([]);
+  expect(await draftsOf(stack, cookies), "nobody is asked for it").toHaveLength(waiting);
+
+  // Only its undo brings a rule back after a person took it away.
+  await openPolicy(page);
+  await expect(rules.locator("[data-never]")).toHaveCount(2, { timeout: 30_000 });
+  await rules.locator('[data-action="remove-never"]').last().click();
+  await expect(rules.locator("[data-never]")).toHaveCount(1, { timeout: 30_000 });
+  await toast(page).last().locator("button[data-button]").click();
+  await expect(rules.locator("[data-never]")).toHaveCount(2, { timeout: 30_000 });
+  for (const left of [1, 0]) {
+    await rules.locator('[data-action="remove-never"]').first().click();
+    await expect(rules.locator("[data-never]")).toHaveCount(left, { timeout: 30_000 });
+  }
+});

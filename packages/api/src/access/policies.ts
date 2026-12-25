@@ -711,6 +711,12 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     acceptRules: filtered(OWN_RECORD),
     taught: filtered("whoever manages the Bot of the skill, or reads the rule"),
   },
+  neverRules: {
+    list: filtered("the rules for every Bot, and those for a Bot the caller sees"),
+    add: owner,
+    remove: owner,
+    try: owner,
+  },
   rules: {
     list: filtered(RULES),
     get: filtered(RULES),

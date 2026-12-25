@@ -1139,6 +1139,16 @@ export const ACTION_LINES: {
       taught: "Read which lesson a skill or a rule comes from, and whether its file changed since.",
     },
   },
+  neverRules: {
+    about:
+      "What Bots never do: a kind of action, or a person they never write to, refused before the call runs whatever anybody says in a chat. You may add one when an owner says so. Only a person takes one away, on the operating policy page.",
+    actions: {
+      list: "List what Bots never do.",
+      add: "Forbid an action or a recipient, for every Bot or for some, when an owner asks for it.",
+      remove: "Take a rule away, which only a person does.",
+      try: "Check whether a call like this one would be refused, and by which rule. Nothing is called.",
+    },
+  },
   rules: {
     about:
       "Working rules: how people want Bots to work (house style, steps, checks, formats, policies), for everyone, a team, one Bot or one person. List them, read a guide's text, save, propose or remove one.",

@@ -68,6 +68,7 @@ import { secretsRouter } from "./secrets";
 import { bringOverRouter } from "./bring-over";
 import { lessonsRouter } from "./lessons";
 import { rulesRouter } from "./rules";
+import { neverRulesRouter } from "./never-rules";
 import { viewsRouter } from "./views";
 import { pagesRouter } from "./pages";
 import { repairsRouter } from "./repairs";
@@ -144,6 +145,7 @@ const work = {
   bringOver: bringOverRouter,
   lessons: lessonsRouter,
   rules: rulesRouter,
+  neverRules: neverRulesRouter,
   views: viewsRouter,
   pages: pagesRouter,
   healthCheck: publicProcedure.handler(() => {

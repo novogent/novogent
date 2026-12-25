@@ -172,11 +172,14 @@ def gate(
     tool_call_id: str = "", **_kwargs
 ):
     """Hermes's `pre_tool_call`: asks the server whether a send to someone outside may go out."""
-    from . import company, sources, trial, turns
+    from . import company, never, sources, trial, turns
 
     if not isinstance(args, dict):
         args = {}
     if not is_send(tool_name, args) or trial.on():
+        return None
+    # A send a rule forbids is refused by never.py, so nobody gets a draft of it to send.
+    if never.stopped(tool_name, args):
         return None
     # Before the server records a draft, or a person would read one the Bot is still correcting.
     if unread := sources.held(company._root(), args, session_id):

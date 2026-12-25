@@ -23,8 +23,8 @@ import { keepInUse } from "./skills";
  * its cards for that Bot's prompt,
  * whether its send check holds a send to someone outside and looks at what a send names, whether
  * Bots work only on their own
- * computer, which Bots keep out of a group's turns, the working folder each Bot keeps its
- * files in, and the channel to the server.
+ * computer, what they never do, which Bots keep out of a group's turns, the working folder each Bot
+ * keeps its files in, and the channel to the server.
  */
 export type CompanyFile =
   | "operating-policy.md"
@@ -36,6 +36,7 @@ export type CompanyFile =
   | "work-place.json"
   | "group-holds.json"
   | "plans-only.json"
+  | "never.json"
   | "authority.json"
   | "card-ratings.json"
   | "roles.json"

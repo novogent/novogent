@@ -146,7 +146,7 @@ A Bot's reply can carry more than text:
 - **Only plans.** One switch keeps Bots, backups and small jobs off services that bill each call. A plan's monthly price stands beside the spend.
 - **Worth a look.** Routines that find nothing, keep failing or go unread, and Bots nobody writes to, each with its cost. The Bot can fix it, and the change log undoes what it changed.
 - **Decisions.** Bots record their own and bring you the ones your operating policy reserves for a person. You answer, reverse or search them.
-- **Operating policy.** Who decides, the limit per decision, the topics that always come to you and how carefully Bots act. Bots act without approval steps; records and undo keep the company safe. A message that leaves the company waits for a person until you switch that off.
+- **Operating policy.** Who decides, the limit per decision, the topics that always come to you and how carefully Bots act. Bots act without approval steps; records and undo keep the company safe. A message that leaves the company waits for a person until you switch that off. You can also list what Bots never do, such as write to one address, and a call that breaks a rule is refused.
 - **Working rules.** Write down once how you want work done, for everyone, for a team or for yourself, and every Bot it concerns follows it.
 - **One brand record.** Your Bot writes down your voice, words, colors, type and logo from your website and documents, and every Bot reads it before work for people outside.
 - **Apps of your own.** Ask a Bot for a customer list or an order tracker. It builds a web app that opens from the menu like Novogent's own pages. Point at the part that should change and say how.

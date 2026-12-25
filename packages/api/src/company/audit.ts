@@ -75,6 +75,7 @@ import { entryMoment, recordChange, type Actor } from "@novogent/db/audit";
 import { PERSON_COMPUTER, personComputerKind } from "../devices/record";
 import { editedFields, ROUTINE_EDIT, routineEditSchema } from "./routine-edits";
 import { archivedCardsValue, CARDS_ARCHIVED } from "./finished-cards";
+import { NEVER_RULE, neverValues } from "./never-file";
 import { PLAN_PRICE, planPriceValues } from "./plan-prices";
 import { pricedConnection, priceValues, TOOL_PRICE } from "./tool-prices";
 import { NOVOGENT_UPDATE, updateChangeSchema } from "../schemas/updates";
@@ -675,6 +676,16 @@ export async function listAudit(
           before: planPriceValues(entry.before),
           after: planPriceValues(entry.after),
         };
+      case NEVER_RULE: {
+        const [before, after] = [neverValues(entry.before), neverValues(entry.after)];
+        return {
+          ...base,
+          undoable: base.undoable && (before !== null || after !== null),
+          subject: NEVER_RULE,
+          added: after !== null,
+          rule: after ?? before,
+        };
+      }
       case TOOL_PRICE:
         return {
           ...base,
@@ -856,7 +867,8 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
       if (latest.get(recordKey(entry)) !== entry.id) throw new NotUndoable(id);
       // Instructions, skills, Hermes settings and who decides on a channel live in Hermes, so their
       // undo writes there first (company/instructions.ts, company/skills.ts, `changeHermesSetting`,
-      // `changePlatform`), and so does the rule on where Bots work (company/work-place-change.ts); a
+      // `changePlatform`), and so do the rule on where Bots work (company/work-place-change.ts) and
+      // what they never do (company/never-rules.ts); a
       // hand-over moves memory in Honcho too (company/handover.ts), and an answer is taken back at
       // the Bot (`isAnswer`).
       // A person out of a conversation stays out: the others may have written for the readers left.
@@ -870,6 +882,7 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
           CARDS_ARCHIVED,
           TOOL_PRICE,
           PLAN_PRICE,
+          NEVER_RULE,
           CHANNEL_OWNER,
           SHARED_CONVERSATION,
           GROUP_NOTES,

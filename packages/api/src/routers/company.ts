@@ -25,6 +25,7 @@ import {
 } from "../company/appearance";
 import { companyZone, serverZone } from "../company/clock";
 import { moveReviews } from "../company/review-prompts";
+import { undoNeverRule } from "../company/never-rules";
 import { undoPlanPrice } from "../company/plan-prices";
 import { replacedToolPrices, setToolPrices } from "../company/tool-prices";
 import { repairDesk } from "../waiting/start";
@@ -433,6 +434,7 @@ export const companyRouter = {
             "routineEdit",
             "toolPrice",
             "planPrice",
+            "neverRule",
             "workPlace",
             "view",
             "rule",
@@ -562,6 +564,13 @@ export const companyRouter = {
         },
       );
       if (plan) return { subject: "planPrice" as const };
+      const never = await undoNeverRule(context, context.actor, input.id).catch(
+        (error: unknown) => {
+          if (error instanceof NotUndoable) throw errors.NOT_UNDOABLE();
+          throw error;
+        },
+      );
+      if (never) return { subject: "neverRule" as const };
       const prices = await replacedToolPrices(context.db, input.id).catch((error: unknown) => {
         if (error instanceof NotUndoable) throw errors.NOT_UNDOABLE();
         throw error;

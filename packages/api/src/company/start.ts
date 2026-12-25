@@ -18,6 +18,7 @@ import { decisionDesk } from "./decisions";
 import { workspaceFile, writePromptFile } from "./files";
 import { followData } from "./data";
 import { goalDesk } from "./goals";
+import { neverFile, readNeverRules } from "./never-file";
 import { followFinished } from "./finished-cards";
 import { followOverdue } from "./overdue";
 import { followPlans } from "./work-plans";
@@ -176,6 +177,7 @@ export function startCompany(
         await writePromptFile(hub, "conduct.md", renderConduct(policy));
         await writePromptFile(hub, "held-sends.json", heldSendsFile(policy));
         await writePromptFile(hub, "check-sends.json", checkSendsFile(policy));
+        await writePromptFile(hub, "never.json", neverFile(await readNeverRules(options.db)));
         if (await publishWorkPlace(options.db, hub))
           options.log(
             "company: the rule that Bots work only on their own computer also stands for another installation on this Hermes, and was left in place",
