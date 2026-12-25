@@ -13,17 +13,20 @@ const LINES: Record<(typeof GOAL_TERMS)[number], string> = {
   stopIf: "stop when",
 };
 
+/** Hermes reads a line as a term by the short words before its first colon; an address is none. */
+const TERM_LIKE = /^([a-z_ ]{1,15}):(?!\/\/)/i;
+
 const flat = (text: string) => text.replace(/\s+/g, " ").trim();
 
 /**
  * The `/goal` line that sets a goal with these terms. Hermes changes no single term of a running
  * goal, so this sets it again, and its turns start from zero. The dashes keep a title that opens
- * with a word like "pause" a title, and a title holds no colon that would make it a term.
+ * with a word like "pause" a title.
  */
 export function goalLine(title: string, terms: GoalTerms): string {
   const lines = GOAL_TERMS.flatMap((term) => {
     const value = flat(terms[term]);
     return value ? [`${LINES[term]}: ${value}`] : [];
   });
-  return [`-- ${flat(title).replaceAll(":", " -")}`, ...lines].join("\n");
+  return [`-- ${flat(title).replace(TERM_LIKE, "$1 -")}`, ...lines].join("\n");
 }

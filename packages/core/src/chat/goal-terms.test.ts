@@ -18,4 +18,6 @@ test("changed terms set the goal again, one line for each that says something", 
 
 test("a title is never read as a term of its own", () => {
   assert.equal(goalLine("Scope: only the shop", none), "-- Scope - only the shop");
+  const plain = "Put https://shop.example online by 18:00";
+  assert.equal(goalLine(plain, none), `-- ${plain}`);
 });

@@ -30,7 +30,9 @@ export function toGoalTerms(
   contract: z.infer<typeof goalContractSchema> | null | undefined,
   added: readonly string[] | null | undefined,
 ): GoalTerms {
-  const done = [contract?.outcome, contract?.verification, ...(added ?? [])]
+  // Once a goal was checked, Hermes opens each added criterion with a mark of whether it is met.
+  const criteria = (added ?? []).map((each) => each.replace(/^[✓○]\s*/, ""));
+  const done = [contract?.outcome, contract?.verification, ...criteria]
     .map((each) => each?.trim().replace(/[.;]+$/, "") ?? "")
     .filter((each) => each && each !== title.trim());
   return {

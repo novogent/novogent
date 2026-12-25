@@ -30,7 +30,7 @@ test("the control snapshot carries the terms, the criteria added later and the l
     toControl({ goal: { ...goal, ...more }, loop: null } as Parameters<typeof toControl>[0]).goal;
   const full = read({
     contract: { outcome: "The page is online.", verification: "It answers 200", stop_when: "" },
-    subgoals: ["It has a photo"],
+    subgoals: ["○ It has a photo"],
     last_verdict: "continue",
     last_reason: "There is no photo yet.",
   });
