@@ -3,7 +3,7 @@ export const lessons = {
   title: "Teach something",
   entryHint: "From a manual, a page, a recording or a text",
   intro:
-    "Hand over a manual, a checklist or a recording. {{name}} sorts it into ways of doing a job, facts and rules, and shows you where each one came from.",
+    "Hand over a manual, a checklist or a recording. {{name}} sorts it into know-how, facts and rules, and shows you where each one came from.",
   bot: "Who learns it",
   noBot: "You have no Bot you can write to.",
   files: {
@@ -52,7 +52,7 @@ export const lessons = {
       text: "your text",
       work: "our work in this chat",
     },
-    skill: "Way of doing a job",
+    skill: "Know-how",
     fact: "Fact",
     rule: "Rule",
     changed: "changed",

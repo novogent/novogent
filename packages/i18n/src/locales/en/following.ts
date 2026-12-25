@@ -49,7 +49,7 @@ export const following = {
     began: "Started to wait: {{label}}",
     met: "It happened: {{label}}",
     deadline: "The time was up: {{label}}",
-    canceled: "The wait was canceled: {{label}}",
+    canceled: "The wait was cancelled: {{label}}",
     gone: "It can no longer happen: {{label}}",
     failed: "Couldn’t carry on after the wait: {{label}}",
     written: "Not needed, somebody wrote first: {{label}}",

@@ -122,9 +122,9 @@ export const board: Catalog["board"] = {
     handle: "Hallet ve haber ver",
     short: { plan: "Planla", prepare: "Hazırla", handle: "Hallet" },
     note: {
-      plan: "Bot’tan bir plan yazması ve başlamadan önce Senin için sayfasında yanıtını beklemesi istenir. Bu bir istektir, kilit değildir.",
+      plan: "Bot’tan bir plan yazması ve başlamadan önce Sende sayfasında yanıtını beklemesi istenir. Bu bir istektir, kilit değildir.",
       prepare:
-        "Bot’tan her şeyi hazırlaması, bir şey göndermeden, yayımlamadan, ödemeden ya da silmeden önce Senin için sayfasında sana sorması istenir. Bu bir istektir, kilit değildir.",
+        "Bot’tan her şeyi hazırlaması, bir şey göndermeden, yayımlamadan, ödemeden ya da silmeden önce Sende sayfasında sana sorması istenir. Bu bir istektir, kilit değildir.",
       handle: "Bot işi bitirir, tamamlanınca haber verir.",
     },
   },

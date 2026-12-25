@@ -2,7 +2,7 @@ import type { Catalog } from "../en";
 
 export const activity: Catalog["activity"] = {
   title: "Etkinlik",
-  intro: "Botların ne yaptı ve ne zaman yaptı.",
+  intro: "Bot’ların ne yaptı ve ne zaman yaptı.",
   views: "Ne gösterilsin",
   worked: {
     title: "Kim ne zaman çalıştı",
@@ -21,11 +21,11 @@ export const activity: Catalog["activity"] = {
     loadFailed: "Kimin ne zaman çalıştığı şu an yüklenemiyor.",
   },
   between: {
-    title: "Botlar arasında",
-    intro_one: "Botların son bir günde birbirine sordukları.",
-    intro_other: "Botların son {{count}} günde birbirine sordukları.",
+    title: "Bot’lar arasında",
+    intro_one: "Bot’ların son bir günde birbirine sordukları.",
+    intro_other: "Bot’ların son {{count}} günde birbirine sordukları.",
     empty: "Son günlerde hiçbir Bot diğerine bir şey sormadı.",
-    loadFailed: "Botların birbirine sordukları şu an yüklenemiyor.",
+    loadFailed: "Bot’ların birbirine sordukları şu an yüklenemiyor.",
     unread: "{{names}} şu an okunamıyor, bu yüzden eksik olabilir.",
     earlier: "Öncekileri göster",
     forCard: "“{{title}}” için",

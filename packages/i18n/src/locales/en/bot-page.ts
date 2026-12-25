@@ -49,7 +49,7 @@ export const botPage = {
   initiative: {
     title: "What it brings up",
     advice: "When it speaks up by itself",
-    inherit: "Like the company ({{level}})",
+    inherit: "Like the workspace ({{level}})",
     askedHint: "It adds no tips and raises no follow-ups unless somebody asks.",
     mattersHint: "It brings something up once, when it changes the result.",
     alwaysHint: "It brings something up each time it sees a better way.",

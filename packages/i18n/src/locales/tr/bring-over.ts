@@ -28,7 +28,7 @@ export const bringOver: Catalog["bringOver"] = {
   group: {
     fact: "Senin hakkında",
     style: "İşlerin nasıl yapılmasını istediğin",
-    skill: "Bir işi yapma yolları",
+    skill: "Beceriler",
     routine: "Tekrarlanan işler",
   },
   groupNote: {
@@ -53,8 +53,8 @@ export const bringOver: Catalog["bringOver"] = {
   left: {
     memory: "Tutulmadı: bellek yanıt vermedi. Yeniden dene.",
     full: "Tutulmadı: çalışma kurallarında bunun tamamına yer yok. Kısalt ya da bazılarının işaretini kaldır.",
-    taken: "Tutulmadı: Bot’un bu adla bir iş yapma yolu var.",
-    rights: "Tutulmadı: bu Bot’a yeni iş yapma yolu ya da rutin veremezsin.",
+    taken: "Tutulmadı: Bot’un bu adda bir becerisi var.",
+    rights: "Tutulmadı: bu Bot’a yeni beceri ya da rutin veremezsin.",
     refused: "Tutulmadı: Hermes kabul etmedi. Metnini kontrol et.",
     failed: "Tutulmadı. Yeniden dene.",
   },
@@ -76,9 +76,9 @@ export const bringOver: Catalog["bringOver"] = {
   },
   nothing: "Bu yanıtta getirilecek bir şey kalmadı.",
   bot: {
-    label: "İş yapma yollarını ve tekrarlanan işleri hangi Bot alsın?",
+    label: "Becerileri ve tekrarlanan işleri hangi Bot alsın?",
     hint: "Hakkındaki bilgiler ve işlerin nasıl yapılmasını istediğin her Bot için geçerlidir.",
-    none: "Hiçbir Bot’a yeni iş yapma yolu ya da rutin veremezsin. O satırların işaretini kaldır ya da bir sahibe sor.",
+    none: "Hiçbir Bot’a yeni beceri ya da rutin veremezsin. O satırların işaretini kaldır ya da bir sahibe sor.",
   },
   keep_one: "{{count}} satırı getir",
   keep_other: "{{count}} satırı getir",
@@ -90,8 +90,8 @@ export const bringOver: Catalog["bringOver"] = {
     facts_other: "{{count}} bilgi",
     styles_one: "{{count}} çalışma isteği",
     styles_other: "{{count}} çalışma isteği",
-    skills_one: "{{count}} iş yapma yolu",
-    skills_other: "{{count}} iş yapma yolu",
+    skills_one: "{{count}} beceri",
+    skills_other: "{{count}} beceri",
     routines_one: "{{count}} rutin (kapalı)",
     routines_other: "{{count}} rutin (kapalı)",
   },

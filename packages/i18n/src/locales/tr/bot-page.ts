@@ -52,7 +52,7 @@ export const botPage: Catalog["botPage"] = {
   initiative: {
     title: "Kendiliğinden getirdikleri",
     advice: "Kendiliğinden ne zaman söz alır",
-    inherit: "Şirketteki gibi ({{level}})",
+    inherit: "Çalışma alanındaki gibi ({{level}})",
     askedHint: "Biri istemedikçe öneri eklemez, takip kartı açmaz.",
     mattersHint: "Sonucu değiştiren bir şeyi bir kez söyler.",
     alwaysHint: "Daha iyi bir yol gördüğü her seferde söyler.",

@@ -480,7 +480,7 @@ export const routines: Catalog["routines"] = {
       call: "Başka bir hizmet çağırır",
     },
     looks: "Ne sıklıkla bakar",
-    looksNote: "Bakmak yapay zekâ kullanmaz. {{name}} yalnız bir şey gelince uyanır.",
+    looksNote: "Bakmak yapay zeka kullanmaz. {{name}} yalnız bir şey gelince uyanır.",
     notConnected: "{{name}} bu uygulamaya henüz bağlı değil.",
     connect: "Bağla",
     from: "Kimden (isteğe bağlı)",
@@ -509,7 +509,7 @@ export const routines: Catalog["routines"] = {
     condition: "Yalnız böyleyse (isteğe bağlı)",
     conditionHint: "Henüz ödemediğimiz bir fatura",
     conditionNote:
-      "Kendi sözlerinle yaz. Her yeni öğeyi önce küçük bir yapay zekâ modeli okur, {{name}} yalnız uyuyorsa uyanır.",
+      "Kendi sözlerinle yaz. Her yeni öğeyi önce küçük bir yapay zeka modeli okur, {{name}} yalnız uyuyorsa uyanır.",
     preview: {
       looking: "Son yedi güne bakılıyor…",
       none: "Son yedi günde onu başlatacak bir şey gelmemiş.",

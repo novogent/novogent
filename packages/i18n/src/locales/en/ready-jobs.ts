@@ -98,7 +98,7 @@ export const readyJobs = {
     times_one: "Once",
     times_other: "{{count}} times",
     yes: "Yes, look for me",
-    started: "The first look has started. What needs you shows on the Company page.",
+    started: "The first look has started. What needs you shows on the Workspace page.",
     startFailed: "Couldn’t start looking. Try again.",
     on: "{{bot}} looks through your connected accounts for you.",
     stop: "Stop looking",

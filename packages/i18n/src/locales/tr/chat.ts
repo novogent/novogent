@@ -27,7 +27,7 @@ export const chat: Catalog["chat"] = {
   firstWork: {
     reads: {
       mail: {
-        label: "Postamda ne bekliyor?",
+        label: "E-postamda ne bekliyor?",
         message:
           "Yeni e-postalarımı oku, hangilerinin yanıt beklediğini ve ne hakkında olduklarını söyle. Hiçbir şey gönderme.",
       },
@@ -208,7 +208,7 @@ export const chat: Catalog["chat"] = {
     hintTime: "Önümüzdeki 31 gün içinde.",
     everywhere: "Sohbetlerinde",
     everywhereIntro: "Her biri bir kez, istediğin sohbette.",
-    everywhereFailed: "Botların sohbetlerinde neyi beklediği yüklenemedi.",
+    everywhereFailed: "Bot’ların sohbetlerinde neyi beklediği yüklenemedi.",
     end: {
       met: "Beklenen oldu: {{label}}",
       back: "Söylediği zamanda döndü: {{label}}",
@@ -260,7 +260,7 @@ export const chat: Catalog["chat"] = {
     leaves: "Yeni yanıt bunun yerini alır. Bunun değiştirdiği veya gönderdiği şeyler kalır.",
   },
   without: {
-    memory: "Hafıza",
+    memory: "Bellek",
     failed_one: "{{parts}} cevap vermedi, {{name}} onsuz çalıştı.",
     failed_other: "{{parts}} cevap vermedi, {{name}} onlarsız çalıştı.",
     slow_one: "{{parts}} çok yavaş bağlandı, {{name}} onsuz çalıştı.",
@@ -646,12 +646,12 @@ export const chat: Catalog["chat"] = {
     bar: "Seçilen mesajlar",
     count_one: "{{count}} mesaj seçili",
     count_other: "{{count}} mesaj seçili",
-    send: "Bir Bot'a gönder",
+    send: "Bir Bot’a gönder",
     stop: "Seçmeyi bırak",
     copied: "Kopyalandığı sohbet, {{name}}:",
     copiedGroup: "Kopyalandığı grup, {{name}}:",
     attached: "Ekler:",
-    title: "Bir Bot'a gönder",
+    title: "Bir Bot’a gönder",
     what: "Gidecekler",
     others: "Şu kişilerin sözleri de kopyalanıyor: {{names}}.",
     noFit_one: "{{count}} mesaj tek mesaja sığmıyor, burada kalacak.",
@@ -922,7 +922,7 @@ export const chat: Catalog["chat"] = {
       readers: "O sohbeti artık başkaları da okuyor.",
       paused: "Çalışma alanı duraklatılmıştı.",
       budget: "Bot bütçesinin sonuna gelmişti.",
-      unreachable: "Bota ulaşılamadı.",
+      unreachable: "Bot’a ulaşılamadı.",
       missed: "Novogent o saatte ve sonraki bir gün boyunca kapalıydı.",
       refused: "Sohbet mesajı almadı.",
       unknown: "Mesaj giderken bağlantı koptu. Yeniden göndermeden önce sohbete bak.",
@@ -1128,9 +1128,9 @@ export const chat: Catalog["chat"] = {
   above: {
     close: "Bu satırı kapat",
     memory: {
-      silent: "Hafıza cevap vermiyor. {{name}} şimdilik onsuz çalışıyor.",
-      lost: "Hafıza yeniden cevap veriyor ama bu arada {{name}} ile konuşulanların bir kısmı kaydedilemedi.",
-      open: "Hafızaya bak",
+      silent: "Bellek cevap vermiyor. {{name}} şimdilik onsuz çalışıyor.",
+      lost: "Bellek yeniden cevap veriyor ama bu arada {{name}} ile konuşulanların bir kısmı kaydedilemedi.",
+      open: "Belleğe bak",
     },
     cost: {
       line: "Bu sohbet uzun. Bir sonraki yanıtın yalnızca başlaması yaklaşık {{cost}} tutar.",

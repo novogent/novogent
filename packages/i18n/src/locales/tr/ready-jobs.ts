@@ -27,23 +27,23 @@ export const readyJobs: Catalog["readyJobs"] = {
       example: "“Tedarikçi perşembe teslimatını pazartesiye aldı. Cevap verelim mi?”",
     },
     "mail-important": {
-      name: "Önemli postalardan haberin olsun",
+      name: "Önemli e-postalardan haberin olsun",
       example: "“Lena Wolf cumaya kadar sözleşme için onayını bekliyor.”",
       ask: "Ne sıklıkta baksın?",
     },
     "mail-answers": {
-      name: "Postalarının cevaplarını taslak olarak bul",
-      example: "“3 taslak hazır. Bir postada indirim isteniyor: önce ona sen karar ver.”",
+      name: "E-postalarının cevaplarını taslak olarak bul",
+      example: "“3 taslak hazır. Bir e-postada indirim isteniyor: önce ona sen karar ver.”",
       ask: "Ne sıklıkta baksın?",
     },
     "mail-follow-up": {
-      name: "Cevap gelmeyen postaları takip et",
+      name: "Cevap gelmeyen e-postaları takip et",
       example: "“2 hatırlatma taslak olarak hazır: Marco ve matbaa için.”",
       ask: "Kaç gün cevap gelmezse?",
     },
     "mail-sort": {
-      name: "Postaların etiketlerle ayrılsın",
-      example: "“12 posta ayrıldı: 3’ü cevap bekliyor, 9’u okunacak.”",
+      name: "E-postaların etiketlerle ayrılsın",
+      example: "“12 e-posta ayrıldı: 3’ü cevap bekliyor, 9’u okunacak.”",
       ask: "Ne sıklıkta ayırsın?",
     },
     "meeting-page": {
@@ -53,17 +53,17 @@ export const readyJobs: Catalog["readyJobs"] = {
       ask: "Toplantıdan ne kadar önce?",
     },
     "after-meeting": {
-      name: "Toplantı notlarını görevlere ve posta taslaklarına çevir",
+      name: "Toplantı notlarını görevlere ve e-posta taslaklarına çevir",
       example: "“4 görev açıldı, Ana için de konuştuklarınızı özetleyen bir taslak hazır.”",
     },
   },
   promise: {
-    "mail-important": "Postalarını yalnızca okur. Hiçbir şey göndermez, hiçbir şeyi değiştirmez.",
+    "mail-important": "E-postalarını yalnızca okur. Hiçbir şey göndermez, hiçbir şeyi değiştirmez.",
     "mail-answers":
-      "Taslakları yazışmanın içine koyar, hiçbirini göndermez. Karar vermen gereken postaya taslak yazmaz ve nedenini söyler.",
+      "Taslakları yazışmanın içine koyar, hiçbirini göndermez. Karar vermen gereken e-postaya taslak yazmaz ve nedenini söyler.",
     "mail-follow-up": "Taslakları yazışmanın içine koyar, hiçbirini göndermez.",
-    "mail-sort": "Yalnızca etiket ekler. Hiçbir postayı silmez, arşivlemez ya da taşımaz.",
-    "meeting-page": "Takvimini ve postalarını yalnızca okur. Toplantıya katılmaz, kayıt almaz.",
+    "mail-sort": "Yalnızca etiket ekler. Hiçbir e-postayı silmez, arşivlemez ya da taşımaz.",
+    "meeting-page": "Takvimini ve e-postalarını yalnızca okur. Toplantıya katılmaz, kayıt almaz.",
   },
   every_one: "Her dakika",
   every_other: "{{count}} dakikada bir",
@@ -93,15 +93,15 @@ export const readyJobs: Catalog["readyJobs"] = {
   look: {
     question:
       "Bu Bot ara sıra bağlı hesaplarına bakıp seni bekleyen bir şey olduğunda haber versin mi?",
-    does: "Bağlı postayı ve takvimi okur. Her bakışta en çok bir kart açar, onu da yalnızca sen görürsün.",
+    does: "Bağlı e-postayı ve takvimi okur. Her bakışta en çok bir kart açar, onu da yalnızca sen görürsün.",
     never:
-      "Novogent bakarken bunun dışındaki her şeyi engeller: hiçbir şey gönderemez, değiştiremez, site açamaz. Posta kutuna taslak bırakabilir.",
-    cost: "Her bakış AI hesabından biraz kullanır, her gün.",
+      "Novogent bakarken bunun dışındaki her şeyi engeller: hiçbir şey gönderemez, değiştiremez, site açamaz. E-posta kutuna taslak bırakabilir.",
+    cost: "Her bakış yapay zeka hesabından biraz kullanır, her gün.",
     often: "Günde kaç kez?",
     times_one: "Bir kez",
     times_other: "{{count}} kez",
     yes: "Evet, benim için bak",
-    started: "İlk bakış başladı. Seni bekleyenler Şirket sayfasında görünür.",
+    started: "İlk bakış başladı. Seni bekleyenler Çalışma alanı sayfasında görünür.",
     startFailed: "Başlatılamadı. Yeniden dene.",
     on: "{{bot}} senin için bağlı hesaplarına bakıyor.",
     stop: "Bakmayı bırak",
@@ -123,20 +123,20 @@ export const readyJobs: Catalog["readyJobs"] = {
     notesHint: "Buraya yapıştır. Bir sohbet açılır ve Bot hemen başlar.",
     send: "Başlat",
     message:
-      "Bir toplantıdan notlarım aşağıda. Birinin yapması gereken her şey için bir görev aç; notlarda yazıyorsa kimin, ne zamana kadar yapacağını da ekle. Bağlı bir posta hesabı varsa toplantı sonrası postaları taslak olarak hazırla, hiçbirini gönderme. Notlar belirsiz olduğu için dışarıda bıraktıklarını bana söyle.",
+      "Bir toplantıdan notlarım aşağıda. Birinin yapması gereken her şey için bir görev aç; notlarda yazıyorsa kimin, ne zamana kadar yapacağını da ekle. Bağlı bir e-posta hesabı varsa toplantı sonrası e-postaları taslak olarak hazırla, hiçbirini gönderme. Notlar belirsiz olduğu için dışarıda bıraktıklarını bana söyle.",
   },
   chatFailed: "Sohbet başlatılamadı. Yeniden dene.",
   style: {
     title: "Nasıl yazıyorsun",
     row: "Bot’larının taslakları için: nasıl selam verirsin, ne kadar uzun yazarsın, nasıl bitirirsin",
     intro:
-      "Postalarına taslak hazırlayan Bot’lar bu satırlara uyar. Bu sayfayı yalnızca sen görür ve değiştirirsin, istediğin zaman silebilirsin.",
-    none: "Bir Bot gönderdiğin postaların bir kısmını okuyup nasıl yazdığını birkaç satırla not edebilir. Postaları ve içlerindeki isimleri saklamaz.",
+      "E-postalarına taslak hazırlayan Bot’lar bu satırlara uyar. Bu sayfayı yalnızca sen görür ve değiştirirsin, istediğin zaman silebilirsin.",
+    none: "Bir Bot gönderdiğin e-postaların bir kısmını okuyup nasıl yazdığını birkaç satırla not edebilir. E-postaları ve içlerindeki isimleri saklamaz.",
     who: "Hangi Bot okusun?",
-    noMail: "Henüz hiçbir Bot’unun posta hesabı yok.",
+    noMail: "Henüz hiçbir Bot’unun e-posta hesabı yok.",
     allow: "Evet, nasıl yazdığımı öğren",
     learn:
-      "Postalarımı nasıl yazdığımı öğren. Gönderdiğim en yeni 30 kadar postayı oku, iletilenleri ve otomatik olanları atla. Nasıl selam verdiğimi, ne kadar uzun ve ne kadar resmî yazdığımı, nasıl bitirdiğimi en çok sekiz kısa satırla not et. İsim, adres ya da postalarda yazanları saklama. Satırları style.save eylemiyle kaydet ve bana göster.",
+      "E-postalarımı nasıl yazdığımı öğren. Gönderdiğim en yeni 30 kadar e-postayı oku, iletilenleri ve otomatik olanları atla. Nasıl selam verdiğimi, ne kadar uzun ve ne kadar resmî yazdığımı, nasıl bitirdiğimi en çok sekiz kısa satırla not et. İsim, adres ya da e-postalarda yazanları saklama. Satırları style.save eylemiyle kaydet ve bana göster.",
     waiting:
       "Burada henüz bir şey yazmıyor. Bot öğreniyor olabilir, istersen kendin de yazabilirsin.",
     label: "Sayfan",

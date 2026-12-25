@@ -27,7 +27,7 @@ export const bringOver = {
   group: {
     fact: "About you",
     style: "How you want work done",
-    skill: "Ways of doing a job",
+    skill: "Know-how",
     routine: "Repeating work",
   },
   groupNote: {
@@ -52,8 +52,8 @@ export const bringOver = {
   left: {
     memory: "Not kept: the memory didn’t answer. Try again.",
     full: "Not kept: your working rules have no room for all of this. Shorten it or untick some.",
-    taken: "Not kept: the Bot has a way of doing a job with this name.",
-    rights: "Not kept: you can’t give this Bot new ways of working or routines.",
+    taken: "Not kept: the Bot already has know-how with this name.",
+    rights: "Not kept: you can’t give this Bot new know-how or routines.",
     refused: "Not kept: Hermes didn’t accept it. Check its text.",
     failed: "Not kept. Try again.",
   },
@@ -75,9 +75,9 @@ export const bringOver = {
   },
   nothing: "There’s nothing left to bring over in this answer.",
   bot: {
-    label: "Which Bot takes the ways and the repeating work?",
+    label: "Which Bot takes the know-how and the repeating work?",
     hint: "Facts and how you want work done hold with every Bot.",
-    none: "You can’t give any Bot new ways of working or routines. Untick those lines, or ask an owner.",
+    none: "You can’t give any Bot new know-how or routines. Untick those lines, or ask an owner.",
   },
   keep_one: "Bring over {{count}} line",
   keep_other: "Bring over {{count}} lines",
@@ -89,8 +89,8 @@ export const bringOver = {
     facts_other: "{{count}} facts",
     styles_one: "{{count}} way you want work done",
     styles_other: "{{count}} ways you want work done",
-    skills_one: "{{count}} way of doing a job",
-    skills_other: "{{count}} ways of doing a job",
+    skills_one: "{{count}} piece of know-how",
+    skills_other: "{{count}} pieces of know-how",
     routines_one: "{{count}} routine, turned off",
     routines_other: "{{count}} routines, turned off",
   },

@@ -20,7 +20,7 @@ export const palette: Catalog["palette"] = {
   },
   pages: {
     home: "Bot’lar",
-    bringOver: "Başka bir asistandan taşı",
+    bringOver: "Başka bir asistandan getir",
   },
   pageWords: {
     menu: {
@@ -89,6 +89,7 @@ export const palette: Catalog["palette"] = {
     chatWidth: "geniş dar sütun",
     steps: "araçlar ilerleme ayrıntılar",
     sideNotes: "gözcü yorumlar notlar",
+    suggestNext: "öneri sıradaki mesaj ne yazayım fikir",
     speechLanguage: "ses mikrofon dikte konuşma",
     writingStyle: "üslup e-posta posta dil kelimeler",
     workspaceName: "şirket işletme isim değiştir",

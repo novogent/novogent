@@ -4,7 +4,7 @@ export const lessons: Catalog["lessons"] = {
   title: "Bir şey öğret",
   entryHint: "Bir kılavuzdan, sayfadan, kayıttan ya da metinden",
   intro:
-    "Bir kılavuz, kontrol listesi ya da kayıt ver. {{name}} içindekileri iş yapma yollarına, bilgilere ve kurallara ayırır, her birinin nereden geldiğini gösterir.",
+    "Bir kılavuz, kontrol listesi ya da kayıt ver. {{name}} içindekileri becerilere, bilgilere ve kurallara ayırır, her birinin nereden geldiğini gösterir.",
   bot: "Kim öğrensin",
   noBot: "Yazabildiğin bir Bot yok.",
   files: {
@@ -53,12 +53,12 @@ export const lessons: Catalog["lessons"] = {
       text: "metnin",
       work: "bu sohbetteki işimiz",
     },
-    skill: "İş yapma yolu",
+    skill: "Beceri",
     fact: "Bilgi",
     rule: "Kural",
     changed: "değişti",
     undone: "geri alındı",
-    factGone: "Hafızada tutulan bir bilgi",
+    factGone: "Bellekte tutulan bir bilgi",
     see: "Aç",
     difference: "Ne değiştiğini gör",
     undo: "Geri al",

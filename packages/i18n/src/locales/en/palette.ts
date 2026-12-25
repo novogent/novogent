@@ -87,6 +87,7 @@ export const palette = {
     chatWidth: "wide narrow column",
     steps: "tools progress details",
     sideNotes: "lookout remarks comments",
+    suggestNext: "suggestion next message idea what to write",
     speechLanguage: "voice microphone dictation speaking",
     writingStyle: "tone email mail voice words",
     workspaceName: "company business rename",
