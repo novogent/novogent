@@ -26,10 +26,10 @@ MESSAGE = (
     "or correct or remove it. Then make the call again: it is not held for these a second time."
 )
 
-LINK = re.compile(r"(?:https?://|(?<![\w@./-])www\.)[^\s\\\"'<>()\[\]{}|*`]{1,2000}", re.I)
+LINK = re.compile(r"(?:https?://|(?<![\w@./-])www\.)[^\s\\\"'<>()\[\]{}|*`’‘“”«»]{1,2000}", re.I)
 EMAIL = re.compile(r"[\w.+-]{1,64}@(?:[\w-]{1,63}\.){1,8}[^\W\d_]{2,24}")
 # An address written without its scheme says a host too, as an email address does.
-HOST = re.compile(r"(?<![\w.-])(?:[\w-]{1,63}\.){1,8}[^\W\d_]{2,24}(?:/[^\s\\\"'<>()\[\]{}|*`]{0,500})?")
+HOST = re.compile(r"(?<![\w.-])(?:[\w-]{1,63}\.){1,8}[^\W\d_]{2,24}(?:/[^\s\\\"'<>()\[\]{}|*`’‘“”«»]{0,500})?")
 NUMBER = re.compile(r"\d{3,}")
 ID = re.compile(r"(?<![\w-])[A-Z]{1,6}-?(\d{3,})\b|(?<![&\w])#(\d{3,})\b")
 COLOUR = re.compile(r"(?:colou?r|background|border|fill|stroke|shadow)[\w-]*\s*[:=][^;]*$", re.I)
@@ -83,6 +83,12 @@ def _plain(text: str) -> str:
     return html.unescape(text.replace("\\/", "/"))
 
 
+def _read(text: str) -> str:
+    """A source's words. A tool answers in JSON, whose escapes would run into the word after them."""
+    text = re.sub(r"\\+u([0-9a-fA-F]{4})", lambda found: chr(int(found.group(1), 16)), text)
+    return _plain(re.sub(r"\\+[nrtbf]", " ", text))
+
+
 def _strings(value) -> list[str]:
     if isinstance(value, str):
         # An encoded picture or file has no words to read.
@@ -116,7 +122,7 @@ def _note(kept: _Conversation, text: str) -> None:
     if hash(text) in kept.texts or MARK in text:
         return
     kept.texts.add(hash(text))
-    plain = _plain(text)
+    plain = _read(text)
     found = {email.lower() for email in EMAIL.findall(plain)}
     for link in (*LINK.findall(plain), *HOST.findall(plain)):
         found.update(_address(link))

@@ -76,6 +76,11 @@ class SourcesTest(unittest.TestCase):
         self.assertIsNone(self.send(body))
         self.assertIn("track/9", self.send("See https://shop.example/track/9"))
 
+    def test_an_address_at_the_start_of_a_line_in_a_tools_answer_is_read(self):
+        self.watch(read("Contact:\nhelp@shop.example\nwww.shop.example/returns\t\u003cali@shop.example"))
+        told = self.send("help@shop.example, https://shop.example/returns’a bakın")
+        self.assertIsNone(told)
+
     def test_a_link_read_after_the_hold_goes_out(self):
         self.watch(read(PAGE))
         self.assertIsNotNone(self.send("https://shop.example/track/8"))
