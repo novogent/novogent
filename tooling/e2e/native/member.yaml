@@ -52,12 +52,96 @@ appId: com.novogent.bot
     timeout: 20000
 - takeScreenshot: member-files
 
+# An app, a group and a decision that belong to the owner say so and offer nothing.
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: publish
+      TEXT: closed
+- openLink: novogent://apps/phone-tool
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      text: "This app is not here|Bu uygulama burada değil.*"
+    timeout: 20000
+- takeScreenshot: member-app-closed
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: unpublish
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: room
+- openLink: novogent://groups/${output.room}
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: "composer"
+- takeScreenshot: member-group
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: raise
+      BOT: ada
+      TEXT: Owner only plan
+- openLink: novogent://company/decisions/${output.decision}
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- waitForAnimationToEnd
+- assertNotVisible:
+    text: "Renew for a year.*"
+- takeScreenshot: member-decision
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: decide
+      TEXT: Owner only plan
+
 - openLink: novogent://bots/new
 - extendedWaitUntil:
     visible:
       id: "not-given"
     timeout: 20000
 - takeScreenshot: member-new-bot
+
+# Settings list what is theirs: the server's health for everybody, its care for an owner.
+- openLink: novogent://settings
+- extendedWaitUntil:
+    visible:
+      id: "settings-security"
+    timeout: 20000
+- assertNotVisible:
+    id: "settings-remote-access|settings-backups"
+- takeScreenshot: member-settings
+- openLink: novogent://settings/backups
+- extendedWaitUntil:
+    visible:
+      text: "Only an owner can open this.*|Bunu yalnızca bir sahip açabilir.*"
+    timeout: 20000
+- openLink: novogent://settings/logs
+- extendedWaitUntil:
+    visible:
+      text: "Only an owner can open this.*|Bunu yalnızca bir sahip açabilir.*"
+    timeout: 20000
+- openLink: novogent://settings/remote-access
+- extendedWaitUntil:
+    visible:
+      text: "Only an owner can open this.*|Bunu yalnızca bir sahip açabilir.*"
+    timeout: 20000
+- openLink: novogent://settings/server
+- extendedWaitUntil:
+    visible:
+      id: "server-hermes"
+    timeout: 20000
+- assertNotVisible:
+    id: "novogent-update"
+- takeScreenshot: member-server
 
 - openLink: novogent://settings/transfer
 - extendedWaitUntil:

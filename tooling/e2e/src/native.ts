@@ -11,6 +11,7 @@ const { startStack } = await import("./stack/stack.ts");
 const { prepareWorkspace } = await import("./workspaces.ts");
 const { otherVersion } = await import("./native-versions.ts");
 const { ownerElsewhere } = await import("./native-people.ts");
+const { closedGate } = await import("./native-gate.ts");
 const { relayTo } = await import("./native-relay.ts");
 const { codeOffers, testCertificate } = await import("./native-code.ts");
 
@@ -263,12 +264,14 @@ mkdirSync(paths.results, { recursive: true });
 let stack: Awaited<ReturnType<typeof startStack>> | undefined;
 let others: Awaited<ReturnType<typeof otherVersion>>[] = [];
 let offers: Awaited<ReturnType<typeof codeOffers>> | undefined;
+let gate: Awaited<ReturnType<typeof closedGate>> | undefined;
 let people: Awaited<ReturnType<typeof ownerElsewhere>> | undefined;
 let stopping: Promise<unknown> | undefined;
 const stop = () => {
   for (const other of others) other.close();
   offers?.close();
   people?.close();
+  gate?.close();
   return (stopping ??= Promise.all([...started.map((device) => device.stop()), stack?.stop()]));
 };
 for (const signal of ["SIGINT", "SIGTERM"] as const)
@@ -289,7 +292,9 @@ try {
     offers = await codeOffers(paths.dir);
     process.env.NOVOGENT_PHONE_DIR = offers.folder;
   }
+  gate = await closedGate();
   stack = await startStack({
+    alsoAt: gate.url,
     webMode: "dev",
     logDir: paths.logs,
     buildDir: join(paths.dir, "web-build"),
@@ -299,7 +304,12 @@ try {
   const signsIn = (spec: string) =>
     /(people|elsewhere)\.js|parts\/pair\.yaml/.test(readFileSync(join(specsDir, spec), "utf8"));
   if (specs.some(signsIn))
-    people = await ownerElsewhere(stack, async (act) => void (await current?.person[act]()));
+    people = await ownerElsewhere(
+      stack,
+      gate,
+      async (act) => void (await current?.person[act]()),
+      async (address) => void (await current?.reach(new URL(address).port)),
+    );
   // One from before servers named their version, one that has left this app behind and an older one.
   others = [
     await otherVersion(server, {}),

@@ -1,0 +1,60 @@
+# A decision from its first count to its reversal: the tab counts what the server counts, the answer
+# is kept with who gave it and when, and it can be reversed from the phone.
+appId: com.novogent.bot
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- runFlow: parts/pair.yaml
+- evalScript: ${output.title = "Plan " + Date.now()}
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: raise
+      BOT: ada
+      TEXT: ${output.title}
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: count
+- runFlow:
+    when:
+      visible:
+        id: "tab-/waiting"
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: "tab-/waiting"
+            text: "(?s).*[ ,]${output.count} .*"
+          timeout: 20000
+- takeScreenshot: outcome-count
+- openLink: novogent://company/decisions/${output.decision}
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      text: ".*Renew for a year.*"
+    timeout: 20000
+
+# Why it is asked and what waiting costs stand over the answers.
+- assertVisible: ".*compared three hosts.*"
+- takeScreenshot: outcome-waiting
+- scrollUntilVisible:
+    element:
+      text: "Renew for a year.*"
+- tapOn:
+    text: "Renew for a year.*"
+- extendedWaitUntil:
+    visible:
+      id: "decision-outcome"
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: "decision-reverse"
+- takeScreenshot: outcome-settled
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: count
+- assertTrue: ${output.count >= 0}

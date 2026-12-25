@@ -1,0 +1,76 @@
+# The other cards a Bot brings: settings to take, a code to scan and a page in a reply, which reaches
+# nothing outside its frame.
+appId: com.novogent.bot
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- runFlow: parts/pair.yaml
+- tapOn:
+    text: "ada.*"
+- extendedWaitUntil:
+    visible:
+      id: "composer"
+    timeout: 30000
+- tapOn:
+    id: "composer"
+- inputText: "How do I like it [[scenario: settings]]"
+- tapOn:
+    id: "chat-send"
+- extendedWaitUntil:
+    notVisible:
+      id: "chat-stop"
+    timeout: 60000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- tapOn:
+    id: "push-later"
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: "offer-apply"
+    direction: UP
+    timeout: 60000
+    centerElement: true
+- takeScreenshot: offers-settings
+- tapOn:
+    id: "offer-apply"
+- extendedWaitUntil:
+    notVisible:
+      id: "offer-apply"
+    timeout: 20000
+- takeScreenshot: offers-taken
+
+# The code itself needs the messenger; its card opens and asks before it starts anything.
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: scan
+      BOT: ada
+- extendedWaitUntil:
+    visible:
+      id: "scan-start"
+    timeout: 60000
+- takeScreenshot: offers-scan
+
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: place
+      PATH: reach/reach.html
+      FROM: reach.html
+- evalScript: ${output.folder = output.placed.replace('/reach.html', '')}
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: say
+      BOT: ada
+      TEXT: "Show it [[scenario: showcase ${output.folder}]]"
+- extendedWaitUntil:
+    visible:
+      text: ".*Kept inside: cookie, storage, parent, token, host, leave.*"
+    timeout: 90000
+- takeScreenshot: offers-page

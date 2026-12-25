@@ -1,0 +1,134 @@
+# The working folder between two devices: a document and a picture put there elsewhere open here, a file
+# is found, renamed, moved, deleted and put back, and one no phone draws says so.
+appId: com.novogent.bot
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- runFlow: parts/pair.yaml
+- evalScript: ${output.tag = "shelf" + Date.now()}
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: place
+      PATH: "${output.tag}/${output.tag}-letter.md"
+      TEXT: "# Harbour letter"
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: place
+      PATH: "${output.tag}/${output.tag}-view.png"
+      FROM: harbour.png
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: place
+      PATH: "${output.tag}/${output.tag}-odd.xyz"
+      TEXT: "\u0000\u0001"
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: place
+      PATH: "${output.tag}/inside/note.md"
+      TEXT: "Inside"
+- openLink: novogent://files?path=${output.tag}
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "entry-${output.tag}-letter.md"
+    timeout: 20000
+- takeScreenshot: shelf-folder
+- tapOn:
+    id: "entry-${output.tag}-letter.md"
+- extendedWaitUntil:
+    visible:
+      text: ".*Harbour letter.*"
+    timeout: 20000
+- takeScreenshot: shelf-letter
+- tapOn:
+    id: "back"
+- tapOn:
+    id: "entry-${output.tag}-view.png"
+- extendedWaitUntil:
+    visible:
+      id: "image"
+    timeout: 20000
+- takeScreenshot: shelf-view
+- tapOn:
+    id: "back"
+- tapOn:
+    id: "entry-${output.tag}-odd.xyz"
+- extendedWaitUntil:
+    visible:
+      id: "open-elsewhere|share"
+    timeout: 20000
+- takeScreenshot: shelf-odd
+- tapOn:
+    id: "back"
+
+# Renamed, moved into a folder, deleted and put back, each seen on the other device.
+- extendedWaitUntil:
+    visible:
+      id: "menu-${output.tag}-letter.md"
+    timeout: 20000
+- tapOn:
+    id: "menu-${output.tag}-letter.md"
+- waitForAnimationToEnd
+- tapOn:
+    text: "Rename|Yeniden adlandır"
+- extendedWaitUntil:
+    visible:
+      id: "name"
+    timeout: 20000
+- waitForAnimationToEnd
+# The name without its ending is selected already.
+- inputText: "${output.tag}-post"
+- tapOn:
+    id: "name-save"
+- extendedWaitUntil:
+    visible:
+      id: "entry-${output.tag}-post.md"
+    timeout: 20000
+- tapOn:
+    id: "menu-${output.tag}-post.md"
+- waitForAnimationToEnd
+- tapOn:
+    text: "Move.*|Taşı.*"
+- extendedWaitUntil:
+    visible:
+      id: "into-inside"
+    timeout: 20000
+- tapOn:
+    id: "into-inside"
+- waitForAnimationToEnd
+- tapOn:
+    id: "move-here"
+- extendedWaitUntil:
+    notVisible:
+      id: "entry-${output.tag}-post.md"
+    timeout: 20000
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: found
+      TEXT: "${output.tag}-post"
+- assertTrue: ${output.found.endsWith('inside/' + output.tag + '-post.md')}
+- waitForAnimationToEnd
+- tapOn:
+    id: "menu-${output.tag}-view.png"
+- waitForAnimationToEnd
+- tapOn:
+    text: "Delete|Sil"
+- extendedWaitUntil:
+    notVisible:
+      id: "entry-${output.tag}-view.png"
+    timeout: 20000
+- tapOn:
+    text: "Undo|Geri al"
+- extendedWaitUntil:
+    visible:
+      id: "entry-${output.tag}-view.png"
+    timeout: 20000
+- takeScreenshot: shelf-restored

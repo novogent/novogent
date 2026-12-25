@@ -1,0 +1,101 @@
+# An app a Bot published: what it keeps is there on every device, it reaches nothing outside its frame,
+# a new version waits for words the person has not saved, and an app closed to them says so.
+appId: com.novogent.bot
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- runFlow: parts/pair.yaml
+
+# Published on another computer, opened here.
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: publish
+      TEXT: one
+- openLink: novogent://apps/phone-tool
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      text: ".*Edition one.*"
+    timeout: 40000
+- takeScreenshot: published-open
+
+# A line kept here is read there.
+- tapOn:
+    text: "Keep a line"
+- extendedWaitUntil:
+    visible:
+      text: ".*Lines 1.*"
+    timeout: 20000
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: lines
+- assertTrue: ${output.lines === 'from the phone'}
+
+# Neither the session nor the page around it, no action outside the list, no camera without the person.
+- tapOn:
+    text: "Reach outside"
+- extendedWaitUntil:
+    visible:
+      text: ".*Kept inside: cookie, storage, parent, token, action.*"
+    timeout: 20000
+- takeScreenshot: published-kept-inside
+- tapOn:
+    text: "Take a photo"
+- extendedWaitUntil:
+    visible:
+      id: "app-capture-photo"
+    timeout: 20000
+- takeScreenshot: published-capture
+- tapOn:
+    id: "sheet-close"
+- extendedWaitUntil:
+    visible:
+      text: ".*Photo: nothing.*"
+    timeout: 20000
+
+# Words typed and not saved hold the page when a new version comes.
+- tapOn:
+    text: "Your words.*"
+- inputText: "half a thought"
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: publish
+      TEXT: two
+- extendedWaitUntil:
+    visible:
+      id: "newer-version"
+    timeout: 30000
+- assertVisible:
+    text: ".*Edition one.*"
+- takeScreenshot: published-newer
+- tapOn:
+    id: "open-newer"
+- extendedWaitUntil:
+    visible:
+      text: ".*Edition two.*"
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: "newer-version"
+    timeout: 20000
+
+# With nothing typed the next one is there at once.
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: publish
+      TEXT: three
+- extendedWaitUntil:
+    visible:
+      text: ".*Edition three.*"
+    timeout: 30000
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: unpublish

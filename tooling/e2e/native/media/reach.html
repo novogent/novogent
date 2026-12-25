@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <body>
+    <p id="kept">Trying</p>
+    <script>
+      const refused = async (work) => {
+        try {
+          return !(await work());
+        } catch {
+          return true;
+        }
+      };
+      const tries = {
+        cookie: () => document.cookie,
+        storage: () => window.localStorage.length + 1,
+        parent: () => window.parent !== window && window.parent.document.body,
+        token: async () => (await fetch("/api/auth/get-session", { credentials: "include" })).ok,
+        host: () => {
+          window.ReactNativeWebView.postMessage('{"type":"novogent:call","id":1}');
+          return false;
+        },
+        leave: () => {
+          window.top.location.href = "https://example.com/";
+          return false;
+        },
+      };
+      (async () => {
+        const kept = [];
+        for (const [name, work] of Object.entries(tries)) if (await refused(work)) kept.push(name);
+        document.getElementById("kept").textContent = "Kept inside: " + kept.join(", ");
+      })();
+    </script>
+  </body>
+</html>

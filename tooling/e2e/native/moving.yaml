@@ -1,0 +1,110 @@
+# The server away and back: an update that restarts it ends on the page that started it, and when the
+# address in use goes away the phone keeps its sign-in at the other one.
+appId: com.novogent.bot
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible:
+      id: "address"
+    timeout: 20000
+- runScript:
+    file: people.js
+    env:
+      ACTION: home
+- openLink: ${output.link}
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "pair-go"
+    timeout: 20000
+- tapOn:
+    id: "pair-go"
+- extendedWaitUntil:
+    visible:
+      id: "bot-.*"
+    timeout: 40000
+
+# Installed from the phone; the server really restarts under it.
+- openLink: novogent://settings/server
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "novogent-update-install"
+    timeout: 20000
+- takeScreenshot: moving-update
+- tapOn:
+    id: "novogent-update-install"
+- extendedWaitUntil:
+    visible:
+      id: "novogent-update-running"
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: ".*99\\.0\\.0.*"
+    timeout: 120000
+- extendedWaitUntil:
+    notVisible:
+      id: "novogent-update-running"
+    timeout: 120000
+- takeScreenshot: moving-updated
+
+# Another restart while a chat is open: the next message arrives with nothing pressed first.
+- openLink: novogent://
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "bot-.*"
+    timeout: 40000
+- tapOn:
+    id: "bot-.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "composer"
+    timeout: 30000
+- runScript:
+    file: people.js
+    env:
+      ACTION: restart
+- evalScript: ${output.tag = "Back " + Date.now()}
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: say
+      BOT: default
+      TEXT: ${output.tag}
+- extendedWaitUntil:
+    visible:
+      text: "${output.tag}.*"
+    timeout: 60000
+- takeScreenshot: moving-restarted
+# Its reply comes in too, so the Bot is free for the next message.
+- extendedWaitUntil:
+    notVisible:
+      id: "chat-stop"
+    timeout: 120000
+
+# The home address closes; the chat goes on at the other without a sign-in.
+- runScript:
+    file: people.js
+    env:
+      ACTION: shut
+- evalScript: ${output.tag = "Outside " + Date.now()}
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: say
+      BOT: default
+      TEXT: ${output.tag}
+- extendedWaitUntil:
+    visible:
+      text: "${output.tag}.*"
+    timeout: 60000
+- takeScreenshot: moving-outside

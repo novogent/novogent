@@ -1,7 +1,7 @@
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 import {
   answerDesktopCode,
@@ -11,7 +11,9 @@ import {
   signIn,
   signUp,
 } from "./account.ts";
-import type { StackUrls } from "./stack/stack.ts";
+import type { Gate } from "./native-gate.ts";
+import { repository } from "./paths.ts";
+import type { Stack } from "./stack/stack.ts";
 
 /** What the person holding the phone does to it. */
 export type PersonAct = "enroll" | "show" | "leave" | "switcher" | "cut" | "join";
@@ -32,7 +34,14 @@ const TEXT = /\.(json|log|xml|txt|yaml|html)$/;
  * phone: `people.js` asks for it. The password reaches Maestro as an environment variable, never on
  * a command line, and `forget` takes it out of what Maestro wrote.
  */
-export async function ownerElsewhere(stack: StackUrls, atPhone: (act: PersonAct) => Promise<void>) {
+export async function ownerElsewhere(
+  stack: Stack,
+  gate: Gate,
+  atPhone: (act: PersonAct) => Promise<void>,
+  /** Lets the phone reach another address on this Mac. */ reach: (
+    address: string,
+  ) => Promise<void>,
+) {
   const owner = newCredentials();
   await signUp(stack, owner);
   const headersOf = (cookies: Awaited<ReturnType<typeof signIn>>) => ({
@@ -67,12 +76,29 @@ export async function ownerElsewhere(stack: StackUrls, atPhone: (act: PersonAct)
   };
   let elsewhere: Awaited<ReturnType<typeof signIn>> | undefined;
   const act = async (url: URL, body: string): Promise<string> => {
+    // The same server at a home address, which `shut` takes away.
+    if (url.pathname === "/home") {
+      gate.open(stack.server, stack.restartServer);
+      await reach(gate.url);
+      const { code } = await post("/phone/pairing-code");
+      return `novogent://pair?${new URLSearchParams({ at: gate.url, code: String(code) })}`;
+    }
+    if (url.pathname === "/shut") {
+      gate.shut();
+      return "";
+    }
+    if (url.pathname === "/restart") {
+      await stack.restartServer();
+      return "";
+    }
     if (url.pathname.startsWith("/rpc/")) {
       elsewhere ??= await signIn(stack, owner);
       const { input } = JSON.parse(body) as { input?: unknown };
       const answer = await rpc(stack, url.pathname.slice("/rpc/".length), input, elsewhere);
       return JSON.stringify(answer ?? null);
     }
+    // A spec may have signed the owner's other devices out.
+    if (url.pathname === "/pair" || url.pathname in members) elsewhere = undefined;
     if (url.pathname === "/pair" || url.pathname in members) {
       const member = await members[url.pathname]?.();
       const { code } = await post("/phone/pairing-code", member);
@@ -82,6 +108,17 @@ export async function ownerElsewhere(stack: StackUrls, atPhone: (act: PersonAct)
       const code = (url.searchParams.get("code") ?? "").replace("-", "");
       await answerDesktopCode(stack, await signIn(stack, owner), code, true);
       return "";
+    }
+    // Puts a file into the working folder: the text given, or the spec's own file `from`. Answers with its whole path.
+    if (url.pathname === "/file") {
+      const path = join(stack.workspace, url.searchParams.get("path") ?? "");
+      const from = url.searchParams.get("from");
+      mkdirSync(dirname(path), { recursive: true });
+      const media = join(repository, "tooling/e2e/native/media");
+      const given = from ? readFileSync(join(media, from)) : body;
+      const edition = url.searchParams.get("edition");
+      writeFileSync(path, edition ? String(given).replaceAll("EDITION", edition) : given);
+      return path;
     }
     if (url.pathname === "/close") {
       await post("/revoke-other-sessions");
@@ -117,6 +154,9 @@ export async function ownerElsewhere(stack: StackUrls, atPhone: (act: PersonAct)
           writeFileSync(join(folder, name), text.replaceAll(owner.password, "[password]"));
       }
     },
-    close: () => void listener.close(),
+    close() {
+      gate.shut();
+      listener.close();
+    },
   };
 }

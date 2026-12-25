@@ -49,6 +49,8 @@ export interface StackOptions {
   readonly logDir: string;
   /** Where `preview` mode writes the web build; never `apps/web/dist`. */
   readonly buildDir: string;
+  /** Another address the server answers at. */
+  readonly alsoAt?: string;
 }
 
 /**
@@ -220,6 +222,7 @@ export async function startStack(options: StackOptions): Promise<Stack> {
         NOVOGENT_OWNER_CODE: ownerCode,
         BETTER_AUTH_URL: server,
         CORS_ORIGIN: web,
+        ...(options.alsoAt ? { TRUSTED_ORIGINS: options.alsoAt } : {}),
         HERMES_HOME: devHermesHome,
         HERMES_GATEWAY_LOCK_DIR: devHermesLocks,
         NOVOGENT_WORKSPACE: workspace,

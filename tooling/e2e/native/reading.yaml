@@ -1,0 +1,59 @@
+# Older messages stay where the person reads them while a reply comes in, and the way back is one press.
+appId: com.novogent.bot
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- runFlow: parts/pair.yaml
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: say
+      BOT: ada
+      TEXT: "First [[scenario: long]]"
+- tapOn:
+    text: "ada.*"
+- extendedWaitUntil:
+    visible:
+      id: "composer"
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      text: ".*That is the end of the long reply.*"
+    timeout: 120000
+- swipe:
+    start: "50%,25%"
+    end: "50%,65%"
+    duration: 500
+- swipe:
+    start: "50%,25%"
+    end: "50%,65%"
+    duration: 500
+- swipe:
+    start: "50%,25%"
+    end: "50%,65%"
+    duration: 500
+- waitForAnimationToEnd
+- takeScreenshot: reading-before
+
+# A message from another device and its reply arrive below.
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: say
+      BOT: ada
+      TEXT: "Second [[scenario: long]]"
+- extendedWaitUntil:
+    visible:
+      id: "latest"
+    timeout: 20000
+- takeScreenshot: reading-during
+- assertNotVisible:
+    text: "Second.*"
+- tapOn:
+    id: "latest"
+- extendedWaitUntil:
+    notVisible:
+      id: "latest"
+    timeout: 20000
+- takeScreenshot: reading-latest

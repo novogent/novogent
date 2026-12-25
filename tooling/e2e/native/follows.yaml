@@ -1,0 +1,61 @@
+# What the person sets on the phone holds on their other devices, and the security page lists those
+# devices and signs one out.
+appId: com.novogent.bot
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- runFlow: parts/pair.yaml
+- openLink: novogent://settings/profile
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "profile-name"
+    timeout: 20000
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: person
+- evalScript: ${output.before = output.lookout}
+- scrollUntilVisible:
+    element:
+      id: "settings-lookout"
+    centerElement: true
+- tapOn:
+    id: "settings-lookout"
+- waitForAnimationToEnd
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: person
+- assertTrue: ${output.lookout !== output.before}
+- tapOn:
+    id: "settings-lookout"
+- openLink: novogent://settings/security
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: "sign-out-others"
+    timeout: 30000
+- takeScreenshot: follows-devices
+- tapOn:
+    id: "sign-out-others"
+- extendedWaitUntil:
+    notVisible:
+      id: "sign-out-others"
+    timeout: 20000
+- takeScreenshot: follows-alone
+
+# This phone keeps its own sign-in.
+- openLink: novogent://settings/profile
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "settings-sign-out|profile-name"
+    timeout: 20000

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Phone tool</title>
+    <script type="application/json" id="novogent-app">
+      { "name": "phone-tool", "title": "Phone tool", "collections": { "lines": {}, "photos": {} } }
+    </script>
+    <style>
+      body {
+        display: grid;
+        gap: 12px;
+        padding: 16px;
+        font: 17px sans-serif;
+      }
+      button,
+      input {
+        min-height: 48px;
+        font: inherit;
+      }
+      p {
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <p>Edition EDITION</p>
+    <p id="lines">Lines 0</p>
+    <button id="keep" type="button">Keep a line</button>
+    <input id="words" placeholder="Your words" aria-label="Your words" />
+    <button id="reach" type="button">Reach outside</button>
+    <p id="kept"></p>
+    <button id="photo" type="button">Take a photo</button>
+    <p id="taken"></p>
+    <script>
+      const at = (id) => document.getElementById(id);
+      const lines = novogent.records("lines");
+      lines.watch((page) => {
+        at("lines").textContent = "Lines " + page.records.length;
+      });
+      at("keep").onclick = () => lines.put({ text: "from the phone" });
+      const refused = async (work) => {
+        try {
+          return !(await work());
+        } catch {
+          return true;
+        }
+      };
+      at("reach").onclick = async () => {
+        const tries = {
+          cookie: () => document.cookie,
+          storage: () => window.parent.localStorage.length,
+          parent: () => window.parent.document.body,
+          token: async () => (await fetch("/api/auth/get-session", { credentials: "include" })).ok,
+          action: () => novogent.call("people.list", {}),
+        };
+        const kept = [];
+        for (const [name, work] of Object.entries(tries)) if (await refused(work)) kept.push(name);
+        at("kept").textContent = "Kept inside: " + kept.join(", ");
+      };
+      at("photo").onclick = async () => {
+        const file = await novogent.capture("photo");
+        at("taken").textContent = "Photo: " + (file ? file.type : "nothing");
+      };
+    </script>
+  </body>
+</html>
