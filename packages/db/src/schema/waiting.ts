@@ -11,6 +11,7 @@ export const REPAIR_KINDS = ["account", "connection"] as const;
 /**
  * Why it cannot be used. An account: no credit left, a refused key, an ended sign-in, a model it
  * does not have, or nothing connected. A connection: an ended sign-in, or a service that is `down`.
+ * An app: an ended sign-in.
  */
 export const REPAIR_CAUSES = [
   "credit",
@@ -50,16 +51,16 @@ export interface FailedRoutine {
  */
 export const repair = sqliteTable("repair", {
   /**
-   * `account:<installation>:<service>[:<model>]`, `ending:<installation>:<service>` or
-   * `connection:<bot>:<name>`.
+   * `account:<installation>:<service>[:<model>]`, `ending:<installation>:<service>`,
+   * `connection:<bot>:<name>` or `app:<installation>:<app>`.
    */
   id: text("id").primaryKey(),
   kind: text("kind", { enum: REPAIR_KINDS }).notNull(),
   cause: text("cause", { enum: REPAIR_CAUSES }).notNull(),
   installationId: text("installation_id").notNull(),
-  /** The Bot whose connection it is, or one that works on the account. */
+  /** The Bot whose connection it is, or one that works on the account or with the app. */
   botId: text("bot_id").notNull(),
-  /** The service as Hermes names it, or the connection's name. */
+  /** The service or the app as Hermes names it, or the connection's name. */
   subject: text("subject").notNull(),
   model: text("model"),
   /** What a person calls the service. */
@@ -132,7 +133,7 @@ export const routineWatch = sqliteTable(
     /** Runs in a row that found nothing to report, and when the first of them was. */
     quiet: integer("quiet").default(0).notNull(),
     quietSince: integer("quiet_since", { mode: "timestamp_ms" }),
-    /** The connections a good run used, as Hermes names them. */
+    /** What a good run used: connections as Hermes names them, everyday apps as `app:<app>`. */
     sources: text("sources", { mode: "json" })
       .$type<string[]>()
       .default(sql`'[]'`)
@@ -155,3 +156,38 @@ export const connectionState = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.botId, table.name] })],
 );
+
+/**
+ * An everyday app's account that Novogent saw working in a Hermes home, and who connected it. One
+ * never seen working has no row, because a first sign-in that failed is no lost one. What the
+ * service calls the account, an address mostly, is not kept.
+ */
+export const hostedAccount = sqliteTable(
+  "hosted_account",
+  {
+    installationId: text("installation_id").notNull(),
+    /** Hermes's id of the account. */
+    id: text("id").notNull(),
+    /** The app as Hermes's catalog names it. */
+    app: text("app").notNull(),
+    /** The app's name for a person, once a page read the catalog. */
+    name: text("name"),
+    state: text("state", { enum: ["ok", "signIn"] })
+      .default("ok")
+      .notNull(),
+    since: integer("since", { mode: "timestamp_ms" }).default(now).notNull(),
+    connectedBy: text("connected_by").references(() => user.id, { onDelete: "set null" }),
+  },
+  (table) => [primaryKey({ columns: [table.installationId, table.id] })],
+);
+
+/** When the accounts of a Hermes home were last read, so that one answer serves all its Bots. */
+export const hostedRead = sqliteTable("hosted_read", {
+  installationId: text("installation_id").primaryKey(),
+  at: integer("at", { mode: "timestamp_ms" }).notNull(),
+  /**
+   * Since when Hermes lists no account although some are known: they were removed, or Hermes had no
+   * sign-in of its own to ask with. Novogent does not ask by itself meanwhile.
+   */
+  emptySince: integer("empty_since", { mode: "timestamp_ms" }),
+});
