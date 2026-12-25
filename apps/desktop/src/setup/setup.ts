@@ -42,7 +42,7 @@ declare global {
   }
 }
 
-const MODES: ReadonlySet<unknown> = new Set(["first", "add", "change", "offline"]);
+const MODES: ReadonlySet<unknown> = new Set(["first", "add", "change", "offline", "crashed"]);
 
 function isWorkspace(value: unknown): value is SetupWorkspace {
   if (typeof value !== "object" || value === null) return false;
@@ -83,6 +83,7 @@ const HEADINGS: Record<SetupMode, readonly [title: string, intro: string]> = {
   add: ["addTitle", "addIntro"],
   change: ["changeTitle", "changeIntro"],
   offline: ["offlineTitle", "offlineIntro"],
+  crashed: ["crashedTitle", "crashedIntro"],
 };
 
 const PROBLEM_KEYS: Record<ConnectProblem, string> = {
@@ -250,19 +251,21 @@ async function start(bridge: SetupBridge): Promise<void> {
     shown = mode;
     installer.hide();
     const isOffline = mode === "offline";
+    const stopped = isOffline || mode === "crashed";
     clearTimeout(retrying);
     if (isOffline) retryLater(0);
     const [titleKey, introKey] = HEADINGS[mode];
     title.textContent = t(titleKey);
     intro.textContent = t(introKey, { host });
-    offline.hidden = !isOffline;
-    repair.hidden = !(state.localHere && installedHere);
-    form.hidden = isOffline;
+    offline.hidden = !stopped;
+    repair.hidden = !(isOffline && state.localHere && installedHere);
+    another.hidden = !isOffline;
+    form.hidden = stopped;
     back.hidden = (mode !== "change" && mode !== "add") || !state.host;
     here.hidden = mode !== "first" && mode !== "add";
     showHere();
     page.hidden = false;
-    if (isOffline) retry.focus();
+    if (stopped) retry.focus();
     else input.focus();
   };
 

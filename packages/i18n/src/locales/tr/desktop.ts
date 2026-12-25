@@ -78,6 +78,12 @@ export const desktop: Catalog["desktop"] = {
     unsupported: "Novogent’in bu kopyası kendini güncellemez.",
     check: "Şimdi denetle",
   },
+  graphics: {
+    about: "{{name}} {{version}}",
+    slow: "Bu bilgisayarın ekran kartı sürücüsü hata verdiği için Novogent şimdilik daha yavaş çiziyor. Bir gün sonra normal çizimi yeniden dener.",
+    normal: "Normal çizimi yeniden dene",
+    ok: "Tamam",
+  },
   tray: {
     open: "Novogent’i aç",
     openCompany: "{{host}} adresini aç",
@@ -113,6 +119,9 @@ export const desktop: Catalog["desktop"] = {
     offlineTitle: "Novogent cevap vermiyor",
     offlineIntro:
       "{{host}} cevap vermedi. Bağlantını ya da sunucunun açık olup olmadığını kontrol et. Cevap verdiği anda burada açılır.",
+    crashedTitle: "Bu sayfa durdu",
+    crashedIntro:
+      "{{host}} sayfası bir dakika içinde iki kez kapandı. Bot’larının işi devam ediyor.",
     retry: "Tekrar dene",
     repairHere: "Bu bilgisayardaki Novogent’i onar",
     another: "Başka bir adres kullan",

@@ -79,6 +79,12 @@ export const desktop = {
     unsupported: "This copy of Novogent does not update itself.",
     check: "Check now",
   },
+  graphics: {
+    about: "{{name}} {{version}}",
+    slow: "Novogent draws more slowly for now, because this computer's graphics driver failed. It tries normal drawing again after a day.",
+    normal: "Try normal drawing again",
+    ok: "OK",
+  },
   tray: {
     open: "Open Novogent",
     openCompany: "Open {{host}}",
@@ -114,6 +120,8 @@ export const desktop = {
     offlineTitle: "Novogent does not answer",
     offlineIntro:
       "{{host}} did not answer. Check your connection, or whether the server is on. It opens here as soon as it answers.",
+    crashedTitle: "This page stopped",
+    crashedIntro: "The page of {{host}} ended twice in a minute. What your Bots do goes on.",
     retry: "Try again",
     repairHere: "Repair the Novogent on this computer",
     another: "Use another address",

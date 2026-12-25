@@ -118,6 +118,7 @@ import {
   SCHEME,
 } from "./deep-link.ts";
 import { CompanyFollower } from "./follower.ts";
+import { Graphics, PageCrashes } from "./graphics.ts";
 import { systemLoginItem, type LoginItem, type LoginItemState } from "./login-item.ts";
 import {
   appIcon,
@@ -207,6 +208,30 @@ if (!app.isPackaged) {
   if (!app.commandLine.hasSwitch("user-data-dir"))
     app.setPath("userData", join(app.getPath("appData"), APP_NAME));
 }
+const graphics = new Graphics({
+  platform: process.platform,
+  folder: app.getPath("userData"),
+  args: process.argv.slice(1),
+  now: Date.now,
+  warn: (message) => console.warn(message),
+  drawSlowly: () => {
+    app.disableHardwareAcceleration();
+    app.commandLine.appendSwitch("disable-gpu");
+    app.commandLine.appendSwitch("disable-gpu-compositing");
+  },
+  restart: (args) => {
+    // The app that starts must find the lock free, or it takes itself for a second one and ends.
+    app.releaseSingleInstanceLock();
+    // An AppImage runs from a mount that goes with this process, so the file itself starts again.
+    const { APPIMAGE } = process.env;
+    app.relaunch({ args, ...(APPIMAGE ? { execPath: APPIMAGE } : {}) });
+    app.exit(0);
+  },
+  later: (ms, act) => {
+    const timer = setTimeout(act, ms);
+    return () => clearTimeout(timer);
+  },
+});
 // Once, before the app is ready: a later call would replace the schemes an earlier one registered.
 protocol.registerSchemesAsPrivileged([
   { scheme: SETUP_SCHEME, privileges: SETUP_PRIVILEGES },
@@ -432,6 +457,23 @@ function image(draw: (size: number) => Bitmap, size: number): NativeImage {
 
 const windowIcon = () => image(appIcon, 128);
 
+/** Opens a window again whose page process crashed, or has `say` tell the person that it crashed. */
+function recoverPage(window: BrowserWindow, say: () => void): void {
+  const crashes = new PageCrashes();
+  const contents = window.webContents;
+  contents.on("render-process-gone", (_event, { reason, exitCode }) => {
+    if (quitting || reason === "clean-exit") return;
+    console.warn(`Novogent: a page ended (${reason}, ${exitCode}).`);
+    const next = crashes.next(Date.now());
+    // Outside the event, in which Chromium still takes the old process down.
+    setImmediate(() => {
+      if (window.isDestroyed() || next === "leave") return;
+      if (next === "reload") contents.reload();
+      else say();
+    });
+  });
+}
+
 function rememberBounds(slot: Slot): void {
   const { window } = slot;
   let timer: NodeJS.Timeout | undefined;
@@ -573,6 +615,9 @@ function createSlot(id: string, visible: boolean): Slot {
     if (failed || !isShellPage(pageOriginOf(contents), originsOf({ server })))
       showSetup(slot, "offline", "", window.isVisible());
   });
+  recoverPage(window, () =>
+    showSetup(slot, serverOf(slot) ? "crashed" : slot.setup.mode, "", window.isVisible()),
+  );
   contents.on("did-create-window", (child) => {
     slot.children += 1;
     child.once("closed", () => {
@@ -630,6 +675,7 @@ const asides = new Asides({
     contents.on("did-navigate", (_event, _url, code) => {
       if (code >= 500 || pageOriginOf(contents) !== companyOf(id)?.server) giveUp();
     });
+    recoverPage(window, giveUp);
     contents.on("did-create-window", (child) =>
       guardSignInWindow(child, hostOf(companyOf(id)?.server ?? "")),
     );
@@ -1327,6 +1373,27 @@ function installUpdate(from: Slot | null): boolean {
   }
   if (action.local) runOnComputer("update");
   return action.local;
+}
+
+/** What Novogent this is, and the way back to normal drawing while the slower one is on. */
+async function showAbout(): Promise<void> {
+  if (!graphics.slow) return app.showAboutPanel();
+  const { t } = strings;
+  const { response } = await dialog.showMessageBox({
+    type: "info",
+    message: t("graphics.about", { name: APP_NAME, version: app.getVersion() }),
+    detail: t("graphics.slow"),
+    buttons: [t("graphics.ok"), t("graphics.normal")],
+    defaultId: 0,
+    cancelId: 0,
+    noLink: true,
+  });
+  if (response !== 1) return;
+  quitting = true;
+  for (const slot of slots.values()) if (live(slot)) keepFollow(slot);
+  for (const install of installs.values()) install.cancel();
+  devices?.stopEverything();
+  graphics.drawNormally();
 }
 
 /** The menu's update item: installs the update waiting, else checks and says what it found. */
@@ -2234,7 +2301,7 @@ function showMenus(): void {
             const company = companyOf(id);
             if (company) present(slots.get(id) ?? openCompany(company, false));
           }),
-          about: () => app.showAboutPanel(),
+          about: () => void showAbout(),
           updates: behindLock(askForUpdates),
           runOnComputer: behindLock(runOnComputer),
         },
@@ -2555,8 +2622,12 @@ if (!app.requestSingleInstanceLock()) {
   app.on("activate", () => {
     if (ready) lock.pass(() => present(frontSlot()));
   });
+  app.on("child-process-gone", (_event, details) => {
+    if (!quitting) graphics.processGone(details);
+  });
   // Whatever shows a window while the app is locked (the Dock's minimized ones, a load), it goes.
   app.on("browser-window-created", (_event, window) => {
+    window.once("ready-to-show", () => graphics.windowDrawn());
     const keep = () => lock.locked && cover(window);
     window.on("show", keep);
     window.on("restore", keep);
