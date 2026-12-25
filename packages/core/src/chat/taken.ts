@@ -186,6 +186,27 @@ export function packTaken(
   return { text, fits };
 }
 
+/**
+ * Which files go with a copy: the first `max` that are not in `without`. The messages come back
+ * naming only those, so nobody is told of a file that stayed behind.
+ */
+export function goingFiles(
+  messages: readonly TakenMessage[],
+  without: ReadonlySet<string>,
+  max: number,
+): { messages: TakenMessage[]; files: TakenFile[] } {
+  const all = new Map(messages.flatMap(({ files }) => files).map((file) => [file.key, file]));
+  const files = [...all.values()].filter(({ key }) => !without.has(key)).slice(0, max);
+  const going = new Set(files.map(({ key }) => key));
+  return {
+    messages: messages.map((message) => ({
+      ...message,
+      files: message.files.filter(({ key }) => going.has(key)),
+    })),
+    files,
+  };
+}
+
 /** Where a card was taken from: a conversation and, in a Bot's chat, the message. */
 export interface CardSource {
   chat: string;

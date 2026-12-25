@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  goingFiles,
   joinSource,
   packTaken,
   splitSource,
@@ -65,6 +66,25 @@ test("copies whole messages up to the limit and says how many went", () => {
   assert.equal(fits, 2);
   assert.equal(text, "Copied:\n\n**Ada**\n\n> One\n\n**Ada**\n\n> Two\n> lines");
   assert.equal(packTaken([all[2]!], { ...words, intro: "", max: 100 }).fits, 0);
+});
+
+test("names only the files that go along, none left out and none past the limit", () => {
+  const file = (name: string) =>
+    ({ key: name, name, from: "chat", botId: "ada", door: "attachment", path: name }) as const;
+  const all = [
+    message("a", "One", { files: [file("a.pdf"), file("b.pdf")] }),
+    message("b", "Two", { files: [file("b.pdf"), file("c.pdf"), file("d.pdf")] }),
+  ];
+  const { messages, files } = goingFiles(all, new Set(["a.pdf"]), 2);
+  assert.deepEqual(
+    files.map(({ name }) => name),
+    ["b.pdf", "c.pdf"],
+  );
+  const { text } = packTaken(messages, { ...words, intro: "", max: 1000 });
+  assert.equal(
+    text,
+    "**Ada**\n\n> One\n>\n> Attached: b.pdf\n\n**Ada**\n\n> Two\n>\n> Attached: b.pdf, c.pdf",
+  );
 });
 
 test("takes a range in either direction and none from a message that is gone", () => {

@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 
 import {
   checkAttachments,
+  goingFiles,
   MAX_ATTACHMENTS,
   MESSAGE_MAX,
   packTaken,
@@ -49,21 +50,20 @@ export function useTakeMessages({
   const contents = useRef(new Map<string, File>());
 
   const { text, fits } = useMemo(() => {
-    return packTaken(messages, {
+    return packTaken(goingFiles(messages, without, MAX_ATTACHMENTS).messages, {
       intro: [note.trim(), `${from} ${address}`].filter(Boolean).join("\n\n"),
       attached: t("chat.take.attached"),
       locale: i18n.language,
       max: MESSAGE_MAX,
     });
-  }, [messages, note, from, address, t, i18n.language]);
+  }, [messages, without, note, from, address, t, i18n.language]);
 
-  const all = useMemo(() => {
-    const found = messages.slice(0, fits).flatMap(({ files }) => files);
-    return [...new Map(found.map((file) => [file.key, file])).values()].filter(
-      ({ key }) => !without.has(key),
-    );
+  const { files, filesLeft } = useMemo(() => {
+    const fitting = messages.slice(0, fits);
+    const all = goingFiles(fitting, without, Number.POSITIVE_INFINITY).files;
+    const going = goingFiles(fitting, without, MAX_ATTACHMENTS).files;
+    return { files: going, filesLeft: all.length - going.length };
   }, [messages, fits, without]);
-  const files = all.slice(0, MAX_ATTACHMENTS);
 
   const set = (botId: string, to: TakenTo) => setSent((now) => new Map(now).set(botId, to));
 
@@ -132,7 +132,7 @@ export function useTakeMessages({
     fits,
     files,
     /** Files past what one message takes, which stay behind. */
-    filesLeft: all.length - files.length,
+    filesLeft,
     leaveOut: (key: string) => {
       setProblem(null);
       setWithout((now) => new Set(now).add(key));
