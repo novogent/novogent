@@ -38,6 +38,12 @@ history:
     from: ready
     to: ready
     reason: null
+  - at: 2026-12-25T12:27:38.063Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: ready
+    to: ready
+    reason: null
 ---
 
 # Talk with a Bot and watch its screen
@@ -66,7 +72,7 @@ Native specs with the fake voice service and a recorded input on both systems. C
 
 ## Evidence
 
-2026-12-25, local runtime on a simulated Android phone against the isolated stack with the fake model. The full `pnpm smoke:native --all --android` run from a clean build passed 26 of 27; `asks` failed because it expected an approval the workspace's default policy does not ask for, and it passed after it set the policy first. `company` and `board` then got steps for newer screens and passed again. iPhone and iPad last ran in full on 2026-12-24, 59 of 63 with the four corrected and repeated, before the latest fixes. The recordings of these runs are not kept.
+2026-12-25, local runtime on a simulated iPhone and a simulated Android phone against the isolated stack with the fake model. `pnpm smoke:native --all --ios --android` at 246263e2 passed 54 of 54, each of the 27 specs on both systems. The builds were made from that commit and reused earlier build output. The iPad last ran in full on 2026-12-24, before the latest fixes. The recordings of these runs are not kept.
 
 Proven: `voice`: the voice sheet, a recording cancelled, a call folded and ended, and the computer's page. `asks`: a refused microphone is explained on Android and typing goes on.
 

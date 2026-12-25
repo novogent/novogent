@@ -38,6 +38,12 @@ history:
     from: ready
     to: ready
     reason: null
+  - at: 2026-12-25T12:27:36.391Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: ready
+    to: ready
+    reason: null
 ---
 
 # Chat with a Bot
@@ -67,7 +73,7 @@ Native specs on both systems for a reply, queue, edit, stop, search, draft and r
 
 ## Evidence
 
-2026-12-25, local runtime on a simulated Android phone against the isolated stack with the fake model. The full `pnpm smoke:native --all --android` run from a clean build passed 26 of 27; `asks` failed because it expected an approval the workspace's default policy does not ask for, and it passed after it set the policy first. `company` and `board` then got steps for newer screens and passed again. iPhone and iPad last ran in full on 2026-12-24, 59 of 63 with the four corrected and repeated, before the latest fixes. The recordings of these runs are not kept.
+2026-12-25, local runtime on a simulated iPhone and a simulated Android phone against the isolated stack with the fake model. `pnpm smoke:native --all --ios --android` at 246263e2 passed 54 of 54, each of the 27 specs on both systems. The builds were made from that commit and reused earlier build output. The iPad last ran in full on 2026-12-24, before the latest fixes. The recordings of these runs are not kept.
 
 Proven: `chat`: a reply, the same history after a restart, a passage found, and the box with Send above the keyboard. A chat of more than 1,000 messages was scrolled by hand-timed swipes on Android and iPhone: the bubbles keep their height, no row is blank at rest, and the reader keeps their place when the history is read again. `together`: a message that waits is changed, another taken back into the box, the reply stopped, and the server's history read as a second device agrees.
 

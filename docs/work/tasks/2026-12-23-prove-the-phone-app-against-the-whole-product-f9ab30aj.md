@@ -69,6 +69,12 @@ history:
     from: ready
     to: ready
     reason: null
+  - at: 2026-12-25T12:27:38.972Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: ready
+    to: ready
+    reason: null
 ---
 
 # Prove the phone app against the whole product
@@ -98,11 +104,11 @@ The full native suite, a manual pass with each screen reader, release build meas
 
 ## Evidence
 
-2026-12-25, local runtime on a simulated Android phone against the isolated stack with the fake model. The full `pnpm smoke:native --all --android` run from a clean build passed 26 of 27; `asks` failed because it expected an approval the workspace's default policy does not ask for, and it passed after it set the policy first. `company` and `board` then got steps for newer screens and passed again. iPhone and iPad last ran in full on 2026-12-24, 59 of 63 with the four corrected and repeated, before the latest fixes. The recordings of these runs are not kept.
+2026-12-25, local runtime on a simulated iPhone and a simulated Android phone against the isolated stack with the fake model. `pnpm smoke:native --all --ios --android` at 246263e2 passed 54 of 54, each of the 27 specs on both systems. The builds were made from that commit and reused earlier build output. The iPad last ran in full on 2026-12-24, before the latest fixes. The recordings of these runs are not kept.
 
-Proven: All 83 web route files stand in the plan's table and have a screen on the phone; the login, device and invitation pages of the browser are its start and connect screens. Of the procedures the web calls, the phone lacks two that only the desktop app uses (`files.locate`, `devices.alone`) and one of the browser's invitation page (`invitations.check`). No control in 143 recorded Android screens lacks a name, and every one drawn under 44 points, apart from a name inside a sentence, has a wider touch area. The README and the mobile reference were read against the app. Every step of `pnpm run ci` passed one by one at cdd220b3. Measured on the Android emulator: first screen 1.05 s (limit 2 s), memory 290 to 390 MB while a long chat scrolls (limit 450 MB), installed file 107 MB (limit 120 MB), code download 17 MB (limit 20 MB). Half of the frames of a long scroll took 32 ms or more on a busy computer, which says nothing about a phone.
+Proven: All 83 web route files stand in the plan's table and have a screen on the phone; the login, device and invitation pages of the browser are its start and connect screens. Of the procedures the web calls, the phone lacks two that only the desktop app uses (`files.locate`, `devices.alone`) and one of the browser's invitation page (`invitations.check`). No control in 143 recorded Android screens lacks a name, and every one drawn under 44 points, apart from a name inside a sentence, has a wider touch area. The README and the mobile reference were read against the app. Measured on the Android emulator: first screen 1.05 s (limit 2 s), memory 290 to 390 MB while a long chat scrolls (limit 450 MB), installed file 107 MB (limit 120 MB), code download 17 MB (limit 20 MB). Half of the frames of a long scroll took 32 ms or more on a busy computer, which says nothing about a phone.
 
-Not run yet: Both screen readers, one full run without a failure, scrolling on a real phone, and one `pnpm run ci` on the pushed commit.
+Not run yet: The suite after a build with no earlier output, the iPad since the latest fixes, both screen readers, the largest text on every primary action, scrolling on a real phone, and one `pnpm run ci` on the pushed commit.
 
 ## Notes
 
