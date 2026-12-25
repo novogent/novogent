@@ -513,6 +513,15 @@ export const chat = {
     open: "Open the work",
     dismiss: "Dismiss",
   },
+  named: {
+    list: "What to name in the message",
+    bots: "Bots",
+    topics: "Topics",
+    cards: "Tasks",
+    files: "Files",
+    sent: "Named in this message",
+    remove: "Leave out {{name}}",
+  },
   suggestion: {
     use: "Use",
     useIt: "Use the suggested message: {{text}}",

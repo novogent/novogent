@@ -512,6 +512,15 @@ export const chat: Catalog["chat"] = {
     open: "İşi aç",
     dismiss: "Kapat",
   },
+  named: {
+    list: "Mesajda anılacaklar",
+    bots: "Bot’lar",
+    topics: "Konular",
+    cards: "Görevler",
+    files: "Dosyalar",
+    sent: "Bu mesajda anılanlar",
+    remove: "{{name}} mesajdan çıksın",
+  },
   suggestion: {
     use: "Kullan",
     useIt: "Önerilen mesajı kullan: {{text}}",

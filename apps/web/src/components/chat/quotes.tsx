@@ -10,6 +10,7 @@ import {
   type MarkPlace,
   type MarkSending,
   type SentMark,
+  type SentThing,
   type WordsAround,
 } from "@novogent/core";
 import { useMarkChanges, usePlaceText } from "@novogent/core/queries";
@@ -43,6 +44,8 @@ import { toast } from "sonner";
 import { Sheet } from "@/components/bot-page/sheet";
 import type { Marking, ShownMark } from "@/components/marks/marking";
 import { randomId } from "@/lib/random-id";
+
+import { THING_ICONS } from "./at-list";
 
 /** How long a comment's field waits for the pin of a file that is still opening. */
 const PIN_WAIT_MS = 1200;
@@ -188,6 +191,8 @@ export function useQuotes({
   mic?: (onText: (text: string) => void) => ReactNode;
 }): {
   add: (text: string) => void;
+  /** Keeps something the words name with "@", once however often they do. */
+  name: (thing: SentThing) => void;
   strip: ReactNode;
   surface: ReactNode;
   /** What the open files' readers read the comments from and add them to. */
@@ -271,6 +276,20 @@ export function useQuotes({
     },
     [put, focus],
   );
+  const name = useCallback(
+    ({ label, ...thing }: SentThing) => {
+      if (count >= MAX_QUOTES) {
+        toast.error(t("chat.quotes.tooMany", { count: MAX_QUOTES }));
+        return;
+      }
+      onQuotes((all) =>
+        all.some((quote) => quote.thing?.kind === thing.kind && quote.thing.id === thing.id)
+          ? all
+          : [...all, { id: randomId(), text: cutQuote(label), note: "", from: null, thing }],
+      );
+    },
+    [count, onQuotes, t],
+  );
   const remove = useCallback(
     (id: string) => {
       onQuotes((all) => all.filter((quote) => quote.id !== id));
@@ -346,70 +365,82 @@ export function useQuotes({
   };
 
   const strip = count ? (
-    <ul aria-label={t("chat.quotes.label")} className="flex flex-wrap gap-2">
-      {quotes.map((quote, index) => (
-        <li
-          key={quote.id}
-          data-quote-chip={quote.id}
-          className="flex max-w-full min-w-0 animate-pop items-center rounded-xl bg-fill-1"
-        >
-          <button
-            type="button"
-            onClick={() => {
-              const pin = pinOf(quote.id);
-              pin?.scrollIntoView({ block: "center" });
-              if (quote.mark) {
-                if (!pin && onFile) setAwaited(quote.id);
-                show({ id: quote.id, number: index + 1, words: quote.text, mark: quote.mark });
+    <ul
+      aria-label={t(quotes.every((quote) => quote.thing) ? "chat.named.sent" : "chat.quotes.label")}
+      className="flex flex-wrap gap-2"
+    >
+      {quotes.map((quote, index) =>
+        quote.thing ? (
+          <ThingChip
+            key={quote.id}
+            kind={quote.thing.kind}
+            label={quote.text}
+            onRemove={() => remove(quote.id)}
+          />
+        ) : (
+          <li
+            key={quote.id}
+            data-quote-chip={quote.id}
+            className="flex max-w-full min-w-0 animate-pop items-center rounded-xl bg-fill-1"
+          >
+            <button
+              type="button"
+              onClick={() => {
+                const pin = pinOf(quote.id);
+                pin?.scrollIntoView({ block: "center" });
+                if (quote.mark) {
+                  if (!pin && onFile) setAwaited(quote.id);
+                  show({ id: quote.id, number: index + 1, words: quote.text, mark: quote.mark });
+                }
+                setOpen(quote.id);
+              }}
+              title={
+                quote.mark
+                  ? t("files.marks.open", {
+                      number: index + 1,
+                      name: quote.mark.name,
+                      place: placeText(quote.mark.place),
+                    })
+                  : t("chat.quotes.open", { number: index + 1, words: quote.text })
               }
-              setOpen(quote.id);
-            }}
-            title={
-              quote.mark
-                ? t("files.marks.open", {
-                    number: index + 1,
-                    name: quote.mark.name,
-                    place: placeText(quote.mark.place),
-                  })
-                : t("chat.quotes.open", { number: index + 1, words: quote.text })
-            }
-            className="pressable flex min-h-11 min-w-0 items-center gap-2 rounded-xl py-1.5 ps-2.5 text-start"
-          >
-            <QuoteNumber number={index + 1} />
-            {quote.mark ? (
-              <MarkWords
-                name={quote.mark.name}
-                place={placeText(quote.mark.place)}
-                words={holdsWords(quote.mark.place) ? quote.text : null}
-                note={quote.note}
-                change={changes.get(quote.id)}
-                app={quote.mark.file.kind === "app"}
-              />
-            ) : (
-              <span className="min-w-0">
-                <span className="block max-w-56 truncate text-footnote text-ink-2">
-                  {quote.text}
-                </span>
-                {quote.note.trim() ? (
-                  <span className="block max-w-56 truncate text-footnote font-medium">
-                    {quote.note}
+              className="pressable flex min-h-11 min-w-0 items-center gap-2 rounded-xl py-1.5 ps-2.5 text-start"
+            >
+              <QuoteNumber number={index + 1} />
+              {quote.mark ? (
+                <MarkWords
+                  name={quote.mark.name}
+                  place={placeText(quote.mark.place)}
+                  words={holdsWords(quote.mark.place) ? quote.text : null}
+                  note={quote.note}
+                  change={changes.get(quote.id)}
+                  app={quote.mark.file.kind === "app"}
+                />
+              ) : (
+                <span className="min-w-0">
+                  <span className="block max-w-56 truncate text-footnote text-ink-2">
+                    {quote.text}
                   </span>
-                ) : null}
-              </span>
-            )}
-          </button>
-          <IconButton
-            size="sm"
-            label={t(quote.mark ? "files.marks.remove" : "chat.quotes.remove", {
-              number: index + 1,
-            })}
-            onClick={() => remove(quote.id)}
-            className="pointer-coarse:size-11"
-          >
-            <X aria-hidden />
-          </IconButton>
-        </li>
-      ))}
+                  {quote.note.trim() ? (
+                    <span className="block max-w-56 truncate text-footnote font-medium">
+                      {quote.note}
+                    </span>
+                  ) : null}
+                </span>
+              )}
+            </button>
+            <IconButton
+              size="sm"
+              label={t(quote.mark ? "files.marks.remove" : "chat.quotes.remove", {
+                number: index + 1,
+              })}
+              onClick={() => remove(quote.id)}
+              className="pointer-coarse:size-11"
+            >
+              <X aria-hidden />
+            </IconButton>
+          </li>
+        ),
+      )}
     </ul>
   ) : null;
 
@@ -535,7 +566,40 @@ export function useQuotes({
       ) : null}
     </>
   );
-  return { add, strip, surface, marking, showSent };
+  return { add, name, strip, surface, marking, showSent };
+}
+
+/** Something the message names with "@", which can only be left out again. */
+function ThingChip({
+  kind,
+  label,
+  onRemove,
+}: {
+  kind: SentThing["kind"];
+  label: string;
+  onRemove: () => void;
+}) {
+  const { t } = useTranslation();
+  const Icon = THING_ICONS[kind];
+  return (
+    <li
+      data-thing-chip={kind}
+      className="flex min-h-11 max-w-full min-w-0 animate-pop items-center gap-2 rounded-xl bg-fill-1 ps-2.5"
+    >
+      <Icon aria-hidden className="size-4 flex-none text-ink-2" />
+      <span dir="auto" className="max-w-56 min-w-0 truncate text-footnote font-medium">
+        {label}
+      </span>
+      <IconButton
+        size="sm"
+        label={t("chat.named.remove", { name: label })}
+        onClick={onRemove}
+        className="pointer-coarse:size-11"
+      >
+        <X aria-hidden />
+      </IconButton>
+    </li>
+  );
 }
 
 /** What a chip says of a comment on a file: the file and the place, then the note or the words. */

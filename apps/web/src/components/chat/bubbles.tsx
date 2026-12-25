@@ -1,9 +1,10 @@
 import { cn } from "@novogent/ui/lib/utils";
-import { hasFormatting, splitMarks } from "@novogent/core";
+import { hasFormatting, splitMarks, splitThings } from "@novogent/core";
 import { useMemo, type ComponentProps } from "react";
 
 import { SentMarks } from "@/components/marks/sent";
 
+import { SentThings } from "./at-list";
 import { Markdown } from "./markdown";
 import { MentionText } from "./mention";
 
@@ -32,16 +33,23 @@ export function PersonBubble({
   waiting?: boolean;
   failed?: boolean;
 }) {
-  const { marks, words, rich } = useMemo(() => {
-    const split = splitMarks(text);
-    const own = split ? [split.before, split.after].filter(Boolean).join("\n\n") : text;
-    return { marks: split?.marks ?? null, words: own, rich: hasFormatting(own) };
+  const { marks, things, words, rich } = useMemo(() => {
+    const named = splitThings(text);
+    const said = named?.text ?? text;
+    const split = splitMarks(said);
+    const own = split ? [split.before, split.after].filter(Boolean).join("\n\n") : said;
+    return {
+      marks: split?.marks ?? null,
+      things: named?.things ?? null,
+      words: own,
+      rich: hasFormatting(own),
+    };
   }, [text]);
   return (
     <div
       className={cn(
         "max-w-[min(80vw,36rem)] min-w-0 animate-pop origin-bottom-right rounded-3xl [unicode-bidi:plaintext] rtl:origin-bottom-left rounded-ee-sm px-3.5 py-2.5 text-body break-words select-text",
-        (rich || marks) && "bubble-rich",
+        (rich || marks || things) && "bubble-rich",
         !rich && "whitespace-pre-wrap",
         waiting ? "text-ink ring-[1.5px] ring-ink-3 ring-inset" : "bubble",
         failed && "ring-2 ring-danger ring-offset-2 ring-offset-bg",
@@ -52,6 +60,7 @@ export function PersonBubble({
       {marks ? <SentMarks marks={marks} /> : null}
       {marks && words ? <div aria-hidden className="h-2.5" /> : null}
       {rich ? <Markdown text={words} /> : <MentionText text={words} />}
+      {things ? <SentThings things={things} /> : null}
     </div>
   );
 }

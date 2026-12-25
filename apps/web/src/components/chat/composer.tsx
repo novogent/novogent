@@ -11,6 +11,7 @@ import {
   searchSaved,
   withSaved,
   type PaletteItem,
+  type SentThing,
   type StagedFile,
 } from "@novogent/core";
 import { useAttachedFiles, useSavedMessages, type SendWay } from "@novogent/core/queries";
@@ -52,6 +53,7 @@ import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/compo
 import { RichField, type RichFieldHandle } from "@/components/rich-field/rich-field";
 import { usePageHold } from "@/lib/page-hold";
 
+import { useAtList } from "./at-list";
 import {
   composerBox,
   composerField,
@@ -106,6 +108,10 @@ export interface ComposerProps {
   layout: ComposerLayout;
   /** The Bot written to, whose chats offer the saved messages kept for it. */
   botId: string;
+  /** The topic written in, null in the main chat. */
+  topic?: string | null;
+  /** Keeps what a pick of the "@" list names beside the words; without it there is no list. */
+  onThing?: (thing: SentThing) => void;
   botName: string;
   /** The field's hint, when not the chat's "Message <name>". */
   placeholder?: string;
@@ -282,6 +288,20 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     requestAnimationFrame(() => ref.current?.focus(text.length));
   };
 
+  const { onThing } = props;
+  const naming = useAtList({
+    id: `${listId}-at`,
+    botId,
+    topic: props.topic ?? null,
+    draft,
+    off: onThing === undefined || editing,
+    onText: (text, caret) => {
+      onDraft(text);
+      requestAnimationFrame(() => ref.current?.focus(caret));
+    },
+    onThing: (thing) => onThing?.(thing),
+  });
+
   const takeFiles = () => {
     for (const { key } of files) remove(key);
     return files.map(({ file }) => file);
@@ -313,7 +333,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.nativeEvent.isComposing) return;
+    if (event.nativeEvent.isComposing || naming.onKey(event)) return;
     if (paletteOpen) {
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();
@@ -371,7 +391,12 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
       id={fieldId}
       label={props.placeholder ?? t("chat.placeholder", { name: botName })}
       value={draft}
-      onChange={onDraft}
+      onChange={(text, caret) => {
+        onDraft(text);
+        naming.onType(caret);
+      }}
+      onCaret={naming.onCaret}
+      onBlur={naming.onBlur}
       onKeyDown={onKeyDown}
       onPaste={({ files: pasted, text }) => {
         if (pasted.length) addFiles(pasted);
@@ -387,7 +412,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
           name: shortName(botName),
         })
       }
-      list={paletteOpen ? { id: listId, active: `${listId}-${active}` } : undefined}
+      list={paletteOpen ? { id: listId, active: `${listId}-${active}` } : naming.field}
       onTall={setTall}
       className={cn(composerField(props.layout), !stacked && "min-w-0 flex-1")}
     />
@@ -545,6 +570,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
           })}
         </ul>
       ) : null}
+      {naming.list}
       {savedOpen ? (
         <Suspense fallback={null}>
           <SavedSheet

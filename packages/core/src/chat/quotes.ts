@@ -7,6 +7,7 @@ import {
 
 import { asQuote, marksBlock, type MarkSending, type WordsAround } from "./file-marks.ts";
 import { parseMarkdown, plainText, type Block, type Inline } from "./markdown.ts";
+import { thingsBlock } from "./named-things.ts";
 
 export { MAX_QUOTES, QUOTE_NOTE_CHARS, type DraftQuote };
 
@@ -19,7 +20,8 @@ export function cutQuote(words: string): string {
 /**
  * The message a person sends about the places they marked in files and the passages they quoted:
  * the marks first, then each passage as a Markdown quote with its comment under it, then their own
- * words. A rule parts those words from the last comment, and what follows the marks from them.
+ * words. A rule parts those words from the last comment, and what follows the marks from them. The
+ * things they name with "@" come last.
  * `sending` is what is known of each mark as the message goes, by its id.
  */
 export function withQuotes(
@@ -29,14 +31,15 @@ export function withQuotes(
 ): string {
   const own = text.trim();
   const block = marksBlock(quotes, sending);
-  const said = quotes.filter((quote) => !quote.mark);
+  const things = thingsBlock(quotes);
+  const said = quotes.filter((quote) => !quote.mark && !quote.thing);
   const parts = said.flatMap(({ text: words, note }) =>
     note.trim() ? [asQuote(words), note.trim()] : [asQuote(words)],
   );
   if (own && said.at(-1)?.note.trim()) parts.push("---");
   if (own) parts.push(own);
   if (block && parts.length) parts.unshift("---");
-  return [...(block ? [block] : []), ...parts].join("\n\n");
+  return [...(block ? [block] : []), ...parts, ...(things ? [things] : [])].join("\n\n");
 }
 
 /** Text without its spaces and line breaks, with where each character stood. */

@@ -1115,6 +1115,8 @@ export function ChatScreen({
               draft={draft}
               onDraft={setDraft}
               quotes={quoting.strip}
+              topic={topic}
+              onThing={quoting.name}
               busy={busy}
               working={busy}
               botId={botId}

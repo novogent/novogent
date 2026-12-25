@@ -16,6 +16,14 @@ export const QUOTE_CHARS = 500;
 export const QUOTE_NOTE_CHARS = 4000;
 export const MAX_QUOTES = 20;
 
+/** A topic, a task or a file a message names: `id` is the session, the card or the folder path. */
+export const namedThingSchema = z.object({
+  kind: z.enum(["topic", "card", "file"]),
+  id: z.string().min(1).max(1024),
+  botId: z.string().min(1).max(64),
+});
+export type NamedThing = z.infer<typeof namedThingSchema>;
+
 export const draftQuoteSchema = z.object({
   id: z.string().min(1).max(64),
   /** The words, cut to their start when long. */
@@ -29,6 +37,8 @@ export const draftQuoteSchema = z.object({
   from: z.object({ id: z.string().max(400), nth: z.number().int().nonnegative() }).nullable(),
   /** Set for a comment on a file: `text` is then the marked words, or the file's name without any. */
   mark: fileMarkSchema.optional(),
+  /** Set for something named with "@": `text` is then its name. */
+  thing: namedThingSchema.optional(),
 });
 export type DraftQuote = z.infer<typeof draftQuoteSchema>;
 
