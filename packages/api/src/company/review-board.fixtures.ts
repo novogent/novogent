@@ -59,7 +59,9 @@ export async function reviewBoard(t: TestContext) {
       const asked = detail(id).events.findLast(({ kind }) => kind === "review_requested");
       task.assignee = z.string().parse(asked?.payload?.implementer);
     }
-    task.status = status;
+    const claimed = detail(id).events.findLast(({ kind }) => kind === "claimed");
+    const inReview = before === "blocked" && claimed?.payload?.source_status === "review";
+    task.status = inReview && status === "ready" ? "review" : status;
     if (before === "done" && status !== "done")
       for (const child of new Set(laterOf(id))) {
         const later = detail(child).task;
@@ -156,6 +158,11 @@ export async function reviewBoard(t: TestContext) {
         event(id, "changes_requested", { reason });
         const implementer = z.string().parse(asked?.payload?.implementer);
         Object.assign(detail(id).task, { status: "ready", assignee: implementer });
+      },
+      block(id: string, reason: string) {
+        endRun(id, "blocked", reason);
+        event(id, "blocked", { reason });
+        detail(id).task.status = "blocked";
       },
       finish(id: string, result: string) {
         endRun(id, "completed", result);

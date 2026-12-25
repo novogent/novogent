@@ -8,6 +8,7 @@ import {
   type RestartedCard,
 } from "@novogent/db/schema/checks";
 import { botBinding } from "@novogent/db/schema/installations";
+import { kanban } from "@novogent/hermes";
 import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 
 import { accessFor } from "../access/access";
@@ -42,8 +43,11 @@ export async function setCheck(
     .onConflictDoUpdate({ target: cardCheck.cardId, set: { checkerBotId } });
 }
 
-/** Records whose work it is, before Hermes gives the card to the checker. */
-export const setMaker = (db: Database, cardId: string, makerBotId: string) =>
+/**
+ * Records whose work it is, before Hermes gives the card to the checker; null once another Bot
+ * takes the work itself over.
+ */
+export const setMaker = (db: Pick<Database, "update">, cardId: string, makerBotId: string | null) =>
   db.update(cardCheck).set({ makerBotId }).where(eq(cardCheck.cardId, cardId));
 
 /** Every check with a known maker, by card, for a whole board at once. */
@@ -84,11 +88,20 @@ export function nextRound(verdicts: readonly VerdictRow[]): number {
   return over ? 1 : last.round + 1;
 }
 
-/** Whether a card stopped in its check goes back to the Bot that did the work, and not to the check. */
-export async function returnsToMaker(db: Database, cardId: string): Promise<boolean> {
-  if (!(await checkOf(db, cardId))) return false;
+/**
+ * Whether a card stopped in its check goes on with the Bot that did the work, and not with the
+ * check: that check had found it lacking, or the card lies with that Bot since nobody checks it now.
+ */
+export async function returnsToMaker(
+  db: Database,
+  cardId: string,
+  detail: kanban.CardDetail,
+): Promise<boolean> {
+  if (detail.task.assignee && detail.task.assignee === kanban.reviewedWork(detail)) return true;
+  const began = kanban.lastReview(detail);
+  if (began === null || !(await checkOf(db, cardId))) return false;
   const last = lastVerdict(await verdictsOf(db, cardId));
-  return last?.byKind === "bot" && !last.passed;
+  return last?.begun === began * 1000 && !last.passed;
 }
 
 /** Keeps a judgment, in the place of `replaces` when the same check reports again. */
@@ -129,7 +142,8 @@ export async function profileOf(db: Database, botId: string): Promise<string | n
 
 /**
  * Whether a Bot can check a card: Hermes gives a review only to a Bot of the card's own board, and
- * its run acts for the card's person, who must be allowed to give that Bot work.
+ * its run acts for the card's person, who must be allowed to give that Bot work. A run nobody
+ * stands behind writes nothing, so it could not report what it found.
  */
 export async function canCheck(
   db: Database,
@@ -140,7 +154,7 @@ export async function canCheck(
   const binding = await activeBinding(db, checker).catch(() => null);
   if (binding?.installationId !== installationId) return false;
   const asker = await authorityOf(db, { kind: "card", cardId });
-  return !asker || (await accessFor({ db }, asker, checker)).may(checker, "assign");
+  return !!asker && (await accessFor({ db }, asker, checker)).may(checker, "assign");
 }
 
 /** A card with whose work it is and what its checks found. */
@@ -151,7 +165,9 @@ export async function withCheck(
 ): Promise<CardView> {
   const check = await checkOf(db, card.id);
   if (!check) return card;
-  const verdicts = (await verdictsOf(db, card.id)).filter(({ byKind }) => byKind === "bot");
+  const judged = await verdictsOf(db, card.id);
+  // Work sent back by hand is in the card's history, not among its checks.
+  const verdicts = judged.filter(({ round }) => round > 0);
   const maker = makerOf(card, check);
   return {
     ...card,
@@ -163,6 +179,7 @@ export async function withCheck(
         { cardId: card.id, checker: check.checkerBotId, maker: maker ?? card.botId },
         installationId,
       ),
+      accepted: lastVerdict(judged)?.passed === true,
       verdicts: verdicts.map(({ id, byId, round, passed, lines, left, at }) => ({
         id,
         botId: byId,

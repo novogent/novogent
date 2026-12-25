@@ -3,7 +3,6 @@ import { kanban } from "@novogent/hermes";
 import { z } from "zod";
 
 import { CHECK_ROUNDS, type CardView } from "../schemas/board";
-import { profileNameSchema } from "../schemas/bots";
 import { boardDesk, CardRefused } from "./board";
 import type { Run } from "./callbacks";
 import {
@@ -27,8 +26,8 @@ import type { CompanySource } from "./installations";
 /** What a Bot is about to do to end its part of its own card. */
 export const endCardArgs = z.strictObject({
   how: z.enum(["complete", "review", "changes"]),
-  /** Whom it hands the card to, by the name Hermes knows them by. */
-  reviewer: profileNameSchema.nullish(),
+  /** Whom it hands the card to, as the Bot wrote it, so that a wrong name is answered with the right one. */
+  reviewer: z.string().nullish(),
 });
 
 type Ending = { allowed: true } | { allowed: false; message: string };

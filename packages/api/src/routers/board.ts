@@ -139,7 +139,14 @@ export const boardRouter = {
     .errors(cardErrors)
     .handler(({ context, input, errors }) =>
       cardFor(context, input.id)
-        .then(() => moveCard(context, input, signature(context), standingOf(context)))
+        .then((card) => {
+          const { actor } = context;
+          const worksOnIt = card.status === "running" && card.botId === actor.id;
+          // Checked work ends by its check, so its own Bot cannot finish it here instead.
+          if (actor.kind === "bot" && input.to === "done" && worksOnIt && card.check)
+            throw new CardRefused(input.id);
+          return moveCard(context, input, signature(context), standingOf(context));
+        })
         .then((card) => linksFor(context, card))
         .catch((error: unknown) => refusal(error, errors)),
     ),
@@ -182,7 +189,7 @@ export const boardRouter = {
   /** Puts a card sent back, and the finished ones that started over with it, back to done. */
   undoSendBack: protectedProcedure
     .input(z.object({ id: cardIdSchema }))
-    .output(z.object({ card: cardViewSchema, left: z.number().int().nonnegative() }))
+    .output(z.object({ card: cardViewSchema, left: z.number().int().nonnegative().nullable() }))
     .errors(cardErrors)
     .handler(({ context, input, errors }) =>
       cardFor(context, input.id)

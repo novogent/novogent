@@ -40,7 +40,7 @@ import {
   toCard,
 } from "./board";
 import type { BoardAction, BoardResult } from "./board-actions";
-import { checksWithMaker, makerOf, setCheck, withCheck } from "./checks";
+import { checksWithMaker, makerOf, returnsToMaker, setCheck, setMaker, withCheck } from "./checks";
 import { joinBody, splitBody } from "./done-when";
 import { countSends } from "./earlier-sends";
 import { directoryOf, historicalOwners } from "./identity";
@@ -461,6 +461,16 @@ export async function refreshed(source: CompanySource, id: string, home: Home, n
   return card;
 }
 
+/**
+ * Hermes gives a card blocked during a check back to the checker when it is released. When it is the
+ * Bot that did the work that goes on, this gives it the card.
+ */
+export async function leaveCheck(source: CompanySource, home: Home, id: string, native: string) {
+  const { detail } = await nativeCard(source, id);
+  if (detail.task.status === "review" && (await returnsToMaker(source.db, id, detail)))
+    await update(source, home, native, { status: "ready" });
+}
+
 export function moveCard(
   source: CompanySource,
   input: { id: string; to: NonNullable<Patch["status"]>; reason?: string; until?: number },
@@ -489,6 +499,7 @@ export function moveCard(
         ? { result: reason ?? before.result, summary: `Marked done on the board by ${person}.` }
         : {}),
     });
+    if (input.to === "ready") await leaveCheck(source, home, input.id, id);
     return refreshed(source, input.id, home, true);
   });
 }
@@ -835,6 +846,7 @@ async function handOver(
         .returning();
       if (!saved) throw new CardRefused(row.id);
       await tx.update(workLink).set({ assignee: botId }).where(eq(workLink.cardId, row.id));
+      await setMaker(tx, row.id, null);
     },
     { behavior: "immediate" },
   );
@@ -867,8 +879,11 @@ export function assignCard(
     else if (holder)
       await source.db.update(boardRoute).set({ leftBy: holder }).where(eq(boardRoute.id, id));
     await update(source, home, row.cardId, { assign: !!botId }, botId ?? undefined);
-    if (botId)
+    if (botId) {
       await source.db.update(workLink).set({ assignee: botId }).where(eq(workLink.cardId, id));
+      // The Bot does the work itself now, so an earlier maker must not let it check that work.
+      if (!maker) await setMaker(source.db, id, null);
+    }
     return refreshed(source, id, home, true);
   });
 }

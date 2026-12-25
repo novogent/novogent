@@ -1,11 +1,21 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 
+import { call } from "@orpc/server";
+
 import { testAccess, testPerson } from "../access/access.fixtures";
 import { seesCard } from "../access/filters";
+import { boardRouter } from "../routers/board";
 import { CardRefused, CheckRefused } from "./board";
 import { checkNote, endCard, LinesDiffer, reportCheck } from "./card-checks";
-import { companyBoard, companyCard, createCompanyCard, editCard } from "./company-board";
+import {
+  assignCard,
+  companyBoard,
+  companyCard,
+  createCompanyCard,
+  editCard,
+  moveCard,
+} from "./company-board";
 import { joinBody, splitBody } from "./done-when";
 import { reviewBoard } from "./review-board.fixtures";
 
@@ -14,7 +24,7 @@ const LINES = ["Every total is there", "The file opens"];
 async function checkedCard(t: TestContext) {
   const board = await reviewBoard(t);
   const { source, ada, bora, db } = board;
-  await testPerson(db, "mert", { on: [ada, bora] });
+  const mert = await testPerson(db, "mert", { on: [ada, bora] });
   const { id } = await createCompanyCard(
     source,
     {
@@ -44,7 +54,7 @@ async function checkedCard(t: TestContext) {
       ],
     });
   };
-  return { ...board, id, end, round };
+  return { ...board, mert, id, end, round };
 }
 
 test("a missed line sends the card back once, and it passes on the second round with both verdicts shown", async (t) => {
@@ -96,6 +106,49 @@ test("a card that never passes stops after the third check and goes to a person"
   assert.equal(third.round, 3);
   assert.match(third.next, /kanban_block/);
   assert.equal((await end(bora, "changes")).allowed, false);
+});
+
+test("a released card goes to the maker after a failed check, and back to a check that had not finished", async (t) => {
+  const { source, ada, bora, id, end, round, work, detail } = await checkedCard(t);
+  const release = () => moveCard(source, { id, to: "ready" }, "Mert", "mert");
+  await round(false);
+  await end(bora, "changes");
+  work.sendBack(id, "The file is empty");
+  work.start(id);
+  await end(ada, "review", "bora");
+  work.handToReview(id, "bora", "Again");
+  work.start(id);
+  work.block(id, "I cannot open the file");
+  assert.deepEqual([(await release()).botId, detail(id).task.status], [bora, "review"]);
+
+  work.start(id);
+  await reportCheck(source, bora, {
+    id,
+    lines: LINES.map(() => ({ met: false, proof: "Missing" })),
+  });
+  work.block(id, "Two points are open");
+  assert.deepEqual([(await release()).botId, detail(id).task.status], [ada, "ready"]);
+});
+
+test("the Bot at work on a checked card cannot finish it on the board instead", async (t) => {
+  const { source, ada, mert, id, work, detail } = await checkedCard(t);
+  const bot = { profile: ada, person: mert.user };
+  const context = { ...source, session: null, bot, trustedOrigins: [] };
+  work.start(id);
+  await assert.rejects(call(boardRouter.move, { id, to: "done" }, { context }), {
+    code: "CARD_REFUSED",
+  });
+  assert.equal(detail(id).task.status, "running");
+});
+
+test("the Bot that takes the work over cannot check it, though it checked an earlier attempt", async (t) => {
+  const { source, bora, id, end, round, work } = await checkedCard(t);
+  assert.equal((await end(bora, "review", "Not A Profile")).allowed, false);
+  await round(false);
+  await end(bora, "changes");
+  work.sendBack(id, "The file is empty");
+  const taken = await assignCard(source, { id, botId: bora }, "mert");
+  assert.deepEqual([taken.botId, taken.maker, taken.check?.able], [bora, undefined, false]);
 });
 
 test("only the checking Bot reports, during its check and for every line", async (t) => {

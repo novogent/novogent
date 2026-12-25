@@ -24,13 +24,16 @@ test("more points than a card holds, or a very long one, are named before they a
 
 test("a card done without a check that accepted it says so", () => {
   const verdict = { id: "v", botId: "bora", round: 1, lines: [], left: "Send it", at: 1 };
-  const check = (passed: boolean) => ({
+  const check = (passed: boolean, accepted = passed) => ({
     botId: "bora",
     able: true,
+    accepted,
     verdicts: [{ ...verdict, passed }],
   });
   assert.equal(checkStory({ status: "done", check: check(true) }).unchecked, false);
   assert.equal(checkStory({ status: "done", check: check(true) }).left, "Send it");
   assert.equal(checkStory({ status: "done", check: check(false) }).unchecked, true);
+  const returned = checkStory({ status: "done", check: check(true, false) });
+  assert.equal(returned.unchecked, true, "sent back by hand since, and not checked again");
   assert.equal(checkStory({ status: "review", check: null }).unchecked, false);
 });

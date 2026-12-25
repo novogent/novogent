@@ -184,6 +184,8 @@ export const cardViewSchema = boardCardSchema.extend({
       botId: botIdSchema,
       /** It can check this card now; false when it is gone, does the work itself or may not. */
       able: z.boolean(),
+      /** The newest judgment that stands accepted the work; a later return by hand takes that away. */
+      accepted: z.boolean(),
       verdicts: z.array(cardVerdictSchema),
     })
     .nullable(),

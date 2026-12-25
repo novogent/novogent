@@ -27,9 +27,15 @@ export function useSendBack(card: Pick<CardView, "id" | "title">, onSent: () => 
       onSuccess: ({ card: back, left }) => {
         change.settle(back);
         tell(
-          left > 0
-            ? { tone: "error", text: t("board.sendBack.undoPart", { count: left }) }
-            : { tone: "success", text: t("board.sendBack.undone") },
+          left === 0
+            ? { tone: "success", text: t("board.sendBack.undone") }
+            : {
+                tone: "error",
+                text:
+                  left === null
+                    ? t("board.sendBack.undoUnread")
+                    : t("board.sendBack.undoPart", { count: left }),
+              },
         );
       },
       onError: change.failed,

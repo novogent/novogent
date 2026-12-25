@@ -72,5 +72,11 @@ test("later cards that cannot be read hold nothing up, and only finished work is
   await sendBack(source, { id: numbers, reason: "Again" }, BY);
   assert.equal(statusOf(numbers), "ready");
   assert.equal((await verdictsOf(db, numbers))[0]?.restarted, null);
+  const undone = await undoSendBack(source, numbers, "Mert");
+  assert.deepEqual(
+    [undone.card.status, undone.left],
+    ["done", null],
+    "nobody knows the later ones",
+  );
   await assert.rejects(sendBack(source, { id: invoice, reason: "Again" }, BY), CardRefused);
 });

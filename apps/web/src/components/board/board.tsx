@@ -592,7 +592,7 @@ export function BoardScreen({
   );
   const [adding, setAdding] = useState(false);
   const [blockingId, setBlockingId] = useState<string | null>(null);
-  const [returning, setReturning] = useState<Pick<BoardCard, "id" | "title"> | null>(null);
+  const [returning, setReturning] = useState<{ id: string; title: string } | null>(null);
   const [dragging, setDragging] = useState(false);
   const { move } = useMoveCard();
   useBoardLive();

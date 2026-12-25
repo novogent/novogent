@@ -221,6 +221,8 @@ export const board = {
     sentWithLater:
       "Sent back. Undo puts the tasks back where they were, but doesn’t resume work that was stopped.",
     undone: "The tasks are back where they were",
+    undoUnread:
+      "This task is done again. Novogent couldn’t see which later tasks started over, so check the board.",
     undoPart_one: "One task couldn’t be put back. Check it on the board.",
     undoPart_other: "{{count}} tasks couldn’t be put back. Check them on the board.",
   },

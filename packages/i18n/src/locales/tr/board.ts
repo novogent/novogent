@@ -223,6 +223,8 @@ export const board: Catalog["board"] = {
     sentWithLater:
       "Geri gönderildi. Geri al, görevleri eski yerlerine koyar ama durdurulan işi sürdürmez.",
     undone: "Görevler eski yerlerinde",
+    undoUnread:
+      "Bu görev yeniden bitti durumunda. Sonraki görevlerden hangilerinin baştan başladığı görülemedi, panoyu kontrol et.",
     undoPart_one: "Bir görev eski yerine konamadı. Panodan kontrol et.",
     undoPart_other: "{{count}} görev eski yerine konamadı. Panodan kontrol et.",
   },

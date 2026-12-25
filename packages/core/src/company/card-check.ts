@@ -52,10 +52,9 @@ export function checkStory(card: Pick<CardView, "status" | "check">): {
   unchecked: boolean;
 } {
   const verdicts = card.check?.verdicts ?? [];
-  const last = verdicts.at(-1);
   return {
     verdicts,
-    left: last?.left ?? null,
-    unchecked: card.status === "done" && !last?.passed,
+    left: verdicts.at(-1)?.left ?? null,
+    unchecked: card.status === "done" && !card.check?.accepted,
   };
 }

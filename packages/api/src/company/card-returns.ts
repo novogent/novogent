@@ -5,6 +5,7 @@ import type { Asker } from "../access/authority";
 import { seesCard } from "../access/filters";
 import type { CallerActor } from "../index";
 import type { CardView, Restarts } from "../schemas/board";
+import { activeBinding } from "./bindings";
 import { boardValue, CardRefused, stepBefore } from "./board";
 import { addVerdict, lastVerdict, verdictsOf } from "./checks";
 import {
@@ -92,6 +93,14 @@ export function sendBack(
     // A list that cannot be read holds nothing up: the person was told so before sending.
     const later = await restarting(source, home, native).catch(() => null);
     await handTo(source, home, { id, cardId: native }, asker);
+    if (before.maker) {
+      // A Bot that left cannot take its work back, so the card goes to nobody until it is given out.
+      const maker = await activeBinding(source.db, before.maker).then(
+        () => before.maker,
+        () => undefined,
+      );
+      await updateCard(source, home, native, { assign: !!maker }, maker);
+    }
     const said = await onBoard(source, home, {
       op: "comment",
       id: native,
@@ -99,7 +108,6 @@ export function sendBack(
       author: name,
     });
     if (said.op === "comment") boardValue(said.outcome);
-    if (before.maker) await updateCard(source, home, native, { assign: true }, before.maker);
     await updateCard(source, home, native, { status: "ready" });
     await addVerdict(source.db, {
       cardId: id,
@@ -116,7 +124,7 @@ export function sendBack(
   });
 }
 
-/** Puts a card back to done with the result it has, unless a Bot already works on it again. */
+/** Puts a card back to done with the result it had. Hermes ends the run of a Bot already on it. */
 async function finishAgain(
   source: CompanySource,
   home: Home,
@@ -135,13 +143,14 @@ async function finishAgain(
 
 /**
  * Takes a return back: the card and the later ones that were done stand as done again, with the
- * results they had. Work that was stopped stays stopped. `left` counts the cards that went on.
+ * results they had. Work that was stopped stays stopped. `left` counts the cards that went on; null
+ * when the later cards could not be read at the time, so nobody knows which started over.
  */
 export function undoSendBack(
   source: CompanySource,
   id: string,
   name: string,
-): Promise<{ card: CardView; left: number }> {
+): Promise<{ card: CardView; left: number | null }> {
   return withCompanyCard(source, id, async (home) => {
     const last = lastVerdict(await verdictsOf(source.db, id));
     const now = await companyCard(source, id);
@@ -152,9 +161,10 @@ export function undoSendBack(
       .update(cardVerdict)
       .set({ undoneAt: new Date() })
       .where(eq(cardVerdict.id, last.id));
+    if (!last.restarted) return { card: await companyCard(source, id), left: null };
     let left = 0;
     // In the order they wait for each other: Hermes finishes no card before the ones it waits for.
-    for (const later of (last.restarted ?? []).filter(({ status }) => status === "done"))
+    for (const later of last.restarted.filter(({ status }) => status === "done"))
       try {
         const card = await companyCard(source, later.id);
         if (card.status === "done") continue;

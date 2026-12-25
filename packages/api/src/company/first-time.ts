@@ -48,7 +48,7 @@ export async function firstTime(
     unchecked: [...cards.values()].filter(
       (card) =>
         card.status === "done" &&
-        card.botId === botId &&
+        (card.maker ?? card.botId) === botId &&
         (card.completedAt ?? 0) >= since &&
         !judged.has(card.id),
     ).length,

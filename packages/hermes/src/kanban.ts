@@ -366,11 +366,22 @@ export const cardDetailSchema = z.object({
 });
 export type CardDetail = z.infer<typeof cardDetailSchema>;
 
-/** When the attempt under way began, if it is a review of the card's work (seconds); else null. */
-export function reviewSince({ task, events }: Pick<CardDetail, "task" | "events">): number | null {
-  if (task.status !== "running") return null;
+/** When the newest attempt began, if it is or was a review of the card's work (seconds); else null. */
+export function lastReview({ events }: Pick<CardDetail, "events">): number | null {
   const claimed = events.findLast(({ kind }) => kind === "claimed");
   return claimed?.payload?.source_status === "review" ? claimed.created_at : null;
+}
+
+/** When the attempt under way began, if it is a review of the card's work (seconds); else null. */
+export const reviewSince = ({ task, events }: Pick<CardDetail, "task" | "events">): number | null =>
+  task.status === "running" ? lastReview({ events }) : null;
+
+/** The profile whose work was last handed to another one's review; null when none ever was. */
+export function reviewedWork({ events }: Pick<CardDetail, "events">): string | null {
+  const asked = events.findLast(({ kind }) => kind === "review_requested")?.payload;
+  // Hermes names no reviewer when a profile looks at its own work again.
+  if (!asked?.reviewer || asked.reviewer === asked.implementer) return null;
+  return typeof asked.implementer === "string" ? asked.implementer : null;
 }
 
 /** What the Bot that did the work wrote when it last handed it to a review; null when it never did. */
