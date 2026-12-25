@@ -53,8 +53,8 @@ function followCompany(context: Context, emit: Emit): () => void {
     reportDesk(db).subscribe(() => emit({ type: "company", topic: "reports" })),
     boardDesk(context).subscribe(() => emit({ type: "company", topic: "board" })),
     cardDesk(context).subscribe(() => emit({ type: "company", topic: "cards" })),
-    putOffDesk(db).subscribe((userId) => {
     lookDesk(db).subscribe(() => emit({ type: "company", topic: "cards" })),
+    putOffDesk(db).subscribe((userId) => {
       if (userId === context.session?.user.id) emit({ type: "company", topic: "cards" });
     }),
     reminderDesk(db).subscribe((userId) => {

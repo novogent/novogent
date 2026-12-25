@@ -320,8 +320,8 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     hook: assign,
     calls: assign,
     starts: assign,
-    previewStart: assign,
     readyAccounts: filtered(BY_BOT),
+    previewStart: assign,
     saveHook: owner,
     setHookOn: owner,
     tryHook: owner,
@@ -354,7 +354,6 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     change: chat,
     cancel: chat,
   },
-  repairs: { list: owner, checkAgain: owner, dismiss: owner },
   looks: {
     list: filtered("the caller's own look, and what the morning brief left out by Bot"),
     start: assign,
@@ -369,6 +368,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     addLine: filtered(OWN_RECORD),
     remove: account,
   },
+  repairs: { list: owner, checkAgain: owner, dismiss: owner },
   lookout: {
     current: chat,
     open: filtered(OWN_RECORD),
@@ -634,6 +634,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
   goals: {
     state: filtered(WORK),
     save: filtered(WORK),
+    mark: filtered(WORK),
     archive: filtered(WORK),
     saveProject: filtered(WORK),
     archiveProject: filtered(WORK),
@@ -644,7 +645,6 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     remove: filtered("the Bot that keeps it"),
     checked: filtered("the Bot that keeps it"),
   },
-    mark: filtered(WORK),
   organization: {
     chart: filtered("the caller's visible Bots"),
     set: owner,

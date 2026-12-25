@@ -397,9 +397,9 @@ export const ACTION_LINES: {
         "Read what came in for a routine that a call or an event starts, and why it started nothing.",
       starts:
         "Read which ready starts a Bot has (new mail, calendar, table row) and its connections.",
-      previewStart:
       readyAccounts:
         "Read which Bots have a mail account and a calendar for the ready mail and meeting jobs.",
+      previewStart:
         "Count what the last seven days would have started for a routine that waits for mail or an app.",
       saveHook:
         "Give a routine a webhook another service calls to start it, or change its events, conditions and most runs an hour.",
@@ -606,7 +606,6 @@ export const ACTION_LINES: {
       cancel: "End a wait, or take that back.",
     },
   },
-  repairs: {
   looks: {
     about:
       "A person's own look: you go through your connected accounts for them a few times a day and raise what needs them.",
@@ -630,6 +629,7 @@ export const ACTION_LINES: {
       remove: "Delete the page; only the person's own device does.",
     },
   },
+  repairs: {
     about:
       "What a person has to put right before Bots work on: an AI account without credit, a refused key, an ended sign-in.",
     actions: {
