@@ -75,15 +75,20 @@ export function ReviewLines({
               <p className="text-subhead text-pretty text-ink-2">
                 {t("bringOver.rest.body", { name: sorter.bot.name })}
               </p>
-              <Button
-                variant={items.length > 0 ? "secondary" : "primary"}
-                busy={over.sorting}
-                disabled={over.keeping}
-                onClick={() => over.sortBy(sorter.id)}
-                data-action="let-bot-sort"
-              >
-                {t("bringOver.rest.sort", { name: sorter.bot.name })}
-              </Button>
+              {/* Sending it opens the chat, which would lose the ticks of the lines on this page. */}
+              {over.ticked > 0 ? (
+                <p className="text-footnote text-pretty text-ink-2">{t("bringOver.rest.first")}</p>
+              ) : (
+                <Button
+                  variant={items.length > 0 ? "secondary" : "primary"}
+                  busy={over.sorting}
+                  disabled={over.keeping}
+                  onClick={() => over.sortBy(sorter.id)}
+                  data-action="let-bot-sort"
+                >
+                  {t("bringOver.rest.sort", { name: sorter.bot.name })}
+                </Button>
+              )}
             </>
           ) : null}
         </section>

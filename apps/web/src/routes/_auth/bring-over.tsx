@@ -4,7 +4,6 @@ import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { z } from "zod";
 
 import { AskCard, PasteCard } from "@/components/bring-over/ask-and-paste";
 import { ReviewLines } from "@/components/bring-over/review-lines";
@@ -15,8 +14,6 @@ import { LoadError } from "@/components/states";
 import { useSentFrom } from "@/lib/sent-from";
 
 export const Route = createFileRoute("/_auth/bring-over")({
-  /** `bot`: the Bot the page was opened from, which then takes the skills and routines. */
-  validateSearch: z.object({ bot: z.string().optional().catch(undefined) }),
   component: BringOverScreen,
 });
 
@@ -28,7 +25,6 @@ function BringOverScreen() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { roster } = useShell();
-  const { bot: from } = Route.useSearch();
   const [picked, setPicked] = useState<string | null>(null);
   const over = useBringOver({
     mark: useSentFrom(),
@@ -38,13 +34,13 @@ function BringOverScreen() {
   const { state, review, needsBot } = over;
 
   const sorter =
-    [picked, from, state.data?.draft?.botId, mainRosterRow(roster.rows)?.id]
+    [picked, state.data?.draft?.botId, mainRosterRow(roster.rows)?.id]
       .map((id) => roster.rows.find((row) => row.id === id && row.can.message))
       .find((row) => row !== undefined) ?? roster.rows.find((row) => row.can.message);
   const takers = roster.rows.filter(
     ({ can }) => (!needsBot.manage || can.manage) && (!needsBot.assign || can.assign),
   );
-  const wanted = picked ?? from ?? state.data?.draft?.botId ?? sorter?.id;
+  const wanted = picked ?? state.data?.draft?.botId ?? sorter?.id;
   const taker = takers.find((row) => row.id === wanted) ?? takers[0] ?? null;
 
   return (

@@ -96,6 +96,8 @@ export const keepBroughtInputSchema = z.object({
   }),
   /** The rest of an import that kept a part already, so one undo takes back both. */
   more: z.boolean().default(false),
+  /** When the Bot's draft these lines came from was made; it goes once none of them is left. */
+  draft: z.number().optional(),
 });
 
 /** Why a line was not kept. */

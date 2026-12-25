@@ -45,7 +45,9 @@ export const bringOver = {
   why: {
     code: "Runs code on the Bot’s computer. Read its steps before you tick it.",
     repeats: "Runs by itself once you turn it on.",
+    time: "Its time wasn’t clear, so this one stands in for it. Set the right one before you turn it on.",
     known: "Already known",
+    lost: "This may be here already.",
   },
   left: {
     memory: "Not kept: the memory didn’t answer. Try again.",
@@ -69,6 +71,7 @@ export const bringOver = {
     text: "The text that wasn’t placed",
     body: "{{name}} can sort it. You’ll find the lines on this page and choose there.",
     sort: "Let {{name}} sort it",
+    first: "Bring over your ticked lines first, or untick them.",
   },
   nothing: "There’s nothing left to bring over in this answer.",
   bot: {
@@ -78,7 +81,9 @@ export const bringOver = {
   },
   keep_one: "Bring over {{count}} line",
   keep_other: "Bring over {{count}} lines",
-  keepFailed: "Nothing was brought over. Check the connection and try again.",
+  keepFailed: "Couldn’t bring this over. Check the connection and try again.",
+  keepCut:
+    "The connection broke off after some of it came over. Undo that and start again, or tick what’s still missing.",
   count: {
     facts_one: "{{count}} fact",
     facts_other: "{{count}} facts",

@@ -11,7 +11,14 @@ import { joinList, useTranslation } from "@novogent/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
-import { asQuote, readBrought, untickedAtFirst, withoutSecrets, type Unticked } from "../index.ts";
+import {
+  asQuote,
+  readBrought,
+  untickedAtFirst,
+  withoutSecrets,
+  type Brought,
+  type Unticked,
+} from "../index.ts";
 import type { MarkMessage } from "../react/use-bot-chat.ts";
 import { useApi } from "./api.ts";
 import { useRefreshTopics } from "./topics.ts";
@@ -34,17 +41,23 @@ interface Review {
   items: ReviewLine[];
   withheld: string[];
   rest: string;
+  /** When the Bot's draft they came from was made; null for a pasted answer. */
+  draft: number | null;
 }
 
-const reviewOf = (lines: readonly BroughtLine[], rest: string): Review => {
+const reviewOf = (
+  lines: readonly BroughtLine[],
+  { unread = [], rest = "", draft = null }: Partial<Brought> & { draft?: number | null },
+): Review => {
   const { lines: kept, withheld } = withoutSecrets(lines);
   return {
     items: kept.map((line, id) => {
-      const why = untickedAtFirst(line);
+      const why = unread.includes(line) ? "time" : untickedAtFirst(line);
       return { id, line, why, on: why === null, near: null, left: null };
     }),
     withheld,
     rest: maskSecrets(rest),
+    draft,
   };
 };
 
@@ -149,16 +162,16 @@ export function useBringOver({
   useEffect(() => {
     if (!draft || review || text || shownDraft.current === draft.at) return;
     shownDraft.current = draft.at;
-    show(reviewOf(draft.lines, ""));
+    show(reviewOf(draft.lines, { draft: draft.at }));
   });
 
   const read = () => {
     const given = text.trim();
     if (!given) return setProblem(t("bringOver.empty"));
     if (given.length > BROUGHT_TEXT_MAX) return setProblem(t("bringOver.tooLong"));
-    const { lines, rest } = readBrought(given);
+    const brought = readBrought(given);
     setProblem(null);
-    show(reviewOf(lines, rest));
+    show(reviewOf(brought.lines, brought));
   };
 
   /** Puts a file's text in the box; `null` for one that could not be read. */
@@ -183,7 +196,19 @@ export function useBringOver({
     mutationFn: () => client.bringOver.undo(),
     onSuccess: ({ changed, waiting }) => {
       setDone(null);
-      if (waiting === 0) setBegun(false);
+      if (waiting === 0) {
+        setBegun(false);
+        // What a lost try may have kept is gone again, so its lines are asked for as before.
+        setReview(
+          (was) =>
+            was && {
+              ...was,
+              items: was.items.map((item) =>
+                item.why === "lost" ? { ...item, on: true, why: untickedAtFirst(item.line) } : item,
+              ),
+            },
+        );
+      }
       tell(
         waiting > 0
           ? { tone: "error", text: t("bringOver.undoWaiting", { count: waiting }) }
@@ -206,9 +231,43 @@ export function useBringOver({
   // A line somebody emptied is one they do not want.
   const ticked =
     review?.items.filter((item) => item.on && broughtLineSchema.safeParse(item.line).success) ?? [];
+  // The newest import before a try whose answer never came, while nobody could ask what it kept.
+  const lost = useRef<{ at: number | null } | null>(null);
+  const newest = async () => {
+    const options = orpc.bringOver.state.queryOptions();
+    const { last } = await queryClient.fetchQuery({ ...options, staleTime: 0, retry: false });
+    return last?.at ?? null;
+  };
+  /** A lost try kept some of its lines: keeping them again would add them twice. */
+  const keptSome = (items: readonly ReviewLine[]) => {
+    const tried = new Set(items.map(({ id }) => id));
+    lost.current = null;
+    setBegun(true);
+    setDone(null);
+    setReview(
+      (was) =>
+        was && {
+          ...was,
+          items: was.items.map((item) =>
+            tried.has(item.id) ? { ...item, on: false, why: "lost", left: null } : item,
+          ),
+        },
+    );
+    tell({ tone: "error", text: t("bringOver.keepCut") });
+    void refresh();
+  };
   const keep = useMutation({
-    mutationFn: ({ items, botId }: { items: ReviewLine[]; botId: string | null }) =>
-      client.bringOver.keep({
+    mutationFn: async ({
+      items,
+      botId,
+    }: {
+      items: ReviewLine[];
+      botId: string | null;
+      before: number | null;
+    }) => {
+      if (lost.current && (await newest()) !== lost.current.at) return null;
+      lost.current = null;
+      return client.bringOver.keep({
         lines: items.map(({ line }) => line),
         ...(botId ? { botId } : {}),
         names: {
@@ -217,8 +276,12 @@ export function useBringOver({
           factsWhen: t("bringOver.rule.factsWhen"),
         },
         more: begun,
-      }),
-    onSuccess: ({ counts, left }, { items }) => {
+        ...(review?.draft ? { draft: review.draft } : {}),
+      });
+    },
+    onSuccess: (kept, { items }) => {
+      if (!kept) return keptSome(items);
+      const { counts, left } = kept;
       const reasons = new Map(left.map(({ index, why }) => [items[index]?.id, why]));
       const all = words(counts);
       if (all) setBegun(true);
@@ -238,12 +301,17 @@ export function useBringOver({
         );
       } else {
         // What nobody placed stays readable until the person leaves or sends it on.
-        setReview((was) => (was?.rest ? { items: [], withheld: [], rest: was.rest } : null));
+        setReview((was) => (was?.rest ? { ...was, items: [], withheld: [] } : null));
         setText("");
       }
       void refresh();
     },
-    onError: () => tell({ tone: "error", text: t("bringOver.keepFailed") }),
+    onError: async (_error, { items, before }) => {
+      const at = await newest().catch(() => undefined);
+      if (at !== undefined && at !== before) return keptSome(items);
+      lost.current = at === undefined ? { at: before } : null;
+      tell({ tone: "error", text: t("bringOver.keepFailed") });
+    },
   });
 
   const sortBy = useMutation({
@@ -281,7 +349,8 @@ export function useBringOver({
     startOver: () => {
       setReview(null);
       setDone(null);
-      if (draft) void client.bringOver.leave().then(refresh, () => {});
+      if (review?.draft)
+        void client.bringOver.leave({ draft: review.draft }).then(refresh, () => {});
     },
     ticked: ticked.length,
     /** Whether a ticked line needs a Bot that takes it. */
@@ -289,7 +358,12 @@ export function useBringOver({
       manage: ticked.some(({ line }) => line.kind === "skill"),
       assign: ticked.some(({ line }) => line.kind === "routine"),
     },
-    keep: (botId: string | null) => keep.mutate({ items: ticked, botId }),
+    keep: (botId: string | null) =>
+      keep.mutate({
+        items: ticked,
+        botId,
+        before: lost.current ? lost.current.at : (state.data?.last?.at ?? null),
+      }),
     keeping: keep.isPending,
     done,
     undo: () => undo.mutate(),

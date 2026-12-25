@@ -64,7 +64,7 @@ test("an answer is read by its headings, without the words around it", () => {
 
 test("an answer without the headings is left whole for a Bot to sort", () => {
   const text = "You like tea and you work on boats.";
-  assert.deepEqual(readBrought(text), { lines: [], rest: text });
+  assert.deepEqual(readBrought(text), { lines: [], unread: [], rest: text });
   assert.equal(readBrought(BRING_OVER_ASK).lines.length > 0, true, "the question's own form reads");
 });
 
@@ -83,7 +83,23 @@ test("times are read in English and Turkish, and not guessed", () => {
   });
   assert.deepEqual(whenIn("monthly, on the 3rd"), { kind: "month", day: 3, hour: 9, minute: 0 });
   assert.deepEqual(whenIn("every 2 hours"), { kind: "every", minutes: 120 });
+  assert.deepEqual(whenIn("every day at 7"), {
+    kind: "time",
+    hour: 7,
+    minute: 0,
+    days: [0, 1, 2, 3, 4, 5, 6],
+  });
   assert.equal(whenIn("now and then"), null);
+});
+
+test("repeating work whose time cannot be read is named, and keeps the words that said it", () => {
+  const { lines, unread } = readBrought(
+    "# Repeating work\n- Newsletter | when there is news | Write it\n- Stock | daily | Count it",
+  );
+  assert.equal(lines.length, 2);
+  assert.deepEqual(unread, lines.slice(0, 1));
+  assert.ok(unread[0]?.kind === "routine");
+  assert.equal(unread[0].instruction, "when there is news | Write it");
 });
 
 test("a key, a password and a card number are left out and named, an ordinary number is not", () => {

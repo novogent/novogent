@@ -110,6 +110,11 @@ test("a Bot's sorting waits for the person, without a key in it", async () => {
   assert.equal(draft?.botId, ada);
   assert.equal(last, null);
   assert.deepEqual((await call(appRouter.rules.list, undefined, as)).rules, []);
-  await call(appRouter.bringOver.leave, undefined, as);
+  // Lines pasted beside it are another matter, and so is a draft that this one replaced.
+  await call(appRouter.bringOver.keep, { lines: LINES.slice(2, 3), names }, as);
+  assert.ok(draft);
+  await call(appRouter.bringOver.leave, { draft: draft.at - 1 }, as);
+  assert.ok((await call(appRouter.bringOver.state, undefined, as)).draft);
+  await call(appRouter.bringOver.keep, { lines: draft.lines, names, draft: draft.at }, as);
   assert.equal((await call(appRouter.bringOver.state, undefined, as)).draft, null);
 });

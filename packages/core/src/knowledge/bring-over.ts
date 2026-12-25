@@ -182,6 +182,7 @@ function clockIn(text: string): { hour: number; minute: number } {
   const [, h, m = "0", half] =
     /\b(\d{1,2})[:.](\d{2})\s*(am|pm)?\b/.exec(text) ??
     /\b(\d{1,2})()\s*(am|pm)\b/.exec(text) ??
+    /\b(?:at|saat)\s+(\d{1,2})\b/.exec(text) ??
     [];
   const minute = Number(m || 0);
   let hour = Number(h ?? 9);
@@ -224,24 +225,28 @@ export function whenIn(said: string): When | null {
     : null;
 }
 
-function routineOf(item: string): BroughtLine | null {
+/** One line of repeating work, and whether its time is a stand-in, which then stays in its words. */
+function routineOf(item: string): { line: BroughtLine; unread: boolean } | null {
   const parts = item
     .split("|")
     .map((part) => part.trim())
     .filter(Boolean);
   const [name = item, when = item] = parts;
+  const time = whenIn(when) ?? whenIn(item);
   const read = broughtLineSchema.safeParse({
     kind: "routine",
     name: name.slice(0, 80),
-    when: whenIn(when) ?? whenIn(item) ?? UNREAD,
-    instruction: parts.length > 2 ? parts.slice(2).join(" | ") : item,
+    when: time ?? UNREAD,
+    instruction: parts.length > 2 ? parts.slice(time ? 2 : 1).join(" | ") : item,
   });
-  return read.success ? read.data : null;
+  return read.success ? { line: read.data, unread: time === null } : null;
 }
 
 /** What an answer held: its lines, and the text that fits no heading. */
 export interface Brought {
   lines: BroughtLine[];
+  /** Those among them whose time could not be read. */
+  unread: BroughtLine[];
   /** Every word that was not placed, "" when all were. */
   rest: string;
 }
@@ -249,7 +254,7 @@ export interface Brought {
 /** Reads another assistant's answer. Without a heading it knows, all of the text is the rest. */
 export function readBrought(text: string): Brought {
   const { lines, around } = answerIn(text);
-  if (lines.length === 0) return { lines: [], rest: around.join("\n").trim() };
+  if (lines.length === 0) return { lines: [], unread: [], rest: around.join("\n").trim() };
   const held: Record<Section, string[]> = { fact: [], style: [], skill: [], routine: [] };
   const rest: string[] = [];
   let into: string[] | null = null;
@@ -279,16 +284,24 @@ export function readBrought(text: string): Brought {
     for (const item of itemsOf(held[kind]))
       take(broughtLineSchema.safeParse({ kind, text: item }).data ?? null, item);
   for (const skill of skillsOf(held.skill, rest)) take(skill, textOfLine(skill));
-  for (const item of itemsOf(held.routine)) take(routineOf(item), item);
-  return { lines: found, rest: rest.join("\n").trim() };
+  const unread: BroughtLine[] = [];
+  for (const item of itemsOf(held.routine)) {
+    const read = routineOf(item);
+    take(read?.line ?? null, item);
+    if (read?.unread) unread.push(read.line);
+  }
+  return { lines: found, unread, rest: rest.join("\n").trim() };
 }
 
 /** A block of code, or a command, in the steps of a job. */
 const RUNS_CODE =
   /^\s*(`{3,}|~{3,})\s*(?:ba|z)?(?:sh|shell|python|py|js|javascript|ts|ruby|powershell)\b|\b(?:curl|wget|sudo|chmod|pip3? install|npm (?:i|install|run)|npx|bash|python3?|node|rm -\w+)\s+\S/im;
 
-/** Why a line starts without its tick: it runs code, comes back by itself, or is known already. */
-export type Unticked = "code" | "repeats" | "known";
+/**
+ * Why a line has no tick: it runs code, comes back by itself, comes back at a time nobody could
+ * read, is known already, or was sent in a try whose answer got lost.
+ */
+export type Unticked = "code" | "repeats" | "time" | "known" | "lost";
 
 /** One line of the review as it first stands, before what is remembered already is known. */
 export const untickedAtFirst = (line: BroughtLine): Unticked | null =>

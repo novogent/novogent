@@ -2,7 +2,7 @@ import type { Database } from "@novogent/db";
 import { bringOverDraft, bringOverKept } from "@novogent/db/schema/memory-notes";
 import { MemoryUnavailable } from "@novogent/memory";
 import { call, ORPCError } from "@orpc/server";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import type { Context } from "../context";
@@ -51,8 +51,11 @@ async function writeKept(db: Database, userId: string, parts: KeptPart[]): Promi
     .onConflictDoUpdate({ target: bringOverKept.userId, set: { parts, at } });
 }
 
-const dropDraft = (db: Database, userId: string) =>
-  db.delete(bringOverDraft).where(eq(bringOverDraft.userId, userId));
+/** Drops the draft made at `at`; one a Bot sorted since is unread and stays. */
+const dropDraft = (db: Database, userId: string, at: number) =>
+  db
+    .delete(bringOverDraft)
+    .where(and(eq(bringOverDraft.userId, userId), eq(bringOverDraft.at, new Date(at))));
 
 function countsOf(parts: readonly KeptPart[]): BroughtCounts {
   const counts: BroughtCounts = { facts: 0, styles: 0, skills: 0, routines: 0 };
@@ -148,7 +151,7 @@ export const bringOverRouter = {
         .where(eq(bringOverDraft.userId, person.id));
       const lines = z.array(broughtLineSchema).safeParse(draft?.lines);
       const waits = draft && draft.at.getTime() > Date.now() - BROUGHT_DRAFT_MS && lines.success;
-      if (draft && !waits) await dropDraft(db, person.id);
+      if (draft && !waits) await dropDraft(db, person.id, draft.at.getTime());
       const kept = await readKept(db, person.id);
       return {
         draft: waits
@@ -313,7 +316,7 @@ export const bringOverRouter = {
           leave([index], error);
         }
       }
-      if (left.length === 0) await dropDraft(db, userId);
+      if (left.length === 0 && input.draft !== undefined) await dropDraft(db, userId, input.draft);
       return { counts: countsOf(parts), left };
     }),
 
@@ -345,9 +348,10 @@ export const bringOverRouter = {
 
   /** Drops what a Bot sorted, without keeping any of it. */
   leave: signedInProcedure
+    .input(z.object({ draft: z.number() }))
     .output(z.object({ left: z.literal(true) }))
-    .handler(async ({ context }) => {
-      await dropDraft(context.db, context.session.user.id);
+    .handler(async ({ context, input }) => {
+      await dropDraft(context.db, context.session.user.id, input.draft);
       return { left: true as const };
     }),
 };

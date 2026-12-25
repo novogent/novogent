@@ -46,7 +46,9 @@ export const bringOver: Catalog["bringOver"] = {
   why: {
     code: "Bot’un bilgisayarında kod çalıştırır. İşaretlemeden önce adımlarını oku.",
     repeats: "Açtığında kendi kendine çalışır.",
+    time: "Zamanı anlaşılamadı, yerine bu yazıldı. Açmadan önce doğru zamanı ayarla.",
     known: "Zaten biliniyor",
+    lost: "Bu zaten gelmiş olabilir.",
   },
   left: {
     memory: "Tutulmadı: bellek yanıt vermedi. Yeniden dene.",
@@ -70,6 +72,7 @@ export const bringOver: Catalog["bringOver"] = {
     text: "Yerleştirilemeyen metin",
     body: "{{name}} bunu ayırabilir. Satırları bu sayfada bulur ve burada seçersin.",
     sort: "{{name}} ayırsın",
+    first: "Önce işaretli satırları getir ya da işaretlerini kaldır.",
   },
   nothing: "Bu yanıtta getirilecek bir şey kalmadı.",
   bot: {
@@ -79,7 +82,9 @@ export const bringOver: Catalog["bringOver"] = {
   },
   keep_one: "{{count}} satırı getir",
   keep_other: "{{count}} satırı getir",
-  keepFailed: "Hiçbir şey getirilmedi. Bağlantıyı kontrol edip yeniden dene.",
+  keepFailed: "Getirilemedi. Bağlantıyı kontrol edip yeniden dene.",
+  keepCut:
+    "Bir kısmı geldikten sonra bağlantı koptu. Onu geri alıp yeniden başla ya da eksik kalanları işaretle.",
   count: {
     facts_one: "{{count}} bilgi",
     facts_other: "{{count}} bilgi",
