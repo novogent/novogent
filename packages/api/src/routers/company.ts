@@ -98,7 +98,13 @@ import {
   workPlaceSchema,
 } from "../schemas/work-place";
 import { appDesk } from "../apps/desk";
-import { personProcedure, protectedProcedure, signature, superadminProcedure } from "../index";
+import {
+  personProcedure,
+  protectedProcedure,
+  signature,
+  signedInOwnerProcedure,
+  superadminProcedure,
+} from "../index";
 import { botIdSchema } from "../schemas/bots";
 import {
   answerInputSchema,
