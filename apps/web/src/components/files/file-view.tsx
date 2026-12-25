@@ -58,6 +58,7 @@ import { openOnComputer } from "@/lib/desktop";
 import { orpc } from "@/utils/orpc";
 
 import { FileTile } from "./entries";
+import { FileComments } from "./file-comments";
 import {
   ActionPill,
   FileActions,
@@ -547,7 +548,9 @@ export function FilePane({
       </div>
       {/* Scrolled to its end, the page scrolls on, so what stands under the pane comes into view. */}
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-5">
-        <Reader key={entry.path} file={entry} />
+        <FileComments key={entry.path} path={entry.path}>
+          <Reader file={entry} />
+        </FileComments>
         <div className="mt-3.5 flex items-center gap-2">
           <Button
             variant="primary"
@@ -683,7 +686,9 @@ export function FileView({ path }: { path: string }) {
               {editing ? (
                 <TextEditor path={path} onDone={() => setEditing(false)} />
               ) : (
-                <Reader key={path} file={entry} />
+                <FileComments key={path} path={path}>
+                  <Reader file={entry} />
+                </FileComments>
               )}
             </div>
             {showHistory ? <FileHistory path={path} /> : null}

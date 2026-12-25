@@ -1,5 +1,5 @@
 import { DRAFT_MAX_CHARS } from "@novogent/api/schemas/drafts";
-import { syncedDrafts, type DraftAccount } from "@novogent/core";
+import { MAX_QUOTES, syncedDrafts, type DraftAccount, type DraftQuote } from "@novogent/core";
 import { useSyncedDraft } from "@novogent/core/queries";
 
 import { client, parting } from "@/utils/orpc";
@@ -26,3 +26,23 @@ function watchPage(front: () => void): () => void {
 /** The unsent message of a chat, topic or group, kept on this device and in the person's account. */
 export const useDraft = (chat: string, brought?: string) =>
   useSyncedDraft(drafts, watchPage, chat, brought);
+
+/**
+ * Moves the quotes `which` picks from one unsent message to the end of another; false, with nothing
+ * moved, when the other has no room for them.
+ */
+export async function moveQuotes(
+  from: string,
+  to: string,
+  which: (quote: DraftQuote) => boolean,
+): Promise<boolean> {
+  await drafts.pull(to);
+  const here = drafts.read(from);
+  const there = drafts.read(to);
+  const moved = here.quotes.filter(which);
+  if (there.quotes.length + moved.length > MAX_QUOTES) return false;
+  if (!moved.length) return true;
+  drafts.write(to, { ...there, quotes: [...there.quotes, ...moved] });
+  drafts.write(from, { ...here, quotes: here.quotes.filter((quote) => !which(quote)) });
+  return true;
+}

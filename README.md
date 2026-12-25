@@ -193,7 +193,7 @@ A Bot's reply can carry more than text:
 
 - **A board.** Bots take tasks like teammates, comment on them and say what blocks them. You add, assign and move tasks, and see what waits for you.
 - **Routines.** Each Bot runs its own on a schedule, from a ready pick or your own words, with a calendar, a run history and a webhook to start one.
-- **Files.** The company's working folder with preview, editing, search, history and undo, and the files Bots handed over.
+- **Files.** The company's working folder with preview, editing, search, history and undo, and the files Bots handed over. Comment on the words, page, cells or spot that should change and send all comments to a Bot in one message.
 
 <table>
   <tr>

@@ -39,9 +39,9 @@ const fixtures = useDevelopmentBots();
 // renames, moves, deletes and undoes; nothing outside the folder is reachable; a project kept in
 // git shows a file's history; a file a Bot handed over in its chat shows in the list of what Bots
 // handed over; each Bot's own folder is a place, filtered by kind and date, shown as a grid and
-// previewed beside the list from 1280 px; and a workbook, a Word document, a web page, a drawing
-// and JSON open in their readers. Elements are found by id, name and data attributes, never by
-// translated text.
+// previewed beside the list from 1280 px; comments on words and pages of files go to a Bot in one
+// message; and a workbook, a Word document, a web page, a drawing and JSON open in their readers.
+// Elements are found by id, name and data attributes, never by translated text.
 
 test.describe.configure({ mode: "serial", timeout: 300_000 });
 
@@ -436,6 +436,69 @@ test("a file's history shows in a project kept in git, and the list shows what B
       timeout: 60_000,
     });
   });
+});
+
+test("comments on words and on a PDF's page go to the Bot in one message, which says what changed since", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const words = `comment-${tag}.txt`;
+  const pages = `comment-${tag}.pdf`;
+  const inBot = `bots/${fixtures.ada}/smoke-comments-${tag}`;
+  const local = join(workingFolder(), inBot);
+  mkdirSync(local, { recursive: true });
+  writeFileSync(join(local, words), "Ship on Monday.\nTell the shop first.\n");
+  writeFileSync(join(local, pages), pdfWithPages(3));
+  const note = page.locator("[data-draft-kept]");
+
+  await page.goto(`/files/view?path=${encodeURIComponent(`${inBot}/${words}`)}`);
+  const text = page.locator("pre[data-text]");
+  await expect(text).toBeVisible({ timeout: 60_000 });
+  await text.evaluate((element) => {
+    const run = element.firstChild;
+    if (!run) throw new Error("no words to select");
+    const range = document.createRange();
+    range.setStart(run, 8);
+    range.setEnd(run, 14);
+    document.getSelection()?.removeAllRanges();
+    document.getSelection()?.addRange(range);
+  });
+  await page.locator('[data-action="comment-selection"]').click();
+  await expect(note).toBeFocused();
+  await note.fill(`Make it Friday ${tag}`);
+  await page.locator("[data-quote-done]").click();
+  await expect(page.locator('[data-comments-waiting="1"]')).toBeVisible();
+  const found = await scanAccessibility(page);
+  expect(found, describeViolations(found)).toEqual([]);
+
+  await page.goto(`/files/view?path=${encodeURIComponent(`${inBot}/${pages}`)}`);
+  await expect(page.locator('canvas[data-pdf-page="1"]')).toBeVisible({ timeout: 60_000 });
+  await page.locator("[data-pdf-next]").click();
+  await expect(page.locator('canvas[data-pdf-page="2"]')).toBeVisible();
+  await page.locator('[data-action="comment"]').click();
+  await note.fill(`Larger title ${tag}`);
+  await page.locator("[data-quote-done]").click();
+
+  writeFileSync(join(local, words), "A new first line.\nShip on Monday.\n");
+  await page.locator('[data-action="to-message"]').click();
+  await expect(page.locator("[data-quote-chip]")).toHaveCount(2, { timeout: 60_000 });
+  const sending = page.waitForRequest((request) => request.url().endsWith("/rpc/bots/send"));
+  await page.locator('form:has(#composer) button[type="submit"]').click();
+  const sent = (await sending).postData() ?? "";
+  expect(sent).toContain(`${inBot}/${words}\`, line 1.`);
+  expect(sent).toContain("> Monday");
+  expect(sent.split("The file has changed since then"), "only the first file changed").toHaveLength(
+    2,
+  );
+  expect(sent).toContain(`${inBot}/${pages}\`, page 2 of 3.`);
+  await expect(page.locator("[data-quote-chip]")).toHaveCount(0);
+
+  const mine = page.locator('[data-role="user"]').filter({ hasText: `Larger title ${tag}` });
+  await expect(mine.locator("[data-sent-mark]")).toHaveCount(2, { timeout: 60_000 });
+  await mine.locator('[data-sent-mark="2"] button').click();
+  await expect(page.locator('canvas[data-pdf-page="2"]')).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('[data-sent-pin="2"]')).toBeVisible();
+  rmSync(local, { recursive: true, force: true });
 });
 
 test("a Bot's own folder, filters by kind and date, the grid, the preview and a reader for each kind", async ({
