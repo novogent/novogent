@@ -458,6 +458,14 @@ test("the wide frame: the rail opens pages, Ctrl+B folds the list to faces, Wait
   await expect(card).toHaveCount(0);
   await expect(workspace).toBeFocused();
 
+  // Over More the rail says that the connection is gone, and nothing once it is back.
+  const connection = rail.locator("[data-connection]");
+  await expect(connection).toHaveCount(0);
+  await page.context().setOffline(true);
+  await expect(connection).toBeVisible({ timeout: 30_000 });
+  await page.context().setOffline(false);
+  await expect(connection).toHaveCount(0, { timeout: 30_000 });
+
   // Folded, the list keeps each Bot's face, links included; the fold is kept with the person.
   const folded = saved(page);
   await page.locator("body").press("Control+b");
