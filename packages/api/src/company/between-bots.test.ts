@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 
 import { botAction } from "@novogent/db/schema/actions";
+import { personalLook } from "@novogent/db/schema/routine-help";
 import { workUsage } from "@novogent/db/schema/work-usage";
 import { z } from "zod";
 
@@ -129,4 +130,14 @@ test("the company's list leaves out a private chat and names the card a question
     ],
   );
   assert.deepEqual((await read([bora])).talks, []);
+});
+
+test("what another person's look tried to ask stays out of the company's list", async (t) => {
+  const { read, db, ada, bora } = await setup(t);
+  await db.insert(personalLook).values({ userId: "mert", botId: ada, routineId: "look-1" });
+  const { talks } = await read([ada, bora]);
+  assert.deepEqual(
+    talks.map(({ message }) => message),
+    ["c1?"],
+  );
 });

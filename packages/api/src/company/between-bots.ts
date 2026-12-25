@@ -1,5 +1,8 @@
+import { personalLook } from "@novogent/db/schema/routine-help";
+import { workUsage } from "@novogent/db/schema/work-usage";
 import type { teammates } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
+import { inArray } from "drizzle-orm";
 
 import type { Access } from "../access/access";
 import { seesCard } from "../access/filters";
@@ -138,6 +141,34 @@ async function talksOfCard(source: Reader, id: string, now: number): Promise<Bet
   return { ...(await wordsAt(source, places, now)), next: null };
 }
 
+type Call = Awaited<ReturnType<typeof teammateCalls>>["rows"][number];
+
+/**
+ * Whether a run was another person's look, whose words come from their mail. A run the record does
+ * not name yet counts as one while its Bot has such a look.
+ */
+async function othersLooksAmong(
+  source: Reader,
+  rows: readonly Call[],
+): Promise<(row: Call) => boolean> {
+  const { access, db } = source;
+  const looks = (await db.select().from(personalLook)).filter(
+    ({ userId }) => userId !== access.person?.id,
+  );
+  const sessions = rows.flatMap(({ botId, session, card }) =>
+    session && !card && looks.some((look) => look.botId === botId) ? [session] : [],
+  );
+  if (sessions.length === 0) return () => false;
+  await refreshWorkUsage(source);
+  const runs = await db.select().from(workUsage).where(inArray(workUsage.sessionId, sessions));
+  return ({ botId, session }) => {
+    const run = runs.find((each) => each.botId === botId && each.sessionId === session);
+    return looks.some(
+      (look) => look.botId === botId && (run === undefined || run.workId === look.routineId),
+    );
+  };
+}
+
 /** Which calls the reader may see: a card's by the card, a routine's by its Bot, a chat's own. */
 function placesFor(source: Reader) {
   const { access } = source;
@@ -152,7 +183,8 @@ function placesFor(source: Reader) {
     cards.set(id, known);
     return known;
   };
-  return async (rows: Awaited<ReturnType<typeof teammateCalls>>["rows"]): Promise<Place[]> => {
+  return async (rows: readonly Call[]): Promise<Place[]> => {
+    const ofLook = await othersLooksAmong(source, rows);
     const chats = new Map<string, Set<string>>();
     for (const { botId, session, unattended } of rows)
       if (session && !unattended && access.person && access.may(botId, "message"))
@@ -162,14 +194,17 @@ function placesFor(source: Reader) {
       if (access.person)
         own.set(botId, await ownSessions(source, botId, access.person.id, sessions));
     const places = await Promise.all(
-      rows.map(async ({ botId, session, call, card: cardId, unattended }) => {
+      rows.map(async (row) => {
+        const { botId, session, call, card: cardId, unattended } = row;
         if (!session || !call) return [];
         const place = { botId, session, call };
         if (cardId) {
           const card = await cardOf(cardId);
           return card ? [{ ...place, card }] : [];
         }
-        const mine = unattended ? access.may(botId, "assign") : own.get(botId)?.has(session);
+        const mine = unattended
+          ? access.may(botId, "assign") && !ofLook(row)
+          : own.get(botId)?.has(session);
         return mine ? [{ ...place, card: null }] : [];
       }),
     );
