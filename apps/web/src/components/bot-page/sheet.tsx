@@ -74,13 +74,15 @@ export function Sheet({
           <div aria-hidden className="flex h-5.5 shrink-0 items-center justify-center">
             <span className="h-1.25 w-9 rounded-full bg-fill-3 min-[900px]:hidden" />
           </div>
-          <div className="flex shrink-0 items-center gap-2 ps-5 pe-4 pb-2.5 min-[900px]:gap-3 min-[900px]:px-7 min-[900px]:pb-3">
+          <div
+            className={`flex shrink-0 gap-2 ps-5 pe-4 pb-2.5 min-[900px]:gap-3 min-[900px]:px-7 min-[900px]:pb-3 ${description ? "items-start" : "items-center"}`}
+          >
             <div className="min-w-0 flex-1">
               <h2 id={titleId} className="font-heading text-headline text-balance">
                 {title}
               </h2>
               {description ? (
-                <p id={descriptionId} className="mt-0.5 text-subhead text-ink-2">
+                <p id={descriptionId} className="mt-0.5 text-subhead text-pretty text-ink-2">
                   {description}
                 </p>
               ) : null}

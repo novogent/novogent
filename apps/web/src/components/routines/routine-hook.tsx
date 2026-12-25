@@ -343,7 +343,7 @@ function TrialSheet({
         <Field
           label={t("routines.hook.trial.sample")}
           labelFor={sampleId}
-          hint={t("routines.hook.trial.sampleHint")}
+          note={t("routines.hook.trial.sampleHint")}
         >
           <Textarea
             id={sampleId}
@@ -437,14 +437,14 @@ function HookSheet({
             }))}
             onChange={form.setSigner}
           />
-          <p className="px-1 text-footnote text-pretty text-ink-2">
+          <p className="px-4 text-footnote text-pretty text-ink-2">
             {t(`routines.hook.signerHints.${signer}`)}
           </p>
         </Field>
         <Field
           label={t("routines.hook.sheet.events")}
           labelFor={eventsId}
-          hint={t("routines.hook.sheet.eventsHint")}
+          note={t("routines.hook.sheet.eventsHint")}
         >
           <Input
             id={eventsId}
@@ -459,7 +459,7 @@ function HookSheet({
         <Field
           label={t("routines.hook.sheet.secret")}
           labelFor={secretId}
-          hint={current ? t("routines.hook.sheet.secretKeep") : t("routines.hook.sheet.secretHint")}
+          note={current ? t("routines.hook.sheet.secretKeep") : t("routines.hook.sheet.secretHint")}
         >
           <Input
             id={secretId}

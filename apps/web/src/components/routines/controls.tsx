@@ -8,19 +8,22 @@ import { lineKey } from "@/lib/arrow-keys";
 
 /**
  * A labelled part of a form, its label set like the shared field's. `labelFor` ties the label to
- * one control; a group names itself. The form spaces one part from the next.
+ * one control; a group names itself. The form spaces one part from the next. `hint` is a few words at
+ * the label's end; a sentence goes in `note`, under the control.
  */
 export function Field({
   label,
   labelFor,
   labelId,
   hint,
+  note,
   children,
 }: {
   label: string;
   labelFor?: string;
   labelId?: string;
   hint?: ReactNode;
+  note?: string;
   children: ReactNode;
 }) {
   return (
@@ -38,6 +41,7 @@ export function Field({
         {hint}
       </div>
       {children}
+      {note ? <p className="px-4 text-footnote text-pretty text-ink-2">{note}</p> : null}
     </section>
   );
 }
