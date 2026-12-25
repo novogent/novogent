@@ -53,6 +53,14 @@ class Account(BaseModel):
     profile: str = Field(min_length=1, max_length=200)
 
 
+class Learn(Account):
+    # Tried before anything is saved, so a mistyped one leaves the address in use as it was.
+    mailbox: str = Field(min_length=3, max_length=320)
+    password: str = Field(min_length=1, max_length=1000)
+    imap: str = Field(min_length=1, max_length=300)
+    smtp: str = Field(min_length=1, max_length=300)
+
+
 class Look(Account):
     address: str = Field(max_length=320)
     receiver: str = Field(min_length=1, max_length=300)
@@ -98,16 +106,22 @@ class Trouble(Exception):
 _adapters: dict[str, tuple[tuple, object]] = {}
 
 
+def _channel():
+    """The settings of the email channel, which has to be off: two readers of a mailbox would both answer."""
+    from gateway.config import Platform, PlatformConfig, load_gateway_config
+
+    config = load_gateway_config().platforms.get(Platform.EMAIL)
+    if config is not None and config.enabled:
+        raise Trouble("channel")
+    return config or PlatformConfig()
+
+
 def _adapter(profile: str):
     """The channel's own connection to the profile's mailbox, while the channel itself is off."""
-    from gateway.config import Platform, PlatformConfig, load_gateway_config
     from gateway.platforms._shared import get_scoped_secret
     from plugins.platforms.email.adapter import EmailAdapter, check_email_requirements
 
-    config = load_gateway_config().platforms.get(Platform.EMAIL)
-    # Two readers of one mailbox would both answer.
-    if config is not None and config.enabled:
-        raise Trouble("channel")
+    config = _channel()
     if not check_email_requirements():
         raise Trouble("missing")
     account = tuple(
@@ -117,7 +131,7 @@ def _adapter(profile: str):
     known = _adapters.get(profile)
     # Hermes writes the address to its log each time it makes one.
     if known is None or known[0] != account:
-        known = _adapters[profile] = (account, EmailAdapter(config or PlatformConfig()))
+        known = _adapters[profile] = (account, EmailAdapter(config))
     return known[1]
 
 
@@ -229,6 +243,21 @@ def is_proven(mail: Message, sender: str, receiver: str) -> bool:
     return not any(re.match(r"\s*dmarc\s*=\s*fail\b", clause, re.IGNORECASE) for clause in first)
 
 
+def is_meant(mail: Message, sender: str, receiver: str, address: str) -> bool:
+    """Whether the writer sent a proven mail to this address. Whoever got a signed mail can send the same
+    one on with its signature whole, but changes neither its signed To nor the server it comes from."""
+    from plugins.platforms.email.adapter import _ar_clauses, _verify_sender_authentication
+
+    if len(mail.get_all("To") or []) == 1 and address in _addresses(mail, ("To",)):
+        return True
+    first = _ar_clauses(" ".join(str(mail.get_all("Authentication-Results")[0]).split())) or [""]
+    straight = Message()
+    straight["Authentication-Results"] = ";".join(
+        [first[0], *(clause for clause in first[1:] if re.match(r"\s*spf\s*=", clause, re.IGNORECASE))]
+    )
+    return _verify_sender_authentication(straight, sender, authserv_id=receiver.strip().lower())[0]
+
+
 def _line(value: object, most: int) -> str:
     from plugins.platforms.email.adapter import _decode_header_value
 
@@ -252,7 +281,8 @@ def _head(uid: int, size: int, mail: Message, asked: Look, mailbox: str) -> dict
         "name": name[:120] if name and name != sender else None,
         "subject": _line(mail.get("Subject"), 300),
         "automated": is_automated(mail, sender),
-        "proven": is_proven(mail, sender, asked.receiver),
+        "proven": is_proven(mail, sender, asked.receiver)
+        and is_meant(mail, sender, asked.receiver, asked.address.lower()),
     }
 
 
@@ -345,6 +375,8 @@ def _text(mail: Message) -> str:
         return "\n".join(texts["text/plain"])
     page = "\n".join(texts["text/html"])
     page = re.sub(r"<(style|script|head|title)\b.*?</\1\s*>", "", page, flags=re.IGNORECASE | re.DOTALL)
+    # Hermes drops these tags without a line break, which would hide where the forwarded part begins.
+    page = re.sub(r"</?(?:div|tr|li|h[1-6]|table|ul|ol|hr)\b[^>]*>", "\n", page, flags=re.IGNORECASE)
     # A quote loses its mark with its tag.
     return _strip_html(re.sub(r"<blockquote[^>]*>", "\n&gt; ", page, flags=re.IGNORECASE))
 
@@ -450,11 +482,13 @@ def _send(asked: Send) -> dict:
     return {"trouble": None, "sent": True, "id": str(mail["Message-ID"])}
 
 
-def _learn(asked: Account) -> dict:
+def _learn(asked: Learn) -> dict:
     """Signs in both ways and finds the name the receiving server signs its checks with."""
-    from plugins.platforms.email.adapter import _domain_of
+    from plugins.platforms.email.adapter import EmailAdapter, _domain_of
 
-    adapter = _adapter(asked.profile)
+    adapter = EmailAdapter(_channel())
+    adapter._address, adapter._password = asked.mailbox, asked.password
+    adapter._imap_host, adapter._smtp_host = asked.imap, asked.smtp
     with _Inbox(adapter):
         pass
     _smtp(adapter).close()
@@ -510,7 +544,7 @@ def _or_away(work) -> dict:
 
 
 @router.post("/learn")
-async def learn(asked: Account) -> dict:
+async def learn(asked: Learn) -> dict:
     return await _run(asked.profile, lambda: _or_away(lambda: _learn(asked)))
 
 

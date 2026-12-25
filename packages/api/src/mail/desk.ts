@@ -37,7 +37,7 @@ const THREADED_MS = 90 * DAY;
 const KEPT_MAX = 500;
 const LINK_MS = DAY;
 const LINKS_AN_HOUR = 5;
-/** What a mail server takes in one text; a longer answer ends with the link to the chat. */
+/** How much of an answer goes into its mail; the link to the chat stands below it. */
 const ANSWER_MAX = 100_000;
 
 export type MailboxRow = typeof botMailbox.$inferSelect;
@@ -229,7 +229,9 @@ export class MailDesk {
       return;
     }
     const rows: (typeof botMail.$inferInsert)[] = [];
-    for (const head of looked.mails) rows.push(await this.judged(box, looked.validity, head, rows));
+    for (const head of looked.mails)
+      if (!(await this.isCopy(box.botId, head, rows)))
+        rows.push(await this.judged(box, looked.validity, head, rows));
     await this.db.transaction(async (tx) => {
       // Nothing for an address turned off or moved to another mailbox while it was read.
       const [still] = await tx
@@ -246,6 +248,35 @@ export class MailDesk {
     });
     await this.tidy(box.botId);
     if (rows.length > 0 || box.trouble !== null) this.changed();
+  }
+
+  /**
+   * Whether the Bot already got this very mail as work: it was moved in its mailbox, delivered
+   * twice, or sent on by somebody else who has it, whose copy bears the same proof.
+   */
+  private async isCopy(
+    botId: string,
+    { id, from, proven }: mailAddress.MailHead,
+    before: readonly (typeof botMail.$inferInsert)[],
+  ): Promise<boolean> {
+    if (!id || !proven) return false;
+    if (
+      before.some((mail) => mail.messageId === id && mail.sender === from && mail.state !== "kept")
+    )
+      return true;
+    const [held] = await this.db
+      .select({ id: botMail.id })
+      .from(botMail)
+      .where(
+        and(
+          eq(botMail.botId, botId),
+          eq(botMail.messageId, id),
+          eq(botMail.sender, from),
+          ne(botMail.state, "kept"),
+        ),
+      )
+      .limit(1);
+    return held !== undefined;
   }
 
   /** What becomes of a mail, by its head alone. `before` are those of the same look. */
@@ -403,6 +434,12 @@ export class MailDesk {
         await this.fail(mail, "work");
       return null;
     }
+    // Before the words are read, because reading them again keeps their files again.
+    const topic =
+      mail.topic ??
+      (await this.threadOf(mail, userId)) ??
+      (await this.sources.openTopic(userId, box.botId, plainSubject(mail.subject)));
+    if (!mail.topic) await this.set(mail, { topic });
     const taken = await this.sources.take(box, mail);
     // The look tells of a mailbox in trouble; the mail waits until it can be read again.
     if (taken.trouble !== null) {
@@ -417,12 +454,8 @@ export class MailDesk {
       .select({ name: user.name })
       .from(user)
       .where(eq(user.id, userId));
-    const topic =
-      (await this.threadOf(mail, userId)) ??
-      (await this.sources.openTopic(userId, box.botId, plainSubject(mail.subject)));
     return this.set(mail, {
       state: "working",
-      topic,
       delivery: this.sources.deliveryId(),
       given: mailTurn({ id: mail.id, subject: mail.subject, by: person?.name ?? "" }, taken.mail),
     });
@@ -478,7 +511,10 @@ export class MailDesk {
       return this.fail(mail, "unsent");
     const [box] = await this.db.select().from(botMailbox).where(eq(botMailbox.botId, botId));
     if (!box) return;
-    const { name, text } = await this.sources.letter({ userId, botId, topic }, answer.reply);
+    const { name, text } = await this.sources.letter(
+      { userId, botId, topic },
+      answer.reply.slice(0, ANSWER_MAX),
+    );
     const sending = await this.set(mail, { state: "sending", given: null });
     const sent = await this.sources
       .send(botId, {
@@ -486,7 +522,7 @@ export class MailDesk {
         name,
         to: mail.sender,
         subject: answerSubject(mail.subject).slice(0, 380),
-        text: text.slice(0, ANSWER_MAX),
+        text,
         key: answerKey(delivery),
         answers: mail.messageId,
         thread: mail.thread,
@@ -540,12 +576,6 @@ export class MailDesk {
           set: { ...box, trouble: null, lookedAt: null },
         });
     });
-    this.changed();
-  }
-
-  /** Records that a setup went wrong for an address that is in use. */
-  async trouble(botId: string, trouble: NonNullable<MailboxRow["trouble"]>): Promise<void> {
-    await this.db.update(botMailbox).set({ trouble }).where(eq(botMailbox.botId, botId));
     this.changed();
   }
 

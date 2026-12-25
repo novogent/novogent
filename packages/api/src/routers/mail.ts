@@ -26,7 +26,6 @@ import {
   mailRefusalSchema,
   myMailSchema,
   setUpMailSchema,
-  type MailRefusal,
 } from "../schemas/mail";
 
 const okSchema = z.object({ ok: z.boolean() });
@@ -103,25 +102,15 @@ export const mailRouter = {
         throw errors.MAIL_REFUSED({ data: { reason: "taken" } });
       if (await readsAsChannel(context, mailbox))
         throw errors.MAIL_REFUSED({ data: { reason: "channel" } });
-      const before = await desk.box(botId);
       const { trouble, receiver } = await runMailAction(
         context,
         botId,
         { op: "setUp", mailbox, password, imap, smtp },
         signal,
       );
-      const reason: MailRefusal | null = trouble ?? (receiver ? null : "receiver");
-      if (reason || !receiver) {
-        // The profile holds the new account now; one that does not work must not stay behind the
-        // address of another mailbox.
-        if (before?.mailbox === mailbox) {
-          if (trouble) await desk.trouble(botId, trouble);
-        } else if (trouble !== "channel") {
-          await runMailAction(context, botId, { op: "clear" });
-          if (before) await desk.dropBox(botId);
-        }
-        throw errors.MAIL_REFUSED({ data: { reason: reason ?? "receiver" } });
-      }
+      // Nothing was saved then, so an address in use goes on as it was.
+      if (trouble || !receiver)
+        throw errors.MAIL_REFUSED({ data: { reason: trouble ?? "receiver" } });
       await desk.keepBox({
         botId,
         address,

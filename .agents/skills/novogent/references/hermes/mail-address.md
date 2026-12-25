@@ -14,8 +14,8 @@ The mailbox's sign-in is Hermes's own `EMAIL_*` settings in the Bot's profile, w
 
 Every one takes `profile` and answers `trouble`: null, `signIn`, `unreachable`, `channel` or `missing`.
 
-- `POST /mail/learn` signs in both ways and finds the name the mailbox's server signs its checks of senders with (`receiver`), or null while no mail in the mailbox shows it.
-- `POST /mail/look` (`address`, `receiver`, `validity` and `after`, the mailbox's numbering and the last mail looked at) gives the heads of at most 25 newer mails to that address, each with `automated` and `proven`. Without `after` it only says where the mailbox stands, so older mail is never worked on.
+- `POST /mail/learn` (`mailbox`, `password`, `imap`, `smtp`) runs before the account is saved, so a refused one changes nothing. It signs in both ways and finds the name the mailbox's server signs its checks of senders with (`receiver`), or null while no mail in the mailbox shows it.
+- `POST /mail/look` (`address`, `receiver`, `validity` and `after`, the mailbox's numbering and the last mail looked at) gives the heads of at most 25 newer mails to that address, each with `automated` and `proven`. A proven mail also names the address in its one To line or comes straight from the sender's own server (an aligned SPF pass), because anybody who got a signed mail can send the same one on. Without `after` it only says where the mailbox stands, so older mail is never worked on.
 - `POST /mail/take` (`uid`, `receiver`, `sender`) checks one mail again and gives what the person wrote apart from what they forwarded. Its files go into Hermes's document cache.
 - `POST /mail/send` sends one plain-text mail to one address in its thread. An error after the mail was handed over leaves open whether it went, so nobody repeats the call.
 - `POST /mail/delete` moves one mail to the mailbox's own bin and says whether there was one.

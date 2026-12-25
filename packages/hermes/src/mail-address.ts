@@ -108,27 +108,28 @@ export interface MailAccount {
 }
 
 /**
- * Puts the mailbox's account into the profile, with Hermes's own email channel left off, signs in
- * both ways and finds the name its mail server signs with. A null `receiver` means that no sender
- * could be told from a forger, so the address may not be used yet.
+ * Signs in to the mailbox both ways, finds the name its mail server signs with and only then puts
+ * the account into the profile, with Hermes's own email channel left off. A null `receiver` means
+ * that no sender could be told from a forger; then, as with any trouble, the profile is unchanged.
  */
 export async function setUpMailbox(
   hub: HermesHub,
   profile: string,
   { mailbox, password, imap, smtp }: MailAccount,
 ): Promise<z.infer<typeof learnedSchema>> {
-  const channel = (await readPlatforms(hub, profile)).find(({ id }) => id === EMAIL);
-  if (channel?.enabled && channel.configured) return { trouble: "channel" };
-  await savePlatform(hub, profile, EMAIL, {
-    enabled: false,
-    env: {
-      EMAIL_ADDRESS: mailbox,
-      EMAIL_PASSWORD: password,
-      EMAIL_IMAP_HOST: imap,
-      EMAIL_SMTP_HOST: smtp,
-    },
-  });
-  return ask(hub.api, "learn", profile, {}, learnedSchema);
+  const account = { mailbox, password, imap, smtp };
+  const learned = await ask(hub.api, "learn", profile, account, learnedSchema);
+  if (learned.trouble === null && learned.receiver)
+    await savePlatform(hub, profile, EMAIL, {
+      enabled: false,
+      env: {
+        EMAIL_ADDRESS: mailbox,
+        EMAIL_PASSWORD: password,
+        EMAIL_IMAP_HOST: imap,
+        EMAIL_SMTP_HOST: smtp,
+      },
+    });
+  return learned;
 }
 
 /** Takes the account out of the profile; one that the email channel uses by now stays. */

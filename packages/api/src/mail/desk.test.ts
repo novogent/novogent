@@ -24,6 +24,8 @@ let answer: teammates.TeammateAnswer;
 let may: boolean;
 let ready: "go" | "held";
 let sending: "sent" | "breaks";
+let opens: boolean;
+let reads: number;
 let turns: MailTurn[];
 let sent: mailAddress.OutgoingMail[];
 let desk: MailDesk;
@@ -54,6 +56,8 @@ beforeEach(async () => {
   may = true;
   ready = "go";
   sending = "sent";
+  opens = true;
+  reads = 0;
   turns = [];
   sent = [];
   let topics = 0;
@@ -66,7 +70,10 @@ beforeEach(async () => {
       last: inbox.length,
       mails: box.lastUid === null ? [] : inbox.filter(({ uid }) => uid > (box.lastUid ?? 0)),
     }),
-    take: async () => ({ trouble: null, mail: taken }),
+    take: async () => {
+      reads += 1;
+      return { trouble: null, mail: taken };
+    },
     send: async (_botId, mail) => {
       if (sending === "breaks") throw new Error("The connection broke");
       sent.push(mail);
@@ -75,7 +82,10 @@ beforeEach(async () => {
     may: async () => may,
     ready: async () => ready,
     holds: async () => true,
-    openTopic: async () => `topic-${(topics += 1)}`,
+    openTopic: async () => {
+      if (!opens) throw new Error("Hermes is away");
+      return `topic-${(topics += 1)}`;
+    },
     work: async (turn) => {
       turns.push(turn);
       return answer;
@@ -200,6 +210,27 @@ test("a mail waits while its Bot is held", async () => {
   at += MINUTE;
   await desk.round();
   assert.equal(sent.length, 1);
+});
+
+test("the same mail is worked on once, however often it comes", async () => {
+  await comes({ id: "<one@out.test>" }, { id: "<one@out.test>" });
+  await comes({ id: "<one@out.test>" });
+  assert.equal(sent.length, 1);
+  assert.deepEqual(await listed(), []);
+  // One that proves nothing hides no real mail behind its id.
+  await comes({ id: "<two@out.test>", proven: false });
+  await comes({ id: "<two@out.test>" });
+  assert.equal(sent.length, 2);
+});
+
+test("a mail's files are read once its chat is open", async () => {
+  opens = false;
+  await comes({});
+  assert.deepEqual([reads, turns], [0, []]);
+  opens = true;
+  at += MINUTE;
+  await desk.round();
+  assert.deepEqual([reads, sent.length], [1, 1]);
 });
 
 test("an answer that may have gone is not sent again, and the person is told", async () => {

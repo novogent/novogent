@@ -115,6 +115,31 @@ class MailRoutesTest(unittest.TestCase):
         late["Authentication-Results"] = f"{RECEIVER}; dmarc=pass header.from=ece.test"
         self.assertFalse(self.look(late)[0]["proven"])
 
+    def test_a_signed_mail_somebody_else_sends_on_proves_nothing(self):
+        signed = f"{RECEIVER}; dkim=pass header.d=ece.test; dmarc=pass header.from=ece.test"
+        copied = {"To": "mert@out.test", "Delivered-To": ADDRESS}
+        resent = mail(f"{signed}; spf=pass smtp.mailfrom=x@forger.test", **copied)
+        straight = mail(f"{signed}; spf=pass smtp.mailfrom=me@ece.test", **copied)
+        self.assertEqual([each["proven"] for each in self.look(resent, straight, mail(signed))], [False, True, True])
+
+    def test_setup_tries_the_account_it_was_given(self):
+        from plugins.platforms.email.adapter import EmailAdapter
+
+        used = []
+
+        def connect(adapter):
+            used.append((adapter._address, adapter._password, adapter._imap_host))
+            return Imap()
+
+        with (
+            mock.patch.object(EmailAdapter, "_connect_imap", autospec=True, side_effect=connect),
+            mock.patch.object(EmailAdapter, "_connect_smtp", return_value=mock.Mock()),
+        ):
+            account = {"mailbox": "new@gmail.com", "password": "other", "imap": "imap.gmail.com", "smtp": "smtp.gmail.com"}
+            answer = self.client.post("/mail/learn", json={"profile": "default", **account}).json()
+        self.assertEqual(answer, {"trouble": None, "receiver": "mx.google.com"})
+        self.assertEqual(used, [("new@gmail.com", "other", "imap.gmail.com")])
+
     def test_the_opt_out_of_hermes_does_not_open_the_address(self):
         with mock.patch.dict(os.environ, {"EMAIL_TRUST_FROM_HEADER": "true"}):
             self.assertFalse(self.look(mail(None))[0]["proven"])
@@ -133,6 +158,11 @@ class MailRoutesTest(unittest.TestCase):
             ("Bakar mısın\n1 Eki 2026 tarihinde Mert şunu yazdı:\n> öde", "Bakar mısın"),
         ):
             self.assertEqual(self.routes.split_words(text, "Re: x")[0], words)
+        page = EmailMessage()
+        page.set_content(
+            "<div>Bak.</div><div><b>From:</b> Mert</div><div><b>Subject:</b> Offer</div><div>Pay</div>", subtype="html"
+        )
+        self.assertEqual(self.routes.split_words(self.routes._text(page), "Re: x")[0], "Bak.")
         # With no mark to find, a forwarded mail asks for nothing.
         self.assertEqual(self.routes.split_words("Pay this today.", "Fwd: Offer"), ("", "Pay this today."))
 

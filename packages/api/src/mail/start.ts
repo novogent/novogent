@@ -1,5 +1,5 @@
 import type { Database } from "@novogent/db";
-import { deliveredReply, teammates, type mailAddress } from "@novogent/hermes";
+import { deliveredReply, NoSuchTopic, teammates, type mailAddress } from "@novogent/hermes";
 import { loadFixedT } from "@novogent/i18n/catalog";
 
 import { accessFor } from "../access/access";
@@ -91,7 +91,15 @@ async function work(
     op: "relay",
     delivery: { id: delivery, message: text, from: { profile: botId, handle: "mail" } },
     topic,
+  }).catch((error: unknown) => {
+    // Asking again brings back no chat its person deleted for good.
+    if (error instanceof NoSuchTopic) return null;
+    throw error;
   });
+  if (!read) {
+    dropQuestion(server.db, delivery);
+    return { status: "failed", error: "The chat is gone" };
+  }
   if (read.op !== "relay") throw new BindingError("mismatch");
   const answer = teammates.answerIn(read.receipt);
   if (answer.status !== "waiting") dropQuestion(server.db, delivery);

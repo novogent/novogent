@@ -58,7 +58,7 @@ export const mail = {
     channel: "A Bot already answers this mailbox as a messaging app. Turn Email off there first.",
     missing: "The sign-in couldn’t be saved. Try again.",
     receiver:
-      "This mailbox doesn’t show yet who really sent a mail, so a forger could give the Bot work. Send one mail to it from another service, then try again. If it stays like this, take a mailbox of another service.",
+      "This mailbox doesn’t show yet who really sent a mail, so a forger could give the Bot work. Send it at least three mails from two different mail services, then try again. If it stays like this, take a mailbox of another service.",
     taken: "Another Bot already gets this mail. Choose another address.",
   },
   turnOff: {
@@ -146,7 +146,7 @@ export const mail = {
     },
     body: {
       unproven:
-        "Nothing started and nobody got an answer. If you sent it, your mail service gave no proof that it was you, so write from another address of yours. Otherwise somebody used your address.",
+        "Nothing started and nobody got an answer. If you sent it, put {{name}}’s address under To and send it again. If it was there already, your mail service gave no proof that it was you, so write from another address of yours. If you didn’t send it, somebody used your address.",
       unknown: "Send it again from an address you confirmed.",
       automated: "Nothing to do, unless you wrote it yourself. Then send it again as a new mail.",
       rights: "Ask an owner for the right to give this Bot work, then send it again.",

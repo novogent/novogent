@@ -60,7 +60,7 @@ export const mail: Catalog["mail"] = {
       "Bir Bot bu kutuya zaten mesajlaşma uygulaması olarak cevap veriyor. Önce orada E-postayı kapat.",
     missing: "Giriş bilgisi kaydedilemedi. Tekrar dene.",
     receiver:
-      "Bu kutu bir e-postayı gerçekte kimin gönderdiğini henüz göstermiyor, bu yüzden bir sahteci Bota iş verebilir. Kutuya başka bir hizmetten bir e-posta gönder, sonra tekrar dene. Böyle kalırsa başka bir hizmetin kutusunu kullan.",
+      "Bu kutu bir e-postayı gerçekte kimin gönderdiğini henüz göstermiyor, bu yüzden bir sahteci Bota iş verebilir. Kutuya iki farklı e-posta hizmetinden en az üç e-posta gönder, sonra tekrar dene. Böyle kalırsa başka bir hizmetin kutusunu kullan.",
     taken: "Bu e-postalar zaten başka bir Bota gidiyor. Başka bir adres seç.",
   },
   turnOff: {
@@ -150,7 +150,7 @@ export const mail: Catalog["mail"] = {
     },
     body: {
       unproven:
-        "Hiçbir iş başlamadı ve kimseye cevap gitmedi. Sen gönderdiysen e-posta hizmetin bunun senden geldiğini kanıtlamadı, başka bir adresinden yaz. Sen göndermediysen biri adresini kullandı.",
+        "Hiçbir iş başlamadı ve kimseye cevap gitmedi. Sen gönderdiysen {{name}} adlı Botun adresini Kime alanına yazıp yeniden gönder. Adres zaten oradaysa e-posta hizmetin bunun senden geldiğini kanıtlamadı, başka bir adresinden yaz. Sen göndermediysen biri adresini kullandı.",
       unknown: "Onayladığın bir adresten yeniden gönder.",
       automated:
         "Kendin yazmadıysan yapacak bir şey yok. Yazdıysan yeni bir e-posta olarak yeniden gönder.",
