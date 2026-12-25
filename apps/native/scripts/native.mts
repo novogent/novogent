@@ -74,12 +74,13 @@ async function prepare(system: System): Promise<void> {
     version: number;
   };
   // What the fingerprint leaves out or knows by its path alone, and the project still holds.
-  const hash = [await fingerprint(system), version, signer].join("\n");
+  const relay = process.env.NOVOGENT_RELAY ?? "";
+  const hash = [await fingerprint(system), version, signer, relay].join("\n");
   // `pod install` puts headers of React into the build folder, and only it brings them back.
   const whole = system === "android" || existsSync(join(app, "ios/build/rncore-facades"));
   const last = whole && existsSync(mark) ? readFileSync(mark, "utf8") : "";
   if (last === hash) return;
-  // Another version or certificate is a line in the project, which need not be compiled anew.
+  // Another version, certificate or relay is a line in the project, which need not be compiled anew.
   const clean = last.split("\n")[0] === hash.split("\n")[0] ? [] : ["--clean"];
   run(system, expo, ["prebuild", ...clean, "--platform", system]);
   writeFileSync(mark, hash);

@@ -255,6 +255,12 @@ if (unknown.length > 0) throw new Error(`Unknown option ${unknown.join(", ")}`);
 const specs = readdirSync(specsDir)
   .filter((file) => file.endsWith(".yaml"))
   .filter((file) => names.length === 0 || names.some((name) => file.includes(name)));
+// It sends through a relay to Apple, and its app has to be built with that relay's address.
+const throughApple = specs.indexOf("closed.yaml");
+if (throughApple >= 0 && !process.env.NOVOGENT_RELAY) {
+  specs.splice(throughApple, 1);
+  console.log("smoke native: closed is left out without NOVOGENT_RELAY");
+}
 if (specs.length === 0) throw new Error(`No native spec matches ${names.join(", ")}`);
 const everyDevice = !DEVICES.some((flag) => flags.has(flag));
 const wants = (flag: string) => everyDevice || flags.has(flag);
@@ -338,12 +344,17 @@ try {
     ...(wants("--android") ? [emulator] : []),
   ];
   let failed = 0;
+  let skipped = 0;
   for (const start of devices) {
     const device = await start();
     current = device;
     await device.install(built[device.system]);
     for (const address of Object.values(addresses)) await device.reach(new URL(address).port);
     for (const spec of specs) {
+      if (spec === "closed.yaml" && device.system !== "ios") {
+        skipped += 1;
+        continue;
+      }
       const name = basename(spec, ".yaml");
       // The spec before may have left code on offer, or the phone without a network.
       offers?.offer("none");
@@ -381,7 +392,7 @@ try {
     throw new Error(
       `The app asked a server it does not fit for ${[...new Set(strays)].join(", ")}`,
     );
-  const passed = devices.length * specs.length - failed;
+  const passed = devices.length * specs.length - failed - skipped;
   console.log(`smoke native: ${passed} passed, ${failed} failed; ${paths.dir}`);
   process.exitCode = failed === 0 ? 0 : 1;
 } catch (error) {

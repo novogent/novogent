@@ -1,0 +1,57 @@
+# A note on an iPhone while the app is closed, through the relay and Apple's development service. It
+# leaves this Mac, so the runner takes it only with NOVOGENT_RELAY set (tooling/e2e/README.md).
+appId: com.novogent.bot
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      notifications: unset
+- runFlow: parts/pair.yaml
+- openLink: novogent://settings/notifications
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "notifications-switch"
+    timeout: 20000
+- tapOn:
+    id: "notifications-switch"
+- tapOn:
+    text: "Allow|İzin Ver"
+    optional: true
+# The row stands only once the phone is signed up at the relay and at the server.
+- extendedWaitUntil:
+    visible:
+      id: "notifications-test"
+    timeout: 40000
+- takeScreenshot: closed-signed-up
+
+- stopApp
+- pressKey: home
+- evalScript: ${output.title = "Plan " + Date.now()}
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: raise
+      BOT: ada
+      TEXT: ${output.title}
+# The words are the server's own, so the phone decrypted them: Apple and the relay never have them.
+- swipe:
+    start: "50%,0%"
+    end: "50%,85%"
+- takeScreenshot: closed-note
+- extendedWaitUntil:
+    visible:
+      text: "(?s).*${output.title}.*"
+    timeout: 40000
+
+# A press opens what the note is about.
+- tapOn:
+    text: "(?s).*${output.title}.*"
+- extendedWaitUntil:
+    visible:
+      text: ".*Renew for a year.*"
+    timeout: 40000
+- takeScreenshot: closed-opened
