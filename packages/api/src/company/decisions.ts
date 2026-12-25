@@ -457,11 +457,17 @@ function copyGroup(row: Pick<Row, "kind" | "status" | "botId" | "topic" | "forUs
   return key && JSON.stringify([row.botId, row.topic, row.forUser, key]);
 }
 
-/** The waiting drafts of each message that several people get, the oldest first. */
+/**
+ * How many copies one answer settles at most: the turn that brings it repeats every call, and more
+ * of them would not fit the Bot's conversation. The next ones are a decision of their own.
+ */
+const COPIES_MAX = 30;
+
+/** By each waiting draft, the drafts of its message that one answer settles, the oldest first. */
 async function copiesOf(db: Reader, rows: Row[]): Promise<Map<string, Row[]>> {
   const bots = new Set(rows.flatMap((row) => (copyGroup(row) && row.botId ? [row.botId] : [])));
-  const groups = new Map<string, Row[]>();
-  if (bots.size === 0) return groups;
+  const byDraft = new Map<string, Row[]>();
+  if (bots.size === 0) return byDraft;
   const waiting = await db
     .select()
     .from(decision)
@@ -473,18 +479,24 @@ async function copiesOf(db: Reader, rows: Row[]): Promise<Map<string, Row[]>> {
       ),
     )
     .orderBy(asc(decision.createdAt), asc(decision.id));
+  const filling = new Map<string, Row[]>();
   for (const row of waiting) {
     const group = copyGroup(row);
-    if (group) groups.set(group, [...(groups.get(group) ?? []), row]);
+    if (!group) continue;
+    const open = filling.get(group);
+    const copies = open && open.length < COPIES_MAX ? open : [];
+    copies.push(row);
+    filling.set(group, copies);
+    byDraft.set(row.id, copies);
   }
-  return groups;
+  return byDraft;
 }
 
 async function viewsOf(db: Reader, rows: Row[]): Promise<DecisionView[]> {
   const work = await tasksOf(db, rows);
   const copies = await copiesOf(db, rows);
   const copiesIn = (row: Row): DecisionView["copies"] => {
-    const group = copies.get(copyGroup(row) ?? "") ?? [];
+    const group = copies.get(row.id) ?? [];
     return group.length > 1 ? group.map(({ id, title }) => ({ id, to: title ?? "" })) : null;
   };
   const people = await namesOf(
@@ -1613,8 +1625,7 @@ export class DecisionDesk extends CompanyDesk {
           .returning();
         if (goes) return { release: true as const, id };
         // People were told of the first copy of a message, and the others join its decision.
-        const group = made && copyGroup(made);
-        const copy = group ? ((await copiesOf(tx, [made])).get(group) ?? []).length > 1 : false;
+        const copy = made ? ((await copiesOf(tx, [made])).get(id) ?? []).length > 1 : false;
         return { release: false as const, id, fresh: !copy };
       },
       { behavior: "immediate" },
@@ -1673,7 +1684,7 @@ export class DecisionDesk extends CompanyDesk {
         const [row] = await tx.select().from(decision).where(eq(decision.id, id)).limit(1);
         if (row?.kind !== "draft" || row.botId !== profile) throw new DecisionNotFound(id);
         if (row.status !== "pending") throw new AlreadySettled(id);
-        const copies = (await copiesOf(tx, [row])).get(copyGroup(row) ?? "") ?? [row];
+        const copies = (await copiesOf(tx, [row])).get(row.id) ?? [row];
         for (const copy of copies)
           await tx
             .update(decision)
@@ -1974,7 +1985,8 @@ export class DecisionDesk extends CompanyDesk {
     userId: string | null = actor.kind === "person" ? actor.id : null,
   ): Promise<DecisionView> {
     let effects: RuleEffects = { opened: null, settled: [] };
-    let copies: string[] = [];
+    const copies: string[] = [];
+    const unanswered: string[] = [];
     const view = await this.settle(
       actor,
       input.id,
@@ -2021,10 +2033,11 @@ export class DecisionDesk extends CompanyDesk {
               : labelOf(row, input.choice) !== null;
         if (!allowed) throw new BadChoice(input.choice);
         const answer = { choice: input.choice, note: input.note || null };
-        if (input.copies?.length) {
+        if (row.kind === "draft") {
           // Only what still waits and is this same message; the rest were answered meanwhile.
-          const group = (await copiesOf(tx, [row])).get(copyGroup(row) ?? "") ?? [];
-          const shown = new Set(input.copies);
+          const group = (await copiesOf(tx, [row])).get(row.id) ?? [];
+          const shown = new Set([row.id, ...(input.copies ?? [])]);
+          unanswered.push(...group.filter(({ id }) => !shown.has(id)).map(({ id }) => id));
           for (const copy of group.filter(({ id }) => id !== row.id && shown.has(id))) {
             await tx
               .update(decision)
@@ -2053,6 +2066,8 @@ export class DecisionDesk extends CompanyDesk {
       registration,
     );
     for (const id of copies) this.afterSettled(id);
+    // People were told of the first copy alone, so what its answer left waiting is told now.
+    if (unanswered[0]) void this.tell(unanswered[0]);
     if (view.kind === "rule") {
       ruleDesk(this.db).settled();
       this.ruleChanged(effects);

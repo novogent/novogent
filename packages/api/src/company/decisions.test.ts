@@ -44,6 +44,7 @@ import { openShared } from "./shared";
 import { standingOwner } from "./owner-action";
 import { requirePermission, standingRows } from "./standing-permissions";
 import type { BotCaller } from "../context";
+import { startNotifications } from "../push/notifier";
 import { FROM_NOW_ON, OWN_ANSWER } from "../schemas/company";
 import { draftBasisOf } from "../schemas/draft-basis";
 
@@ -840,6 +841,56 @@ test("copies of one email are one decision, and only the copies shown get its an
   assert.equal(told.length, 1);
   assert.match(told[0]?.text ?? "", /a@example\.com[\s\S]*b@example\.com/);
   assert.equal(await mail("2", "b@example.com"), second, "the answered copy goes out");
+});
+
+test("a copy an answer left waiting is told of, and a long list of copies is answered in parts", async () => {
+  const { hermes } = fakeHermes();
+  const now = { at: Date.UTC(2026, 11, 3, 9) };
+  const company = desk(hermes, now);
+  const told: string[] = [];
+  const notifier = startNotifications({
+    db: store.db,
+    compose: () => null,
+    log: () => undefined,
+  } as unknown as Parameters<typeof startNotifications>[0]);
+  notifier.hear = async (moment) => {
+    if (moment.kind === "ask" && moment.fact.kind === "decision") told.push(moment.fact.decisionId);
+  };
+  const toldOf = async (count: number) => {
+    for (let tries = 0; tries < 100 && told.length < count; tries += 1)
+      await new Promise((done) => setTimeout(done, 10));
+    return told.length;
+  };
+  try {
+    const ids: string[] = [];
+    for (let at = 0; at < 31; at += 1) {
+      now.at += 1_000;
+      const { id } = await company.holdSend("ada", {
+        tool: "mcp__mail__send_email",
+        args: { to: `p${at}@example.com`, subject: "News", body: "We open on Monday." },
+        digest: at.toString(16).padStart(64, "0"),
+      });
+      ids.push(String(id));
+    }
+    const groups = (await listWaiting(store.db, null)).decisions.filter(({ id }) =>
+      ids.includes(id),
+    );
+    assert.deepEqual(
+      groups.map(({ copies }) => copies?.length ?? 1).toSorted((a, b) => a - b),
+      [1, 30],
+    );
+    assert.equal(await toldOf(2), 2, "the first copy, and the one that starts the next part");
+    // A notification answers one message; nobody was told of the ones behind it.
+    await company.answer(
+      { kind: "person", id: "u1" },
+      { id: ids[0] ?? "", choice: "send", via: "notification" },
+    );
+    assert.equal(await toldOf(3), 3);
+    assert.deepEqual(told, [ids[0], ids[30], ids[1]]);
+    await company.idle();
+  } finally {
+    notifier.stop();
+  }
 });
 
 test("a Bot says what its own waiting draft rests on, and nobody else's or a sent one", async () => {
