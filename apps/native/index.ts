@@ -48,4 +48,7 @@ AppRegistry.registerRunnable("main", (...given: Parameters<typeof draw>) => {
 AppRegistry.registerHeadlessTask("NovogentAnswer", () => async (press) => {
   await (await import("@/lib/push-start")).answerPress(press);
 });
+AppRegistry.registerHeadlessTask("NovogentStop", () => async (press) => {
+  await (await import("@/lib/stop-work")).stopWork(press);
+});
 void import("@/lib/push-start");

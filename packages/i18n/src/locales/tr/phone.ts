@@ -83,6 +83,11 @@ export const phone: Catalog["phone"] = {
       company: "İşler ve bütçe",
     },
   },
+  progress: {
+    channel: "Çalışan Bot’lar",
+    stopping: "Durduruluyor",
+    failed: "Durdurulamadı. Novogent’i aç",
+  },
   board: {
     choose: "Seç",
   },

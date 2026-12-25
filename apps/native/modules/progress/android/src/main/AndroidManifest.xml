@@ -1,0 +1,14 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+  <application>
+    <!-- The app's own distributor names no receiver, so each one in the app hears every push. -->
+    <receiver android:name=".ProgressReceiver" android:exported="false">
+      <intent-filter>
+        <action android:name="org.unifiedpush.android.connector.MESSAGE" />
+      </intent-filter>
+    </receiver>
+    <receiver android:name=".DismissReceiver" android:exported="false" />
+    <service android:name=".StopService" android:exported="false" />
+  </application>
+</manifest>

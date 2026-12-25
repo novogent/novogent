@@ -82,6 +82,12 @@ export const phone = {
       company: "Work and budget",
     },
   },
+  /** The quiet line on an Android phone while a Bot works for more than a minute. */
+  progress: {
+    channel: "Bots at work",
+    stopping: "Stopping",
+    failed: "Couldn’t stop. Open Novogent",
+  },
   board: {
     choose: "Choose",
   },

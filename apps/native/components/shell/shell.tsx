@@ -31,6 +31,7 @@ import { useAccountAppearance, useReaderZone } from "@/lib/preferences";
 import { NotificationsLayer } from "@/lib/push-layer";
 import { touched } from "@/lib/push-presence";
 import { useSession } from "@/lib/session";
+import { useWorkProgress } from "@/lib/work-progress";
 
 import { MenuList } from "./menu";
 import { ShellContext, type ShellState } from "./shell-context";
@@ -73,6 +74,7 @@ export function Shell({ children }: { children: ReactNode }) {
   useReaderZone(appearance, front);
   useCompanyZone();
   useCompanyLive();
+  useWorkProgress();
   const layout = useRosterLayout(roster, appearance);
   const [naming, setNaming] = useState<Naming | null>(null);
   const [listFilter, setListFilter] = useState<RosterFilter>("all");
