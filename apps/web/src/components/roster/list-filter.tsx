@@ -47,7 +47,8 @@ export function ListFilter({ density }: { density: Density }) {
           dot: "warning",
         },
       ]}
-      className={cn("flex-none px-4", roomy ? "pb-3" : "pb-3.5")}
+      // Its own side padding holds the focus ring, so the row keeps to the width of the list.
+      className={cn("mx-0 flex-none px-4", roomy ? "pb-3" : "pb-3.5")}
     />
   );
 }
