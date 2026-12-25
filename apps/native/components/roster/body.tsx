@@ -78,8 +78,8 @@ const NO_WORK_KEY = "novogent:roster:no-work";
 
 /**
  * Today's open tasks by name and how many are done, opening the board. Its place is kept while it
- * loads, unless there was nothing the last time: a card that came later would push the Bots away
- * from under a finger.
+ * loads, unless there was nothing the last time or the server does not answer: a card that came
+ * later would push the Bots away from under a finger.
  */
 export function TodayWork() {
   const { t } = useTranslation();
@@ -90,14 +90,25 @@ export function TodayWork() {
   const today = useTodaysWork(roster.now);
   const [emptyLast] = useState(() => storage.getItem(NO_WORK_KEY) !== null);
   const nothing = board.isSuccess ? !today : null;
+  const away = roster.status === "offline" || roster.status === "unreachable";
   useEffect(() => {
     if (nothing === null) return;
     if (nothing) storage.setItem(NO_WORK_KEY, "1");
     else storage.removeItem(NO_WORK_KEY);
   }, [nothing, storage]);
   if (!today)
-    return board.isPending && !emptyLast ? (
-      <View className="min-h-18 rounded-3xl bg-elevated shadow-card" />
+    return board.isPending && !emptyLast && !away ? (
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        className="min-h-18 flex-row items-center gap-3 rounded-3xl bg-elevated py-3.5 ps-3.5 pe-4 shadow-card"
+      >
+        <View className="size-11 rounded-xl bg-fill-2" />
+        <View className="flex-1 gap-2">
+          <View className="h-3 w-2/5 rounded-full bg-fill-2" />
+          <View className="h-2.5 w-3/5 rounded-full bg-fill-1" />
+        </View>
+      </View>
     ) : null;
   const line = today.line ?? t("board.offline");
   const { count } = today;

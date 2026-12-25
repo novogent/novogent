@@ -112,7 +112,7 @@ export function Row({
 }) {
   const large = useLargeText();
   const words = (
-    <View className={large ? "self-stretch" : "flex-1"}>
+    <View className="flex-1">
       <Text size="subhead" tone={danger ? "danger" : "ink"}>
         {title}
       </Text>
@@ -128,9 +128,8 @@ export function Row({
       {detail}
     </Text>
   ) : null;
-  const end = (
+  const marks = (
     <>
-      {trailing}
       {chosen ? <Icon icon={Check} /> : null}
       {opens ? (
         <Icon icon={I18nManager.isRTL ? ChevronLeft : ChevronRight} size={16} tone="ink-3" />
@@ -139,22 +138,22 @@ export function Row({
   );
   const content = large ? (
     <>
-      {leading || trailing || chosen || opens ? (
-        <View className="flex-row items-center gap-3 self-stretch">
-          {leading}
-          <View className="flex-1" />
-          {end}
-        </View>
-      ) : null}
-      {words}
+      {leading}
+      <View className="flex-row items-center gap-3 self-stretch">
+        {words}
+        {marks}
+      </View>
       {value}
+      {/* A control comes after the words that name it. */}
+      {trailing}
     </>
   ) : (
     <>
       {leading}
       {words}
       {value}
-      {end}
+      {trailing}
+      {marks}
     </>
   );
   const box = `min-h-12 px-4 py-2 ${
