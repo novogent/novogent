@@ -2,9 +2,11 @@
   <uses-permission android:name="android.permission.WAKE_LOCK" />
 
   <application>
-    <!-- The app's own distributor names no receiver, so each one in the app hears every push. -->
+    <!-- The app's own distributor names no receiver, so each one in the app hears every push. The
+         connector's receiver, which feeds NoteService in `modules/push`, stands down for any other
+         one above its own priority of -500: without this one's, the phone gets no address or note. -->
     <receiver android:name=".ProgressReceiver" android:exported="false">
-      <intent-filter>
+      <intent-filter android:priority="-500">
         <action android:name="org.unifiedpush.android.connector.MESSAGE" />
       </intent-filter>
     </receiver>
