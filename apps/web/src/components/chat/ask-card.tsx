@@ -9,6 +9,8 @@ import {
   receiptUndo,
   toggleChoice,
   answeredCard,
+  readableAnswer,
+  withFiles,
   type Receipt,
 } from "@novogent/core";
 import {
@@ -21,12 +23,14 @@ import {
   endedWords,
   questionTitle,
   useAnswerDraft,
+  useAnswerFiles,
   useAskAnswer,
   useTakeBack,
   valueAnswer,
   valueAskWords,
   waitsForManager,
   type AnswerPlace,
+  type FieldFiles,
   type RespondToAsk,
   type Written,
   type ValueAsk,
@@ -48,6 +52,8 @@ import {
 } from "@/components/for-you/ask-card";
 import { needKind } from "@/components/roster/row";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/shell/menu";
+
+import { AnswerWords } from "./answer-words";
 
 export { answeredHere, askHeading, askLabel, useTakeBack };
 
@@ -342,25 +348,38 @@ export function QuestionsForm({
   onSkip?: () => Promise<boolean>;
 }) {
   const { t } = useTranslation();
-  const valuesOf = ({ words }: Written) =>
-    Object.fromEntries(questions.map(({ id }) => [id, (words[id] ?? "").trim()]));
+  const valuesOf = ({ words, files }: Written) =>
+    Object.fromEntries(
+      questions.map(({ id }) => [
+        id,
+        withFiles(
+          (words[id] ?? "").trim(),
+          (files[id] ?? []).map(({ path }) => path),
+        ),
+      ]),
+    );
   const draft = useAnswerDraft(place, (written) => {
     const values = valuesOf(written);
     const said = questions.filter(({ id }) => values[id]);
     return questions.length > 1 ? answeredCard(said, values) : (values[said[0]?.id ?? ""] ?? "");
   });
+  const given = useAnswerFiles(draft.written, draft.change);
   const answers = draft.written.words;
   // A kept answer that is none of the choices was written in the person's own words.
   const [other, setOther] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(
       questions
-        .filter((each) => answers[each.id] && !offers(each, answers[each.id] ?? ""))
+        .filter(
+          (each) =>
+            (answers[each.id] && !offers(each, answers[each.id] ?? "")) ||
+            draft.written.files[each.id]?.length,
+        )
         .map(({ id }) => [id, true]),
     ),
   );
   const setAnswer = (id: string, value: string) =>
     draft.change((written) => ({ ...written, words: { ...written.words, [id]: value } }));
-  const ready = questionsReady(questions, answers);
+  const ready = questionsReady(questions, valuesOf(draft.written)) && !given.uploading;
   const several = questions.length > 1;
   const send = (values: Record<string, string>) =>
     void draft.send(() => onSend(questions.map(({ id }) => values[id] ?? "")));
@@ -390,9 +409,15 @@ export function QuestionsForm({
             value={answers[question.id] ?? ""}
             other={other[question.id] ?? question.choices.length === 0}
             disabled={busy !== null}
+            files={given.of(question.id)}
             onOther={(value) => {
               setOther((all) => ({ ...all, [question.id]: value }));
+              // Files go with a person's own words, so a choice picked instead leaves them out.
               if (value) setAnswer(question.id, "");
+              else {
+                const own = given.of(question.id);
+                for (const file of [...own.coming, ...own.given]) own.remove(file);
+              }
             }}
             onChange={(value) => {
               setAnswer(question.id, value);
@@ -444,6 +469,7 @@ function QuestionField({
   other,
   disabled,
   answered = false,
+  files,
   onOther,
   onChange,
 }: {
@@ -455,6 +481,8 @@ function QuestionField({
   disabled: boolean;
   /** Shown on an answered card: the picked choice stays, and nothing more can be written. */
   answered?: boolean;
+  /** The files given with the person's own words; an answered card takes none. */
+  files?: FieldFiles;
   onOther: (value: boolean) => void;
   onChange: (value: string) => void;
 }) {
@@ -531,18 +559,18 @@ function QuestionField({
           )}
         </div>
       ) : null}
-      {other ? (
+      {other && files ? (
         <>
           <label htmlFor={fieldId} className="sr-only">
             {t("asks.question.typeAnswer")}
           </label>
-          <Textarea
+          <AnswerWords
             id={fieldId}
             value={value}
-            onChange={(event) => onChange(event.target.value)}
+            files={files}
+            onValue={onChange}
             placeholder={t("asks.question.typeAnswer")}
             rows={2}
-            maxLength={10_000}
             className="min-h-20 resize-none"
           />
         </>
@@ -704,7 +732,7 @@ export function AnsweredAsk({
   // The drawn question card stays open on its answer, with what followed and Undo under it.
   if (ask.kind === "question" && receipt.kind === "question") {
     const rows = answeredQuestion(ask, receipt);
-    const said = receipt.answers.filter(Boolean).join(" · ");
+    const said = receipt.answers.filter(Boolean).map(readableAnswer).join(" · ");
     return (
       <div data-answered className={className}>
         <AskFrame

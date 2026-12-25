@@ -211,16 +211,26 @@ test("what waits is answered in place in a phone's Hub, and a card a Bot blocked
     await each.goto(`/waiting?open=card:${card}`);
     await expect(each.locator(`#for-you-card-${card}`)).toContainText(need, { timeout: 60_000 });
   });
+  // A picture goes with the words, and the answer names its path in the working folder.
   const answer = `The blue one ${tag}`;
   await opened.locator('textarea[name="card-answer"]').fill(answer);
+  await opened.locator('input[type="file"]').setInputFiles({
+    name: `cover-${tag}.png`,
+    mimeType: "image/png",
+    buffer: Buffer.from("cover"),
+  });
+  await expect(opened.locator('[data-answer-file="given"]')).toBeVisible({ timeout: 60_000 });
   await opened.locator('button[data-action="answer-card"]').focus();
   await page.keyboard.press("Enter");
   await expect(toast(page).last()).toBeVisible({ timeout: 30_000 });
   await expect(row).toHaveCount(0, { timeout: 30_000 });
   const after = cardNow(card);
   expect(after.status, "the answer sends the card back").toBe("ready");
-  expect(after.comments.map((each) => each.body)).toContain(answer);
-  expect(after.comments.find((each) => each.body === answer)?.author).not.toBe("novogent");
+  const said = after.comments.find((each) => each.body.startsWith(answer));
+  expect(said?.body).toMatch(
+    /\n\nAttached file in the working folder: attachments\/cover-[\da-f]+\.png$/,
+  );
+  expect(said?.author).not.toBe("novogent");
 
   // A card blocked with two questions shows the same form a chat has, answered with one Send. Words begun to a question that somebody else settled meanwhile stay, to copy or to send.
   const asks = [

@@ -170,6 +170,11 @@ export const asks = {
     failed: "Could not take it back. Try again.",
     gone: "This answer can no longer be taken back.",
   },
+  files: {
+    attach: "Add a picture or file",
+    failed: "A file didn’t go up. Try it again, or send your words without it.",
+    retry: "Try {{name}} again",
+  },
   settled: {
     region: "Answers that were not sent",
     title: "This was settled while you were writing",

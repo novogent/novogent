@@ -1,4 +1,4 @@
-import type { KeptAnswer } from "@novogent/core";
+import { readableAnswer, type KeptAnswer } from "@novogent/core";
 import { useKeptAnswer, useSettledWaits } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
@@ -54,10 +54,10 @@ function Kept({ answer }: { answer: KeptAnswer }) {
         </IconButton>
       </div>
       <p className="mt-2.5 max-h-48 overflow-y-auto rounded-xl bg-fill-1 px-3.5 py-2.5 text-subhead break-words whitespace-pre-wrap select-text">
-        {answer.text}
+        {readableAnswer(answer.text)}
       </p>
       <div className="mt-3 flex flex-wrap justify-end gap-2">
-        <Button data-action="copy-answer" onClick={() => void copy(answer.text)}>
+        <Button data-action="copy-answer" onClick={() => void copy(readableAnswer(answer.text))}>
           {copied ? t("asks.settled.copied") : t("asks.settled.copy")}
         </Button>
         {row?.can.message ? (

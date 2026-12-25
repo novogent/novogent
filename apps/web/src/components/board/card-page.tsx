@@ -1,6 +1,5 @@
 import type { Bot } from "@novogent/api/schemas/bots";
 import { cardStatusSchema, type CardEvent, type CardView } from "@novogent/api/schemas/board";
-import { CARD_ANSWER_MAX } from "@novogent/api/schemas/hub";
 import { cardMoves, cardQuestions } from "@novogent/core";
 import {
   cardAnswerKey,
@@ -8,6 +7,7 @@ import {
   heldBy,
   plannable,
   useAnswerDraft,
+  useAnswerFiles,
   useAssignCard,
   useCard,
   useCommentCard,
@@ -45,7 +45,14 @@ import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { BotFace } from "@/components/bot-face";
 import { useBotOptions } from "@/components/bot-options";
 import { Sheet } from "@/components/bot-page/sheet";
-import { cardPlace, CardQuestionsForm, useAnswerCard } from "@/components/company/blocked-card";
+import { AnswerWords } from "@/components/chat/answer-words";
+import {
+  cardPlace,
+  CardQuestionsForm,
+  OWN_WORDS,
+  useAnswerCard,
+  wordsAnswer,
+} from "@/components/company/blocked-card";
 import { KeptAnswers } from "@/components/for-you/kept-answers";
 import { Page } from "@/components/page";
 import { PersonMark } from "@/components/person-mark";
@@ -477,11 +484,11 @@ function Waiting({
   const asked = { id: card.id, title: card.title, botId: card.botId, since };
   const asks = failed ? null : cardQuestions(reason);
   const answer = useAnswerCard(card.id, bot, since);
-  const draft = useAnswerDraft(cardPlace(asked), ({ words }) => words.text ?? "");
-  const text = draft.written.words.text ?? "";
+  const draft = useAnswerDraft(cardPlace(asked), wordsAnswer);
+  const given = useAnswerFiles(draft.written, draft.change);
+  const value = wordsAnswer(draft.written);
   // An answer begun earlier opens where it was left.
-  const [answering, setAnswering] = useState(text !== "");
-  const value = text.trim();
+  const [answering, setAnswering] = useState(value !== "");
   if (asks)
     return (
       <section
@@ -518,7 +525,7 @@ function Waiting({
           className="mt-2.5 space-y-2"
           onSubmit={(event) => {
             event.preventDefault();
-            if ((value || failed) && !answer.isPending)
+            if ((value || failed) && !given.uploading && !answer.isPending)
               void draft.send(() =>
                 answer.mutateAsync(value).then(
                   () => {
@@ -533,16 +540,14 @@ function Waiting({
           <label htmlFor={fieldId} className="sr-only">
             {t("board.card.answerLabel")}
           </label>
-          <Textarea
+          <AnswerWords
             id={fieldId}
             name="card-answer"
             rows={2}
-            maxLength={CARD_ANSWER_MAX}
-            value={text}
+            files={given.of(OWN_WORDS)}
+            value={draft.written.words[OWN_WORDS] ?? ""}
             autoFocus
-            onChange={(event) =>
-              draft.change((was) => ({ ...was, words: { text: event.target.value } }))
-            }
+            onValue={(text) => draft.change((was) => ({ ...was, words: { [OWN_WORDS]: text } }))}
             className="min-h-16 compact:min-h-16"
           />
           <div className="flex items-center gap-2">
@@ -554,7 +559,7 @@ function Waiting({
               variant="primary"
               size="sm"
               data-action="answer-card"
-              disabled={!value && !failed}
+              disabled={(!value && !failed) || given.uploading}
               busy={answer.isPending}
             >
               {t(failed ? "board.card.retry" : "board.card.send")}

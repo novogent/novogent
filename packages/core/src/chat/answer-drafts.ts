@@ -100,13 +100,22 @@ export function answerDrafts(
   };
 }
 
+const FILE_LINE = "Attached file in the working folder: ";
+
 /**
  * The words a Bot reads with one line for each file given, naming its path in the working folder
  * so the Bot finds it. Text sent to Bots stays English.
  */
 export const withFiles = (words: string, paths: readonly string[]): string =>
   paths.length
-    ? [words, paths.map((path) => `Attached file in the working folder: ${path}`).join("\n")]
-        .filter(Boolean)
-        .join("\n\n")
+    ? [words, paths.map((path) => `${FILE_LINE}${path}`).join("\n")].filter(Boolean).join("\n\n")
     : words;
+
+/** The same words as a person reads them back: each file by its name alone. */
+export const readableAnswer = (answer: string): string =>
+  answer
+    .split("\n")
+    .map((line) =>
+      line.startsWith(FILE_LINE) ? line.slice(FILE_LINE.length).split("/").at(-1) : line,
+    )
+    .join("\n");

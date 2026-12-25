@@ -1,19 +1,21 @@
 import type { Bot } from "@novogent/api/schemas/bots";
-import { CARD_ANSWER_MAX, type BlockedCard } from "@novogent/api/schemas/hub";
-import { answeredCard, cardQuestions, type CardQuestions } from "@novogent/core";
+import type { BlockedCard } from "@novogent/api/schemas/hub";
+import { answeredCard, cardQuestions, withFiles, type CardQuestions } from "@novogent/core";
 import {
   cardAnswerKey,
   useAnswerCard,
   useAnswerDraft,
+  useAnswerFiles,
   useBlockedLine,
   type AnswerPlace,
+  type Written,
 } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
-import { Textarea } from "@novogent/ui/components/field";
 import { RotateCw, Send } from "lucide-react";
 import { useId, type FormEvent } from "react";
 
+import { AnswerWords } from "@/components/chat/answer-words";
 import { QuestionsForm } from "@/components/chat/ask-card";
 import { HermesSays } from "@/components/states";
 
@@ -28,6 +30,16 @@ export const cardPlace = (card: Waiting): AnswerPlace => ({
   botId: card.botId,
   topic: null,
 });
+
+/** The one field of an answer without choices. */
+export const OWN_WORDS = "text";
+
+/** What a person wrote to a blocked card, with the files they gave, as its Bot reads it. */
+export const wordsAnswer = ({ words, files }: Written): string =>
+  withFiles(
+    (words[OWN_WORDS] ?? "").trim(),
+    (files[OWN_WORDS] ?? []).map(({ path }) => path),
+  );
 
 /**
  * The questions a blocked card asks, in the form a chat's question has; one Send answers them all,
@@ -104,11 +116,11 @@ function CardWords({ card, bot }: { card: BlockedCard; bot: Pick<Bot, "name"> | 
   const { t } = useTranslation();
   const fieldId = useId();
   const answer = useAnswerCard(card.id, bot, card.since);
-  const draft = useAnswerDraft(cardPlace(card), ({ words }) => words.text ?? "");
-  const text = draft.written.words.text ?? "";
-  const value = text.trim();
+  const draft = useAnswerDraft(cardPlace(card), wordsAnswer);
+  const given = useAnswerFiles(draft.written, draft.change);
+  const value = wordsAnswer(draft.written);
   const failed = card.kind === "failed";
-  const ready = failed || value !== "";
+  const ready = (failed || value !== "") && !given.uploading;
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     if (ready && !answer.isPending)
@@ -132,18 +144,16 @@ function CardWords({ card, bot }: { card: BlockedCard; bot: Pick<Bot, "name"> | 
         {t("company.hub.card.answerLabel", { title: card.title })}
       </label>
       <div className="mt-3 flex items-end gap-2">
-        <Textarea
+        <AnswerWords
           id={fieldId}
           name="card-answer"
           rows={2}
-          maxLength={CARD_ANSWER_MAX}
-          value={text}
+          files={given.of(OWN_WORDS)}
+          value={draft.written.words[OWN_WORDS] ?? ""}
           placeholder={t(
             failed ? "company.hub.card.notePlaceholder" : "company.hub.card.placeholder",
           )}
-          onChange={(event) =>
-            draft.change((was) => ({ ...was, words: { text: event.target.value } }))
-          }
+          onValue={(text) => draft.change((was) => ({ ...was, words: { [OWN_WORDS]: text } }))}
           className="min-h-12 flex-1 bg-bg py-2.5"
         />
         <Button

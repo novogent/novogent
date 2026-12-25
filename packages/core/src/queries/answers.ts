@@ -4,7 +4,13 @@ import { ORPCError } from "@orpc/client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { approvalPreview, approvalTitle, receiptUndo, type Receipt } from "../index.ts";
+import {
+  approvalPreview,
+  approvalTitle,
+  readableAnswer,
+  receiptUndo,
+  type Receipt,
+} from "../index.ts";
 import { useApi } from "./api.ts";
 
 type Translate = ReturnType<typeof useTranslation>["t"];
@@ -188,7 +194,8 @@ export function endedWords(
       ask.kind === "question" && ask.questions.length === 1 ? ask.questions[0]?.text : undefined,
     text:
       receipt.kind === "question"
-        ? receipt.answers.filter(Boolean).join(" · ") || receiptWords(receipt, t)
+        ? receipt.answers.filter(Boolean).map(readableAnswer).join(" · ") ||
+          receiptWords(receipt, t)
         : receiptWords(receipt, t),
   };
 }

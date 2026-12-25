@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { answerDrafts, type KeptAnswer } from "./answer-drafts.ts";
+import { answerDrafts, readableAnswer, withFiles, type KeptAnswer } from "./answer-drafts.ts";
 
 const answer = (key: string, text: string, at = 1): KeptAnswer => ({
   key,
@@ -12,6 +12,14 @@ const answer = (key: string, text: string, at = 1): KeptAnswer => ({
   files: {},
   text,
   at,
+});
+
+test("an answer with a picture names its path to the Bot and its name to the person", () => {
+  const sent = withFiles("This one.", ["attachments/cover.png"]);
+  assert.equal(sent, "This one.\n\nAttached file in the working folder: attachments/cover.png");
+  assert.equal(readableAnswer(sent), "This one.\n\ncover.png");
+  assert.equal(readableAnswer(withFiles("", ["attachments/cover.png"])), "cover.png");
+  assert.equal(withFiles("Only words.", []), "Only words.");
 });
 
 function deviceStorage() {

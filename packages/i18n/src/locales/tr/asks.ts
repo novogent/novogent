@@ -171,6 +171,11 @@ export const asks: Catalog["asks"] = {
     failed: "Geri alınamadı. Yeniden dene.",
     gone: "Bu cevap artık geri alınamaz.",
   },
+  files: {
+    attach: "Resim veya dosya ekle",
+    failed: "Bir dosya yüklenmedi. Yeniden dene ya da cevabını onsuz gönder.",
+    retry: "{{name}} dosyasını yeniden dene",
+  },
   settled: {
     region: "Gönderilmemiş cevaplar",
     title: "Sen yazarken bu konu kapandı",
