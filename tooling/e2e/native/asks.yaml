@@ -153,6 +153,8 @@ appId: com.novogent.bot
     element:
       id: "secret-0"
     direction: UP
+    # Partly behind the header, a press on it would open the Bot's page.
+    centerElement: true
 - tapOn:
     id: "secret-0"
 - inputText: "phone-value-7319"
@@ -180,6 +182,22 @@ appId: com.novogent.bot
       BOT: default
       TEXT: ${output.key}
 - assertTrue: ${output.kept}
+
+# The way back to the newest line stands clear of the message box.
+- swipe:
+    direction: DOWN
+- extendedWaitUntil:
+    visible:
+      id: "latest"
+    timeout: 5000
+- waitForAnimationToEnd
+- takeScreenshot: asks-latest
+- tapOn:
+    id: "latest"
+- extendedWaitUntil:
+    notVisible:
+      id: "latest"
+    timeout: 5000
 
 # A reply with a callout, a chart and a folded part.
 - tapOn:
