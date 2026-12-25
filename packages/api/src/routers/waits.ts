@@ -44,7 +44,7 @@ const decides = (access: Access, { botId, userId }: Pick<WaitRow, "botId" | "use
 const stateOf = ({ end, due }: WaitRow): Wait["state"] =>
   end === "failed" || end === "missed" || end === "written" ? end : due ? "due" : "waiting";
 
-const toWait = (access: Access, row: WaitRow): Wait => ({
+export const toWait = (access: Access, row: WaitRow): Wait => ({
   id: row.id,
   kind: row.condition.kind,
   label: row.label,

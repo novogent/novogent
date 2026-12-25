@@ -89,6 +89,15 @@ export const routineAction = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("choices") }),
   z.strictObject({ op: z.literal("get"), routineId }),
   z.strictObject({ op: z.literal("runs"), routineId, limit: z.number().int().min(1).max(50) }),
+  /** How often routines looked and woke the Bot, and which sessions are runs of a routine. */
+  z.strictObject({
+    op: z.literal("followed"),
+    routines: z.array(routineId).max(hermesRoutines.FOLLOWED_ROUTINES),
+    sessions: z.array(z.string().min(1).max(200)).max(hermesRoutines.FOLLOWED_SESSIONS),
+    /** In seconds, as Hermes counts. */
+    since: z.number().nonnegative(),
+    newest: z.number().int().min(1).max(hermesRoutines.FOLLOWED_RUNS),
+  }),
   /** The routine whose result started a turn in the Bot's own chat, by its delivery there. */
   z.strictObject({ op: z.literal("resultOf"), key: z.string().regex(/^[0-9a-f]{64}$/) }),
   /** What came in for a routine that starts by itself; the calls of a webhook are the company's. */
@@ -192,6 +201,21 @@ export const routineResult = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("create"), value: checkedJob }),
   z.strictObject({ op: z.literal("update"), value: checkedJob }),
   z.strictObject({ op: z.literal("setOn"), value: checkedJob }),
+  z.strictObject({
+    op: z.literal("followed"),
+    value: z.strictObject({
+      since: z.number(),
+      routines: z.array(
+        z.strictObject({
+          id: routineId,
+          looked: z.number().int(),
+          woke: z.number().int(),
+          runs: runs.max(hermesRoutines.FOLLOWED_RUNS),
+        }),
+      ),
+      made: z.record(z.string(), z.string()),
+    }),
+  }),
   z.strictObject({
     op: z.literal("resultOf"),
     value: z.strictObject({ routineId: routineId.nullable() }),
@@ -535,6 +559,10 @@ async function applyRoutine(
       };
     case "runs":
       return { op, value: await routines.runs(profile, input.routineId, input.limit) };
+    case "followed": {
+      const { op: _, ...asked } = input;
+      return { op, value: await routines.followed(profile, asked) };
+    }
     case "resultOf":
       return { op, value: { routineId: await routines.resultOf(profile, input.key) } };
     case "events": {

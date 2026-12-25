@@ -4,6 +4,7 @@
 result into the Bot Chat under a delivery id made from the routine and its run
 (`cron/scheduler_delivery.py`). The Novogent server asks here, so that the turn acts for the person
 the routine runs for. `due` says when each run was due, so that a late one and a missed one can say so.
+`followed` counts how often routines looked and woke the Bot, and lists the runs that did.
 `events/preview` reads an app as a routine that starts by itself would, and keeps nothing of it.
 `post` hands a finished run's result to a group. Hermes's own delivery there does not know the people
 of a group, so the server checks them before each one and asks for the post here.
@@ -14,6 +15,8 @@ import hashlib
 import importlib.util
 import json
 import time
+from collections import Counter
+from datetime import datetime
 from pathlib import Path
 
 from fastapi import APIRouter
@@ -79,6 +82,91 @@ def _due(asked: Routine) -> list[dict]:
 async def due(asked: Routine) -> dict:
     """The runs that had a time, newest first; one started by hand or by a webhook has none."""
     return {"runs": await asyncio.to_thread(_due, asked)}
+
+
+class Followed(BaseModel):
+    profile: str = Field(max_length=200)
+    routines: list[str] = Field(max_length=100)
+    # Sessions that may be runs of a routine here, such as the ones cards were made in.
+    sessions: list[str] = Field(max_length=500)
+    since: float = Field(ge=0)
+    newest: int = Field(ge=1, le=50)
+
+
+def _looks(routines: set[str], since: float) -> tuple[Counter, float]:
+    """How often each routine started since then, or since the oldest run the ledger still holds."""
+    from cron.executions import MAX_TERMINAL_EXECUTIONS, list_executions
+
+    looks: Counter = Counter()
+    before, read = None, 0
+    while True:
+        page = list_executions(limit=500, before_claimed_at=before)
+        for run in page:
+            if datetime.fromisoformat(run["claimed_at"]).timestamp() < since:
+                return looks, since
+            if run["status"] != "missed" and run["job_id"] in routines:
+                looks[run["job_id"]] += 1
+        read += len(page)
+        if page:
+            before = page[-1]["claimed_at"]
+        if len(page) < 500:
+            # Hermes drops the oldest runs of the profile above its limit.
+            full = read >= MAX_TERMINAL_EXECUTIONS
+            return looks, datetime.fromisoformat(before).timestamp() if full else since
+
+
+def _woken(store, routine: str, since: float) -> int:
+    from persistence.conversation.sessions import SessionWindow
+
+    count = 0
+    while True:
+        page = store.sessions.list_cron_job_runs(routine, SessionWindow(limit=100, offset=count))
+        new = sum(run.entry.session.started_at >= since for run in page)
+        count += new
+        if new < 100:
+            return count
+
+
+def _row(run) -> dict:
+    row = run.as_cron_row()
+    return {
+        **{key: row.get(key) for key in
+           ("id", "source", "started_at", "ended_at", "end_reason", "cron_execution_id")},
+        "is_active": row.get("ended_at") is None and time.time() - (row.get("last_active") or 0) < 300,
+    }
+
+
+def _followed(asked: Followed) -> dict:
+    from hermes_cli.web_routers._common import _config_profile_scope
+    from hermes_cli.web_server_sessions import _open_session_db_for_profile
+    from persistence.conversation.sessions import SessionWindow
+
+    with _config_profile_scope(asked.profile, named=True):
+        looks, since = _looks(set(asked.routines), asked.since)
+    store = _open_session_db_for_profile(asked.profile, read_only=True)
+    try:
+        made = {}
+        for session in asked.sessions:
+            run = store.sessions.cron_run_identity(session)
+            if run:
+                made[session] = run.cron_job_id
+        routines = []
+        for routine in asked.routines:
+            newest = store.sessions.list_cron_job_runs(routine, SessionWindow(limit=asked.newest))
+            woke = _woken(store, routine, since)
+            routines.append({
+                "id": routine, "looked": max(looks[routine], woke), "woke": woke,
+                "runs": [_row(run) for run in newest],
+            })
+        return {"since": since, "routines": routines, "made": made}
+    finally:
+        store.close()
+
+
+@router.post("/routines/followed")
+async def followed(asked: Followed) -> dict:
+    """Only a run that woke the Bot has a session, so the rest of the runs only looked."""
+    return await asyncio.to_thread(_followed, asked)
 
 
 class Post(BaseModel):

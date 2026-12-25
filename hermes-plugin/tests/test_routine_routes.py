@@ -38,6 +38,30 @@ class RoutineRoutesTest(unittest.TestCase):
         other = client.post("/routines/due", json={"profile": "default", "routine": "job2"}).json()
         self.assertEqual(other, {"runs": []})
 
+    def test_a_look_counts_as_one_that_woke_the_bot_only_with_a_session(self):
+        client = self.client()
+        from cron import executions
+        from persistence.conversation.sessions import NewSession
+        from persistence_assembly import open_persistence, profile_scope
+
+        job, run = "0123456789ab", "cron_0123456789ab_20261225_080000"
+        for _ in range(3):
+            executions.create_execution(job, source="direct")
+        executions.record_missed_occurrences(job, count=2, first_instant=None, detail="while down")
+        store = open_persistence(profile_scope(home=Path(os.environ["HERMES_HOME"])))
+        try:
+            store.sessions.create(NewSession(session_id=run, source="cron", model="big"))
+        finally:
+            store.close()
+        body = {
+            "profile": "default", "routines": [job, "job2"], "since": 0, "newest": 3,
+            "sessions": [run, "chat1"],
+        }
+        answer = client.post("/routines/followed", json=body).json()
+        self.assertEqual(answer["made"], {run: job})
+        counts = [(each["id"], each["looked"], each["woke"], len(each["runs"])) for each in answer["routines"]]
+        self.assertEqual(counts, [(job, 3, 1, 1), ("job2", 0, 0, 0)])
+
     def test_a_result_names_the_routine_hermes_delivered_it_for(self):
         client = self.client()
 

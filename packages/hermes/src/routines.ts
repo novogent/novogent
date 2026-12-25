@@ -133,6 +133,11 @@ const dueSchema = z.object({
 });
 type DueRun = z.infer<typeof dueSchema>["runs"][number];
 
+/** How many routines, and sessions that may be their runs, one read of {@link HermesRoutines.followed} takes. */
+export const FOLLOWED_ROUTINES = 100;
+export const FOLLOWED_SESSIONS = 500;
+export const FOLLOWED_RUNS = 50;
+
 /** The title Hermes gives a row for times that passed without a run. */
 const MISSED_TITLE = /^MISSED\b/;
 
@@ -573,6 +578,41 @@ export class HermesRoutines {
       query: { limit },
       schema: z.object({ runs: z.array(runRowSchema) }),
     });
+    return this.readRows(profile, id, runs);
+  }
+
+  /**
+   * How often each routine looked and how often that woke its Bot since then, with the newest runs
+   * that did, and which of the sessions are runs of which routine. `since` is later than asked for
+   * when Hermes no longer holds every run since. Novogent's plugin reads it, for no route does.
+   */
+  async followed(
+    profile: string,
+    asked: { routines: string[]; sessions: string[]; since: number; newest: number },
+  ) {
+    assertProfileName(profile);
+    const read = await this.api.request("POST", "/api/plugins/novogent/routines/followed", {
+      body: { profile, ...asked },
+      schema: z.object({
+        since: z.number(),
+        routines: z.array(
+          z.object({
+            id: z.string(),
+            looked: z.number().int(),
+            woke: z.number().int(),
+            runs: z.array(runRowSchema),
+          }),
+        ),
+        made: z.record(z.string(), z.string()),
+      }),
+    });
+    const routines: { id: string; looked: number; woke: number; runs: CronRun[] }[] = [];
+    for (const each of read.routines)
+      routines.push({ ...each, runs: await this.readRows(profile, each.id, each.runs) });
+    return { ...read, routines };
+  }
+
+  private async readRows(profile: string, id: string, runs: RunRow[]): Promise<CronRun[]> {
     const kept = keptRuns(this.api);
     const asks = (row: RunRow) =>
       !kept.has(runKey(profile, row)) &&

@@ -4,12 +4,19 @@ import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ExternalLink, FilePen, FileText, Monitor } from "lucide-react";
-import { useMemo } from "react";
+import { lazy, Suspense, useMemo } from "react";
 
 import { ComputerPreview } from "@/components/computer/preview";
 import { PAGE_VIEWER } from "@/components/computer/screen-stream";
 
 import { openBeside, type PanelFile } from "./panel-file";
+
+// Loads with the tab, so the chat keeps its bytes.
+const FollowingBrief = lazy(() =>
+  import("@/components/following/following-brief").then((module) => ({
+    default: module.FollowingBrief,
+  })),
+);
 
 const heading = "px-1 pb-1.5 text-footnote font-semibold text-ink-2";
 const row =
@@ -17,8 +24,8 @@ const row =
 
 /**
  * What the Bot works on, beside its chat: its computer's screen while it is on, the last web page
- * its browser opened and the files it changed or handed over in this chat, newest first. A file
- * opens in the panel's reader; a modified click on a working-folder file still opens the Files page.
+ * its browser opened, what it follows between chats and the files it changed or handed over in this
+ * chat, newest first. A file opens in the panel's reader; a modified click on a working-folder file still opens the Files page.
  */
 export function WorkPanel({
   botId,
@@ -94,6 +101,9 @@ export function WorkPanel({
           </p>
         )}
       </section>
+      <Suspense fallback={null}>
+        <FollowingBrief botId={botId} name={name} />
+      </Suspense>
       <section aria-labelledby="work-files">
         <h3 id="work-files" className={heading}>
           {t("chat.workingOn.files")}

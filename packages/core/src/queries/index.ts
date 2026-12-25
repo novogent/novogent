@@ -116,6 +116,7 @@ export * from "./repairs.ts";
 export * from "./repeats.ts";
 export * from "./send-trust.ts";
 export * from "./waits.ts";
+export * from "./following.ts";
 export * from "./work-limits.ts";
 export * from "./card-choices.ts";
 export * from "./work-kinds.ts";

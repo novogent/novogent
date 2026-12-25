@@ -597,6 +597,14 @@ export const ACTION_LINES: {
       undo: "Take a pressed choice back; only a person's own device.",
     },
   },
+  following: {
+    about:
+      "What a Bot looks after between chats: its open tasks, the routines that watch something and what it waits for, each matter once.",
+    actions: {
+      list: "List what a Bot follows, with the newest word on each matter and how often a routine looked and woke it.",
+      history: "Read what happened in one matter a Bot follows, the newest first.",
+    },
+  },
   waits: {
     about:
       'One-time "tell me when" in a chat with you: you wait for one thing until a deadline, without a model, and go on there once.',

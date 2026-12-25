@@ -987,7 +987,14 @@ export async function boardRouteSnapshot(source: CompanySource) {
   return { hidden, pending, index };
 }
 
-async function boards(source: CompanySource, includeArchived: boolean) {
+/** What a reader inside the server learns of a card beside what the board shows. */
+export type CardOrigin = { cardId: string; session: string | null };
+
+async function boards(
+  source: CompanySource,
+  includeArchived: boolean,
+  origins?: Map<string, CardOrigin>,
+) {
   const homes = await companyHomes(source.db);
   const checks = await checksWithMaker(source.db);
   const pulses = await askedPulses(source.db);
@@ -1017,6 +1024,7 @@ async function boards(source: CompanySource, includeArchived: boolean) {
             continue;
           const route = index.get(key) ?? (await registerCard(source, home, row.id));
           const card: BoardCard = { ...toCard(owner, row), id: route.id };
+          origins?.set(route.id, { cardId: row.id, session: row.session_id ?? null });
           const maker = makerOf(card, checks.get(route.id));
           if (maker) card.maker = maker;
           const quiet = quietOf(card, pulses.get(route.id));
@@ -1074,8 +1082,12 @@ export async function companyArchive(source: CompanySource): Promise<BoardCard[]
   return cards.filter(({ status }) => status === "archived");
 }
 
-export async function companyBoard(source: CompanySource): Promise<Board> {
-  const { cards, offline } = await boards(source, false);
+/** The board; `origins` is filled with each card's own id there and the session a Bot made it in. */
+export async function companyBoard(
+  source: CompanySource,
+  origins?: Map<string, CardOrigin>,
+): Promise<Board> {
+  const { cards, offline } = await boards(source, false, origins);
   await withUntouched(source, cards, Date.now());
   const plans = await planMarks(source, cards, offline);
   for (const card of cards) {

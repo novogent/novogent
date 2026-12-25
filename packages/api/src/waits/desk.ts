@@ -183,6 +183,16 @@ export class WaitDesk {
       .orderBy(asc(chatWait.until));
   }
 
+  /** The Bot's waits that ended since then (ms), the newest first. */
+  endedSince(botId: string, since: number): Promise<WaitRow[]> {
+    return this.db
+      .select()
+      .from(chatWait)
+      .where(and(eq(chatWait.botId, botId), gte(chatWait.endedAt, new Date(since))))
+      .orderBy(desc(chatWait.endedAt))
+      .limit(ENDED_SHOWN);
+  }
+
   /**
    * Keeps a wait, or answers null when what it waits for already holds. `after` is the wait that
    * started the turn it is set in, null in a person's turn.

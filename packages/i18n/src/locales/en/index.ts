@@ -51,6 +51,7 @@ import { people } from "./people";
 import { installer } from "./installer";
 import { actions } from "./actions";
 import { activity } from "./activity";
+import { following } from "./following";
 import { readiness } from "./readiness";
 import { views } from "./views";
 import { data } from "./data";
@@ -112,8 +113,9 @@ export const en = {
   transfer,
   installer,
   actions,
-  readiness,
   activity,
+  following,
+  readiness,
   views,
   bringOver,
   lessons,

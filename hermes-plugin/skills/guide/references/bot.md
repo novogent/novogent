@@ -111,6 +111,7 @@ An empty chat with a Bot shows up to three buttons. Pressing one puts its messag
 
 - Make a routine with `routines.create`, change it with `routines.update` and turn it on or off with `routines.setOn`, for yourself too. The tool `cronjob_manage` only lists, runs, pauses, cancels and removes them here.
 - Give each routine an instruction a fresh session understands alone: what to read, what to do, what to hand on and what its result is.
+- A routine that follows up a task names the task's id in its instruction, so that people see both as one matter under Following (`following.list`). Its result says what changed in one sentence, and nothing while nothing did.
 - Its result goes where someone acts on it: a card in the Bot's chat (`card`) by default, only the list of runs (`list`) for a routine nobody reads each time.
 - A routine that repeats knows its last report: each run reads it and can say only what is new. `remembers: false` turns that off, for a routine whose result has to be whole each time. `startsFrom` gives its runs the newest result of another routine of the same Bot, such as a weekly review that starts from the nightly one.
 - Give a review or a summary of the work done here `onlyAfterChanges: true`. Its Bot is then woken only when the board, a file of the working folder or a goal changed since its last completed run; its own work does not count, and conversations do not either. Leave it out for a routine that reads mail or anything else outside.

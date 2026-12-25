@@ -13,7 +13,7 @@ type Place = Pick<PlacedWait, "botId" | "topic">;
 const chatOf = ({ botId, topic }: Place) => ({ botId, ...(topic === null ? {} : { topic }) });
 
 /** A wait in words, beside the name of its Bot. */
-function useWaitWords(): (name: string, wait: Wait) => string {
+export function usePlacedWaitWords(): (name: string, wait: Wait) => string {
   const { t } = useTranslation();
   const { moment } = useRoutineWords();
   return (name, { kind, label, state, until, unlessWritten }) => {
@@ -75,7 +75,7 @@ function useWaitActions(at: Place) {
 /** What the Bot waits for in this chat, in words, and what its person may do about each. */
 export function useWaits({ botId, topic, name }: Place & { name: string }) {
   const { orpc } = useApi();
-  const words = useWaitWords();
+  const words = usePlacedWaitWords();
   const actions = useWaitActions({ botId, topic });
   const list = useQuery({
     ...orpc.waits.list.queryOptions({ input: chatOf({ botId, topic }) }),
@@ -96,7 +96,7 @@ export function useEveryWait() {
 
 /** One wait of such a list, in words, and the way to end it. */
 export function usePlacedWait(wait: PlacedWait, name: string) {
-  const words = useWaitWords();
+  const words = usePlacedWaitWords();
   const { cancel, busy } = useWaitActions(wait);
   return { text: words(name, wait), cancel: () => cancel(wait), busy: busy !== null };
 }

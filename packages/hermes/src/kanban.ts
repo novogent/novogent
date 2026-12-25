@@ -24,6 +24,8 @@ export const cardSchema = z.object({
   created_at: z.number().nullish(),
   /** How often it was blocked again for the same cause; at Hermes's limit it goes to `triage`. */
   block_recurrences: z.number().nullish(),
+  /** The session a Bot made it in; none for a card made on the board. */
+  session_id: z.string().nullish(),
   /** What its last attempt failed on, until someone sends the card back or gives it away. */
   last_failure_error: z.string().nullish(),
 });

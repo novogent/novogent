@@ -66,6 +66,9 @@ const GIVEN = filtered(
 /** The handler asks `Access.ownersWork`. */
 const OWNERS_WORK = filtered("an owner, or work an owner set");
 const REPEATS = filtered("the caller's own chats, and the work of Bots they may give work");
+const FOLLOWED = filtered(
+  "the cards, routines and own chats the caller may open, on a Bot they see",
+);
 const DELETED = filtered("deleted Bots for an owner, a deleted topic for whoever could read it");
 const MEMORY = "the member or team whose memory it is";
 const RULES = "everyone's rules, the person's teams', their own and those of the Bots they manage";
@@ -346,6 +349,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
   },
   saved: { list: account, save: account, change: account, order: account, remove: account },
   carryOn: { goOn: chat, end: chat },
+  following: { list: FOLLOWED, history: FOLLOWED },
   waits: {
     set: filtered("the chat of the Bot's turn, for the person whose message started it"),
     list: chat,
