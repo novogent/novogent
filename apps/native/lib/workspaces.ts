@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { z } from "zod";
 
 import { forgetPush } from "@/lib/push-store";
-import { removeStorage } from "@/lib/storage";
+import { forgetList, removeStorage } from "@/lib/storage";
 
 // Each Novogent this phone knows, with a sign-in of its own. Everything lies in the Keychain or the
 // Android Keystore, the sessions one by one, so that signing out of one touches no other.
@@ -169,8 +169,9 @@ export async function startSession(id: string, cookie: string): Promise<void> {
   change(id, { session: undefined, end: undefined });
   await keepSession(id, cookie);
 }
-/** Forgets a sign-in, and with it the notifications it got. */
+/** Forgets a sign-in, and with it the chat list and the notifications it got. */
 export async function forgetSession(id: string): Promise<void> {
   await SecureStore.deleteItemAsync(sessionKey(id));
+  forgetList(id);
   await forgetPush(id);
 }

@@ -28,7 +28,7 @@ Company data stays on the company's machine ([ADR-005](005-self-hosted-installat
 
 ## Implementation and evidence
 
-The native app keeps the workspace's address in `expo-secure-store` ([lib/server.ts](../../../../apps/native/lib/server.ts)) and has no sign-in yet. No chat list cache, app lock or remote device closing exists yet. The web app keeps the theme choice in browser storage and query results in memory.
+The native app keeps one file for each workspace ([lib/storage.ts](../../../../apps/native/lib/storage.ts)): the chat list without the words of any message, the pages last opened from the search, which chats were seen and the look. The sign-in, the workspace's addresses and the person's name lie in secure storage ([lib/workspaces.ts](../../../../apps/native/lib/workspaces.ts)). When a sign-in ends, on the phone or from another device, the app removes the session key, the chat list and the pages last opened. The marks of seen chats and the look stay for the next sign-in and name no content. Taking a workspace off the phone deletes its file. Files a person opened lie in the cache folder and go when the app locks, starts or loses its session ([lib/temporary-files.ts](../../../../apps/native/lib/temporary-files.ts)).
 
 ## Verification
 
