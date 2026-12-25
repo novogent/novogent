@@ -3,10 +3,12 @@ import {
   AccessConflict,
   AccessTargetNotFound,
   isOwner,
+  readChannelReaders,
   readGrants,
   readLinks,
   writeAccessIn,
   writeLinkIn,
+  writeReaderIn,
 } from "@novogent/auth/bot-access";
 import { readLimits, writeReachIn } from "@novogent/auth/bot-reach";
 import type { Database } from "@novogent/db";
@@ -19,6 +21,7 @@ import {
   setAccessInputSchema,
   setLinkInputSchema,
   setReachInputSchema,
+  setReaderInputSchema,
   type AccessState,
 } from "../schemas/bot-access";
 
@@ -29,6 +32,7 @@ const state = async (db: Database): Promise<AccessState> => ({
   grants: await readGrants(db),
   links: await readLinks(db),
   limits: await readLimits(db),
+  readers: await readChannelReaders(db),
 });
 
 async function change(
@@ -79,6 +83,18 @@ export const botAccessRouter = {
       void requireApart(context, botId).catch(() => undefined);
       return next;
     }),
+
+  /** Lets a person read what others write to a Bot in messaging apps, or stops it. */
+  setReader: signedInOwnerProcedure
+    .input(setReaderInputSchema)
+    .output(accessStateSchema)
+    .errors(ERRORS)
+    .handler(({ context, input: { userId, botId, allowed, expected }, errors }) =>
+      change(context.db, errors, async (tx) => {
+        if (await isOwner(tx, userId)) throw new AccessConflict();
+        return writeReaderIn(tx, context.actor, { userId, botId }, allowed, { expected });
+      }),
+    ),
 
   /** Lets one Bot write to another, or stops it; the other direction stays as it is. */
   setLink: signedInOwnerProcedure

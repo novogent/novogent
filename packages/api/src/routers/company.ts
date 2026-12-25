@@ -424,6 +424,7 @@ export const companyRouter = {
             "account",
             "botAccess",
             "botLink",
+            "channelReader",
             "restoredAccess",
             "botReach",
             "instructions",
@@ -664,6 +665,7 @@ export const companyRouter = {
         undone.subject === "account" ||
         undone.subject === "botAccess" ||
         undone.subject === "botLink" ||
+        undone.subject === "channelReader" ||
         undone.subject === "restoredAccess"
       ) {
         accessChanged(context.db);

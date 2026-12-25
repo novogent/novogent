@@ -632,6 +632,15 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
     to: z.string(),
     allowed: z.boolean(),
   }),
+  /** Whether a person may read what others write to a Bot in messaging apps. */
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("channelReader"),
+    botId: z.string(),
+    /** The person's name while the account still exists. */
+    person: z.string().nullable(),
+    allowed: z.boolean(),
+  }),
   /** The access a restore on a new computer closed until an owner gives it back. */
   z.object({
     ...auditEntryBase,

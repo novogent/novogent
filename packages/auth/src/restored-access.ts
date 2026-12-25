@@ -1,5 +1,11 @@
 import { entryMoment, recordChange, type Actor, type Tx } from "@novogent/db/audit";
-import { botAccess, botLink, personPermission, primaryBot } from "@novogent/db/schema/access";
+import {
+  botAccess,
+  botLink,
+  channelReader,
+  personPermission,
+  primaryBot,
+} from "@novogent/db/schema/access";
 import { user } from "@novogent/db/schema/auth";
 import { appAccess, appReader } from "@novogent/db/schema/apps";
 import { auditEntry } from "@novogent/db/schema/company";
@@ -11,6 +17,7 @@ import {
   accessRecord,
   BOT_ACCESS,
   BOT_LINK,
+  CHANNEL_READER,
   hasAnyRight,
   linkRecord,
   type BotRights,
@@ -42,6 +49,7 @@ const closedSchema = z.object({
   links: z.array(z.object({ from: z.string(), to: z.string() })),
   parts: z.array(z.object({ conversation: z.string(), userId: z.string() })),
   apps: z.array(z.object({ app: z.string(), everyone: z.boolean(), people: z.array(z.string()) })),
+  readers: z.array(z.object({ userId: z.string(), botId: z.string() })).default([]),
 });
 export type ClosedAccess = z.infer<typeof closedSchema>;
 
@@ -93,6 +101,14 @@ export async function reopenRestoredIn(
   for (const choice of closed.primaries)
     if (may("message", choice.userId, choice.botId))
       await tx.insert(primaryBot).values(choice).onConflictDoNothing();
+  for (const reader of closed.readers) {
+    if (decided.has(`${CHANNEL_READER} ${accessRecord(reader.botId, reader.userId)}`)) continue;
+    if (granted.some(({ userId, botId }) => userId === reader.userId && botId === reader.botId))
+      await tx
+        .insert(channelReader)
+        .values({ ...reader, createdAt: at })
+        .onConflictDoNothing();
+  }
   for (const link of closed.links)
     if (!decided.has(`${BOT_LINK} ${linkRecord(link)}`))
       await tx

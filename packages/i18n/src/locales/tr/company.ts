@@ -1472,6 +1472,11 @@ export const company: Catalog["company"] = {
       manage: "{{person}}, {{bot}} Bot’unu yönetebilir",
       link: "{{from}}, {{to}} Bot’una yazabilir",
     },
+    reading: {
+      title: "Mesajlaşma sohbetlerini okuma",
+      hint: "Telegram ve WhatsApp gibi uygulamalarda başkalarının ona yazdıklarını okur. Bir ekip üyesinin kendi sohbeti kapalı kalır.",
+      switch: "{{person}}, {{bot}} Bot’unun mesajlaşma uygulamalarındaki sohbetlerini okuyabilir",
+    },
     ownerManages: "Sahiplerde bu izin her Bot’ta vardır.",
     keepsApart:
       "Bir Bot ile ikinci bir kişi çalışmaya başlayınca Bot sohbetleri birbirinden ayrı tutar. İlk kişi için aldığı notlar o kişide kalır, diğer herkes kendi notlarıyla başlar. Eski sohbetlerde arama kapanır ve kapalı kalır.",
@@ -1609,6 +1614,12 @@ export const company: Catalog["company"] = {
     accessUndo: "{{name}}, {{person}} kişisinin {{bot}} erişimindeki değişikliği geri aldı",
     link: "{{name}}, {{from}} Bot’unun {{to}} Bot’una yazmasına izin verdi",
     linkRemoved: "{{name}}, {{from}} Bot’unun {{to}} Bot’una yazmasını durdurdu",
+    reader:
+      "{{name}}, {{person}} kişisinin {{bot}} Bot’unun mesajlaşma sohbetlerini okumasına izin verdi",
+    readerRemoved:
+      "{{name}}, {{person}} kişisinin {{bot}} Bot’unun mesajlaşma sohbetlerini okumasını durdurdu",
+    readerUndo:
+      "{{name}}, {{person}} kişisinin {{bot}} Bot’unun mesajlaşma sohbetlerini okuma iznindeki değişikliği geri aldı",
     sharedOpened: {
       group: "{{name}} bir grup başlattı",
       topic: "{{name}} ortak bir sohbet başlattı",

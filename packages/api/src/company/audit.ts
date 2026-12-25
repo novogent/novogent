@@ -3,10 +3,12 @@ import {
   AccessTargetNotFound,
   BOT_ACCESS,
   BOT_LINK,
+  CHANNEL_READER,
   linkOfRecord,
   NO_RIGHTS,
   writeAccessIn,
   writeLinkIn,
+  writeReaderIn,
   type BotRights,
 } from "@novogent/auth/bot-access";
 import { BOT_REACH, FULL_REACH, writeReachIn } from "@novogent/auth/bot-reach";
@@ -223,7 +225,7 @@ async function personNames(
       ids.add(entry.subjectId);
       continue;
     }
-    if (entry.subject === BOT_ACCESS) {
+    if (entry.subject === BOT_ACCESS || entry.subject === CHANNEL_READER) {
       ids.add(accessOfRecord(entry.subjectId).userId);
       continue;
     }
@@ -492,6 +494,16 @@ export async function listAudit(
           ...linkOfRecord(entry.subjectId),
           allowed: linkValues.safeParse(entry.after).data?.allowed === true,
         };
+      case CHANNEL_READER: {
+        const { botId, userId } = accessOfRecord(entry.subjectId);
+        return {
+          ...base,
+          subject: "channelReader",
+          botId,
+          person: people.get(`person:${userId}`) ?? null,
+          allowed: linkValues.safeParse(entry.after).data?.allowed === true,
+        };
+      }
       case RESTORED_ACCESS: {
         const closed = closedAccessOf(entry.before ?? entry.after);
         return {
@@ -822,6 +834,7 @@ export type UndoneChange =
   | { subject: "account" }
   | { subject: "botAccess" }
   | { subject: "botLink" }
+  | { subject: "channelReader" }
   | { subject: "restoredAccess" }
   | { subject: "botReach"; botId: string }
   | { subject: "view" }
@@ -852,6 +865,7 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
           BOT_ACCESS,
           BOT_LINK,
           RESTORED_ACCESS,
+          CHANNEL_READER,
           BOT_REACH,
           APP_AUDIENCE,
           APP_ASK_LIMITS,
@@ -1029,6 +1043,19 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
           },
         );
         return { subject: "botLink" };
+      }
+      if (entry.subject === CHANNEL_READER) {
+        const back = linkValues.safeParse(entry.before);
+        if (!back.success) throw new NotUndoable(id);
+        const target = accessOfRecord(entry.subjectId);
+        await writeReaderIn(tx, actor, target, back.data.allowed, { undoes: entry.id }).catch(
+          (error: unknown) => {
+            // The person has no right on the Bot any more, so there is nothing to let them read.
+            if (error instanceof AccessTargetNotFound) throw new NotUndoable(id);
+            throw error;
+          },
+        );
+        return { subject: "channelReader" };
       }
       if (entry.subject === RESTORED_ACCESS) {
         const closed = closedAccessOf(entry.before);

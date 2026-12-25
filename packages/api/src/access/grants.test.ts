@@ -3,15 +3,18 @@ import { afterEach, beforeEach, test } from "node:test";
 
 import {
   AccessConflict,
+  AccessTargetNotFound,
   ALL_RIGHTS,
   followAccess,
   grantEarlierAccounts,
   grantMaker,
   grantSoleOwner,
+  mayReadChannels,
   NO_RIGHTS,
   readAccess,
   readLinks,
   writeAccessIn,
+  writeReaderIn,
   type BotRights,
 } from "@novogent/auth/bot-access";
 import { NO_PERMISSIONS, permissionsOf } from "@novogent/auth/people";
@@ -198,6 +201,30 @@ test("a link is one direction between two Bots, stays apart from the chart and i
   assert.equal((await readLinks(store.db)).length, 1);
   assert.deepEqual(await undo(entry.id), { subject: "botLink" });
   assert.deepEqual(await readLinks(store.db), []);
+});
+
+test("a reader of a Bot's messaging conversations needs a right on it and stops being one with the last", async () => {
+  await testPerson(store.db, "owner", { owner: true });
+  await testPerson(store.db, "mert");
+  await bindTestProfiles(store.db, hub, ["default", "ada"]);
+  const target = { userId: "mert", botId: botIdOf(hub, "ada") };
+  const letRead = (allowed: boolean) =>
+    store.db.transaction((tx) => writeReaderIn(tx, owner, target, allowed));
+  await assert.rejects(letRead(true), AccessTargetNotFound);
+  assert.equal(await mayReadChannels(store.db, { ...target, userId: "owner" }), true);
+
+  await write("mert", target.botId, { ...NO_RIGHTS, message: true });
+  assert.equal(await mayReadChannels(store.db, target), false, "a right alone lets nobody read");
+  await letRead(true);
+  assert.equal(await mayReadChannels(store.db, target), true);
+  const [entry] = (await listAudit(store.db, { limit: 1 })).entries;
+  assert.ok(entry?.subject === "channelReader" && entry.allowed);
+  await undo(entry.id);
+  assert.equal(await mayReadChannels(store.db, target), false);
+  await letRead(true);
+  await write("mert", target.botId, NO_RIGHTS);
+  await write("mert", target.botId, ALL_RIGHTS);
+  assert.equal(await mayReadChannels(store.db, target), false, "a right given back brings nothing");
 });
 
 test("the Bots of a company of one may write to each other from the start", async () => {

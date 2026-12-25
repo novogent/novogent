@@ -36,6 +36,7 @@ export const CHART_SUBJECTS = [
   "botAccess",
   "botLink",
   "botReach",
+  "channelReader",
   "restoredAccess",
 ] as const;
 

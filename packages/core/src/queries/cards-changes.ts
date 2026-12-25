@@ -178,6 +178,17 @@ export function useChangeText({ botName, money, number, setting: known }: Change
         ? t("company.changes.link", names)
         : t("company.changes.linkRemoved", names);
     }
+    if (entry.subject === "channelReader") {
+      const names = {
+        name,
+        person: entry.person ?? t("company.changes.someone"),
+        bot: botName(entry.botId),
+      };
+      if (entry.undoes) return t("company.changes.readerUndo", names);
+      return entry.allowed
+        ? t("company.changes.reader", names)
+        : t("company.changes.readerRemoved", names);
+    }
     if (entry.subject === "restoredAccess")
       return entry.undoes
         ? t("company.changes.restoredUndo", { name, count: entry.people })
@@ -457,7 +468,8 @@ export function useChangeText({ botName, money, number, setting: known }: Change
       entry.subject === "appRecord" ||
       entry.subject === "appUpload" ||
       entry.subject === "routine" ||
-      entry.subject === "botLink"
+      entry.subject === "botLink" ||
+      entry.subject === "channelReader"
     )
       return "";
     if (entry.subject === "rule")
@@ -690,7 +702,11 @@ export function useUndoLogged(handedOver: (queryClient: QueryClient, left: numbe
       } else if (result.subject === "answer") {
         void queryClient.invalidateQueries();
         tell({ text: t("company.changes.undoneAnswerToast") });
-      } else if (result.subject === "botAccess" || result.subject === "botLink") {
+      } else if (
+        result.subject === "botAccess" ||
+        result.subject === "botLink" ||
+        result.subject === "channelReader"
+      ) {
         // The person looking may have lost or regained a Bot, which every screen can show.
         void queryClient.invalidateQueries();
         tell({ text: t("company.changes.undoneAccessToast") });

@@ -67,6 +67,31 @@ export function usePairAccess(state: AccessState, person: OrgMember, bot: OrgMem
   };
 }
 
+/**
+ * Whether a person may read what others write to a Bot in messaging apps. `offered` is false while
+ * they have no right on the Bot, which the server asks for first.
+ */
+export function useReaderAccess(state: AccessState, person: OrgMember, bot: OrgMember) {
+  const { client } = useApi();
+  const here = (each: { userId: string; botId: string }) =>
+    each.userId === person.ref && each.botId === bot.ref;
+  const allowed = state.readers.some(here);
+  const save = useAccessWrite((next: boolean) =>
+    client.botAccess.setReader({
+      userId: person.ref,
+      botId: bot.ref,
+      allowed: next,
+      expected: allowed,
+    }),
+  );
+  return {
+    offered: person.superadmin || state.grants.some(here),
+    allowed: person.superadmin || (save.isPending ? save.variables : allowed),
+    busy: save.isPending,
+    change: (next: boolean) => save.mutate(next),
+  };
+}
+
 /** Whether one Bot may write to another; the way back is a link of its own. */
 export function useLinkAccess(state: AccessState, from: OrgMember, to: OrgMember) {
   const { client } = useApi();

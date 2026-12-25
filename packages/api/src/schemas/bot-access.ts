@@ -18,12 +18,16 @@ export type BotLink = z.infer<typeof botLinkSchema>;
 /** What one Bot may use in conversations. */
 export const botReachSchema = z.object({ botId: botIdSchema, reach: chatReachSchema });
 
-/** Every grant, link and limit of the company, for the owner who sets them. */
+/** A person who may read what others write to a Bot in messaging apps; an owner always may. */
+export const channelReaderSchema = z.object({ userId: z.string(), botId: botIdSchema });
+
+/** Every grant, link, limit and reader of the company, for the owner who sets them. */
 export const accessStateSchema = z.object({
   grants: z.array(accessGrantSchema),
   links: z.array(botLinkSchema),
   /** The Bots that may not use everything in conversations. */
   limits: z.array(botReachSchema),
+  readers: z.array(channelReaderSchema),
 });
 export type AccessState = z.infer<typeof accessStateSchema>;
 
@@ -34,6 +38,12 @@ export const setAccessInputSchema = accessGrantSchema.extend({
 });
 
 export const setReachInputSchema = botReachSchema.extend({ expected: chatReachSchema });
+
+export const setReaderInputSchema = channelReaderSchema.extend({
+  userId: z.string().min(1).max(64),
+  allowed: z.boolean(),
+  expected: z.boolean(),
+});
 
 export const setLinkInputSchema = botLinkSchema
   .extend({ allowed: z.boolean(), expected: z.boolean() })

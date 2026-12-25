@@ -117,6 +117,11 @@ const linksOf = (db: DatabaseSync) =>
     from: String(row.from_bot),
     to: String(row.to_bot),
   }));
+const readersOf = (db: DatabaseSync) =>
+  (db.prepare("SELECT user_id, bot_id FROM main.channel_reader").all() as Row[]).map((row) => ({
+    userId: String(row.user_id),
+    botId: String(row.bot_id),
+  }));
 const partsOf = (db: DatabaseSync) =>
   (
     db
@@ -144,6 +149,7 @@ function writer(db: DatabaseSync) {
     WHERE user_id = ? AND bot_id = ?`);
   const drop = db.prepare("DELETE FROM main.bot_access WHERE user_id = ? AND bot_id = ?");
   const unlink = db.prepare("DELETE FROM main.bot_link WHERE from_bot = ? AND to_bot = ?");
+  const unread = db.prepare("DELETE FROM main.channel_reader WHERE user_id = ? AND bot_id = ?");
   const audience = db.prepare("UPDATE main.app_access SET everyone = ? WHERE app = ?");
   const noReaders = db.prepare("DELETE FROM main.app_reader WHERE app = ?");
   const reader = db.prepare("INSERT INTO main.app_reader (app, user_id) VALUES (?, ?)");
@@ -167,6 +173,7 @@ function writer(db: DatabaseSync) {
       for (const userId of people) reader.run(app, userId);
     },
     unlink: (from: string, to: string) => void unlink.run(from, to),
+    unread: (userId: string, botId: string) => void unread.run(userId, botId),
     /** `by` took them out or left, which keeps them out when their right to the Bot comes back. */
     endPart: (conversation: string, userId: string, by: string | null) =>
       void end.run(now, by, conversation, userId),
@@ -198,6 +205,12 @@ function closeEndedSince(db: DatabaseSync): void {
     if (linkNow.get(from, to)) continue;
     write.unlink(from, to);
     record("botLink", `${from}:${to}`, { allowed: true }, { allowed: false });
+  }
+  const readsNow = db.prepare("SELECT 1 FROM live.channel_reader WHERE user_id = ? AND bot_id = ?");
+  for (const { userId, botId } of readersOf(db)) {
+    if (readsNow.get(userId, botId)) continue;
+    write.unread(userId, botId);
+    record("channelReader", `${botId}:${userId}`, { allowed: true }, { allowed: false });
   }
   const partNow = db.prepare(`SELECT ended_at, ended_by FROM live.shared_conversation_person
     WHERE conversation = ? AND user_id = ?`);
@@ -267,7 +280,9 @@ function closeUnconfirmed(db: DatabaseSync): void {
   const apps = audiencesOf(db, "main").flatMap(({ app, everyone, people }) =>
     everyone || people.some((id) => !owners.has(id)) ? [{ app, everyone, people }] : [],
   );
-  if (grants.length + permissions.length + links.length + parts.length + apps.length === 0) return;
+  const readers = readersOf(db).filter(({ userId }) => !owners.has(userId));
+  const closed = { grants, permissions, primaries, links, parts, apps, readers };
+  if (Object.values(closed).every((each) => each.length === 0)) return;
   const write = writer(db);
   const none = flags(RIGHTS, () => false);
   for (const { userId, botId } of grants) write.grant(userId, botId, none);
@@ -277,6 +292,7 @@ function closeUnconfirmed(db: DatabaseSync): void {
       flags(PERMISSION_NAMES, () => false),
     );
   for (const { from, to } of links) write.unlink(from, to);
+  for (const { userId, botId } of readers) write.unread(userId, botId);
   for (const { conversation, userId } of parts) write.endPart(conversation, userId, null);
   for (const { app, people: named } of apps)
     write.openApp(
@@ -284,12 +300,7 @@ function closeUnconfirmed(db: DatabaseSync): void {
       false,
       named.filter((id) => owners.has(id)),
     );
-  recorder(db)(
-    "restoredAccess",
-    "company",
-    { grants, permissions, primaries, links, parts, apps },
-    null,
-  );
+  recorder(db)("restoredAccess", "company", closed, null);
 }
 
 /** No row means nobody turned a part off, so a part turned off since is read from the live one. */

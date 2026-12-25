@@ -27,6 +27,7 @@ export const ACTION_LINES: {
       set: "Set what a person may do with a Bot.",
       setLink: "Let one Bot write to another, or stop it.",
       setReach: "Set whether a Bot may use its computer, accounts and files in conversations.",
+      setReader: "Set whether a person may read what others write to a Bot in messaging apps.",
     },
   },
   access: {

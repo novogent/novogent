@@ -1,6 +1,6 @@
 import type { Database } from "@novogent/db";
 import { entryMoment, recordChange, type Actor, type Tx } from "@novogent/db/audit";
-import { botAccess, botLink, primaryBot } from "@novogent/db/schema/access";
+import { botAccess, botLink, channelReader, primaryBot } from "@novogent/db/schema/access";
 import { solePerson, takeBotChatIn } from "./conversations";
 import { endPartsIn, joinOpenTopicsIn } from "./shared-conversations";
 import { user } from "@novogent/db/schema/auth";
@@ -58,6 +58,9 @@ export function linkOfRecord(record: string): BotLink {
   const cut = record.indexOf(":");
   return { from: record.slice(0, cut), to: record.slice(cut + 1) };
 }
+
+/** The audit subject of a change to who reads a Bot's messaging conversations. */
+export const CHANNEL_READER = "channelReader";
 
 /** The person or the Bot a grant names is not an account or an active Bot of this company. */
 export class AccessTargetNotFound extends Error {
@@ -356,6 +359,73 @@ export async function writeLinkIn(
   });
 }
 
+/** Whom an owner lets read the messaging conversations of which active Bot. */
+export async function readChannelReaders(db: Reader): Promise<{ userId: string; botId: string }[]> {
+  const known = await readAccess(db, null);
+  const rows = await db
+    .select({ userId: channelReader.userId, botId: channelReader.botId })
+    .from(channelReader)
+    .orderBy(channelReader.userId, channelReader.botId);
+  return rows.filter(({ botId }) => known.has(botId));
+}
+
+const readerRow = ({ userId, botId }: { userId: string; botId: string }) =>
+  and(eq(channelReader.userId, userId), eq(channelReader.botId, botId));
+
+/**
+ * Whether the person may read what others write to the Bot in messaging apps: an owner, and whoever
+ * an owner lets, while they still hold a right on the Bot. Whose words are private is decided per
+ * conversation (`company/channel-chats.ts` in packages/api).
+ */
+export async function mayReadChannels(
+  db: Reader,
+  target: { userId: string; botId: string },
+): Promise<boolean> {
+  if (await isOwner(db, target.userId)) return true;
+  const rights = (await readAccess(db, target.userId)).get(target.botId);
+  if (!rights || !hasAnyRight(rights)) return false;
+  return (await db.select().from(channelReader).where(readerRow(target)).limit(1)).length > 0;
+}
+
+/**
+ * Lets a person read the Bot's messaging conversations, or stops it, with its audit entry, inside
+ * the caller's transaction. Only somebody with a right on the Bot can be let. `expected` is what the
+ * caller saw. Returns the entry's id, or null when nothing changed.
+ */
+export async function writeReaderIn(
+  tx: Tx,
+  actor: Actor,
+  target: { userId: string; botId: string },
+  allowed: boolean,
+  {
+    expected,
+    undoes = null,
+    partOf = null,
+    now = Date.now(),
+  }: { expected?: boolean; undoes?: string | null; partOf?: string | null; now?: number } = {},
+): Promise<string | null> {
+  const { userId, botId } = target;
+  const held = (await readAccess(tx, userId)).get(botId);
+  if (!held || (allowed && !hasAnyRight(held))) throw new AccessTargetNotFound();
+  const before =
+    (await tx.select().from(channelReader).where(readerRow(target)).limit(1)).length > 0;
+  if (expected !== undefined && expected !== before) throw new AccessConflict();
+  if (before === allowed) return null;
+  const at = await entryMoment(tx, now);
+  if (allowed) await tx.insert(channelReader).values({ botId, userId, createdAt: at });
+  else await tx.delete(channelReader).where(readerRow(target));
+  return recordChange(tx, {
+    actor,
+    at,
+    subject: CHANNEL_READER,
+    subjectId: accessRecord(botId, userId),
+    before: { allowed: before },
+    after: { allowed },
+    undoes,
+    partOf,
+  });
+}
+
 /**
  * Writes what a person may do with a Bot and its audit entry, inside the caller's transaction.
  * `expected` is what the caller saw: a grant that changed since is refused, not overwritten.
@@ -396,7 +466,7 @@ export async function writeAccessIn(
     await tx
       .delete(primaryBot)
       .where(and(eq(primaryBot.userId, userId), eq(primaryBot.botId, botId)));
-  return recordChange(tx, {
+  const entry = await recordChange(tx, {
     actor,
     at,
     subject: BOT_ACCESS,
@@ -405,6 +475,9 @@ export async function writeAccessIn(
     after: next,
     undoes,
   });
+  // Without a right left nothing of the Bot is theirs to read, also once a right comes back.
+  if (!hasAnyRight(next)) await writeReaderIn(tx, actor, target, false, { partOf: entry });
+  return entry;
 }
 
 /**

@@ -112,7 +112,7 @@ The remaining tables, each documented where its schema file declares it:
 
 | Schema | Tables | Read |
 | --- | --- | --- |
-| [access.ts](../../../../../packages/db/src/schema/access.ts) | `bot_access`, `bot_link`, `bot_reach`, `primary_bot`, `work_authority` | [ADR-029](../../decisions/029-access-to-each-bot-per-person.md) |
+| [access.ts](../../../../../packages/db/src/schema/access.ts) | `bot_access`, `bot_link`, `bot_reach`, `channel_reader`, `primary_bot`, `work_authority` | [ADR-029](../../decisions/029-access-to-each-bot-per-person.md) |
 | [conversations.ts](../../../../../packages/db/src/schema/conversations.ts), [shared.ts](../../../../../packages/db/src/schema/shared.ts) | `bot_conversation`, `shared_conversation`, `shared_conversation_person`, `shared_conversation_bot`, `group_message`, `group_line` (what a group says beside Hermes's log: a message that asked no Bot, one said into a running turn, who stopped, skipped or quieted a Bot), `group_hold` (a Bot held back now) | [ADR-029](../../decisions/029-access-to-each-bot-per-person.md) |
 | [apps.ts](../../../../../packages/db/src/schema/apps.ts) | `app_version`, `app_access`, `app_reader`, `app_ask_limit`, `app_ask_usage`, `app_file`, `app_record`, `app_upload`, `app_problem` | [ADR-028](../../decisions/028-company-apps-in-isolated-frames.md) |
 | [memory.ts](../../../../../packages/db/src/schema/memory.ts) | `memory_service`, `memory_space`, `memory_model`, `memory_usage`, `memory_receipt` | [ADR-026](../../decisions/026-memory-on-honcho.md) |

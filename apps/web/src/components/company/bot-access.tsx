@@ -8,6 +8,7 @@ import {
   useLinkAccess,
   usePairAccess,
   useReachAccess,
+  useReaderAccess,
   useRightsLine,
 } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
@@ -37,6 +38,7 @@ export function RightsCard({
   busy = false,
   switchLabel,
   onChange,
+  reading,
 }: {
   /** The other end of the pair, for a spec to find. */
   id: string;
@@ -50,6 +52,8 @@ export function RightsCard({
   busy?: boolean;
   switchLabel: (right: (typeof BOT_RIGHTS)[number]) => string;
   onChange: (rights: BotRights) => void;
+  /** Reading what others write to the Bot in messaging apps, where it is set. */
+  reading?: { allowed: boolean; busy: boolean; label: string; change: (on: boolean) => void };
 }) {
   const { t } = useTranslation();
   const line = useRightsLine();
@@ -69,6 +73,7 @@ export function RightsCard({
           <span className="block truncate text-body">{title}</span>
           <span data-rights className="block text-footnote text-pretty text-ink-2">
             {line(rights, owner)}
+            {reading?.allowed && !owner ? ` · ${t("company.access.reading.title")}` : null}
           </span>
         </span>
         <ChevronDown
@@ -99,6 +104,23 @@ export function RightsCard({
             </li>
           );
         })}
+        {reading ? (
+          <li data-reading className="flex min-h-12 items-center gap-3 py-1">
+            <span className="min-w-0 flex-1">
+              <span className="block text-subhead">{t("company.access.reading.title")}</span>
+              <span className="block text-footnote text-pretty text-ink-2">
+                {t(owner ? "company.access.ownerManages" : "company.access.reading.hint")}
+              </span>
+            </span>
+            <Switch
+              checked={reading.allowed}
+              disabled={owner}
+              busy={reading.busy}
+              label={reading.label}
+              onCheckedChange={reading.change}
+            />
+          </li>
+        ) : null}
       </ul>
     </li>
   );
@@ -121,6 +143,7 @@ export function PairCard({
 }) {
   const { t } = useTranslation();
   const { rights, busy, change } = usePairAccess(state, person, bot);
+  const { offered, ...reading } = useReaderAccess(state, person, bot);
   const names = { person: person.name, bot: bot.name };
   return (
     <RightsCard
@@ -132,6 +155,9 @@ export function PairCard({
       busy={busy}
       switchLabel={(right) => t(`company.access.switch.${right}`, names)}
       onChange={change}
+      reading={
+        offered ? { ...reading, label: t("company.access.reading.switch", names) } : undefined
+      }
     />
   );
 }

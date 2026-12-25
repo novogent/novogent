@@ -1468,6 +1468,11 @@ export const company = {
       manage: "{{person}} may manage {{bot}}",
       link: "{{from}} may write to {{to}}",
     },
+    reading: {
+      title: "Read messaging apps",
+      hint: "Read what others write to it in apps like Telegram and WhatsApp. A teammate’s own chat stays closed.",
+      switch: "{{person}} may read {{bot}}’s conversations in messaging apps",
+    },
     ownerManages: "Owners have this on every Bot.",
     keepsApart:
       "Once a second person works with a Bot, it keeps their chats apart. What it noted for the first person stays with that person, everyone else starts with notes of their own, and its search of past chats turns off and stays off.",
@@ -1602,6 +1607,10 @@ export const company = {
     accessUndo: "{{name}} undid a change to {{person}}'s access to {{bot}}",
     link: "{{name}} let {{from}} write to {{to}}",
     linkRemoved: "{{name}} stopped {{from}} writing to {{to}}",
+    reader: "{{name}} let {{person}} read {{bot}}'s conversations in messaging apps",
+    readerRemoved: "{{name}} stopped {{person}} reading {{bot}}'s conversations in messaging apps",
+    readerUndo:
+      "{{name}} undid a change to whether {{person}} may read {{bot}}'s conversations in messaging apps",
     sharedOpened: {
       group: "{{name}} started a group",
       topic: "{{name}} started a shared conversation",
