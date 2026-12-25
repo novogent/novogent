@@ -10,6 +10,13 @@ import { cardAnswerInputSchema } from "./secret-requests";
 /** The longest sentence a card asks about: one a person reads at a glance. */
 export const SHARED_SENTENCE_MAX = 300;
 
+/**
+ * Line ends, and characters a card shows nothing of or that turn its text around: a person would say
+ * yes to words they cannot see. The joiners and selectors of emoji and some scripts stay.
+ */
+const UNSEEN =
+  /(?!\u200c|\u200d|\ufe0e|\ufe0f)[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800]|(?:\u200c|\u200d){2}/u;
+
 /** What `memory_share` takes: the sentence, the memory, and the shared fact it contradicts. */
 export const memoryShareArgs = z.object({
   fact: z
@@ -17,7 +24,9 @@ export const memoryShareArgs = z.object({
     .trim()
     .min(1)
     .max(SHARED_SENTENCE_MAX)
-    .refine((text) => !/[\r\n]/.test(text), { message: "one sentence, without a line break" }),
+    .refine((text) => !UNSEEN.test(text), {
+      message: "one sentence, without a line break or a character nobody sees",
+    }),
   memory: z.string().min(1).max(200),
   /** That fact's id; "" is what a model sends for none. */
   contradicts: z.string().max(100).optional(),
@@ -83,7 +92,10 @@ export const sharedFactSchema = z.object({
   change: z.string().nullable(),
   /** Somebody changed its words since the author shared it. */
   changed: z.boolean(),
-  /** While it waits: the shared fact it contradicts, which holds until somebody chooses. */
+  /**
+   * While it waits: the shared fact it contradicts, which holds until somebody chooses; null also
+   * once that fact was removed.
+   */
   replaces: z.string().nullable(),
 });
 export type SharedFact = z.infer<typeof sharedFactSchema>;
