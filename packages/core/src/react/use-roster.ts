@@ -236,10 +236,9 @@ export function useRoster({
     return computed.rows;
   }, [roster, filing, connected, failed, online, seen, doneUntil, viewing, now]);
 
-  // The chat on screen reads as seen whenever it moves.
-  const viewedAt = viewing
-    ? roster?.bots.find((entry) => entry.bot.id === viewing)?.last?.at
-    : undefined;
+  // The chat on screen reads as seen whenever it moves. An empty one can be marked as unread too.
+  const viewed = viewing ? roster?.bots.find((entry) => entry.bot.id === viewing) : undefined;
+  const viewedAt = viewed?.last?.at ?? (viewed?.reachable ? 0 : undefined);
   useSeenWhileOpen(store, viewing, viewedAt);
   const markUnread = useCallback((chat: string) => store.unread(chat), [store]);
 

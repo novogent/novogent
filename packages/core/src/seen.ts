@@ -1,5 +1,5 @@
 import type { AppRouterClient } from "@novogent/api/routers/index";
-import { MARKED_UNREAD, type SeenMarks } from "@novogent/api/schemas/seen";
+import { MARKED_UNREAD, type ReadMark, type SeenMarks } from "@novogent/api/schemas/seen";
 
 import { followLive } from "./live-feed.ts";
 
@@ -25,6 +25,8 @@ export class SeenStore {
   private marks: SeenMarks | null = null;
   /** Changes of this device on their way to the server. */
   private readonly own = new Map<string, number>();
+  /** Those of them the server did not take, and whether the conversation was only met. */
+  private readonly unsent = new Map<string, boolean>();
   private readonly listeners = new Set<() => void>();
   private release: (() => void) | null = null;
   private writes: Promise<void> = Promise.resolve();
@@ -38,6 +40,7 @@ export class SeenStore {
   readonly subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
     this.release ??= followLive(this.client, (signal) => {
+      if (signal.type === "open") this.resend();
       if (signal.type !== "seen") return;
       this.server = signal.marks;
       this.show();
@@ -49,6 +52,8 @@ export class SeenStore {
       this.release = null;
       // Whoever signs in next brings their own.
       this.server = this.marks = null;
+      this.own.clear();
+      this.unsent.clear();
     };
   };
 
@@ -57,19 +62,14 @@ export class SeenStore {
   /** The person looked at the conversation as it stood at `at`. */
   read(chat: string, at: number): void {
     if ((this.marks?.[chat] ?? MARKED_UNREAD - 1) >= at) return;
-    this.write([[chat, at]], () => this.client.seen.read({ marks: [{ chat, at }] })).catch(
-      () => undefined,
-    );
+    this.send([{ chat, at }], false);
   }
 
   /** Conversations met for the first time start as read, unless another device read them already. */
   meet(met: readonly { chat: string; at: number }[]): void {
     const marks = met.filter(({ chat }) => this.marks?.[chat] === undefined).slice(0, BATCH);
     if (!this.marks || marks.length === 0) return;
-    this.write(
-      marks.map(({ chat, at }) => [chat, at]),
-      () => this.client.seen.read({ marks, met: true }),
-    ).catch(() => undefined);
+    this.send(marks, true);
   }
 
   /** Sets the conversation back to unread on every device until it is opened again. */
@@ -77,8 +77,31 @@ export class SeenStore {
     return this.write([[chat, MARKED_UNREAD]], () => this.client.seen.unread({ chat }));
   }
 
+  private send(marks: ReadMark[], met: boolean): void {
+    this.write(
+      marks.map(({ chat, at }) => [chat, at]),
+      () => this.client.seen.read(met ? { marks, met } : { marks }),
+    ).catch(() => {
+      for (const { chat, at } of marks) if (this.own.get(chat) === at) this.unsent.set(chat, met);
+    });
+  }
+
+  /** Once the server is reached again it gets what it did not take, so other devices hear of it. */
+  private resend(): void {
+    for (const met of [false, true]) {
+      const marks = [...this.unsent].flatMap(([chat, was]) => {
+        const at = this.own.get(chat);
+        return was === met && at !== undefined ? [{ chat, at }] : [];
+      });
+      if (marks.length > 0) this.send(marks.slice(0, BATCH), met);
+    }
+  }
+
   private write(marks: [string, number][], send: () => Promise<unknown>): Promise<void> {
-    for (const [chat, seen] of marks) this.own.set(chat, seen);
+    for (const [chat, seen] of marks) {
+      this.own.set(chat, seen);
+      this.unsent.delete(chat);
+    }
     this.show();
     const sent = this.writes.then(send);
     const settled = () => {

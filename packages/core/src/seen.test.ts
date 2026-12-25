@@ -4,6 +4,7 @@ import { test } from "node:test";
 import type { AppRouterClient } from "@novogent/api/routers/index";
 import { MARKED_UNREAD, type SeenMarks } from "@novogent/api/schemas/seen";
 
+import { restartLive } from "./live-feed.ts";
 import { mergeMarks, SeenStore } from "./seen.ts";
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -59,6 +60,24 @@ test("a mark the server refuses comes off again", async (t) => {
   await tick();
   await assert.rejects(store.unread("ada"));
   assert.deepEqual(store.current(), { ada: 5 });
+});
+
+test("what was read while the server was away reaches it once it is back", async (t) => {
+  const { client, written } = server({ ada: 5 });
+  const { read } = client.seen;
+  const store = new SeenStore(client);
+  t.after(store.subscribe(() => undefined));
+  await tick();
+  client.seen.read = (() => Promise.reject(new Error("away"))) as unknown as typeof read;
+  store.read("ada", 9);
+  await tick();
+  assert.deepEqual([store.current(), written], [{ ada: 9 }, []]);
+
+  client.seen.read = read;
+  restartLive(client);
+  await tick();
+  await tick();
+  assert.deepEqual(written, [{ marks: [{ chat: "ada", at: 9 }] }]);
 });
 
 test("this device's marks only move the server's forward, except one set by hand", () => {
