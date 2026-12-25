@@ -67,13 +67,13 @@ The companion opens an outbound WebSocket to `/api/hermes/peer`. The company's r
 
 ### Backups and moving to another computer
 
-In **Settings > Backups**, save the recovery key when it appears. Only its public half stays on the server. A full backup holds the company database and files, each enrolled Hermes with its workspace and the memory database Novogent manages. Treat the archive and key together as access to every included machine. Back up external memory with its operator. Keep copies in the installation's `backups/`, a separate folder or S3-compatible storage.
+In **Settings > Backups**, save the recovery key when it appears. Only its public half stays on the server. A full backup holds the company database and files, each enrolled Hermes with its workspace and the memory database Novogent manages. Treat the archive and key together as access to every included machine. Back up external memory with its operator. Keep copies in the installation's `backups/`, a separate folder or S3-compatible storage. A backup leaves out the sites Bots are signed in to in their browser and what their tools can download again; after a restore, sign them in again.
 
 Run `novogent backup` for an immediate backup. Keep the company server running and the companions online. A run missing a machine, Hermes files or managed memory is marked partial. A partial copy cannot replace the company or displace a complete copy from retention.
 
 To restore the company, choose a local, folder or S3 backup in **Settings > Backups**, or upload the archive. Supply the recovery key. Novogent checks versions, contents and access, then takes a complete undo backup before stopping services. It imports the primary home and working folder in isolation and keeps the previous generation. If the switch is interrupted, startup finishes it or rolls it back. Sign in again and renew each companion's code before it can work. Access that ended after the backup was made stays closed: a Bot, a shared conversation or an app somebody has since lost does not come back. Each one is listed in the change log on the Organization page with its own undo. Somebody outside the company whom a Bot no longer lets in by Telegram, WhatsApp or another messaging service stays out until you let them in again, and a routine's webhook you turned off stays off.
 
-To move the company, install matching versions on the new computer with `novogent onboard`. Stop the old company before activating its replacement. Restore the complete backup on the new computer. The new server keeps its own remote access settings. It cannot know whose access ended since the backup, so at first only the owners have their Bots, and conversations several people shared are closed to everyone. In Organization, open the change log and undo **Bot access closed after a restore on a new computer** to give everybody back what they had in the backup. Then take the Bots from anyone whose access had ended since. For the same reason, everyone who writes to a Bot from a messaging service, you included, asks once more to be let in there, and you turn each routine's webhook on again.
+To move the company, install matching versions on the new computer with `novogent onboard`. Stop the old company before activating its replacement. Restore the complete backup there with `novogent restore` before anyone creates an account, because a restore refuses a Novogent whose accounts differ from the backup's. The new server keeps its own remote access settings. It cannot know whose access ended since the backup, so at first only the owners have their Bots, and conversations several people shared are closed to everyone. In Organization, open the change log and undo **Bot access closed after a restore on a new computer** to give everybody back what they had in the backup. Then take the Bots from anyone whose access had ended since. For the same reason, everyone who writes to a Bot from a messaging service, you included, asks once more to be let in there, and you turn each routine's webhook on again.
 
 To replace just one failed machine, stop the old copy. In **Settings > Server**, renew the code for the existing machine and copy its installation ID. On the replacement, start the interactive companion installer with an unused local name. Choose restore, provide the full path to the archive, the installation ID and the recovery key, then finish pairing. The replacement needs the same Hermes version and the complete part for that installation. Other homes stay in place.
 
@@ -85,7 +85,7 @@ novogent restore novogent-backup-<time>.age
 
 It asks for the recovery key (or reads it from `--key-file <path>`). A backup opens without Novogent too, with the `age` tool 1.3 or newer: `age -d -i key.txt novogent-backup-<time>.age | tar -xz`.
 
-A container (Docker Compose, Coolify) has no installation folder, so Settings, Backups makes and restores no backups there: back up and restore the `/opt/data` volume with the platform, with the container stopped.
+The same page works in a container. What is different there is under [Back up](#back-up) and [Restore](#restore).
 
 ## Docker Compose
 
@@ -133,7 +133,11 @@ What Novogent does at a start:
 
 ### Back up
 
-Run this in `deploy/docker`. It stops Novogent, writes a dated archive into your home folder and stops at the first step that fails:
+Turn on backups in **Settings > Backups** and keep the recovery key it shows once. Novogent then backs itself up every night while it runs. Each backup lies in the same volume as the company and is lost with it, so also set up **Copy to S3 storage** there, or download a backup and keep it on another computer. The page lists what a backup leaves out: the sites Bots are signed in to in their browser, what their tools can download again, and the database of a Honcho you run yourself, which the steps below save.
+
+#### Save the whole volume
+
+This copies everything, browser sign-ins included, and needs Novogent to stop. Run it in `deploy/docker`. It stops Novogent, writes a dated archive into your home folder and stops at the first step that fails:
 
 ```bash
 (
@@ -183,7 +187,7 @@ Then run `docker compose start` there. Keep Honcho's own `.env` as well, because
    docker image tag novogent:local novogent:previous && git pull --ff-only && docker compose build
    ```
 
-2. [Back up](#back-up). Go on only when it printed `Saved`.
+2. [Save the whole volume](#save-the-whole-volume). Go on only when it printed `Saved`. A backup from the app is no substitute here, because only the version that made it restores it.
 3. Start the new version and watch its first start:
 
    ```bash
@@ -194,7 +198,7 @@ With a Cloudflare Tunnel, write `docker compose --profile tunnel up -d` instead.
 
 ### Go back to the version before
 
-An older version cannot open a database a newer one changed, so the database goes back with it. What people and Bots recorded in Novogent since the update is then missing. Hermes's own data stays as it is now; to take that back too, [restore](#restore) the archive from before the update.
+An older version cannot open a database a newer one changed, so the database goes back with it. What people and Bots recorded in Novogent since the update is then missing. Hermes's own data stays as it is now; to take that back too, [put back](#put-back-the-whole-volume) the archive from before the update.
 
 1. List the kept databases and pick the one from the time of the update:
 
@@ -229,7 +233,26 @@ If the update changed nothing in the database, there is no copy from its time. T
 
 ### Restore
 
-Use the version that made the backup, or a newer one. On a new server, clone this repository, put your `.env` into `deploy/docker` and stop the old server first, so the company never runs twice.
+A backup from **Settings > Backups** ends in `.age` and goes back only under the Novogent and Hermes versions that made it, so update afterwards. Novogent checks the versions before it changes anything and says so when they differ. It also refuses a backup from before an account, a sign-in or a Bot was added, changed or removed here, so that nobody gets back access they lost. Such a backup goes into a new, empty Novogent, as below.
+
+**In the company you have.** Choose the backup in **Settings > Backups** and enter the recovery key. Novogent opens and checks it, backs up what is there now, and stops. The container starts again and puts the backup in place before Novogent opens. If the container is stopped or killed meanwhile, the next start goes back to the data as it was and tries again, three times at most. If the restore fails, the company stays as it was and the page says why. The data it replaced stays in the volume until the next restore.
+
+The container has to start again for this. `restart: unless-stopped` in the compose file does that. With `restart: "no"` it stays stopped, and the restore happens when you run `docker compose up -d`.
+
+**In a new, empty container.** Stop the old server first, so the company never runs twice. Set up the new container with the version that made the backup and wait until its page opens. Do not create an account. If you set `BETTER_AUTH_SECRET` yourself, give the new container the same value. Then run this in `deploy/docker` with the backup's name:
+
+```bash
+docker compose exec -T --user hermes novogent sh -c 'umask 077; cat > /tmp/restore.age' < novogent-backup-PUT-THE-TIME-HERE.age &&
+  docker compose exec --user hermes novogent novogent restore /tmp/restore.age
+```
+
+It asks for the recovery key. The command ends when the container stops, and `docker compose logs -f novogent` says when the backup is restored. Then sign in with the account from the backup. Bots and people get their access back as described under [moving to another computer](#backups-and-moving-to-another-computer).
+
+**When Novogent refuses to start because its data is missing.** Set `NOVOGENT_START_NEW=yes` in `.env`, run `docker compose up -d`, and restore as in a new container before you create an account. Then remove the line and run `docker compose up -d` again.
+
+#### Put back the whole volume
+
+This is for an archive from [Save the whole volume](#save-the-whole-volume). Use the version that made it, or a newer one. On a new server, clone this repository, put your `.env` into `deploy/docker` and stop the old server first, so the company never runs twice.
 
 Put the archive's name in the third line and run this in `deploy/docker`. What the volume held moves to `.replaced-<time>` inside it:
 
@@ -270,6 +293,8 @@ Under **Advanced > Operations**, set **Stop Grace Period (seconds)** to `60` whe
 
 ### Back up on Coolify
 
+Turn on backups in **Settings > Backups** and set up **Copy to S3 storage** there, as under [Back up](#back-up). To save the whole volume too, use Coolify's own backups:
+
 1. Open the resource, then **Backups**. Under **Storage backups**, press **Add**.
 2. As **Backup target**, choose the volume whose name ends in `novogent-data`. Set **Frequency** to `daily` and press **Create schedule**.
 3. Under **General > Backup schedule**, set **Archive behavior** to **Stop containers during archive**. A copy made while Novogent writes can be damaged.
@@ -279,7 +304,14 @@ Under **Advanced > Operations**, set **Stop Grace Period (seconds)** to `60` whe
 
 Back up before each deployment of a new version.
 
-To restore, stop the resource in Coolify and download the archive. Coolify has no button that puts it back. On the server, `docker volume ls --filter name=novogent-data` shows the volume's name. List the archive with `tar -tzf <archive>` to see whether its files start at `./` or in a folder. For files at `./`, use the block under [Restore](#restore) with that volume name and without its `docker compose` lines, then deploy the resource. If they are in a folder, add `--strip-components=1` to the second `tar`, and leave out the first, which looks for the database at `./`.
+To restore a backup from **Settings > Backups**, follow [Restore](#restore). If Coolify does not start the container again by itself, press **Restart** on the resource. For a new, empty container, open a terminal on the server, find its name with `docker ps --filter name=novogent`, and run:
+
+```bash
+docker exec -i --user hermes <container> sh -c 'umask 077; cat > /tmp/restore.age' < novogent-backup-PUT-THE-TIME-HERE.age &&
+  docker exec -it --user hermes <container> novogent restore /tmp/restore.age
+```
+
+To put back an archive of the whole volume, stop the resource in Coolify and download the archive. Coolify has no button that puts it back. On the server, `docker volume ls --filter name=novogent-data` shows the volume's name. List the archive with `tar -tzf <archive>` to see whether its files start at `./` or in a folder. For files at `./`, use the block under [Put back the whole volume](#put-back-the-whole-volume) with that volume name and without its `docker compose` lines, then deploy the resource. If they are in a folder, add `--strip-components=1` to the second `tar`, and leave out the first, which looks for the database at `./`.
 
 To go back to an earlier version, stop the resource, put the kept database back with the `docker run` part under [Go back to the version before](#go-back-to-the-version-before) and the volume's name on your server, then deploy the earlier commit.
 
