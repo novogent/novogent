@@ -12,6 +12,7 @@ import {
   useForgetFact,
   useLearnedFacts,
   useMemoryChanges,
+  useSharedFacts,
   useUndoMemoryChange,
 } from "@novogent/core/queries";
 import { dayKey } from "@novogent/core";
@@ -78,6 +79,7 @@ export function LearnedFacts({
         </h2>
       ) : null}
       <AddFact memory={memory} kind={kind} name={name} />
+      {kind === "company" || kind === "team" ? <RecentlyLearned memory={memory} /> : null}
       {facts.isPending ? (
         <ListSkeleton />
       ) : facts.isError ? (
@@ -124,6 +126,50 @@ export function LearnedFacts({
           <History memory={memory} />
         </>
       )}
+    </section>
+  );
+}
+
+/** How many shared sentences show before the rest are asked for. */
+const RECENT = 5;
+
+/** What people let the others know from a chat of their own, newest first, with who said it. */
+function RecentlyLearned({ memory }: { memory: string }) {
+  const { t } = useTranslation();
+  const id = useId();
+  const words = useRosterWords();
+  const shares = useSharedFacts(memory);
+  const [all, setAll] = useState(false);
+  if (shares.length === 0) return null;
+  return (
+    <section aria-labelledby={id} className="card px-4 py-3" data-recently-learned>
+      <h3 id={id} className="text-footnote font-medium text-ink-2">
+        {t("memory.shares.recent")}
+      </h3>
+      <ul className="mt-2 flex flex-col gap-3">
+        {(all ? shares : shares.slice(0, RECENT)).map((share) => (
+          <li key={share.id}>
+            <p className="text-subhead text-pretty [overflow-wrap:anywhere]">{share.text}</p>
+            <p className="mt-0.5 text-footnote text-ink-2">
+              {[
+                share.author,
+                words.time(share.at, Date.now()),
+                ...(share.changed ? [t("memory.shares.recentChanged")] : []),
+              ].join(" · ")}
+            </p>
+            {share.replaces ? (
+              <p className="mt-0.5 text-footnote text-pretty text-ink-2 [overflow-wrap:anywhere]">
+                {t("memory.shares.recentWaiting", { text: share.replaces })}
+              </p>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      {!all && shares.length > RECENT ? (
+        <Button size="sm" className="mt-3" onClick={() => setAll(true)}>
+          {t("memory.learned.older")}
+        </Button>
+      ) : null}
     </section>
   );
 }

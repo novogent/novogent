@@ -129,7 +129,7 @@ export function useFactsFailure(from: "learned" | "linked"): (error: unknown) =>
 
 /**
  * Rereads every view of what memories hold after a change to them: the lists, a search, the
- * history and Settings' summary.
+ * history, what people shared and Settings' summary.
  */
 export function rereadMemories(orpc: Api["orpc"], queryClient: QueryClient) {
   return Promise.all([
@@ -141,6 +141,9 @@ export function rereadMemories(orpc: Api["orpc"], queryClient: QueryClient) {
     queryClient.invalidateQueries({ queryKey: orpc.memory.replyNotes.key() }),
     queryClient.invalidateQueries({ queryKey: orpc.memory.groupReplyNotes.key() }),
     queryClient.invalidateQueries({ queryKey: orpc.memory.replyFacts.key() }),
+    queryClient.invalidateQueries({ queryKey: orpc.memory.shared.key() }),
+    queryClient.invalidateQueries({ queryKey: orpc.memory.newShares.key() }),
+    queryClient.invalidateQueries({ queryKey: orpc.memory.shareAsk.key() }),
   ]);
 }
 

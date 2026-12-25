@@ -67,6 +67,7 @@ import { Repairs } from "./repairs";
 import { Repeats } from "./repeats";
 import { RoutineOffers } from "./routine-offers";
 import { SendSuggestions } from "./send-trust";
+import { SharedLessons } from "./shared-lessons";
 import { UnsentMessages } from "./unsent-messages";
 import { useWaitItems } from "./use-for-you";
 import { MissedWork, WorkPleas } from "./work-pleas";
@@ -87,7 +88,8 @@ type Opened = Waits | { type: "decision"; key: string; id: string; view?: Decisi
  * of the person, the messages they asked to be reminded of and those that could not go at their
  * time; reminders still to come fold under it.
  * Later puts an open item off for this person alone, and what they put off folds under the list.
- * What Novogent proposes and nobody waits on (sending without asking, a routine) stands under it.
+ * What Novogent proposes and nobody waits on (sending without asking, a routine) stands under it,
+ * after what people let their colleagues know, which an owner can take back.
  * A warning follows while the company's spending nears its budget; when nothing waits, neither in
  * the list nor over or under it, the Bots look back happy.
  */
@@ -110,6 +112,7 @@ export function ForYouScreen({ open }: { open?: string }) {
     repeats,
     suggestions,
     offers,
+    shares,
     reminders,
     unsent,
     asked,
@@ -242,6 +245,7 @@ export function ForYouScreen({ open }: { open?: string }) {
         {nothing || !wide ? <PutOffItems later={later} /> : null}
         {nothing || !wide ? <RemindersAhead reminders={reminders.ahead} /> : null}
         {nothing || !wide ? <BudgetWarning /> : null}
+        <SharedLessons waiting={shares.waiting} fresh={shares.fresh} />
         <SendSuggestions suggestions={suggestions} />
         <RoutineOffers offers={offers} />
         <AskLink />

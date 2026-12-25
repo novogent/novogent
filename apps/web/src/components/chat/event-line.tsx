@@ -22,6 +22,7 @@ import {
   Send,
   Sparkles,
   Target,
+  UsersRound,
   Wallet,
 } from "lucide-react";
 import { lazy, Suspense, useContext } from "react";
@@ -34,6 +35,7 @@ import { SnapshotsContext } from "./restore";
 import { OfferCard } from "./offer-card";
 import { ScanCard } from "./scan-card";
 import { SecretCard } from "./secret-card";
+import { ShareCard } from "./share-card";
 
 // A Bot asks for its computer to be taken over now and then, so the card and the computer status
 // it reads load on first use rather than with every chat.
@@ -63,6 +65,7 @@ const ICONS = {
   secret: KeyRound,
   scan: ScanQrCode,
   settings: SlidersHorizontal,
+  share: UsersRound,
   goal: Target,
   bot: Bot,
   policy: ScrollText,
@@ -76,8 +79,8 @@ const ICONS = {
  * A routine the Bot set up, a task it opened, the Bot it became when made by chat, or what it
  * changed through a Novogent action (opening the page that shows it), as one quiet line in the
  * reply where it happened; a decision it brought to a person, options it asked them to review,
- * its request to have its computer taken over, its request for a secret or for a code to scan, or
- * the settings it offers, is a card to answer, and what it learned is a card with an undo.
+ * its request to have its computer taken over, its request for a secret or for a code to scan,
+ * the settings it offers, or its question whether others may know a sentence, is a card to answer, and what it learned is a card with an undo.
  */
 export function EventLine({ event, botId }: { event: StepEvent; botId: string }) {
   // The chat a request for a secret or a scan was made in names it to the server; a group has none.
@@ -88,6 +91,8 @@ export function EventLine({ event, botId }: { event: StepEvent; botId: string })
     return <ScanCard botId={chat.botId} topic={chat.topic} callId={event.call} />;
   if (event.event === "settings" && event.call && chat)
     return <OfferCard botId={chat.botId} topic={chat.topic} callId={event.call} />;
+  if (event.event === "share" && event.call && chat)
+    return <ShareCard botId={chat.botId} topic={chat.topic} callId={event.call} />;
   if ((event.event === "escalation" || event.event === "draft") && event.decision)
     return <EscalationCard decisionId={event.decision} title={event.title} />;
   if (event.event === "review" && event.decision)
@@ -147,7 +152,8 @@ function PlainLine({ event, botId }: { event: StepEvent; botId: string }) {
                     event.event === "review" ||
                     event.event === "secret" ||
                     event.event === "scan" ||
-                    event.event === "settings"
+                    event.event === "settings" ||
+                    event.event === "share"
                   ? t(`steps.${event.event}.done`)
                   : t(`chat.events.${event.event}`)}
             </span>

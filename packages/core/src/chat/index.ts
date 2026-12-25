@@ -23,6 +23,7 @@ export * from "./later.ts";
 export * from "./markdown.ts";
 export * from "./missing-parts.ts";
 export * from "./offers.ts";
+export * from "./shares.ts";
 export * from "./page-titles.ts";
 export * from "./pages.ts";
 export * from "./reactions.ts";

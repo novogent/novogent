@@ -118,6 +118,35 @@ export const asks = {
     forbiddenLine: "They change how Bots work here. Ask an owner to open this chat.",
     failed: "Not every setting was saved. Try again.",
   },
+  /** One sentence a person said in their own chat, which others learn only with their yes. */
+  share: {
+    title: "Should everyone here know this?",
+    titleTeam: "Should {{name}}’s team know this?",
+    readers:
+      "With a yes, every Bot can use exactly this sentence, and everyone here can read it in the shared memory with your name.",
+    readersTeam:
+      "With a yes, the Bots of {{name}}’s team can use exactly this sentence, and whoever may open that team’s memory reads it with your name.",
+    rest: "Nothing else from this chat goes with it. Without an answer it stays yours alone.",
+    replaces: "It takes the place of “{{text}}”.",
+    contradicts: "It contradicts “{{text}}”. That one holds until an owner chooses.",
+    yes: "Yes, share it",
+    no: "Only me",
+    outcome: {
+      shared: "Shared",
+      waiting: "Waiting for an owner",
+      private: "Kept for you alone",
+      refused: "The earlier fact stays",
+      removed: "No longer shared",
+    },
+    outcomeLine: {
+      shared: "Other Bots can use this sentence from their next reply.",
+      waiting: "It contradicts something shared earlier. That one holds until an owner chooses.",
+      private: "Nobody else was told.",
+      refused: "An owner looked at both and kept what was there before.",
+      removed: "It was taken back, so other Bots don’t use it.",
+    },
+    failed: "Your answer wasn’t saved. Try again.",
+  },
   sudo: {
     title: "{{name}} needs the computer’s password",
     field: "Password",

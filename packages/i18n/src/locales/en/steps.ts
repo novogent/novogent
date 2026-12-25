@@ -102,6 +102,11 @@ export const steps = {
     done: "Suggested settings",
     failed: "Couldn’t suggest the settings",
   },
+  share: {
+    running: "Asking whether others may know",
+    done: "Asked whether others may know",
+    failed: "Couldn’t ask whether others may know",
+  },
   checkReply: {
     running: "Checking how the reply looks",
     done: "Checked how the reply looks",

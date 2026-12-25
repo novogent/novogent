@@ -41,6 +41,7 @@ export type StepFamily =
   | "secret"
   | "scan"
   | "settings"
+  | "share"
   | "checkReply"
   | "workspace"
   | "newBot"
@@ -86,6 +87,7 @@ const FAMILIES: [RegExp, StepFamily][] = [
   [/^request_secret$/, "secret"],
   [/^request_scan$/, "scan"],
   [/^offer_settings$/, "settings"],
+  [/^memory_share$/, "share"],
   [/^check_reply$/, "checkReply"],
   [/^(run_novogent_action|update_directory)$/, "workspace"],
   [/^set_up_bot$/, "newBot"],
@@ -208,6 +210,7 @@ export function stepDetail(step: {
         return text(args, "reason");
       case "plan":
       case "helpers":
+      case "share":
       // What these name (a Novogent action, a goal, a message) is an id, not words for a person.
       case "findTool":
       case "workspace":
@@ -265,6 +268,7 @@ export interface StepEvent {
     | "secret"
     | "scan"
     | "settings"
+    | "share"
     | "lesson"
     | ActionPageEvent;
   /** The routine's or the task's name, or the name a Bot gave itself, when the step named one. */
@@ -274,7 +278,7 @@ export interface StepEvent {
    * waiting or answered.
    */
   decision?: string;
-  /** The call a request for a secret or a scan, or an offer of settings, was made with, which names it to the server. */
+  /** The call a request, an offer or a question on a card was made with, which names it to the server. */
   call?: string;
   /** The page that shows what a Novogent action changed, which the line opens. */
   page?: AppPage;
@@ -310,7 +314,8 @@ const named = (value: unknown) => (typeof value === "string" && value.trim() ? c
  * proposed (Novogent's plugin tool `set_up_bot`), brought a decision to a person (its `escalate`
  * tool), asked a person to take its computer over (`ask_to_take_over`), was held as a draft for
  * a person to send, asked a person for a secret (`request_secret`) or to scan a code with their
- * phone (`request_scan`), offered a person settings (`offer_settings`), or changed through a Novogent action what a page of the company shows
+ * phone (`request_scan`), offered a person settings (`offer_settings`), asked whether
+ * others may know a sentence (`memory_share`), or changed through a Novogent action what a page of the company shows
  * (`ACTION_PAGES`); null for every other step.
  */
 export function stepEvent(step: {
@@ -338,6 +343,8 @@ export function stepEvent(step: {
     return { event: "scan", title: named(step.args?.reason), call: step.id };
   if (step.tool === "offer_settings" && step.id)
     return { event: "settings", title: named(step.args?.reason), call: step.id };
+  if (step.tool === "memory_share" && step.id)
+    return { event: "share", title: null, call: step.id };
   if (step.tool === "set_up_bot") return { event: "setup", title: named(step.args?.name) };
   if (step.tool === "cronjob_manage" && step.args?.action === "create")
     return { event: "routine", title: named(step.args.name) ?? named(step.args.prompt) };

@@ -117,4 +117,12 @@ export function useCompanyLive(): void {
     void queryClient.invalidateQueries({ queryKey: orpc.actions.repeats.key() });
   }, [orpc, queryClient]);
   useCompanyTicks({ client, topic: "repeats", onChange: repeats });
+  const shares = useCallback(() => {
+    // An open card, both lists of shared sentences and the facts they became.
+    void queryClient.invalidateQueries({ queryKey: orpc.memory.shareAsk.key() });
+    void queryClient.invalidateQueries({ queryKey: orpc.memory.newShares.key() });
+    void queryClient.invalidateQueries({ queryKey: orpc.memory.shared.key() });
+    void queryClient.invalidateQueries({ queryKey: orpc.memory.facts.key() });
+  }, [orpc, queryClient]);
+  useCompanyTicks({ client, topic: "shares", onChange: shares });
 }

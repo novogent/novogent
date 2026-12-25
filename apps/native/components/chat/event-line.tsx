@@ -22,6 +22,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Target,
+  UsersRound,
   Wallet,
 } from "lucide-react-native";
 import { useContext } from "react";
@@ -50,6 +51,7 @@ const ICONS: Record<StepEvent["event"], LucideIcon> = {
   secret: KeyRound,
   scan: ScanQrCode,
   settings: SlidersHorizontal,
+  share: UsersRound,
   goal: Target,
   bot: Bot,
   policy: ScrollText,
@@ -94,7 +96,8 @@ export function EventLine({ event, botId }: { event: StepEvent; botId: string })
             event.event === "review" ||
             event.event === "secret" ||
             event.event === "scan" ||
-            event.event === "settings"
+            event.event === "settings" ||
+            event.event === "share"
           ? t(`steps.${event.event}.done`)
           : t(`chat.events.${event.event}`);
   return (

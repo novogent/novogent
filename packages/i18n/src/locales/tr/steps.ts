@@ -95,6 +95,11 @@ export const steps: Catalog["steps"] = {
     done: "Ayar önerdi",
     failed: "Ayarları öneremedi",
   },
+  share: {
+    running: "Başkaları da bilsin mi diye soruyor",
+    done: "Başkaları da bilsin mi diye sordu",
+    failed: "Başkaları da bilsin mi diye soramadı",
+  },
   checkReply: {
     running: "Yanıtın nasıl göründüğüne bakıyor",
     done: "Yanıtın nasıl göründüğüne baktı",

@@ -119,6 +119,34 @@ export const asks: Catalog["asks"] = {
       "Bot’ların burada nasıl çalıştığını değiştirir. Bir sahipten bu sohbeti açmasını iste.",
     failed: "Ayarların tümü kaydedilemedi. Tekrar dene.",
   },
+  share: {
+    title: "Bunu buradaki herkes bilsin mi?",
+    titleTeam: "Bunu {{name}} ekibi de bilsin mi?",
+    readers:
+      "Evet dersen her Bot tam olarak bu cümleyi kullanabilir, buradaki herkes de onu ortak bellekte senin adınla okuyabilir.",
+    readersTeam:
+      "Evet dersen {{name}} ekibinin Bot’ları tam olarak bu cümleyi kullanabilir, o ekibin belleğini açabilenler de onu senin adınla okur.",
+    rest: "Bu sohbetten başka hiçbir şey paylaşılmaz. Cevap vermezsen yalnızca sende kalır.",
+    replaces: "Şunun yerine geçer: “{{text}}”",
+    contradicts: "Şununla çelişiyor: “{{text}}”. Bir sahip seçene kadar o geçerli kalır.",
+    yes: "Evet, paylaş",
+    no: "Yalnızca ben",
+    outcome: {
+      shared: "Paylaşıldı",
+      waiting: "Bir sahibi bekliyor",
+      private: "Yalnızca sende kaldı",
+      refused: "Önceki bilgi geçerli",
+      removed: "Artık paylaşılmıyor",
+    },
+    outcomeLine: {
+      shared: "Diğer Bot’lar bu cümleyi bir sonraki yanıtlarından itibaren kullanabilir.",
+      waiting: "Daha önce paylaşılan bir bilgiyle çelişiyor. Bir sahip seçene kadar o geçerli.",
+      private: "Kimseye söylenmedi.",
+      refused: "Bir sahip ikisine de baktı ve önceki bilgide kaldı.",
+      removed: "Geri alındı, diğer Bot’lar bunu kullanmıyor.",
+    },
+    failed: "Cevabın kaydedilemedi. Yeniden dene.",
+  },
   sudo: {
     title: "{{name}} bilgisayarın parolasını istiyor",
     field: "Parola",

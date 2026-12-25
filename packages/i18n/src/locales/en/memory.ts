@@ -156,6 +156,26 @@ export const memory = {
       undone: "Undone",
     },
   },
+  /** Sentences people let their colleagues know from a chat of their own. */
+  shares: {
+    recent: "Recently learned",
+    recentWaiting: "Waits for an owner. Until then this holds: “{{text}}”",
+    recentChanged: "changed since",
+    title: "New in the shared memory",
+    note: "People let their colleagues know this from their own chats. Bots already use it.",
+    change: "Change",
+    seen: "Seen",
+    contradiction: "Which of these is true?",
+    holds:
+      "Someone shared a sentence that contradicts a shared fact. The old one holds until you choose.",
+    old: "Holds now",
+    choose: { new: "Use the new one", old: "Keep the old one", both: "Keep both" },
+    chosen: {
+      new: "The new one holds from now on.",
+      old: "The old one stays.",
+      both: "Both hold now.",
+    },
+  },
   /** Settings, Memory: turning memory on and off for the workspace. */
   setup: {
     title: "Memory",

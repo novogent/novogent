@@ -27,8 +27,8 @@ export interface RequestAt {
 }
 
 /** How often and how long a card looks for a request Hermes has not stored yet. */
-const LOOK_EVERY_MS = 2000;
-const LOOKS = 15;
+export const LOOK_EVERY_MS = 2000;
+export const LOOKS = 15;
 /** How often a running link is read, as the messaging pages read it. */
 const FOLLOW_EVERY_MS = 1500;
 

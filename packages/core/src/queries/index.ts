@@ -97,6 +97,7 @@ export * from "./take-messages.ts";
 export * from "./local-models.ts";
 export * from "./memory.ts";
 export * from "./memory-learned.ts";
+export * from "./memory-shares.ts";
 export * from "./memory-setup.ts";
 export * from "./menu.ts";
 export * from "./messaging.ts";

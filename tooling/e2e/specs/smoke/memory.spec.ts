@@ -376,9 +376,10 @@ test("a fact whose last day has passed moves to Ended, and Bring back returns it
   });
 });
 
-test("what a person saves in their chat is found in their turns and not in another person's", async ({
+test("what a person saves in their chat stays theirs until they share a sentence, which an owner can undo", async ({
   page,
   browser,
+  capture,
   stack,
   owner,
 }, info) => {
@@ -432,6 +433,59 @@ test("what a person saves in their chat is found in their turns and not in anoth
       expect(owners, "an owner's turn is another person's too").not.toContain(
         "looking for another",
       );
+
+      const answered = async (fact: string, button: string, outcome: string) => {
+        await call(other, "memory_share", { memory: "company", fact }, /The tool says: .*"asked"/);
+        const card = other.locator('[data-share="ask"]').last();
+        await expect(card.locator("[data-share-text]")).toHaveText(fact, ACT);
+        await card.locator(`button[name="${button}"]`).click(ACT);
+        await expect(other.locator(`[data-share="${outcome}"]`).last()).toBeVisible(ACT);
+      };
+      const kept = `Marker ${tag} prefers the morning shift`;
+      const shared = `Marker ${tag} parcels go to Dock 4`;
+      await answered(kept, "only-me", "private");
+      await answered(shared, "share", "shared");
+      const inCompany = (query: string) =>
+        call(page, "memory_search", { query, memory: "company" }, /The tool says: .*"facts"/);
+      expect(await inCompany(shared), "another person's Bot uses it").toContain("Dock 4");
+      expect(await inCompany(kept), "Only me shares nothing").not.toContain("morning shift");
+
+      await capture("company-memory-recent", async (each) => {
+        await each.goto("/company/memory");
+        const recent = each.locator("[data-recently-learned]");
+        await expect(recent.getByText(shared)).toBeVisible({ timeout: 60_000 });
+        await expect(recent.getByText(name)).toBeVisible();
+      });
+      await capture("for-you-shares", async (each) => {
+        await each.goto("/waiting");
+        await expect(each.locator("#for-you-shares").getByText(shared).first()).toBeVisible({
+          timeout: 60_000,
+        });
+      });
+      const news = page.locator("#for-you-shares");
+      await page.goto("/waiting");
+      await expect(news).not.toContainText("morning shift", { timeout: 60_000 });
+      await news
+        .locator("[data-share-id]")
+        .filter({ hasText: shared })
+        .locator('[data-action="undo-share"]')
+        .click(ACT);
+      await expect(news).toHaveCount(0, { timeout: 60_000 });
+      expect(await inCompany(shared), "an undo takes it from everybody").not.toContain("Dock 4");
+
+      const own = `Marker ${tag} is closed on Mondays`;
+      await call(
+        page,
+        "memory_share",
+        { memory: "company", fact: own },
+        /The tool says: .*"asked"/,
+      );
+      await capture("share-question", async (each) => {
+        await each.goto(`/bots/${botId}`);
+        await expect(each.locator('[data-share="ask"]').last()).toContainText(own, {
+          timeout: 60_000,
+        });
+      });
     } finally {
       await context.close();
     }

@@ -2,6 +2,7 @@ import {
   useAskedOfMe,
   useLaterMessages,
   useMissedRoutines,
+  useNewShares,
   useReachedLimits,
   useReminders,
   useRepairs,
@@ -18,7 +19,7 @@ import { useShell } from "@/components/shell/shell-context";
 
 /**
  * Adds what an owner has to repair, the person's due reminders, their messages that could not go
- * and what colleagues ask of them to what waits; a repair that works again only offers to run
+ * what colleagues ask of them and what people shared to what waits; a repair that works again only offers to run
  * things.
  */
 function useWithOwn<T extends { count: number }>(waiting: T) {
@@ -30,6 +31,7 @@ function useWithOwn<T extends { count: number }>(waiting: T) {
   const repeats = useRepeats();
   const { suggestions } = useSendTrust();
   const offers = useRoutineOffers();
+  const shares = useNewShares();
   const reminders = useReminders();
   const { unsent } = useLaterMessages();
   const { open: asked } = useAskedOfMe();
@@ -41,6 +43,7 @@ function useWithOwn<T extends { count: number }>(waiting: T) {
     repeats.length +
     suggestions.length +
     offers.length +
+    shares.count +
     reminders.due.length +
     unsent.length +
     asked.length;
@@ -57,6 +60,7 @@ function useWithOwn<T extends { count: number }>(waiting: T) {
     repeats,
     suggestions,
     offers,
+    shares,
     reminders,
     unsent,
     asked,
