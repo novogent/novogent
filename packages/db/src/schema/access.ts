@@ -97,6 +97,26 @@ export const workAuthority = sqliteTable("work_authority", {
 });
 
 /**
+ * A person an owner lets read what others write to a Bot in messaging apps (ADR-029). It counts
+ * only while they hold a right on the Bot and ends with the last one. Owners need no row. Every
+ * change is an audit entry with its undo.
+ */
+export const channelReader = sqliteTable(
+  "channel_reader",
+  {
+    botId: text("bot_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).default(now).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.botId, table.userId] }),
+    index("channel_reader_user_idx").on(table.userId),
+  ],
+);
+
+/**
  * One Bot may write to another. A row is one direction: the way back needs its own. A reporting
  * line gives no link. Every change is an audit entry with its undo.
  */
