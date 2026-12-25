@@ -53,8 +53,10 @@ async function company(t: TestContext) {
   });
   const asked: { path: string; body: Record<string, unknown> }[] = [];
   let reading: unknown = { state: "reading" };
+  let whileItBegins = async () => {};
   hub.api.request = async (_method, path, input) => {
     const name = path.split("/").at(-1) ?? "";
+    if (name === "learn") await whileItBegins();
     asked.push({ path: name, body: { ...(input.body as object) } });
     return input.schema.parse(
       name === "learn" ? { job: "j" } : name === "result" ? reading : { stopped: true },
@@ -68,6 +70,7 @@ async function company(t: TestContext) {
     mert,
     asked,
     answers: (value: unknown) => (reading = value),
+    meanwhile: (run: () => Promise<void>) => (whileItBegins = run),
     as: (session: typeof deniz) => ({ context: { session, ...shared } }),
     bot: (caller: Omit<BotCaller, "profile">) => ({
       context: { session: null, bot: { profile: ada, ...caller }, ...shared },
@@ -119,7 +122,12 @@ test("a reading waits for its person's review, and Bots follow only what they ke
 
   const run = bot({ person: null, work: { userId: "deniz" } });
   assert.deepEqual((await call(style.get, {}, run)).answers, []);
-  await call(style.keepAll, undefined, as(deniz));
+  const { learned: shown } = await call(style.page, undefined, as(deniz));
+  // What a reading brought after the page was read waits for its own look.
+  await db
+    .insert(learnedWriting)
+    .values({ id: "later", userId: "deniz", kind: "tone", text: "Not seen yet." });
+  await call(style.keepAll, { ids: shown.map(({ id }) => id) }, as(deniz));
   const follows = await call(style.get, { about: "shipping to Spain" }, run);
   assert.equal(follows.lines, "Greets with Hello.");
   assert.deepEqual(follows.answers, [
@@ -140,6 +148,11 @@ test("nobody reads a mailbox somebody else signed in to, and no Bot starts a rea
   assert.deepEqual(await call(style.learn, wish, as(mert)), { refused: "mailbox" });
   await assert.rejects(call(style.labels, wish, as(mert)), { code: "NOT_FOUND" });
   await assert.rejects(call(style.learn, wish, bot({ person: deniz.user })));
+  const { mailboxes } = await call(style.mailboxes, undefined, as(mert));
+  assert.deepEqual(
+    mailboxes.map(({ stands, label }) => [stands, label]),
+    [["notOwn", ""]],
+  );
   assert.deepEqual(asked, []);
 });
 
@@ -161,6 +174,16 @@ test("forgetting leaves the person's own words and nothing that came from their 
   assert.ok(asked.some(({ path }) => path === "stop"));
   assert.equal((await call(style.get, {}, run)).lines, "Short and friendly.");
   await assert.rejects(call(style.addLine, { line: "Short." }, run), { code: "CONFLICT" });
+});
+
+test("a reading forgotten while it began is stopped", async (t) => {
+  const { db, ada, as, deniz, asked, meanwhile } = await company(t);
+  const { style } = appRouter;
+  meanwhile(async () => void (await call(style.forget, undefined, as(deniz))));
+  await call(style.learn, { botId: ada, accountId: ACCOUNT, scope }, as(deniz));
+  for (let tries = 0; tries < 100 && asked.at(-1)?.path !== "stop"; tries += 1) await pause(20);
+  assert.equal(asked.at(-1)?.path, "stop");
+  assert.equal((await db.select().from(sentMailLearning))[0]?.state, "declined");
 });
 
 test("a Bot is told once to ask the mailbox's person, and not now ends it", async (t) => {

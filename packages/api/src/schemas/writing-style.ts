@@ -105,6 +105,7 @@ export type WritingPage = z.infer<typeof writingPageSchema>;
 export const mailboxSchema = z.object({
   botId: z.string(),
   accountId: z.string(),
+  /** Its address; empty for somebody else's mailbox, unless the caller is an owner. */
   label: z.string(),
   stands: z.enum(["own", "nameless", "signIn", "notOwn"]),
 });
@@ -137,6 +138,10 @@ export const learnResultSchema = z.object({
 export type LearnRefusal = NonNullable<z.infer<typeof learnResultSchema>["refused"]>;
 
 export const learnedIdSchema = z.object({ id: z.string().min(1).max(100) });
+/** What the person had before them when they kept all: what came in since waits for its own look. */
+export const keepAllLearnedSchema = z.object({
+  ids: z.array(learnedIdSchema.shape.id).min(1).max(1000),
+});
 /** Keeps one thing that was learned, changed to these words when they are given. */
 export const keepLearnedSchema = learnedIdSchema.extend({
   question: z.string().trim().min(1).max(LEARNED_QUESTION_MAX).optional(),

@@ -71,7 +71,10 @@ export function useWritingPage() {
     mutationFn: (item: Parameters<typeof client.style.keep>[0]) => client.style.keep(item),
     ...shared,
   });
-  const keepAll = useMutation({ mutationFn: () => client.style.keepAll(), ...shared });
+  const keepAll = useMutation({
+    mutationFn: (ids: string[]) => client.style.keepAll({ ids }),
+    ...shared,
+  });
   const drop = useMutation({ mutationFn: (id: string) => client.style.drop({ id }), ...shared });
   const forget = useMutation({
     mutationFn: () => client.style.forget(),
@@ -102,8 +105,10 @@ export function useWritingPage() {
         .filter((item) => item.kind === kind)
         .toSorted((a, b) => Number(a.kept) - Number(b.kept)),
     })).filter(({ items }) => items.length > 0),
-    /** How many lines and answers "Keep all" would keep. */
-    waiting: learned.filter((item: Learned) => !item.kept && item.kind !== "rule").length,
+    /** The lines and answers on the page that "Keep all" would keep. */
+    waiting: learned
+      .filter((item: Learned) => !item.kept && item.kind !== "rule")
+      .map(({ id }) => id),
     limits: { count: SENT_MAIL_BATCH, most: SENT_MAIL_MOST },
     save,
     learn,
@@ -155,8 +160,11 @@ export function useMailboxChoice() {
     /** Whether some Bots' accounts could not be read, so that one may be missing. */
     unread: (found.data?.unread.length ?? 0) > 0,
     own: own.map((each) => ({ ...each, key: keyOf(each) })),
-    /** The first one that is no use yet says what to do about it. */
-    other: all.find(({ stands }) => stands !== "own") ?? null,
+    /** The first one that is no use yet says what to do about it, one of the reader's own before others. */
+    other:
+      all.find(({ stands }) => stands === "signIn" || stands === "nameless") ??
+      all.find(({ stands }) => stands === "notOwn") ??
+      null,
     mailbox: mailbox && { ...mailbox, key: keyOf(mailbox) },
     pickMailbox: (key: string) => {
       setPicked(key);

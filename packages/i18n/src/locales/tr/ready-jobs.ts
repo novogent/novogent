@@ -164,6 +164,8 @@ export const readyJobs: Catalog["readyJobs"] = {
       open: "Bağlantıları aç",
       notOwn:
         "Novogent {{mailbox}} kutusunun senin olduğunu bilmiyor; bir posta kutusunun okunmasına yalnızca ona giriş yapan kişi izin verebilir. Seninse Bağlantılar’dan kaldırıp kendin yeniden giriş yap.",
+      notOwnAsk:
+        "Bot’larının kullandığı posta kutusuna başka biri giriş yapmış; okunmasına yalnızca o kişi izin verebilir. Posta kutularını bu çalışma alanının sahipleri bağlar.",
       nameless:
         "Bot’unun birden fazla posta kutusu var. Doğrusunun okunması için Bağlantılar’da {{mailbox}} kutusuna bir ad ver.",
       signIn: "{{mailbox}} için giriş sona ermiş. Bağlantılar’dan yeniden giriş yap.",

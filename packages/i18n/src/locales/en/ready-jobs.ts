@@ -161,6 +161,8 @@ export const readyJobs = {
       open: "Open connections",
       notOwn:
         "Novogent can’t tell that {{mailbox}} is yours, and only the person who signed in to a mailbox may let it be read. If it is yours, remove it under Connections and sign in again yourself.",
+      notOwnAsk:
+        "Somebody else signed in to the mailbox your Bots use, and only that person may let it be read. Mailboxes are connected by the owners of this workspace.",
       nameless:
         "Your Bot has several mailboxes. Give {{mailbox}} a name under Connections, so that the right one is read.",
       signIn: "The sign-in to {{mailbox}} has ended. Sign in again under Connections.",

@@ -233,9 +233,11 @@ function NoMailbox({ choice }: { choice: ReturnType<typeof useMailboxChoice> }) 
   const { other, connects } = choice;
   const botId = other?.botId ?? main?.id;
   const words =
-    other && other.stands !== "own"
-      ? t(`readyJobs.style.none.${other.stands}`, { mailbox: other.label })
-      : t(connects ? "readyJobs.style.none.connect" : "readyJobs.style.none.ask");
+    other?.stands === "notOwn" && !connects
+      ? t("readyJobs.style.none.notOwnAsk")
+      : other && other.stands !== "own"
+        ? t(`readyJobs.style.none.${other.stands}`, { mailbox: other.label })
+        : t(connects ? "readyJobs.style.none.connect" : "readyJobs.style.none.ask");
   return (
     <div className="card space-y-3 p-4" data-no-mailbox={other?.stands ?? "none"}>
       <p className="text-subhead text-pretty break-words">{words}</p>
@@ -271,11 +273,11 @@ function Review({ page }: { page: Page }) {
           ))}
         </ListGroup>
       ))}
-      {page.waiting > 1 ? (
+      {page.waiting.length > 1 ? (
         <Button
           data-action="keep-all"
           busy={page.keepAll.isPending}
-          onClick={() => page.keepAll.mutate()}
+          onClick={() => page.keepAll.mutate(page.waiting)}
         >
           {t("readyJobs.style.keepAll")}
         </Button>

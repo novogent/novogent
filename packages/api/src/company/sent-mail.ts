@@ -5,7 +5,7 @@ import { writingStyle } from "@novogent/db/schema/routine-help";
 import { learnedWriting, sentMailLearning } from "@novogent/db/schema/sent-mail";
 import { hostedAccount } from "@novogent/db/schema/waiting";
 import type { sentMail } from "@novogent/hermes";
-import { and, desc, eq, ne } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 
 import { countSentMail } from "../apps/ask-limits";
 import type { Access } from "../access/access";
@@ -163,7 +163,8 @@ export async function mailboxesFor(context: Asker, userId: string, signal?: Abor
         return accounts.map((account) => ({
           botId,
           accountId: account.id,
-          label: account.label,
+          // Somebody else's address is for whoever sees to the accounts.
+          label: own.has(account.id) || context.access.owner ? account.label : "",
           stands: standsOf(account, accounts, own),
         }));
       } catch {
@@ -206,6 +207,9 @@ export interface ReadingWish {
   scope: NonNullable<LearningRow["scope"]>;
 }
 
+const leftToRead = (read: readonly string[]) =>
+  Math.min(SENT_MAIL_BATCH, SENT_MAIL_MOST - read.length);
+
 /** Starts a reading by the person's own press, which is their yes to it. */
 export async function startReading(
   context: Asker,
@@ -216,10 +220,6 @@ export async function startReading(
   const mailbox = await ownMailbox(context, userId, { botId, accountId });
   if (!mailbox) return "mailbox";
   if ((await companyHold(db)) || !(await budgetDesk(context).canStart(botId))) return "held";
-  const before = await learningOf(db, userId);
-  const threads = before?.threads ?? [];
-  const most = Math.min(SENT_MAIL_BATCH, SENT_MAIL_MOST - threads.length);
-  if (most <= 0) return "limit";
 
   const now = new Date();
   const after = new Date(now);
@@ -234,19 +234,25 @@ export async function startReading(
     trouble: null,
     job,
     startedAt: now,
-    allowedAt: before?.allowedAt ?? now,
   };
-  // The condition holds back a second press from another device.
-  const [row] = await db
-    .insert(sentMailLearning)
-    .values({ userId, ...begun })
-    .onConflictDoUpdate({
-      target: sentMailLearning.userId,
-      set: begun,
-      setWhere: ne(sentMailLearning.state, "reading"),
-    })
-    .returning();
-  if (!row) return "busy";
+  // Read and claimed in one step, so a press on another device neither starts a second reading nor
+  // reads the same conversations again.
+  const row = await db.transaction(
+    async (tx): Promise<LearningRow | LearnRefusal> => {
+      const before = await learningOf(tx, userId);
+      if (before?.state === "reading") return "busy";
+      if (leftToRead(before?.threads ?? []) <= 0) return "limit";
+      const set = { ...begun, allowedAt: before?.allowedAt ?? now };
+      const [claimed] = await tx
+        .insert(sentMailLearning)
+        .values({ userId, ...set })
+        .onConflictDoUpdate({ target: sentMailLearning.userId, set })
+        .returning();
+      return claimed ?? "busy";
+    },
+    { behavior: "immediate" },
+  );
+  if (typeof row === "string") return row;
 
   const [own, learned] = await Promise.all([ownLines(db, userId), learnedBy(db, userId)]);
   const known = [
@@ -263,8 +269,8 @@ export async function startReading(
     label: scope.kind === "label" ? scope.id : null,
     search: scope.kind === "search" ? scope.words : null,
     after: Math.floor(after.getTime() / 1000),
-    most,
-    seen: threads,
+    most: leftToRead(row.threads),
+    seen: row.threads,
     known,
   }).catch(() => null);
   // A call that failed may still have begun it, which the first look at its result tells.
@@ -306,7 +312,11 @@ function follow(source: CompanySource, { userId, botId, job, startedAt }: Learni
       () => undefined,
     );
   const look = async (): Promise<boolean> => {
-    if ((await learningOf(db, userId))?.job !== job) return true;
+    if ((await learningOf(db, userId))?.job !== job) {
+      // Forgotten while it began, when there was nothing to stop yet.
+      await end();
+      return true;
+    }
     const reply = await runSentMailAction(source, botId, { op: "result", job }).catch(() => null);
     const reading = reply?.value;
     if (reading?.state === "done" || reading?.state === "failed") {

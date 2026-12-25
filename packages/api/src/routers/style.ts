@@ -1,7 +1,7 @@
 import { writingStyle } from "@novogent/db/schema/routine-help";
 import { learnedWriting } from "@novogent/db/schema/sent-mail";
 import { ORPCError } from "@orpc/server";
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, inArray, ne } from "drizzle-orm";
 import { z } from "zod";
 
 import {
@@ -22,6 +22,7 @@ import type { Context } from "../context";
 import { personProcedure, protectedProcedure, signedInProcedure } from "../index";
 import {
   addStyleLineSchema,
+  keepAllLearnedSchema,
   keepLearnedSchema,
   learnedIdSchema,
   learnInputSchema,
@@ -157,16 +158,23 @@ export const styleRouter = {
       return done;
     }),
 
-  /** Keeps every line and answer that waits. A rule is the person's decision, so each waits for its own press. */
-  keepAll: signedInProcedure.output(ok).handler(async ({ context }) => {
-    await context.db
-      .update(learnedWriting)
-      .set({ kept: true })
-      .where(
-        and(eq(learnedWriting.userId, context.session.user.id), ne(learnedWriting.kind, "rule")),
-      );
-    return done;
-  }),
+  /** Keeps the lines and answers the person saw. A rule is their decision, so each waits for its own press. */
+  keepAll: signedInProcedure
+    .input(keepAllLearnedSchema)
+    .output(ok)
+    .handler(async ({ context, input: { ids } }) => {
+      await context.db
+        .update(learnedWriting)
+        .set({ kept: true })
+        .where(
+          and(
+            eq(learnedWriting.userId, context.session.user.id),
+            inArray(learnedWriting.id, ids),
+            ne(learnedWriting.kind, "rule"),
+          ),
+        );
+      return done;
+    }),
 
   /** Deletes one thing that was learned. */
   drop: signedInProcedure

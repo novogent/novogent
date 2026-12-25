@@ -34,10 +34,11 @@ export const mailLabelsSchema = z.object({
   labels: z.array(z.object({ id: z.string(), name: z.string() })),
 });
 
+/** The plugin cuts by characters, and one of them can count as two here. */
 export const learnedItemSchema = z.object({
   kind: z.enum(["tone", "answer", "rule"]),
-  question: z.string().max(200).nullable(),
-  text: z.string().min(1).max(1000),
+  question: z.string().max(400).nullable(),
+  text: z.string().min(1).max(2000),
   times: z.number().int().positive(),
 });
 export type LearnedItem = z.infer<typeof learnedItemSchema>;
