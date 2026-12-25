@@ -461,8 +461,11 @@ export function useOnboardingProgress(onStarted: () => void) {
   const { client, orpc, tell } = useApi();
   const queryClient = useQueryClient();
   const setup = useQuery(orpc.setup.onboarding.queryOptions());
-  const keep = (next: Onboarding | null) =>
+  const keep = (next: Onboarding | null) => {
     queryClient.setQueryData(orpc.setup.onboarding.queryKey(), next);
+    // The main Bot's chat offers a first piece of work only while the setup runs.
+    void queryClient.invalidateQueries({ queryKey: orpc.bots.starters.key() });
+  };
   const onError = () => tell({ tone: "error", text: t("readiness.onboarding.failed") });
   const start = useMutation({
     mutationFn: () => client.setup.startOnboarding({}),

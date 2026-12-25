@@ -444,9 +444,17 @@ export const ACTION_LINES: {
     actions: {
       list: "List the cards Bots raised for people on the Hub.",
       rate: "Rate a Hub card helpful or not.",
-      postpone: "Postpone a Hub card until later.",
+      postpone: "Postpone a Hub card until later, for the person alone.",
       done: "Mark a Hub card done.",
       restore: "Bring a done or postponed Hub card back.",
+    },
+  },
+  putOff: {
+    about: "What a person put off for themselves; only their own devices reach it.",
+    actions: {
+      list: "List what the person put off.",
+      set: "Put off something that waits for the person.",
+      remove: "Bring back something the person put off.",
     },
   },
   lookout: {
@@ -593,7 +601,7 @@ export const ACTION_LINES: {
         "Read which steps of the owner's setup with the main Bot are done, skipped or open.",
       startOnboarding: "Start the owner's setup with the main Bot, or start it again.",
       markStep:
-        "Mark a step of the owner's setup done or skipped, or open it again: preferences, firstWork, team, safety.",
+        "Mark a step of the owner's setup done or skipped, or open it again: firstWork, preferences, team, memory, safety.",
       closeOnboarding: "End the owner's setup, so that you bring none of its steps up again.",
       finishIntroduction:
         "End the introduction of the person you talk with, who came with an invitation.",

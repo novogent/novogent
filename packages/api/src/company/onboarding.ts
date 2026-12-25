@@ -1,3 +1,4 @@
+import { openAccount } from "@novogent/auth/people";
 import { user } from "@novogent/db/schema/auth";
 
 import { accessFor } from "../access/access";
@@ -89,8 +90,8 @@ const MOMENTS: Partial<
   memory: {
     when: "once a second Bot or a second person works here and needs what you know",
     come: async (context) =>
-      (await context.db.select({ id: user.id }).from(user).limit(2)).length > 1 ||
-      (await companyBots(context)).length > 1,
+      (await context.db.select({ id: user.id }).from(user).where(openAccount).limit(2)).length >
+        1 || (await companyBots(context)).length > 1,
   },
   safety: { when: "once the first routine exists", come: hasRoutine },
 };

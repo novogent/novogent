@@ -3,6 +3,7 @@ import { afterEach, beforeEach, test } from "node:test";
 
 import type { Session } from "@novogent/auth";
 import { createInvitation } from "@novogent/auth/invitations";
+import { user } from "@novogent/db/schema/auth";
 import { invitation } from "@novogent/db/schema/invitations";
 import { onboarding } from "@novogent/db/schema/onboarding";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
@@ -69,6 +70,11 @@ test("the main Bot is told the next step in the owner's own conversation until e
   assert.doesNotMatch(quiet, /a week old/);
 
   await testPerson(store.db, "mert", { on: [main] });
+  const closedAt = (at: Date | null) =>
+    store.db.update(user).set({ closedAt: at }).where(eq(user.id, "mert"));
+  await closedAt(new Date());
+  assert.match(await note(owner), /Next: nothing now/, "a closed account is nobody working here");
+  await closedAt(null);
   assert.match(
     await note(owner),
     /Next: a shared memory[\s\S]*what it costs[\s\S]*memory\.connect/,
