@@ -123,6 +123,7 @@ FREE_ACTIONS = frozenset(f"{area}.{name}" for area, names in {
               "sections.restore sections.file",
     "looks": "list leaveOut",
     "style": "get save addLine",
+    "routineOffers": "list offer",
     "routines": "list all runs recentRuns choices hook calls starts readyAccounts remove",
     "rules": "list get save propose remove",
     "settings": "server hermesReach hermesUpdate cancelHermesUpdate keepAwake setKeepAwake configIssues "

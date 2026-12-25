@@ -5,6 +5,7 @@ import {
   useReminders,
   useRepairs,
   useRepeats,
+  useRoutineOffers,
   useSendTrust,
   useWaiting,
   useWaitItems as useItems,
@@ -26,6 +27,7 @@ function useWithOwn<T extends { count: number }>(waiting: T) {
   const missed = useMissedRoutines();
   const repeats = useRepeats();
   const { suggestions } = useSendTrust();
+  const offers = useRoutineOffers();
   const reminders = useReminders();
   const { unsent } = useLaterMessages();
   return {
@@ -38,6 +40,7 @@ function useWithOwn<T extends { count: number }>(waiting: T) {
     missed,
     repeats,
     suggestions,
+    offers,
     reminders,
     unsent,
     count:
@@ -48,6 +51,7 @@ function useWithOwn<T extends { count: number }>(waiting: T) {
       missed.length +
       repeats.length +
       suggestions.length +
+      offers.length +
       reminders.due.length +
       unsent.length,
   };

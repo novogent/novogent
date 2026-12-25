@@ -62,6 +62,7 @@ import { DueReminders, RemindersAhead } from "./reminders";
 import { ReachedLimits } from "./reached-limits";
 import { Repairs } from "./repairs";
 import { Repeats } from "./repeats";
+import { RoutineOffers } from "./routine-offers";
 import { SendSuggestions } from "./send-trust";
 import { UnsentMessages } from "./unsent-messages";
 import { useWaitItems } from "./use-for-you";
@@ -104,6 +105,7 @@ export function ForYouScreen({ open }: { open?: string }) {
     missed,
     repeats,
     suggestions,
+    offers,
     reminders,
     unsent,
   } = waiting;
@@ -181,6 +183,7 @@ export function ForYouScreen({ open }: { open?: string }) {
         <MissedWork missed={missed} />
         <Repeats repeats={repeats} />
         <SendSuggestions suggestions={suggestions} />
+        <RoutineOffers offers={offers} />
         <DueReminders reminders={reminders.due} />
         <UnsentMessages messages={unsent} />
         {decisions.isError || repairsUnread ? (

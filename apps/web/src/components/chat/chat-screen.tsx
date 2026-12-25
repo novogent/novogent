@@ -44,6 +44,7 @@ import {
   useStarters,
   useTranscript,
   NAMELESS_BOT,
+  useRoutineOffers,
 } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
@@ -68,6 +69,7 @@ import type { FacePlay } from "@/components/bot-face";
 import { useChatVoice } from "@/components/call/chat-voice";
 import { PausedNotice } from "@/components/company/pause";
 import { KeptAnswers } from "@/components/for-you/kept-answers";
+import { RoutineOffers } from "@/components/for-you/routine-offers";
 import { MarkingContext, SentMarkContext } from "@/components/marks/marking";
 import { useMarkedSend, type MarksSending } from "@/components/marks/send";
 import { useShowSentMark } from "@/components/marks/sent";
@@ -188,6 +190,8 @@ export function ChatScreen({
   onOpenBeside?: () => void;
 }) {
   const { t } = useTranslation();
+  // One from work on the board is for everyone who gives this Bot work, and waits in For you.
+  const offers = useRoutineOffers(botId).filter(({ own }) => own);
   const dockId = usePaneId("chat-dock");
   const wide = useWide();
   const online = useOnline();
@@ -927,6 +931,7 @@ export function ChatScreen({
                 />
               ) : null}
               <WaitCards botId={botId} topic={topic} name={name} />
+              <RoutineOffers offers={offers} />
               {paused ? (
                 <PausedNotice>
                   <HeldNote botId={botId} everyBot />

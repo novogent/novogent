@@ -368,6 +368,12 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     addLine: filtered(OWN_RECORD),
     remove: account,
   },
+  routineOffers: {
+    list: filtered(BY_BOT),
+    offer: filtered(BY_BOT),
+    setUp: filtered(BY_BOT),
+    decline: filtered(BY_BOT),
+  },
   repairs: { list: owner, checkAgain: owner, dismiss: owner },
   lookout: {
     current: chat,

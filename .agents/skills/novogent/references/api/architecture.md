@@ -27,7 +27,8 @@ Settings a Bot suggests follow the same path with `offer_settings`. The ones a c
 | Routers | Read |
 | --- | --- |
 | `groups`, `shared` | [groups and shared conversations](procedures-groups.md) |
-| `bots`, `topics`, `live`, `carryOn`, `waits`, `repairs`, `lookout`, `pins`, `drafts`, `seen`, `roster`, `botAdmin`, `templates`, `plans`, `abilities`, `capabilities`, `memory`, `checkpoints`, `routines`, `cards`, `putOff`, `reminders`, `later`, `saved`, `transfer`, `voice` | [Bots and their work](procedures-bots.md) |
+| `bots`, `topics`, `live`, `carryOn`, `waits`, `repairs`, `lookout`, `pins`, `drafts`, `seen`, `roster`, `botAdmin`, `templates`, `plans`, `abilities`, `capabilities`, `memory`, `checkpoints`, `cards`, `putOff`, `reminders`, `later`, `saved`, `transfer`, `voice` | [Bots and their work](procedures-bots.md) |
+| `routines`, `looks`, `style`, `routineOffers` | [Routines, looks and suggested routines](procedures-routines.md) |
 | `company`, `actions`, `rules`, `views`, `pages`, `apps`, `goals`, `budget`, `board`, `organization`, `botAccess`, `hub`, `reports`, `files`, `computer`, `messaging`, `connections`, and the shared memory of `memory` | [the company and its tools](procedures-company.md) |
 | `healthCheck`, `workspaces`, `setup`, `access`, `invitations`, `accounts`, `settings`, `hermesSettings`, `secrets`, `scans`, `offers`, `backups`, `updates`, `passwords`, `models`, `localModels`, `remoteAccess`, `notifications`, `devices` | [accounts, settings and the installation](procedures-installation.md) |
 

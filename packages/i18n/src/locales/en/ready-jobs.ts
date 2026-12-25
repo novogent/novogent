@@ -1,4 +1,4 @@
-/** The ready jobs of the Routines page, a person's look and how they write. */
+/** The ready jobs of the Routines page, a person's look, how they write, and routines Bots suggest. */
 export const readyJobs = {
   title: "Ready jobs",
   intro: "Choose what you want done. Each job shows you one result before it runs by itself.",
@@ -143,5 +143,17 @@ export const readyJobs = {
     removed: "Deleted. No Bot learns how you write any more.",
     failed: "Couldn’t save that. Try again.",
     loadError: "Can’t load this page right now. Try again.",
+  },
+  offer: {
+    title: "{{bot}} suggests a routine",
+    accounts: "Uses {{accounts}}",
+    trial: "It writes to somebody, so it starts with a trial that sends nothing.",
+    what: "What it would do",
+    setUp: "Set it up",
+    decline: "No, thanks",
+    done: "{{name}} is set up.",
+    declined: "It won’t be suggested again.",
+    over: "Somebody has already answered this.",
+    failed: "Couldn’t save that. Try again.",
   },
 };

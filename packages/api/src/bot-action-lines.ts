@@ -629,6 +629,17 @@ export const ACTION_LINES: {
       remove: "Delete the page; only the person's own device does.",
     },
   },
+  routineOffers: {
+    about:
+      "Routines you suggest: a card with a name, a time and your reason, which a person sets up with one press.",
+    actions: {
+      list: "List the suggested routines that wait for an answer, and the names people refused.",
+      offer:
+        "Suggest a routine for work that came back at a regular time, as a card in the chat and in For you.",
+      setUp: "Set up a suggested routine; only a person's own device does.",
+      decline: "Refuse a suggested routine; only a person's own device does.",
+    },
+  },
   repairs: {
     about:
       "What a person has to put right before Bots work on: an AI account without credit, a refused key, an ended sign-in.",

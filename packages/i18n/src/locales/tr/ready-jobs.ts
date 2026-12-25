@@ -147,4 +147,16 @@ export const readyJobs: Catalog["readyJobs"] = {
     failed: "Kaydedilemedi. Yeniden dene.",
     loadError: "Bu sayfa şu an yüklenemiyor. Yeniden dene.",
   },
+  offer: {
+    title: "{{bot}} bir rutin öneriyor",
+    accounts: "Kullandığı hesaplar: {{accounts}}",
+    trial: "Birine yazdığı için hiçbir şey göndermeyen bir denemeyle başlar.",
+    what: "Ne yapacağı",
+    setUp: "Kur",
+    decline: "Hayır, teşekkürler",
+    done: "{{name}} kuruldu.",
+    declined: "Bir daha önerilmeyecek.",
+    over: "Bunu başka biri çoktan cevapladı.",
+    failed: "Kaydedilemedi. Yeniden dene.",
+  },
 };
