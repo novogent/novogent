@@ -430,7 +430,7 @@ async function reversalsOf(db: Reader, ids: string[]): Promise<Map<string, strin
 }
 
 /** The title and goal of each handed-over task the rows hold, by card id. */
-async function workOf(db: Reader, rows: Row[]): Promise<Map<string, DecisionView["work"]>> {
+async function tasksOf(db: Reader, rows: Row[]): Promise<Map<string, DecisionView["work"]>> {
   const cards = [...new Set(rows.flatMap((row) => (row.cardId ? [row.cardId] : [])))];
   if (cards.length === 0) return new Map();
   const found = await db
@@ -448,7 +448,7 @@ function detailOf(row: Row): string | null {
 }
 
 async function viewsOf(db: Reader, rows: Row[]): Promise<DecisionView[]> {
-  const work = await workOf(db, rows);
+  const work = await tasksOf(db, rows);
   const people = await namesOf(
     db,
     rows.flatMap((row) => [
