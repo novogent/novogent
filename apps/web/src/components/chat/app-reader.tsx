@@ -1,3 +1,4 @@
+import { usePointing } from "@novogent/core";
 import { useCompanyApps } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { iconButtonVariants } from "@novogent/ui/components/button";
@@ -8,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { AppFrame } from "@/components/apps/app-frame";
 import { AppPages } from "@/components/apps/app-pages";
 import { AppVersions, EarlierVersion, useShownVersion } from "@/components/apps/versions";
+import { PointButton } from "@/components/marks/pointing";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
 
 import type { PanelApp } from "./panel-file";
@@ -33,6 +35,7 @@ export function AppReader({
   const list = useCompanyApps();
   const app = list.data?.find((each) => each.name === name && each.access.opens);
   const { earlier, show } = useShownVersion(app);
+  const pointing = usePointing();
   const full = t("apps.fullScreen", { app: app?.title ?? name });
   useEffect(() => back.current?.focus(), []);
   return (
@@ -54,6 +57,7 @@ export function AppReader({
         </h3>
         {app ? (
           <>
+            <PointButton pointing={pointing} look="row" />
             <AppVersions app={app} earlier={earlier} onShow={show} size="sm" />
             <Link
               {...(page
@@ -84,6 +88,7 @@ export function AppReader({
             page={page}
             earlier={earlier}
             onPage={setPage}
+            pointing={pointing}
             className="min-h-80 flex-1"
           />
         </>

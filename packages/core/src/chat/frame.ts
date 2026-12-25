@@ -4,6 +4,8 @@ import { fontStack, PAGE_FONTS, type FrameColor, type PageFontFamily } from "@no
 import { readerZone } from "../reader-clock.ts";
 import { CHECK_SCRIPT } from "./frame-check.ts";
 import { HTML_TAG } from "./html-tag.ts";
+import { POINT_SCRIPT } from "./point-script.ts";
+import { readPoint, type PointCommand, type PointReport } from "./point.ts";
 
 // A page a Bot wrote, drawn where it can never act as the person (ADR-025): a reply's live preview
 // or view and a page of the working folder. Every host (a web frame, a phone's web view) loads the
@@ -143,6 +145,7 @@ export type FrameMessage =
   | { type: "novogent:ready"; token: string }
   | { type: "novogent:height"; token: string; height: number }
   | { type: "novogent:check"; token: string; findings: PageFindings }
+  | (PointReport & { token: string })
   | { type: "novogent:send"; token: string; id: number; prompt: string };
 
 /** What the host answers a prompt with: whether it reached the Bot, or why not. */
@@ -180,8 +183,10 @@ export function readFrameMessage(data: unknown): FrameMessage | null {
       return typeof message.id === "number" && typeof message.prompt === "string"
         ? { type: message.type, token, id: message.id, prompt: message.prompt }
         : null;
-    default:
-      return null;
+    default: {
+      const report = readPoint(message);
+      return report && { ...report, token };
+    }
   }
 }
 
@@ -199,6 +204,9 @@ export const frameFonts = (token: string, fonts: PageFontFace[]) => ({
   token,
   fonts,
 });
+
+/** The host's `command` for the picker of the frame with `token`. */
+export const framePoint = (token: string, command: PointCommand) => ({ ...command, token });
 
 /** JSON a script can hold: nothing in it can close the script or end a line of it. */
 const scriptJson = (value: unknown) =>
@@ -220,7 +228,8 @@ interface FrameHost {
  * The page's script: it reports the content's height, takes the fonts its host sends, carries
  * `window.hermes.send` and `data-hermes-send` clicks out tagged with the host's token, and gives
  * the page `window.novogent`: the reply's `data`, the person's `locale` and `timeZone` with formats in them,
- * and `html`, a template tag that escapes every value but another template's markup.
+ * and `html`, a template tag that escapes every value but another template's markup. While the
+ * person points at a part of the page (./point.ts), the picker holds their presses back from it.
  * A web frame posts to its parent and a phone's web view through `ReactNativeWebView`, which
  * carries strings only. A page whose height follows its frame's (`100vh` beside padding) would grow
  * without end, so the height from before it did holds.
@@ -248,10 +257,13 @@ if(steps>2){held=true;post({type:"novogent:height",height:first});return;}}else 
 new ResizeObserver(size).observe(R);
 D.addEventListener("DOMContentLoaded",function(){size();if(D.body)new ResizeObserver(size).observe(D.body);});
 addEventListener("load",size);
+${POINT_SCRIPT}
+var point=pointer(post);
 function receive(e){var d=e.data;if(typeof d==="string"){try{d=JSON.parse(d);}catch(x){return;}}
 if(!d||d.token!==T)return;
 if(d.type==="novogent:fonts"){d.fonts.forEach(function(f){try{D.fonts.add(new FontFace(f.family,f.bytes,{weight:f.weight,unicodeRange:f.unicodeRange}));}catch(x){}});
 D.fonts.ready.then(size);return;}
+if(d.type==="novogent:point"){point(d);return;}
 if(d.type!=="novogent:ack")return;var w=waiting[d.id];if(w){delete waiting[d.id];w(d.ack);}}
 addEventListener("message",receive);D.addEventListener("message",receive);
 function send(p){return new Promise(function(r){var id=++seq;waiting[id]=r;

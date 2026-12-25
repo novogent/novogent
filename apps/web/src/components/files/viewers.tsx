@@ -10,6 +10,7 @@ import {
   unpacks,
   UPDATES_IN_PLACE,
   VIEW_LIMIT,
+  usePointing,
   viewerOf,
 } from "@novogent/core";
 import { useOpenVersion } from "@novogent/core/queries";
@@ -42,6 +43,7 @@ import {
   type MarkableFile,
 } from "@/components/marks/marking";
 import { usePictureMarks } from "@/components/marks/picture";
+import { PointBar, PointButton, useShownPart } from "@/components/marks/pointing";
 import { TimeMarks } from "@/components/marks/time";
 import { MarkedText } from "@/components/marks/words";
 import { PageFrame } from "@/components/page-frame";
@@ -286,10 +288,13 @@ function HtmlView({
     page && { page: page.text, css: page.css, theme, title: name, surface: "page" as const };
   const [shown, setShown] = useState<"page" | "code">("page");
   const [full, setFull] = useState(false);
+  const pointing = usePointing();
+  useShownPart(pointing, marks);
   const asked = marks?.shown ?? null;
-  // Words were marked in the page's code, so that is where they are shown.
+  // Words were marked in the page's code, so that is where they are shown; a part, in the page.
   useEffect(() => {
     if (asked?.mark.place.kind === "words") setShown("code");
+    if (asked?.mark.place.kind === "part") setShown("page");
   }, [asked]);
   return (
     <div ref={box} className="flex flex-col gap-3">
@@ -305,6 +310,7 @@ function HtmlView({
           onChange={setShown}
         />
         <span className="flex-1" />
+        {marks && drawn && shown === "page" ? <PointButton pointing={pointing} /> : null}
         {marks && shown === "page" ? (
           <CommentButton
             marks={marks}
@@ -321,6 +327,7 @@ function HtmlView({
           />
         ) : null}
       </div>
+      {shown === "page" ? <PointBar pointing={pointing} marks={marks} /> : null}
       {shown === "code" ? (
         <MarkedText marks={marks} content="pre code" own={text}>
           <CodeBlock lang="html" code={text} />
@@ -330,6 +337,7 @@ function HtmlView({
           <PageFrame
             {...drawn}
             marker={{ "data-html": true }}
+            pointing={pointing}
             className="h-[min(75dvh,900px)] w-full rounded-xl border-0 bg-transparent ring-[0.5px] ring-line"
           />
           {marks ? <CornerPins marks={marks} list={marks.marks} /> : null}

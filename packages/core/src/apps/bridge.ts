@@ -11,6 +11,7 @@ import {
 import type { AppRouterClient } from "@novogent/api/routers/index";
 
 import type { FrameTheme, PageFontFace } from "../chat/frame.ts";
+import { readPoint, type PointCommand, type PointReport } from "../chat/point.ts";
 import { readerZone } from "../reader-clock.ts";
 
 // A company app's page (ADR-028) runs in a frame of its own origin-less kind: it reaches the company
@@ -51,6 +52,8 @@ export type AppMessage =
   | { type: "novogent:storage"; key: string; value: string | null }
   /** The page holds words the person typed and did not save, or with `on` false no longer. */
   | { type: "novogent:typed"; on: boolean }
+  /** The person points at a part of the page, for a comment to the app's Bot. */
+  | PointReport
   | { type: "novogent:problem"; kind: "error" | "call"; message: string };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -142,7 +145,7 @@ export function readAppMessage(data: unknown): AppMessage | null {
         ? { type: value.type, kind: value.kind, message: value.message }
         : null;
     default:
-      return null;
+      return readPoint(value);
   }
 }
 
@@ -174,6 +177,8 @@ export type AppHostMessage =
   | { type: "novogent:page"; page: string }
   /** Records of a collection the page follows changed; it reads them again. */
   | { type: "novogent:records"; collection: string }
+  /** Lets the person point at a part of the page, or shows them one. */
+  | PointCommand
   | { type: "novogent:result"; id: number; ok: true; value: unknown }
   | { type: "novogent:result"; id: number; ok: false; error: AppCallError };
 
@@ -277,6 +282,7 @@ export function createAppHost({
   capture,
   save,
   typed,
+  onPoint,
 }: {
   client: AppClient;
   app: OpenApp & { name: string };
@@ -311,6 +317,8 @@ export function createAppHost({
   save?: (name: string, file: Blob) => void;
   /** Hears whether the page holds words the person typed and did not save. */
   typed?: (unsaved: boolean) => void;
+  /** Hears the page while the person points at a part of it: a claim of the page, to be shown first. */
+  onPoint?: (report: PointReport) => void;
 }) {
   let theme: FrameTheme | null = null;
   const bridge = {
@@ -327,6 +335,8 @@ export function createAppHost({
   let page = opened;
   let ready = false;
   let greeted = false;
+  /** The part of the page to show, asked for before the page was greeted. */
+  let shown: PointCommand | null = null;
   let lastPrompt = 0;
   let reported = 0;
   let batch: { kind: "error" | "call"; message: string }[] = [];
@@ -382,6 +392,8 @@ export function createAppHost({
       fonts: await fonts().catch(() => []),
       saves: save !== undefined,
     });
+    if (shown) post(shown);
+    shown = null;
   };
 
   const run = async (id: number, action: string, input: unknown) => {
@@ -602,6 +614,10 @@ export function createAppHost({
         case "novogent:typed":
           typed?.(message.on);
           return;
+        case "novogent:pointing":
+        case "novogent:pointed":
+          onPoint?.(message);
+          return;
         case "novogent:problem":
           problem(message.kind, message.message);
       }
@@ -617,6 +633,11 @@ export function createAppHost({
       if (next === page) return;
       page = next;
       if (greeted) post({ type: "novogent:page", page: next });
+    },
+    /** Hands the page a command for its picker, once the page is greeted. */
+    point(command: PointCommand): void {
+      if (greeted) post(command);
+      else if (command.do === "show") shown = command;
     },
     /** Reports what gathered before the app closes. */
     close(): void {

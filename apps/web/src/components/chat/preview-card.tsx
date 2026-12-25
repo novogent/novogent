@@ -1,5 +1,6 @@
 import { usePreviewChat, usePreviewPage, type PreviewChat } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
+import { useMemo } from "react";
 
 import { LiveFramePage, LiveFramePlaceholder } from "./live-frame";
 import { ReplyFiles } from "./reply-files";
@@ -33,6 +34,10 @@ function PreviewCard({
   const { t } = useTranslation();
   const name = fileName(file);
   const preview = usePreviewPage(chat, file);
+  const mark = useMemo(
+    () => ({ file: { kind: "preview" as const, path: file }, name, at: null, size: null }),
+    [file, name],
+  );
 
   if (preview.isPending)
     return (
@@ -54,6 +59,7 @@ function PreviewCard({
       caption={<span dir="ltr">{preview.data.name}</span>}
       start={height ?? START_HEIGHT}
       onSend={chat.onSend}
+      mark={mark}
       drawn={
         chat.reports
           ? {

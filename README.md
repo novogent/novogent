@@ -141,7 +141,7 @@ A Bot's reply can carry more than text:
 - **Decisions.** Bots record their own and bring you the ones your operating policy reserves for a person. You answer, reverse or search them.
 - **Operating policy.** Who decides, the limit per decision, the topics that always come to you and how carefully Bots act. Bots act without approval steps; records and undo keep the company safe. A message that leaves the company waits for a person until you switch that off.
 - **Working rules.** Write down once how you want work done, for everyone, for a team or for yourself, and every Bot it concerns follows it.
-- **Apps of your own.** Ask a Bot for a customer list or an order tracker. It builds a web app that opens from the menu like Novogent's own pages.
+- **Apps of your own.** Ask a Bot for a customer list or an order tracker. It builds a web app that opens from the menu like Novogent's own pages. Point at the part that should change and say how.
 - **Reports, usage and memory.** Reports the Bots publish, spend by kind of work, service, model and Bot, what each Bot remembers, and company, team and group memory.
 
 <table>

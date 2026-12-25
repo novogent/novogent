@@ -27,6 +27,7 @@ interface NumberedMark {
 
 /** The picture a mark stands in, as its own door gives it now. */
 async function pictureOf({ file, name }: FileMark): Promise<HTMLImageElement> {
+  if (file.kind === "app" || file.kind === "preview") throw new Error("A page is no picture.");
   const read =
     file.kind === "folder"
       ? await (await readFile(file.path)).blob()

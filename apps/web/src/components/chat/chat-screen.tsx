@@ -454,13 +454,32 @@ export function ChatScreen({
   const { react } = chat;
   const focusComposer = useCallback(() => composer.current?.focus(), []);
   const showMarked = useCallback(
-    ({ file, name, version }: FileMark) =>
-      showFile(
-        file.kind === "folder"
-          ? { kind: "folder", path: file.path }
-          : { kind: "chat", door: file.door, path: file.path, name, size: version.size },
-      ),
-    [showFile],
+    ({ file, name, version }: FileMark) => {
+      switch (file.kind) {
+        case "folder":
+          return showFile({ kind: "folder", path: file.path });
+        case "chat":
+          return showFile({
+            kind: "chat",
+            door: file.door,
+            path: file.path,
+            name,
+            size: version.size,
+          });
+        case "app":
+          return showFile({ kind: "app", name: file.app, page: file.page });
+        case "preview": {
+          const drawn = [
+            ...(scroller.current?.querySelectorAll(
+              `[data-preview-page="${CSS.escape(file.path)}"]`,
+            ) ?? []),
+          ].at(-1);
+          if (drawn) drawn.scrollIntoView({ block: "center" });
+          else toast.error(t("files.marks.pageNotFound"));
+        }
+      }
+    },
+    [showFile, t],
   );
   const quoting = useQuotes({
     thread: scroller,

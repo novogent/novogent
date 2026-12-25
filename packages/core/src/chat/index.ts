@@ -2,6 +2,7 @@ export * from "./answer-drafts.ts";
 export * from "./asks.ts";
 export * from "./attachments.ts";
 export * from "./previews.ts";
+export * from "./point.ts";
 export * from "./changes.ts";
 export * from "./drafts.ts";
 export * from "./quotes.ts";

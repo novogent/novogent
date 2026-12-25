@@ -4,14 +4,16 @@ import {
   deliverPrompt,
   frameAck,
   frameFonts,
+  framePoint,
   pageDocument,
   readFrameMessage,
   type FrameAck,
   type FrameSend,
   type FrameTheme,
+  type Pointing,
 } from "@novogent/core";
 import { pageFonts } from "@novogent/tokens/page";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { isPressedIn } from "@/components/apps/pressed";
 import { pageFontFaces } from "@/lib/page-fonts";
@@ -48,6 +50,7 @@ export function PageFrame({
   onSend = null,
   onHeight,
   onFindings,
+  pointing = null,
   unseen = false,
   offline = false,
   className,
@@ -65,6 +68,8 @@ export function PageFrame({
   onSend?: FrameSend | null;
   onHeight?: (height: number) => void;
   onFindings?: (findings: PageFindings) => void;
+  /** Lets the person point at a part of the page, where the host around the frame offers it. */
+  pointing?: Pointing | null;
   /** Drawn out of the person's sight, to be measured for its Bot. */
   unseen?: boolean;
   /** The page gets no network: it draws somebody's data and was not written by who reads it. */
@@ -78,6 +83,25 @@ export function PageFrame({
   const locale = useFrameLocale();
   const lastSend = useRef(0);
   const checks = onFindings !== undefined;
+  const connect = pointing?.connect;
+  const hear = pointing?.hear;
+  const loaded = useRef(false);
+  const unlink = useRef<(() => void) | null>(null);
+  /** Each document the frame loads is pointed at afresh. */
+  const link = useCallback(() => {
+    unlink.current?.();
+    unlink.current =
+      connect?.((command) =>
+        frame.current?.contentWindow?.postMessage(framePoint(token, command), "*"),
+      ) ?? null;
+  }, [connect, token]);
+  useEffect(() => {
+    if (loaded.current) link();
+    return () => {
+      unlink.current?.();
+      unlink.current = null;
+    };
+  }, [link]);
 
   useEffect(() => {
     // The frame's origin is opaque, so a message can only be addressed to "*"; none carries data of
@@ -97,6 +121,8 @@ export function PageFrame({
       if (!message || message.token !== token) return;
       switch (message.type) {
         case "novogent:ready":
+          loaded.current = true;
+          link();
           void pageFontFaces(pageFonts(page)).then((fonts) => post(frameFonts(token, fonts)));
           return;
         case "novogent:height":
@@ -105,13 +131,17 @@ export function PageFrame({
         case "novogent:check":
           onFindings?.(message.findings);
           return;
+        case "novogent:pointing":
+        case "novogent:pointed":
+          hear?.(message);
+          return;
         case "novogent:send":
           void deliver(message.id, message.prompt.trim());
       }
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [token, page, onSend, onHeight, onFindings]);
+  }, [token, page, onSend, onHeight, onFindings, link, hear]);
 
   const srcDoc = useMemo(
     () =>

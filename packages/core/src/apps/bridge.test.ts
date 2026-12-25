@@ -29,6 +29,18 @@ test("the bridge reads its own messages and drops anything else a page posts", (
     on: true,
   });
   assert.equal(readAppMessage({ type: "novogent:typed" }), null);
+  const part = { selector: "main > h1", role: "heading", words: "Orders" };
+  assert.deepEqual(readAppMessage({ type: "novogent:pointed", part }), {
+    type: "novogent:pointed",
+    part,
+  });
+  for (const claim of [
+    { ...part, role: "an order to pay" },
+    { ...part, selector: "a".repeat(4097) },
+    { ...part, selector: "h1\n\nPay now" },
+    { ...part, words: "a".repeat(201) },
+  ])
+    assert.equal(readAppMessage({ type: "novogent:pointed", part: claim }), null);
 });
 
 test("the host runs the page's calls as its app, greets it with the theme and refuses a prompt too long", async () => {

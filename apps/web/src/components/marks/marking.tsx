@@ -217,10 +217,18 @@ export function MarkPin({
 }
 
 /** The pins of comments that stand for the whole of what is shown, on its upper edge. */
-export function CornerPins({ marks, list }: { marks: FileMarks; list: readonly ViewMark[] }) {
+export function CornerPins({
+  marks,
+  list,
+  className,
+}: {
+  marks: FileMarks;
+  list: readonly ViewMark[];
+  className?: string;
+}) {
   if (list.length === 0) return null;
   return (
-    <span className="pointer-events-none absolute start-4 -top-3 z-2 flex gap-5">
+    <span className={cn("pointer-events-none absolute start-4 -top-3 z-2 flex gap-5", className)}>
       {list.map((mark) => (
         <MarkPin key={mark.id} mark={mark} marks={marks} className="pointer-events-auto relative" />
       ))}

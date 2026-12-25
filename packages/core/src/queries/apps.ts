@@ -7,7 +7,7 @@ import type {
 import { useTranslation } from "@novogent/i18n";
 import { ORPCError } from "@orpc/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { centsFrom, dollarsText, rosterWords } from "../index.ts";
 import { useApi } from "./api.ts";
@@ -134,6 +134,40 @@ export function useRestoreApp(app: AppSummary, onRestored: () => void) {
     },
     onError: () => tell({ tone: "error", text: t("apps.version.restoreFailed") }),
   });
+}
+
+/**
+ * A publish while a person has the app open, by its Bot or anyone else: the version it replaced, and
+ * the way back to it. Going back is not offered as a change of its own. Null when nothing changed.
+ */
+export function useAppChange(
+  app: AppSummary,
+): { undo: () => void; undoing: boolean; close: () => void } | null {
+  const { name, version } = app;
+  const last = useRef({ name, version });
+  const going = useRef(false);
+  const [before, setBefore] = useState<{ name: string; version: string } | null>(null);
+  useEffect(() => {
+    const was = last.current;
+    if (was.name === name && was.version === version) return;
+    last.current = { name, version };
+    setBefore(was.name === name && !going.current ? was : null);
+    going.current = false;
+  }, [name, version]);
+  const restore = useRestoreApp(app, () => setBefore(null));
+  if (!before || before.name !== name || !app.access.publishes) return null;
+  return {
+    undoing: restore.isPending,
+    undo: () => {
+      going.current = true;
+      restore.mutate(before.version, {
+        onError: () => {
+          going.current = false;
+        },
+      });
+    },
+    close: () => setBefore(null),
+  };
 }
 
 /** Removes an app at once; the change log brings it back. */

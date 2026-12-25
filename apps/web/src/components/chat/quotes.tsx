@@ -359,6 +359,7 @@ export function useQuotes({
                 words={holdsWords(quote.mark.place) ? quote.text : null}
                 note={quote.note}
                 change={changes.get(quote.id)}
+                app={quote.mark.file.kind === "app"}
               />
             ) : (
               <span className="min-w-0">
@@ -510,6 +511,7 @@ function MarkWords({
   words,
   note,
   change,
+  app,
 }: {
   name: string;
   place: string;
@@ -517,6 +519,8 @@ function MarkWords({
   note: string;
   /** What became of the file since it was marked. */
   change?: MarkSending["change"];
+  /** The comment is on a company app. */
+  app: boolean;
 }) {
   const { t } = useTranslation();
   const second = note.trim() || words;
@@ -535,7 +539,9 @@ function MarkWords({
       ) : null}
       {change ? (
         <span data-mark-change={change} className="block text-caption text-warning">
-          {t(`files.marks.${change}`)}
+          {change === "gone"
+            ? t(app ? "files.marks.appGone" : "files.marks.gone")
+            : t(app ? "files.marks.appChanged" : "files.marks.changed")}
         </span>
       ) : null}
     </span>

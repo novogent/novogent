@@ -5,22 +5,19 @@ import {
   markedFileKey,
   MAX_QUOTES,
   type DraftQuote,
-  type FileMark,
 } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
-import { buttonVariants } from "@novogent/ui/components/button";
 import { Select } from "@novogent/ui/components/select";
-import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronDown } from "lucide-react";
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { useBotOptions } from "@/components/bot-options";
-import { useQuotes } from "@/components/chat/quotes";
+import { useCommentsTo } from "@/components/marks/comments-to";
 import { MarkingContext } from "@/components/marks/marking";
-import { browserStorage, useWide } from "@/components/shell/browser";
+import { browserStorage } from "@/components/shell/browser";
 import { useShell } from "@/components/shell/shell-context";
-import { moveQuotes, useDraft } from "@/lib/use-draft";
+import { moveQuotes } from "@/lib/use-draft";
 
 const CHOSEN_KEY = "novogent.files.commentBot";
 
@@ -63,9 +60,6 @@ function CommentsTo({
   children: ReactNode;
 }) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
-  const wide = useWide();
-  const { quotes, setQuotes } = useDraft(bot.id);
   const options = useBotOptions(bots);
   const root = useRef<HTMLDivElement>(null);
   const focus = useCallback(
@@ -73,17 +67,7 @@ function CommentsTo({
     [],
   );
   const here = markedFileKey({ kind: "folder", path });
-  const onFile = useCallback(
-    ({ file }: FileMark) => {
-      if (markedFileKey(file) === here) return;
-      // A file a chat named is read only there.
-      if (file.kind === "chat") void navigate({ to: "/bots/$botId", params: { botId: bot.id } });
-      else void navigate({ to: "/files/view", search: { path: file.path } });
-    },
-    [here, navigate, bot.id],
-  );
-  const quoting = useQuotes({ quotes, onQuotes: setQuotes, wide, focus, onFile });
-  const waiting = quotes.filter(({ mark }) => mark).length;
+  const comments = useCommentsTo(bot, { kind: "folder", path }, focus);
 
   const choose = useCallback(
     async (next: string) => {
@@ -100,7 +84,7 @@ function CommentsTo({
   );
   const marking = useMemo(
     () => ({
-      ...quoting.marking,
+      ...comments.marking,
       target:
         options.length > 1 ? (
           <Select
@@ -121,38 +105,16 @@ function CommentsTo({
           />
         ) : null,
     }),
-    [quoting.marking, options, bot.id, choose, t],
+    [comments.marking, options, bot.id, choose, t],
   );
 
   return (
     <MarkingContext.Provider value={marking}>
       <div ref={root}>
         {children}
-        {waiting ? (
-          <section
-            aria-label={t("files.marks.sent")}
-            data-comments-waiting={waiting}
-            // Clear of the phone's bar at the bottom.
-            className="sticky bottom-[calc(env(safe-area-inset-bottom)+5.75rem)] z-3 mt-3 flex animate-rise flex-col gap-2.5 rounded-2xl bg-elevated p-3 shadow-float min-[900px]:bottom-3"
-          >
-            <div className="max-h-28 overflow-y-auto">{quoting.strip}</div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p role="status" className="min-w-0 text-footnote text-ink-2">
-                {t("files.marks.waiting", { count: waiting, name: bot.name })}
-              </p>
-              <Link
-                to="/bots/$botId"
-                params={{ botId: bot.id }}
-                data-action="to-message"
-                className={buttonVariants({ variant: "primary" })}
-              >
-                {t("files.marks.write")}
-              </Link>
-            </div>
-          </section>
-        ) : null}
+        {comments.waiting}
       </div>
-      {quoting.surface}
+      {comments.surface}
     </MarkingContext.Provider>
   );
 }

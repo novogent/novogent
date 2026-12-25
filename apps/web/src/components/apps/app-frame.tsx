@@ -7,13 +7,16 @@ import {
   type AppCapture,
   type AppHostMessage,
   type FrameTheme,
+  type Pointing,
 } from "@novogent/core";
 import { useOpenedApp } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
 import { useRouter } from "@tanstack/react-router";
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import { CornerPins, useFileMarks } from "@/components/marks/marking";
+import { PointBar, useShownPart } from "@/components/marks/pointing";
 import { LoadError } from "@/components/states";
 import { authClient } from "@/lib/auth-client";
 import { pageFontFaces } from "@/lib/page-fonts";
@@ -22,7 +25,7 @@ import { SERVER_URL } from "@/lib/server-url";
 import { client } from "@/utils/orpc";
 
 import { isPressed, isPressedIn } from "./pressed";
-import { NewerVersion } from "./versions";
+import { ChangedVersion, NewerVersion } from "./versions";
 
 /** Loaded the first time an app asks for a photo or a recording. */
 const CaptureSheet = lazy(() =>
@@ -40,19 +43,22 @@ interface Taking {
  * frame loaded from the server's signed address, never this app's origin, and the host that
  * answers the page's bridge as the person looking at it, with the theme of the place it sits in.
  * `earlier` draws a version before the newest, which only reads. `onPage` keeps the app's moves
- * between its pages where it is drawn; without it Novogent's address follows them.
+ * between its pages where it is drawn; without it Novogent's address follows them. `pointing` lets
+ * the person choose a part of the page for a comment, from the button the screen around it holds.
  */
 export function AppFrame({
   app,
   page,
   earlier = null,
   onPage,
+  pointing,
   className,
 }: {
   app: AppSummary;
   page: string;
   earlier?: string | null;
   onPage?: (page: string) => void;
+  pointing: Pointing;
   className?: string;
 }) {
   const { t } = useTranslation();
@@ -69,6 +75,20 @@ export function AppFrame({
     earlier,
     session?.session.id,
   );
+  const version = opened?.version ?? app.version;
+  const marks = useFileMarks(
+    useMemo(
+      () => ({
+        file: { kind: "app" as const, app: app.name, page, version },
+        name: app.title,
+        at: null,
+        size: null,
+      }),
+      [app.name, app.title, page, version],
+    ),
+  );
+  useShownPart(pointing, marks);
+  const { connect, hear } = pointing;
   // The scheme and page a version loads with; later ones reach it through the bridge, not a reload.
   const [start, setStart] = useState<{
     version: string;
@@ -124,6 +144,7 @@ export function AppFrame({
       fonts: () => pageFontFaces(opened.fonts),
       followRecords: (onChange) => followAppRecords(client, app.name, onChange),
       typed: (unsaved) => typedRef.current(unsaved),
+      onPoint: hear,
       capture: (kind) =>
         new Promise((resolve, reject) => {
           // The bridge asks for a press inside the frame; one there counts for this page too.
@@ -143,6 +164,7 @@ export function AppFrame({
         }),
     });
     hostRef.current = host;
+    const disconnect = connect(host.point);
     // Accept one port from this sandbox. Keep both requests and replies on that document's port.
     const onMessage = (event: MessageEvent) => {
       if (
@@ -167,11 +189,12 @@ export function AppFrame({
     return () => {
       window.removeEventListener("message", onMessage);
       port?.close();
+      disconnect();
       host.close();
       hostRef.current = null;
       setTaking(null);
     };
-  }, [frameKey, opened, personId, personName, app.name, locale, router]);
+  }, [frameKey, opened, personId, personName, app.name, locale, router, connect, hear]);
 
   useEffect(() => {
     if (theme) hostRef.current?.setTheme(theme);
@@ -189,22 +212,27 @@ export function AppFrame({
       className={cn("relative flex min-h-0 flex-col gap-3 overflow-hidden rounded-2xl", className)}
     >
       {newer ? <NewerVersion onOpen={openNewer} /> : null}
+      <ChangedVersion app={app} quiet={newer || earlier !== null} />
+      <PointBar pointing={pointing} marks={marks} />
       {failed ? (
         <div className="flex h-full items-center justify-center p-4">
           <LoadError message={t("apps.openFailed")} onRetry={again} />
         </div>
       ) : frameKey && opened && start ? (
-        <iframe
-          ref={frame}
-          key={frameKey}
-          title={app.title}
-          src={`${SERVER_URL}${opened.url}?scheme=${start.scheme}&page=${encodeURIComponent(start.page)}`}
-          sandbox={APP_SANDBOX}
-          // `*`, because Safari's engine never matches a sandboxed frame against the default `src`.
-          allow="fullscreen *; clipboard-write"
-          referrerPolicy="no-referrer"
-          className="block min-h-0 w-full flex-1 border-0 bg-transparent"
-        />
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          <iframe
+            ref={frame}
+            key={frameKey}
+            title={app.title}
+            src={`${SERVER_URL}${opened.url}?scheme=${start.scheme}&page=${encodeURIComponent(start.page)}`}
+            sandbox={APP_SANDBOX}
+            // `*`, because Safari's engine never matches a sandboxed frame against the default `src`.
+            allow="fullscreen *; clipboard-write"
+            referrerPolicy="no-referrer"
+            className="block min-h-0 w-full flex-1 border-0 bg-transparent"
+          />
+          {marks ? <CornerPins marks={marks} list={marks.marks} className="top-2" /> : null}
+        </div>
       ) : (
         <div
           role="status"

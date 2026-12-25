@@ -1,6 +1,7 @@
 import { APP_PROMPT_MAX } from "@novogent/api/schemas/apps";
 
 import { HTML_TAG } from "../chat/html-tag.ts";
+import { POINT_SCRIPT } from "../chat/point-script.ts";
 
 /**
  * The bridge the server puts first in an app's page (ADR-028), apart from its host so the server
@@ -17,12 +18,16 @@ import { HTML_TAG } from "../chat/html-tag.ts";
  * Whether the page holds words the person typed and did not save goes to the host (`novogent:typed`),
  * which then keeps the page past a publish: a record, a prompt or a server call that went through saves.
  * `capture` looks for the press here: the press that opened the app counts only for the page around it.
+ * While the person points at a part of the page (../chat/point.ts), the picker holds their presses
+ * back from the app; it listens before the app's own code does.
  * A live page of a reply published as an app finds what the reply's frame gave it: `html`,
  * `window.hermes.send` and `data-hermes-send`, which go the way `novogent.send` does.
  */
 export const APP_BRIDGE = `(function(){
 var D=document,R=D.documentElement,seq=0,waiting={},urls={},themed=[],paged=[],watches=[],seen={},made={},helloed,hello=null,port=null,typed=0,told=false;
 function post(m){if(port){port.postMessage(m);return true;}return false;}
+${POINT_SCRIPT}
+var point=pointer(post);
 function memory(mirror){var d={};var s={getItem:function(k){k=String(k);return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null;},
 setItem:function(k,v){k=String(k);v=String(v);d[k]=v;if(mirror)post({type:"novogent:storage",key:k,value:v});},
 removeItem:function(k){k=String(k);delete d[k];if(mirror)post({type:"novogent:storage",key:k,value:null});},
@@ -45,6 +50,7 @@ if(d.type==="novogent:hello"){hello=d;local._seed(d.storage||{});paint(d.theme);
 var n=window.novogent;n.app=d.app;n.person=d.person;n.locale=d.locale;n.timeZone=d.timeZone;n.scheme=d.theme.scheme;turn(bare(d.page));if(d.saves)saving();helloed(n);return;}
 if(d.type==="novogent:theme"){window.novogent.scheme=d.theme.scheme;paint(d.theme);return;}
 if(d.type==="novogent:page"){turn(bare(d.page));return;}
+if(d.type==="novogent:point"){point(d);return;}
 if(d.type==="novogent:records"){watches.forEach(function(w){if(w.c===d.collection)w.soon();});return;}
 if(d.type==="novogent:result"){var w=waiting[d.id];if(!w)return;delete waiting[d.id];
 if(d.ok)w[0](d.value);else{var er=new Error(d.error.message);er.code=d.error.code;w[1](er);}}}

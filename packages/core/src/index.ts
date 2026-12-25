@@ -1,5 +1,6 @@
 export * from "./chat";
 export * from "./react/use-bot-chat";
+export * from "./react/use-pointing.ts";
 export * from "./live";
 export * from "./live-feed.ts";
 export * from "./live-socket.ts";

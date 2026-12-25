@@ -76,14 +76,16 @@ export function newestAddress(entries: readonly TimelineEntry[], path: string): 
 }
 
 /**
- * Where a comment of a sent message stands: a file its conversation named, or a working-folder one.
+ * Where a comment of a sent message stands: a page of a reply or an app, a file its conversation
+ * named, or a working-folder one.
  * Null when what is drawn of the conversation does not name the file.
  */
 export function sentMarkFile(
   entries: readonly TimelineEntry[],
-  { path, place }: SentMark,
+  { path, of, place }: SentMark,
 ): FileMark | null {
   const version = { at: null, size: null };
+  if (of) return { file: of, name: of.kind === "app" ? of.app : lastPart(path), version, place };
   const named = fileNamed(entries, path);
   if (named)
     return {
