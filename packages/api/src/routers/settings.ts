@@ -98,6 +98,7 @@ async function appearance(db: Database, userId: string): Promise<Appearance> {
     chatWidth: kept("chatWidth", row.chatWidth),
     stepsOpen: row.stepsOpen,
     lookout: row.lookout,
+    suggestNext: row.suggestNext,
     panelWidth: kept("panelWidth", row.panelWidth),
     sectionOrder: kept("sectionOrder", row.sectionOrder ?? []),
     foldedSections: kept("foldedSections", row.foldedSections ?? []),

@@ -1,4 +1,4 @@
-import { primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 import { user } from "./auth";
 
@@ -10,6 +10,22 @@ export const topicIcon = sqliteTable(
     /** Hermes's stored session id. */
     topic: text("topic").notNull(),
     icon: text("icon").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.botId, table.topic] })],
+);
+
+/**
+ * What the archiving of quiet topics keeps: when it archived one, which Hermes gives no reason for,
+ * and when somebody brought a topic back, so the next look does not archive it again at once.
+ */
+export const quietTopic = sqliteTable(
+  "quiet_topic",
+  {
+    botId: text("bot_id").notNull(),
+    topic: text("topic").notNull(),
+    /** Null while the topic is open, or when a person archived it. */
+    archivedAt: integer("archived_at", { mode: "timestamp_ms" }),
+    backAt: integer("back_at", { mode: "timestamp_ms" }),
   },
   (table) => [primaryKey({ columns: [table.botId, table.topic] })],
 );

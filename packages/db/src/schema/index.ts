@@ -46,6 +46,7 @@ export * from "./knowledge";
 export * from "./rules";
 export * from "./work-usage";
 export * from "./backup-replies";
+export * from "./reply-without";
 export * from "./carry-on";
 export * from "./chat-waits";
 export * from "./routine-calls";

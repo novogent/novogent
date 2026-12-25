@@ -64,6 +64,8 @@ export const appearanceSchema = z.object({
   stepsOpen: z.boolean(),
   /** A side check of a Bot's longer work for them notes what they might miss, beside the chat. */
   lookout: z.boolean(),
+  /** After a reply in their own chat, the next message they might send stands faded in the box. */
+  suggestNext: z.boolean(),
   /** The chat's side panel; null for the usual width. */
   panelWidth: z.number().int().min(PANEL_WIDTH.min).max(PANEL_WIDTH.max).nullable(),
   /**
@@ -93,6 +95,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
   chatWidth: "usual",
   stepsOpen: false,
   lookout: false,
+  suggestNext: false,
   panelWidth: null,
   sectionOrder: [],
   foldedSections: [],
