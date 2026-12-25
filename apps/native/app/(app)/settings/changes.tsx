@@ -9,6 +9,7 @@ import { View } from "react-native";
 
 import { useChangeLines, useUndoChange } from "@/components/company/changes";
 import { useRosterWords } from "@/components/roster/words";
+import { AccessUnread } from "@/components/settings/owner-only";
 import { SettingsPage } from "@/components/settings/settings-page";
 
 /**
@@ -27,6 +28,8 @@ export default function ChangesScreen() {
     <SettingsPage title={t("company.changes.title")} intro={t("company.changes.intro")}>
       {access.data?.superadmin === false ? (
         <EmptyState title={t("common.ownerOnly")} />
+      ) : access.unread ? (
+        <AccessUnread retry={access.retry} />
       ) : log.isPending ? (
         <ListSkeleton rows={4} />
       ) : log.isError ? (

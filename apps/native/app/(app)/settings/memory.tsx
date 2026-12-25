@@ -30,6 +30,7 @@ import { MemoryHost } from "@/components/memory/memory-host";
 import { MemoryModels, ModelConnection } from "@/components/memory/memory-models";
 import { useKeptNote } from "@/components/memory/turning-on";
 import { useRosterWords } from "@/components/roster/words";
+import { AccessUnread } from "@/components/settings/owner-only";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { go } from "@/lib/go";
 import { useSession } from "@/lib/session";
@@ -42,7 +43,7 @@ import { useSession } from "@/lib/session";
 export default function MemoryScreen() {
   const { t } = useTranslation();
   const service = useMemoryService();
-  const { owner } = useAccessStatus();
+  const { owner, unread, retry } = useAccessStatus();
   const { person } = useSession();
   return (
     <SettingsPage title={t("memory.setup.title")} intro={t("memory.setup.intro")}>
@@ -58,6 +59,7 @@ export default function MemoryScreen() {
                   <LinkedSpaces />
                 </>
               ) : null}
+              {unread ? <AccessUnread retry={retry} /> : null}
               <LearnedFacts
                 memory={`person:${person.id}`}
                 kind="person"
@@ -79,6 +81,8 @@ export default function MemoryScreen() {
               <MemoryHost />
               <OwnHoncho saved={data} />
             </>
+          ) : unread ? (
+            <AccessUnread retry={retry} />
           ) : (
             <EmptyState title={t("memory.setup.offNotAdmin")} />
           )

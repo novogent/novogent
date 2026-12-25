@@ -20,6 +20,7 @@ import { useBotNames } from "@/components/company/rule-change";
 import { PersonMark } from "@/components/marks";
 import { InvitationList, InviteSheet } from "@/components/people/invitations";
 import { PersonSheet } from "@/components/people/person-sheet";
+import { AccessUnread } from "@/components/settings/owner-only";
 import { back, go } from "@/lib/go";
 import { useSession } from "@/lib/session";
 
@@ -29,7 +30,7 @@ import { useSession } from "@/lib/session";
  */
 export default function PeopleScreen() {
   const { t } = useTranslation();
-  const { owner, may, isPending } = useAccessStatus();
+  const { owner, may, isPending, unread, retry } = useAccessStatus();
   const [inviting, setInviting] = useState(false);
   const invites = may("invite");
   return (
@@ -40,6 +41,8 @@ export default function PeopleScreen() {
     >
       {isPending ? (
         <ListSkeleton rows={4} />
+      ) : unread ? (
+        <AccessUnread retry={retry} />
       ) : !invites ? (
         <EmptyState title={t("people.forbidden")} />
       ) : (

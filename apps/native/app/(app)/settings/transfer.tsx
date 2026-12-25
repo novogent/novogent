@@ -24,6 +24,7 @@ import { useBotOption } from "@/components/bot-options";
 import { useBotNames } from "@/components/company/rule-change";
 import { HomeChoice, useHomeChoice } from "@/components/roster/home-choice";
 import { HermesOffline } from "@/components/settings/hermes-offline";
+import { AccessUnread } from "@/components/settings/owner-only";
 import { Block } from "@/components/settings/server-parts";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { useShareAnswer } from "@/components/settings/share-file";
@@ -37,7 +38,7 @@ import { type LocalFile, useFileSources, useUploadClient } from "@/lib/upload";
  */
 export default function TransferScreen() {
   const { t } = useTranslation();
-  const { owner, isPending } = useAccessStatus();
+  const { owner, isPending, unread, retry } = useAccessStatus();
   return (
     <SettingsPage title={t("transfer.title")} intro={t("transfer.intro")}>
       {owner ? (
@@ -45,7 +46,9 @@ export default function TransferScreen() {
           <SettingsFile />
           <BotFiles />
         </>
-      ) : isPending ? null : (
+      ) : isPending ? null : unread ? (
+        <AccessUnread retry={retry} />
+      ) : (
         <Notice icon={Info}>{t("transfer.settings.ownerOnly")}</Notice>
       )}
     </SettingsPage>

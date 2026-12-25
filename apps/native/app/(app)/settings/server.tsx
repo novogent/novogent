@@ -24,6 +24,7 @@ import { HermesUpdatePanel } from "@/components/settings/hermes-update";
 import { KeepAwake } from "@/components/settings/keep-awake";
 import { modelSearch } from "@/components/settings/model-home";
 import { NovogentUpdatePanel } from "@/components/settings/novogent-update";
+import { AccessUnread } from "@/components/settings/owner-only";
 import { ServerHealth, useServerHome } from "@/components/settings/server-health";
 import { NoteRow, ToolText } from "@/components/settings/server-parts";
 import { SettingsPage } from "@/components/settings/settings-page";
@@ -42,6 +43,7 @@ export default function ServerScreen() {
     <SettingsPage title={t("settings.server.title")} intro={t("settings.server.intro")}>
       {owner ? <Workspaces /> : null}
       <OwnComputerNotice />
+      {access.unread ? <AccessUnread retry={access.retry} /> : null}
       {owner ? <NovogentUpdatePanel /> : null}
       {owner ? (
         <HomeChoice
@@ -53,7 +55,7 @@ export default function ServerScreen() {
       {!primary && !owner ? (
         access.isPending ? (
           <ListSkeleton />
-        ) : (
+        ) : access.unread ? null : (
           <EmptyState title={t("common.ownerOnly")} />
         )
       ) : primary || choice.available ? (
