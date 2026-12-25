@@ -372,6 +372,16 @@ export type NoteFact =
       card: "brief" | "follow_up" | "deadline";
       title: string;
     })
+  /** A card's run got no further for `minutes`, and no Bot stands above to look; told once for each. */
+  | {
+      kind: "cardQuiet";
+      botId: string;
+      botName: string;
+      forUser: string;
+      cardId: string;
+      title: string;
+      minutes: number;
+    }
   /** The Bot asks a person to take its computer over for `step`, until it is handed back. */
   | (About & {
       kind: "takeover";
@@ -459,6 +469,7 @@ const NEEDS: ReadonlySet<NoteFact["kind"]> = new Set([
   "rulesWaiting",
   "budget",
   "routineFailed",
+  "cardQuiet",
   "repair",
   "call",
 ]);

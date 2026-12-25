@@ -389,7 +389,7 @@ export function useCardFacts(card: BoardCard, around: CardAround) {
     bot,
     name: bot?.name ?? (target ? t("board.unknownBot") : t("board.onNobody")),
     reason: card.transferTo ? t("board.card.transferPending") : around.reasons.get(card.id),
-    note: note(card),
+    note: note(card, card.quiet?.botId ? around.bots.get(card.quiet.botId)?.name : undefined),
     time: when.card(card),
   };
 }

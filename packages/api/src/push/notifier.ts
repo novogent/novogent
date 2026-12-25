@@ -235,6 +235,8 @@ const tagOf = (fact: NoteFact) => {
       return `novogent-budget-${fact.plan ? "plan" : fact.team ? `team-${fact.team}` : fact.botId || "company"}`;
     case "card":
       return `novogent-card-${fact.cardId}`;
+    case "cardQuiet":
+      return `novogent-card-quiet-${fact.cardId}`;
     case "call":
       return `novogent-call-${fact.botId}`;
   }
@@ -331,6 +333,8 @@ const hrefOf = (fact: NoteFact) => {
       return fact.limit ? "/waiting" : "/company/budget";
     case "card":
       return "/company";
+    case "cardQuiet":
+      return `/board/${encodeURIComponent(fact.cardId)}`;
   }
 };
 

@@ -58,6 +58,13 @@ export const board: Catalog["board"] = {
     before: "Önce",
     after: "Sonra",
   },
+  quiet: {
+    minutes_one: "Bir dakikadır sessiz",
+    minutes_other: "{{count}} dakikadır sessiz",
+    hours_one: "Bir saattir sessiz",
+    hours_other: "{{count}} saattir sessiz",
+    looking: "{{quiet}}, {{bot}} bakıyor",
+  },
   untouched: {
     line_one: "Buna bir haftadır kimse dokunmadı",
     line_other: "Buna {{count}} haftadır kimse dokunmadı",

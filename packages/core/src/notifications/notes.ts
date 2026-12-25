@@ -55,6 +55,8 @@ export type NoteKey =
   | "notifications.note.wantedToCall"
   | "notifications.note.wantedToCallHidden"
   | "notifications.note.cardHidden"
+  | "notifications.note.cardQuiet"
+  | "notifications.note.cardQuietHidden"
   | "notifications.note.reminder"
   | "notifications.note.reminderHidden"
   | "notifications.note.unsent"
@@ -342,6 +344,18 @@ export function noteText(
       return {
         title: clip(oneLine(fact.botName), NOTE_TITLE_MAX),
         body: hideContent ? t("notifications.note.cardHidden") : clip(oneLine(fact.title)),
+      };
+    case "cardQuiet":
+      return {
+        title: clip(oneLine(fact.botName), NOTE_TITLE_MAX),
+        body: hideContent
+          ? t("notifications.note.cardQuietHidden")
+          : clip(
+              t("notifications.note.cardQuiet", {
+                count: fact.minutes,
+                title: oneLine(fact.title),
+              }),
+            ),
       };
     case "reminder":
       return {

@@ -1,6 +1,6 @@
 import type { ActionArgs } from "./actions";
 import { boardDesk } from "./board";
-import { keepPulse, pulseOf, type PulseRow } from "./card-runs";
+import { keepPulse, newPulse, pulseOf } from "./card-runs";
 import { nativeCard, workerCardId } from "./company-board";
 import type { CompanySource } from "./installations";
 
@@ -29,17 +29,6 @@ export const LONG_STEPS: ReadonlySet<string> = new Set([
 /** A Bot that only says it is still there has not got further. */
 const NO_PROGRESS: ReadonlySet<string> = new Set(["kanban_heartbeat"]);
 
-const NEW = {
-  progressAt: null,
-  tool: null,
-  call: null,
-  callAt: null,
-  readThrough: null,
-  askedAttempt: null,
-  quietSince: null,
-  lookerBotId: null,
-};
-
 /** Hermes hands new comments to a run as one line each, the author first. */
 async function readUpTo(source: CompanySource, id: string, texts: readonly string[]) {
   const { detail } = await nativeCard(source, id);
@@ -67,10 +56,8 @@ export async function noteSteps(
     const id = await workerCardId(source, botId, native).catch(() => null);
     if (!id) continue;
     ids.set(native, id);
-    const pulse: PulseRow = {
-      ...((await pulseOf(source.db, id)) ?? { cardId: id, ...NEW }),
-      heardAt: new Date(now),
-    };
+    const heardAt = new Date(now);
+    const pulse = { ...((await pulseOf(source.db, id)) ?? newPulse(id, heardAt)), heardAt };
     for (const { card, tool, call, at } of steps) {
       if (card !== native) continue;
       // Of two steps at once, the long one says how long to wait.

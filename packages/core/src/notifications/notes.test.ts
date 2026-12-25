@@ -50,6 +50,8 @@ const ENGLISH: Record<NoteKey, string> = {
   "notifications.note.wantedToCall": "Wanted to call you: {{reason}}",
   "notifications.note.wantedToCallHidden": "Wanted to call you",
   "notifications.note.cardHidden": "Has a card for you",
+  "notifications.note.cardQuiet": "Has got no further for {{count}} minutes: {{title}}",
+  "notifications.note.cardQuietHidden": "Gets no further on a task",
   "notifications.note.reminder": "You asked to be reminded",
   "notifications.note.reminderHidden": "A message you wanted to come back to",
   "notifications.note.unsent": "Your message didn’t go out",

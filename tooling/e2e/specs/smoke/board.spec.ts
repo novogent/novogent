@@ -578,13 +578,25 @@ test("the board shows its loading, error, offline and partial states, and a card
     title: "Publish the outline",
     botId: fixtures.bora,
   };
+  // A run that gets no further says so, and which Bot looks at it.
+  const quiet = {
+    ...local,
+    id: "t_55667788",
+    status: "running",
+    botId: fixtures.bora,
+    startedAt: Date.now() - 45 * 60_000,
+    quiet: { since: Date.now() - 40 * 60_000, botId: fixtures.ada },
+  };
   await wide.setViewportSize({ width: 1440, height: 900 });
   await wide.route(LIST, (route) =>
     route.fulfill({
       json: {
         json: {
           offline: ["00000000-0000-4000-8000-000000000001"],
-          columns: [{ status: "ready", cards: [local, remote] }],
+          columns: [
+            { status: "ready", cards: [local, remote] },
+            { status: "running", cards: [quiet] },
+          ],
         },
       },
     }),
@@ -610,6 +622,7 @@ test("the board shows its loading, error, offline and partial states, and a card
   );
   await wide.goto("/board");
   await expect(wide.locator("#board-offline")).toBeVisible();
+  await expect(tile(wide, quiet.id).locator("[data-card-note]")).toContainText(/4\d.*Ada/i);
   await expect(tile(wide, local.id)).toBeVisible();
   await tile(wide, remote.id).click();
   await expect(wide.locator("#card-title")).toHaveText(remote.title);

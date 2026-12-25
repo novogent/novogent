@@ -57,6 +57,9 @@ export const notifications: Catalog["notifications"] = {
     reminderHidden: "Geri dönmek istediğin bir mesaj",
     unsent: "Mesajın gönderilemedi",
     cardHidden: "Senin için bir kartı var",
+    cardQuiet_one: "Bir dakikadır ilerlemiyor: {{title}}",
+    cardQuiet_other: "{{count}} dakikadır ilerlemiyor: {{title}}",
+    cardQuietHidden: "Bir görevde ilerleyemiyor",
     ruleTitle: "Çalışma kuralları",
     ruleHidden: "Bir kural değişti",
     rule: {

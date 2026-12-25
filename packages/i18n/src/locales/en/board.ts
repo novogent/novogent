@@ -57,6 +57,13 @@ export const board = {
     before: "Before",
     after: "After",
   },
+  quiet: {
+    minutes_one: "Quiet for one minute",
+    minutes_other: "Quiet for {{count}} minutes",
+    hours_one: "Quiet for one hour",
+    hours_other: "Quiet for {{count}} hours",
+    looking: "{{quiet}}, {{bot}} is looking",
+  },
   untouched: {
     line_one: "Nobody has touched this for one week",
     line_other: "Nobody has touched this for {{count}} weeks",

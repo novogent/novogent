@@ -42,7 +42,7 @@ import {
   touchedAt,
 } from "./board";
 import type { BoardAction, BoardResult } from "./board-actions";
-import { changesOf, changesView, pulseOf } from "./card-runs";
+import { askedPulses, changesOf, changesView, pulseOf, quietOf } from "./card-runs";
 import { checksWithMaker, makerOf, returnsToMaker, setCheck, setMaker, withCheck } from "./checks";
 import { joinBody, splitBody } from "./done-when";
 import { countSends } from "./earlier-sends";
@@ -209,6 +209,8 @@ export async function companyCard(source: CompanySource, id: string): Promise<Ca
   current.sends = await countSends(source.db, { kind: "card", id });
   const [changed, pulse] = await Promise.all([changesOf(source.db, id), pulseOf(source.db, id)]);
   if (changed.length > 0) current.changes = changesView(changed);
+  const quiet = quietOf(current, pulse);
+  if (quiet) current.quiet = quiet;
   // A number counts on this board only, and one written after the run was last heard is a later one.
   for (const comment of current.comments)
     if (pulse && comment.id <= (pulse.readThrough ?? 0) && comment.at <= pulse.heardAt.getTime())
@@ -982,6 +984,7 @@ export async function boardRouteSnapshot(source: CompanySource) {
 async function boards(source: CompanySource, includeArchived: boolean) {
   const homes = await companyHomes(source.db);
   const checks = await checksWithMaker(source.db);
+  const pulses = await askedPulses(source.db);
   const parts = await Promise.all(
     homes.map(async (home) => {
       try {
@@ -1010,6 +1013,8 @@ async function boards(source: CompanySource, includeArchived: boolean) {
           const card: BoardCard = { ...toCard(owner, row), id: route.id };
           const maker = makerOf(card, checks.get(route.id));
           if (maker) card.maker = maker;
+          const quiet = quietOf(card, pulses.get(route.id));
+          if (quiet) card.quiet = quiet;
           if (!card.botId) {
             if (row.assignee) card.leftBy = null;
             else if (route.leftBy) card.leftBy = route.leftBy;

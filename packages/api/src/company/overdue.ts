@@ -6,9 +6,11 @@ import { companyBoard, companyCard, createCompanyCard } from "./company-board";
 import { firstOwner } from "./departures";
 import type { CompanySource } from "./installations";
 import { botsAbove, nearestWorker } from "./leads";
+import { QUIET_MS, quietCards } from "./quiet-cards";
 
-// Work that went quiet (ADR-024): a goal whose number stopped coming and a card that stays stuck
-// raise no event of their own, so the server looks for them and wakes the Bot that answers.
+// Work that went quiet (ADR-024): a goal whose number stopped coming, a card that stays stuck and a
+// run that gets no further raise no event of their own, so the server looks for them and wakes the
+// Bot that answers.
 
 const HOUR_MS = 60 * 60_000;
 const LOOK_EVERY_MS = 15 * 60_000;
@@ -17,7 +19,7 @@ const GOAL_QUIET_MS = 8 * 24 * HOUR_MS;
 /** What a person answers within a day never reaches a Bot. */
 const STUCK_MS = 24 * HOUR_MS;
 
-interface Quiet {
+export interface Quiet {
   /** One card for each key. */
   key: string;
   title: string;
@@ -25,6 +27,8 @@ interface Quiet {
   asker: Asker;
   /** Who may take it, nearest first. */
   candidates: readonly string[];
+  /** Runs once the Bot was asked; null when none of them could be. */
+  given?: (botId: string | null) => Promise<void>;
 }
 
 /** The goals that a Bot brought a number for and then no longer did. */
@@ -101,12 +105,20 @@ export function followOverdue(source: CompanySource, log: (line: string) => void
   let next = 0;
   const since = new Map<string, number>();
   const given = new Set<string>();
+  let began: number | undefined;
   return async (now = Date.now()) => {
     if (now < next) return;
     next = now + LOOK_EVERY_MS;
-    for (const find of [() => quietGoals(source, now), () => stuckCards(source, since, now)])
+    // What runs did while the server was down never reached it, so they first get that time to show.
+    began ??= now;
+    const watched = now - began >= QUIET_MS;
+    for (const find of [
+      () => quietGoals(source, now),
+      () => stuckCards(source, since, now),
+      () => (watched ? quietCards(source, now) : Promise.resolve([])),
+    ])
       try {
-        for (const { key, title, body, asker, candidates } of await find()) {
+        for (const { key, title, body, asker, candidates, given: told } of await find()) {
           if (given.has(key)) continue;
           const botId = await nearestWorker(source, candidates, asker);
           // Hermes answers a repeated key with the card it has, so a restart opens no second one.
@@ -117,6 +129,7 @@ export function followOverdue(source: CompanySource, log: (line: string) => void
               asker,
             );
           given.add(key);
+          await told?.(botId);
         }
       } catch (error) {
         log(`company: overdue work was not looked at (${String(error)})`);

@@ -87,6 +87,8 @@ export const boardCardSchema = z.object({
   completedAt: z.number().nullable(),
   /** When anybody last did something with a card up next that three weeks have passed by (ms). */
   untouchedSince: z.number().optional(),
+  /** The attempt that runs got no further since then (ms), and the Bot that looks at it, if one does. */
+  quiet: z.object({ since: z.number(), botId: botIdSchema.nullable() }).optional(),
 });
 export type BoardCard = z.infer<typeof boardCardSchema>;
 

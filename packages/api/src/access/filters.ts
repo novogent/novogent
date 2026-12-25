@@ -339,6 +339,7 @@ export function hearsOf(
       return access.may(fact.botId, "message");
     case "routine":
     case "routineFailed":
+    case "cardQuiet":
       return access.may(fact.botId, "assign");
     case "decision":
     case "review":

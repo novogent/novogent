@@ -23,6 +23,7 @@ import {
   useAnswerFiles,
   useAssignCard,
   useCard,
+  useCardNote,
   useChangeTask,
   useCommentCard,
   useEditCard,
@@ -807,6 +808,7 @@ function Links({ card, place }: { card: CardView; place: Place }) {
 function CardBody({ card, bots, place }: { card: CardView; bots: Bot[]; place: Place }) {
   const { t } = useTranslation();
   const bot = bots.find((each) => each.id === cardTarget(card));
+  const note = useCardNote();
   const held = heldBy(card);
   const { verdicts, left, unchecked } = checkStory(card);
   const { body, source } = splitSource(card.body);
@@ -825,6 +827,11 @@ function CardBody({ card, bots, place }: { card: CardView; bots: Bot[]; place: P
         />
       ) : null}
       {card.untouchedSince === undefined ? null : <Untouched card={card} />}
+      {card.quiet ? (
+        <Notice id="card-quiet" role="status" className="mt-4" icon={<Clock strokeWidth={2} />}>
+          {note(card, bots.find(({ id }) => id === card.quiet?.botId)?.name)}
+        </Notice>
+      ) : null}
       {held ? (
         <Notice role="status" className="mt-4" icon={<Clock strokeWidth={2} />}>
           {t(`board.events.held.${held}`)}

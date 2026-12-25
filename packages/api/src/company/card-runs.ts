@@ -59,8 +59,35 @@ export async function pulseOf(db: Database, cardId: string): Promise<PulseRow | 
   return row ?? null;
 }
 
+export const newPulse = (cardId: string, heardAt: Date): PulseRow => ({
+  cardId,
+  heardAt,
+  progressAt: null,
+  tool: null,
+  call: null,
+  callAt: null,
+  readThrough: null,
+  askedAttempt: null,
+  quietSince: null,
+  lookerBotId: null,
+});
+
+/** Keeps who looks at a quiet attempt, beside what its Bot reports of itself at the same time. */
+export async function keepQuiet(
+  db: Database,
+  cardId: string,
+  set: Partial<Pick<PulseRow, "askedAttempt" | "quietSince" | "lookerBotId">>,
+): Promise<void> {
+  await db
+    .insert(cardPulse)
+    .values({ ...newPulse(cardId, new Date()), ...set })
+    .onConflictDoUpdate({ target: cardPulse.cardId, set });
+}
+
 export async function keepPulse(db: Database, row: PulseRow): Promise<void> {
-  const { cardId: _, ...set } = row;
+  // Who looks at it is written by the look itself, which may run meanwhile.
+  const { heardAt, progressAt, tool, call, callAt, readThrough } = row;
+  const set = { heardAt, progressAt, tool, call, callAt, readThrough };
   await db.insert(cardPulse).values(row).onConflictDoUpdate({ target: cardPulse.cardId, set });
 }
 
