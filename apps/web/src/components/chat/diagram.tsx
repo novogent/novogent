@@ -79,7 +79,7 @@ export const DiagramView = memo(function DiagramView({ source }: { source: strin
     <figure
       ref={box}
       data-diagram={picture ? "drawn" : "source"}
-      className="m-0 overflow-hidden rounded-xl bg-sunken ring-[0.5px] ring-line-strong"
+      className="m-0 rounded-xl bg-sunken ring-[0.5px] ring-line-strong"
     >
       <figcaption className="flex h-9 items-center justify-between gap-2 pe-1 ps-4">
         <span className="flex items-center gap-1.5 text-caption text-ink-2">
@@ -113,12 +113,12 @@ export const DiagramView = memo(function DiagramView({ source }: { source: strin
       {asCode ? (
         <pre
           tabIndex={0}
-          className="overflow-x-auto px-4 pt-0.5 pb-3.5 font-mono text-footnote leading-[1.65] whitespace-pre-wrap"
+          className="overflow-x-auto rounded-b-xl px-4 pt-0.5 pb-3.5 font-mono text-footnote leading-[1.65] whitespace-pre-wrap"
         >
           <code>{source}</code>
         </pre>
       ) : (
-        <div tabIndex={0} className="overflow-x-auto px-4 pb-4">
+        <div tabIndex={0} className="overflow-x-auto rounded-b-xl px-4 pb-4">
           <img
             src={picture.src}
             width={picture.width}

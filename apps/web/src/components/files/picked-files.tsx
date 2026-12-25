@@ -65,7 +65,7 @@ export function PickedFiles({
   const { t } = useTranslation();
   if (files.length === 0) return null;
   return (
-    <ul className={`flex gap-2 overflow-x-auto pt-2 pe-2 ${className ?? ""}`}>
+    <ul className={`flex gap-2 overflow-x-auto pt-2.5 pe-2.5 ${className ?? ""}`}>
       {files.map(({ key, file, preview }) => (
         <li key={key} data-picked={file.name} className="relative shrink-0 animate-pop">
           {preview ? (

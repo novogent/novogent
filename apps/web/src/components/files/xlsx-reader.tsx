@@ -60,7 +60,7 @@ export default function XlsxReader({
         <div
           role="group"
           aria-label={t("files.view.sheets")}
-          className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1"
+          className="-mx-1 -mt-1 flex gap-1 overflow-x-auto p-1"
         >
           {sheets.map((each, index) => (
             <button

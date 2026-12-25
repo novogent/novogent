@@ -168,7 +168,7 @@ export function FilesToolbar({
         {searching ? (
           <span className="flex-1 @min-[28rem]:hidden" />
         ) : (
-          <div className="scroll-fade-x -my-1 flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-1 [scrollbar-width:none] @min-[28rem]:flex-none @min-[28rem]:overflow-visible @min-[28rem]:[mask-image:none]">
+          <div className="scroll-fade-x -m-1 flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto p-1 [scrollbar-width:none] @min-[28rem]:flex-none @min-[28rem]:overflow-visible @min-[28rem]:[mask-image:none]">
             <FilterMenu<FileCategory | typeof ANY>
               id="kind"
               label={t("files.filter.kind")}

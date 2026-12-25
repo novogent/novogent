@@ -175,7 +175,10 @@ function PluginDetail({
           href={link}
           target="_blank"
           rel="noopener noreferrer"
-          className={cn(buttonVariants({ variant: "accent" }), "-ms-4 mt-2")}
+          className={cn(
+            buttonVariants({ variant: "accent" }),
+            "-ms-4 mt-2 focus-visible:-outline-offset-2",
+          )}
         >
           {t("abilities.plugins.store.docs")}
           <ExternalLink aria-hidden />

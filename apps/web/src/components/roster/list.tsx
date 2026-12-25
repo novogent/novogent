@@ -316,7 +316,7 @@ function FacesList({
   };
   const items = blocks.flatMap((block) => block.lines);
   const tile =
-    "pressable relative grid size-12 place-items-center rounded-xl hover:bg-fill-2 aria-[current=page]:bg-accent-soft";
+    "pressable relative grid size-12 place-items-center rounded-xl focus-visible:z-1 hover:bg-fill-2 aria-[current=page]:bg-accent-soft";
   return (
     <ul className="flex flex-col items-center gap-1">
       {items.map((item) =>

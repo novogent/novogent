@@ -426,7 +426,12 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         ) : null}
         {quotes}
         {files.length ? (
-          <ul className={cn("flex gap-2 overflow-x-auto", !stacked && "px-1 pt-1")}>
+          <ul
+            className={cn(
+              "flex gap-2 overflow-x-auto",
+              stacked ? "pt-2.5 pe-2.5" : "px-2.5 pt-2.5",
+            )}
+          >
             {files.map((item) => (
               <li key={item.key} className="relative shrink-0 animate-pop">
                 {item.preview ? (

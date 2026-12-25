@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@novogent/ui/lib/utils";
 import {
   CircleCheckIcon,
   InfoIcon,
@@ -9,6 +10,10 @@ import {
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
+
+// Sonner's own sheet sits outside the layers and draws a faint shadow where the app has its ring.
+const RING =
+  "focus-visible:outline-2! focus-visible:outline-offset-2! focus-visible:outline-focus-ring! focus-visible:outline-solid!";
 
 const Toaster = ({ ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme();
@@ -33,7 +38,14 @@ const Toaster = ({ ...props }: ToasterProps) => {
           fontFamily: "var(--font-sans)",
         } as React.CSSProperties
       }
-      toastOptions={{ classNames: { toast: "text-subhead shadow-float" } }}
+      toastOptions={{
+        classNames: {
+          toast: cn("text-subhead shadow-float", RING),
+          actionButton: RING,
+          cancelButton: RING,
+          closeButton: RING,
+        },
+      }}
       {...props}
     />
   );

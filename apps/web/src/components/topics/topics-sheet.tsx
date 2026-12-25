@@ -26,7 +26,7 @@ import { useKeeps, useTopicActions } from "./use-topics";
 
 const ROW = "relative flex h-15.5 items-center";
 const LINK =
-  "ms-13.5 flex h-14.5 min-w-0 flex-1 items-center gap-2.5 rounded-xl ps-3 active:bg-fill-2 aria-[current=page]:bg-fill-1";
+  "ms-13.5 flex h-14.5 min-w-0 flex-1 items-center gap-2.5 rounded-xl focus-visible:z-1 ps-3 active:bg-fill-2 aria-[current=page]:bg-fill-1";
 
 /**
  * A phone's list of a chat's topics: the main chat with the Bot's face, then every topic with its

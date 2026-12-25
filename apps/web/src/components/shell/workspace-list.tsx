@@ -162,7 +162,8 @@ export function WorkspaceList({
           <ul
             ref={scroller}
             className={cn(
-              "relative min-h-0 overflow-y-auto overscroll-contain",
+              // The margin leaves room for the ring of a row, which runs from edge to edge.
+              "relative -m-1 min-h-0 overflow-y-auto overscroll-contain p-1",
               // Six rows and a half, so the cut row shows that the list goes on.
               long && "max-h-91 compact:max-h-84.5",
             )}

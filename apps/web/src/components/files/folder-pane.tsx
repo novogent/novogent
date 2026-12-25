@@ -17,7 +17,7 @@ import { orpc } from "@/utils/orpc";
 import { useFolderDrop } from "./drag";
 
 const row =
-  "flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-full px-2.5 text-body outline-none focus-visible:ring-2 focus-visible:ring-focus-ring pointer-coarse:h-11";
+  "flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-full px-2.5 text-body outline-none focus-visible:z-1 focus-visible:ring-2 focus-visible:ring-focus-ring pointer-coarse:h-11";
 const rowState = (current: boolean, over: boolean) =>
   over
     ? "bg-accent-soft text-ink ring-2 ring-focus-ring ring-inset"

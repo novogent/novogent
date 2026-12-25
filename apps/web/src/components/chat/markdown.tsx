@@ -402,7 +402,7 @@ function TableBlock({ table }: { table: Extract<Block, { t: "table" }> }) {
           </tbody>
         </table>
       </div>
-      <div className="flex justify-end gap-1">
+      <div className="flex flex-wrap justify-end gap-1">
         <CopyButton
           text={() => tableMarkdown(table)}
           label={t("chat.table.copyMarkdown")}
@@ -436,7 +436,7 @@ export function CodeBlock({ lang, code }: { lang: string; code: string }) {
   const { copied, copy } = useCopy();
   const shown = useHighlighted(lang, code);
   return (
-    <div className="overflow-hidden rounded-xl bg-sunken ring-[0.5px] ring-line-strong">
+    <div className="rounded-xl bg-sunken ring-[0.5px] ring-line-strong">
       <div className="flex h-9 items-center justify-between pe-1 ps-4">
         <span className="font-mono text-caption text-ink-2">{lang}</span>
         <Button
@@ -452,7 +452,7 @@ export function CodeBlock({ lang, code }: { lang: string; code: string }) {
       </div>
       <pre
         tabIndex={0}
-        className="overflow-x-auto px-4 pt-0.5 pb-3.5 font-mono text-footnote leading-[1.65] whitespace-pre-wrap"
+        className="overflow-x-auto rounded-b-xl px-4 pt-0.5 pb-3.5 font-mono text-footnote leading-[1.65] whitespace-pre-wrap"
       >
         <code>{shown}</code>
       </pre>

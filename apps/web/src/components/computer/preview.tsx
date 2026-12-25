@@ -79,7 +79,7 @@ export function ComputerPreview({
           onClick={onOpen}
           aria-label={t("computer.preview.open", { name })}
           title={t("computer.preview.open", { name })}
-          className="pressable absolute inset-0 rounded-lg"
+          className="pressable absolute inset-0 rounded-lg focus-visible:-outline-offset-2"
         >
           <span className="glass absolute top-2.5 end-2.5 grid size-8 place-items-center rounded-full">
             <Maximize2 className="size-3.5" aria-hidden />

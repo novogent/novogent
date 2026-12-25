@@ -43,7 +43,7 @@ export function Switch({
         if (!busy) onCheckedChange(!checked);
       }}
       className={cn(
-        "group/switch grid h-11 w-13 shrink-0 place-items-center rounded-full disabled:cursor-not-allowed compact:h-8 compact:w-10",
+        "group/switch relative focus-visible:z-1 grid h-11 w-13 shrink-0 place-items-center rounded-full disabled:cursor-not-allowed compact:h-8 compact:w-10",
         className,
       )}
     >

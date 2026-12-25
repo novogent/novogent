@@ -65,7 +65,7 @@ export function ChatTray({
       aria-expanded={shown === part}
       aria-controls={shown === part ? panelId : undefined}
       onClick={() => toggle(part)}
-      className="flex min-h-11 flex-none items-center gap-1.5 rounded-lg px-2.5 text-footnote text-ink-2 transition-colors duration-100 hover:bg-fill-3 hover:text-ink aria-expanded:bg-fill-3 aria-expanded:text-ink sm:min-h-9"
+      className="flex min-h-11 flex-none items-center gap-1.5 rounded-lg focus-visible:-outline-offset-2 px-2.5 text-footnote text-ink-2 transition-colors duration-100 hover:bg-fill-3 hover:text-ink aria-expanded:bg-fill-3 aria-expanded:text-ink sm:min-h-9"
     >
       <Icon aria-hidden className="size-4 flex-none text-accent" strokeWidth={1.85} />
       {words}
@@ -198,7 +198,7 @@ export function ChatTray({
             setSeenNote(note.id);
             toggle("note");
           }}
-          className="flex min-h-11 min-w-0 items-center gap-1.5 rounded-lg px-2.5 text-start text-footnote text-ink-2 transition-colors duration-100 hover:bg-fill-3 hover:text-ink aria-expanded:bg-fill-3 aria-expanded:text-ink sm:min-h-9"
+          className="flex min-h-11 min-w-0 items-center gap-1.5 rounded-lg focus-visible:-outline-offset-2 px-2.5 text-start text-footnote text-ink-2 transition-colors duration-100 hover:bg-fill-3 hover:text-ink aria-expanded:bg-fill-3 aria-expanded:text-ink sm:min-h-9"
         >
           <LookoutIcon tag={note.tag} />
           <span className="flex-none font-medium text-ink">{t(`chat.lookout.${note.tag}`)}</span>

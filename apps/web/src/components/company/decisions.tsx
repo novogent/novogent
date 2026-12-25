@@ -431,7 +431,10 @@ export function DecisionChat({
       to="/bots/$botId"
       params={{ botId: bot }}
       search={topic ? { topic } : {}}
-      className={className ?? "break-words whitespace-normal hover:underline"}
+      className={
+        className ??
+        "rounded-sm break-words whitespace-normal hover:underline focus-visible:-outline-offset-2"
+      }
     >
       {children}
     </Link>

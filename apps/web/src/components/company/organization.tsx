@@ -320,7 +320,7 @@ function PhoneTeam({
           data-member={member.key}
           data-reports-to={member.reportsTo ?? undefined}
           onClick={() => onOpen(member)}
-          className="flex min-w-0 flex-1 items-center gap-3 rounded-s-3xl ps-3 pe-2 text-start"
+          className="flex min-w-0 flex-1 items-center gap-3 rounded-s-3xl focus-visible:z-1 ps-3 pe-2 text-start"
         >
           <MemberFace view={view} member={member} size={40} />
           <span className="flex min-w-0 flex-1 flex-col gap-px">
@@ -333,7 +333,7 @@ function PhoneTeam({
             type="button"
             aria-expanded={open}
             onClick={onToggle}
-            className="flex shrink-0 items-center gap-2 rounded-e-3xl ps-1 pe-3.5"
+            className="flex shrink-0 items-center gap-2 rounded-e-3xl focus-visible:z-1 ps-1 pe-3.5"
           >
             {open ? null : (
               <span aria-hidden className="flex">
