@@ -701,8 +701,13 @@ test("a skill bora writes down in chat shows under recent changes, and undoing i
   await expect(page.locator("[data-sonner-toast]").last()).toBeVisible({ timeout: 60_000 });
   // Hermes restores the state before the change, which had no such skill, and records the restore.
   await expect(page.locator(`a[href*='?skill=${skill}']`)).toHaveCount(0, { timeout: 60_000 });
-  await expect(newest.nth(1)).toHaveAttribute("data-undo-skill", skill);
-  await expect(newest.first()).toHaveAttribute("data-undo-skill", skill);
+  // Of the missing skill only the restore can be undone, which writes it back.
+  const undos = page.locator(`button[data-undo-skill="${skill}"]`);
+  await expect(undos).toHaveCount(1);
+  await undos.click();
+  await expect(page.locator(`a[href*='?skill=${skill}']`)).toBeVisible({ timeout: 60_000 });
+  await undo.click();
+  await expect(page.locator(`a[href*='?skill=${skill}']`)).toHaveCount(0, { timeout: 60_000 });
 });
 
 test("a skill in the working folder's skills folder is the company's know-how on bora's page", async ({
