@@ -335,8 +335,8 @@ export function createAppHost({
   let page = opened;
   let ready = false;
   let greeted = false;
-  /** The part of the page to show, asked for before the page was greeted. */
-  let shown: PointCommand | null = null;
+  /** What the page's picker was asked before the page was greeted. */
+  let asked: PointCommand | null = null;
   let lastPrompt = 0;
   let reported = 0;
   let batch: { kind: "error" | "call"; message: string }[] = [];
@@ -392,8 +392,8 @@ export function createAppHost({
       fonts: await fonts().catch(() => []),
       saves: save !== undefined,
     });
-    if (shown) post(shown);
-    shown = null;
+    if (asked) post(asked);
+    asked = null;
   };
 
   const run = async (id: number, action: string, input: unknown) => {
@@ -637,7 +637,7 @@ export function createAppHost({
     /** Hands the page a command for its picker, once the page is greeted. */
     point(command: PointCommand): void {
       if (greeted) post(command);
-      else if (command.do === "show") shown = command;
+      else asked = command.do === "show" || command.do === "on" ? command : null;
     },
     /** Reports what gathered before the app closes. */
     close(): void {

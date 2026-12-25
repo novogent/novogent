@@ -12,6 +12,7 @@ import { AppPages } from "@/components/apps/app-pages";
 import { AppVersions, EarlierVersion, useShownVersion } from "@/components/apps/versions";
 import { PointButton } from "@/components/marks/pointing";
 import { Page } from "@/components/page";
+import { useShell } from "@/components/shell/shell-context";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
 import { orpc } from "@/utils/orpc";
 
@@ -35,6 +36,9 @@ function AppScreen() {
   const app = list.data?.find((entry) => entry.name === name);
   const { earlier, show } = useShownVersion(app);
   const pointing = usePointing();
+  const { roster } = useShell();
+  // Whether comments surround the app hangs on the roster, and an app drawn before it would load twice.
+  const waits = list.isPending || (roster.status === "loading" && roster.rows.length === 0);
   const about = app ? t("apps.about", { app: app.title }) : "";
   return (
     <AppComments app={app?.access.opens ? app : undefined} page={page}>
@@ -67,7 +71,7 @@ function AppScreen() {
             ) : null
           }
         >
-          {list.isPending ? (
+          {waits ? (
             <ListSkeleton label={t("common.loading")} rows={3} />
           ) : list.isError ? (
             <LoadError message={t("apps.loadError")} onRetry={() => void list.refetch()} />

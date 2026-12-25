@@ -35,6 +35,8 @@ export function usePointing(): Pointing {
     post.current?.({ type: "novogent:point", do: command });
   }, []);
   const { mode } = state;
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
   useEffect(() => {
     if (mode !== "asking") return;
     const timer = setTimeout(() => {
@@ -59,10 +61,14 @@ export function usePointing(): Pointing {
   const hear = useCallback((report: PointReport) => setState((now) => pointed(now, report)), []);
   const connect = useCallback((next: (command: PointCommand) => void) => {
     post.current = next;
-    setState(NOT_POINTING);
-    // The page of a comment may load only once the person asked for its place.
-    if (wanted.current && wanted.current.until > Date.now())
-      next({ type: "novogent:point", do: "show", selector: wanted.current.selector });
+    // The person may have pressed while the page was still loading, when nothing could reach it.
+    if (modeRef.current === "asking") next({ type: "novogent:point", do: "on" });
+    else {
+      setState(NOT_POINTING);
+      // The page of a comment may load only once the person asked for its place.
+      if (wanted.current && wanted.current.until > Date.now())
+        next({ type: "novogent:point", do: "show", selector: wanted.current.selector });
+    }
     return () => {
       if (post.current === next) post.current = null;
     };

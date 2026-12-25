@@ -92,6 +92,8 @@ test("the host runs the page's calls as its app, greets it with the theme and re
   host.setTheme(theme);
   host.receive({ type: "novogent:call", id: 0, action: "board.list" });
   assert.equal(calls.length, 0);
+  host.point({ type: "novogent:point", do: "on" });
+  assert.equal(posted.length, 0, "nothing reaches a page that is not open yet");
   host.receive({ type: "novogent:ready" });
   host.receive({ type: "novogent:call", id: 1, action: "board.list", input: { limit: 5 } });
   host.receive({ type: "novogent:send", id: 2, prompt: "x".repeat(441) });
@@ -123,6 +125,10 @@ test("the host runs the page's calls as its app, greets it with the theme and re
   assert.deepEqual(calls, [{ app: "notes", grant, action: "board.list", input: { limit: 5 } }]);
   assert.equal(sent.length, 0);
   assert.ok(posted.some((message) => message.type === "novogent:hello"));
+  assert.ok(
+    posted.some((message) => message.type === "novogent:point" && message.do === "on"),
+    "a press on the pointing button while the page loads reaches it",
+  );
   assert.deepEqual(
     posted.filter((message) => message.type === "novogent:result" && message.id < 3),
     [
