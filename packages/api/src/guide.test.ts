@@ -42,6 +42,12 @@ test("an action's file to read first is in the guide, and a search names it", ()
     found.actions.find(({ name }) => name === "botAdmin.create")?.read,
     "references/bot.md",
   );
+  // A service's name matches no action; the Bot must not take that for "it cannot be connected".
+  const service = z
+    .object({ actions: z.array(z.unknown()), message: z.string() })
+    .parse(findActions({ words: "quickbooks" }, () => null));
+  assert.deepEqual(service.actions, []);
+  assert.match(service.message, /references\/connect\.md/);
 });
 
 test("a section the guide sends a Bot to is in the file it names", () => {

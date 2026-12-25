@@ -373,7 +373,13 @@ export function findActions(
     return "action" in entry && !unavailable ? entry.action : { name, does, unavailable };
   });
   if (actions.length === 0)
-    return { actions, message: "Nothing matches; call with no words to see every area." };
+    return {
+      actions,
+      message:
+        "Nothing matches; call with no words to see every area. This searches Novogent's actions, not " +
+        "the services it can work with: for a service or an app somebody named, read " +
+        "references/connect.md of your guide before you say that there is no way.",
+    };
   // A request that names only an area, such as "group chat", matches all of it alike.
   const shown = new Set(found.map((entry) => ("action" in entry ? entry.action.name : entry.name)));
   const area = [...shown][0]?.split(".")[0] ?? "";

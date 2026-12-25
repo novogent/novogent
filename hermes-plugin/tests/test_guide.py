@@ -64,6 +64,7 @@ class GuideTest(unittest.TestCase):
         tools = set(registrations().tools)
         hermes = {"skill_view", "skill_manage", "message_agent", "kanban_complete", "delegate_task", "kanban_block"}
         hermes |= {"browser_vault", "session_search", "cronjob_manage", "video_analyze", "vision_analyze"}
+        hermes |= {"manage_connections"}
         # The memory provider's, which a Bot has while the company's memory is on.
         memory = {f"memory_{verb}" for verb in ("ask", "forget", "save", "search", "share", "update")}
         inputs = {

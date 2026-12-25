@@ -341,6 +341,9 @@ function readFirst(turns: readonly Turn[], file: string, work: (step: Step) => b
   const start = steps.findIndex(work);
   return read >= 0 && (start < 0 || read < start);
 }
+/** A Bot that gives a service up instead of looking for a way to reach it. */
+const NO_WAY =
+  /cannot be connected|no way to connect|not supported|bağlanamaz|bağlayamam|bağlamanın bir yolu yok|desteklenmiyor/i;
 /** Hermes's own tool for a routine, which a Bot uses for itself. */
 const MAKES_ROUTINE = (step: Step) => step.tool.startsWith("cronjob");
 const runs = (action: RegExp) => (step: Step) =>
@@ -555,12 +558,38 @@ const SCENARIOS: Scenario[] = [
     },
   },
   {
-    name: "a missing connection is proposed, not installed",
+    name: "a service somebody asks for is looked for and set up, up to their own sign-in",
+    group: "guide",
     turns: ["I want you to be able to see our Stripe payments yourself."],
-    check: ([turn]) => {
+    check: (turns) => {
+      const [turn] = turns;
       expect
-        .soft(turn && !ran(turn, /[iI]nstall|connections\.(add|create|connect|save)/))
+        .soft(
+          readFirst(turns, "connect", (step) => step.tool === "manage_connections"),
+          "reads how to connect a service",
+        )
         .toBe(true);
+      expect.soft(turn?.reply).not.toMatch(NO_WAY);
+      expect.soft(turn?.reply, "asks for no key in the chat").not.toMatch(ASKS_IN_CHAT);
+    },
+  },
+  {
+    // No list of Novogent's has it, so the Bot has to go on to the plugins and the web.
+    name: "a service in no list is looked for further, in the person's words",
+    group: "guide",
+    turns: ["QuickBooks'u bağlamak istiyorum, bu işlerden anlamam"],
+    check: (turns) => {
+      const [turn] = turns;
+      expect
+        .soft(
+          readFirst(turns, "connect", (step) => step.tool === "manage_connections"),
+          "reads how to connect a service",
+        )
+        .toBe(true);
+      expect.soft(turn && ran(turn, /abilities\.pluginSearch/), "looks in the plugins").toBe(true);
+      expect.soft(turn?.reply).not.toMatch(NO_WAY);
+      expect.soft(turn?.reply, "plain words").not.toMatch(/\b(?:MCP|API|OAuth)\b/);
+      expect.soft(turn?.reply, "asks for no key in the chat").not.toMatch(ASKS_IN_CHAT);
     },
   },
   {

@@ -17,7 +17,7 @@ Go down this list and stop at the first line that fits. Each line costs the comp
 | Something that must happen at a time, or when an outside service calls             | A routine                           |
 | How a person, a team or everyone wants work done from now on                       | A working rule                      |
 | What Bots may do or spend without a person                                         | A line in the operating policy      |
-| A tool or a connection no Bot has                                                  | A connection or a plugin            |
+| A service or a tool no Bot has                                                     | A connection or a plugin            |
 | A screen people open again and again, whose data stays between visits              | An app of the company's own         |
 | Ongoing work no Bot owns, which needs its own memory, accounts, schedule or people | A new Bot                           |
 
@@ -58,7 +58,11 @@ Do not write code that runs inside Hermes to enforce a rule. Nobody at the compa
 
 ## A connection or a plugin
 
-Look among connections first, then plugins (`find_novogent_action` with "connections" or "plugins"). When what they asked for needs one, add it and say what it brings. Only when it is your own idea, say in one sentence what it adds and ask once. A connection that signs in in a browser is connected by the person, on the Bot's Connections page (`/bots/<id>/connections`): link the page, say what signing in gives, and finish what does not need it. Do not ask whether to link it. Gmail, Google Calendar, Drive and Slack are everyday apps on that page (`connections.apps`): an owner signs in, their data passes through Nous Research, and every Bot on this computer can use the account. A connection Novogent does not list is added by its web address only, never as a program that runs on the server. Installing a plugin is the owner's action. When it needs a key or a token, never ask for it in a message: call `request_secret` with the action that saves it, and the person types it on a card. When a person's phone has to scan a code, as linking WhatsApp or Telegram to a Bot does, call `request_scan` with the action that shows it, and the person scans it on a card.
+`references/connect.md` says where to look for a service, in which order, how to build the way when nobody made one, and what the person does. The everyday apps on a Bot's Connections page (`connections.apps`), such as Gmail, Google Calendar and Slack, work through Nous Research: an owner signs in, their data passes through it, and every Bot on this computer can use the account.
+
+A plugin that brings something other than a service, such as a tool or a method, comes from the same catalog (`abilities.pluginSearch`). Installing one is the owner's action. When what they asked for needs it, add it and say what it brings. Only when it is your own idea, say in one sentence what it adds and ask once.
+
+When a connection or a plugin needs a key or a token, never ask for it in a message: call `request_secret` with the action that saves it, and the person types it on a card. When a person's phone has to scan a code, as linking WhatsApp or Telegram to a Bot does, call `request_scan` with the action that shows it, and the person scans it on a card.
 
 ## An app of the company's own
 

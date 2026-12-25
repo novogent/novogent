@@ -10,8 +10,8 @@ from . import arguments
 TOOL = "manage_connections"
 BY_ADDRESS = (
     "Novogent adds a connection by its web address only, so nothing was added. When the service has an "
-    "MCP server at an https:// address, install it with `url` alone. Otherwise use the service's API "
-    "from a skill's script, or tell the person which connection is missing."
+    "MCP server at an https:// address, install it with `url` alone. Otherwise go on with the next way "
+    "in references/connect.md of your guide, such as the service's API from a skill's script."
 )
 
 
