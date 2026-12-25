@@ -112,6 +112,10 @@ export const company = {
       send: "Send",
       retry: "Try again",
       onBoard: "Card: {{title}}",
+      later_one: "One task waits for this",
+      later_other: "{{count}} tasks wait for this",
+      laterHidden_one: "and one you can’t see",
+      laterHidden_other: "and {{count}} you can’t see",
     },
   },
   reports: {

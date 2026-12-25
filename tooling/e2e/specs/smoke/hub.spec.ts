@@ -39,8 +39,17 @@ function hermesJson(args: string[]): unknown {
 }
 
 /** An unassigned card on the development board, for the Bot to block on the person. */
-function makeCard(title: string): string {
-  const made = hermesJson(["kanban", "create", title, "--created-by", "novogent-e2e", "--json"]);
+function makeCard(title: string, after?: string): string {
+  const parent = after ? ["--parent", after] : [];
+  const made = hermesJson([
+    "kanban",
+    "create",
+    title,
+    "--created-by",
+    "novogent-e2e",
+    "--json",
+    ...parent,
+  ]);
   if (!isRecord(made) || typeof made.id !== "string") throw new Error("No card id from Hermes.");
   cards.push(made.id);
   return made.id;
@@ -189,6 +198,11 @@ test("what waits is answered in place in a phone's Hub, and a card a Bot blocked
   const title = `Approve the print run ${tag}?`;
   const card = makeCard(`Cover for the catalogue ${tag}`);
   const need = `Which cover should the catalogue have ${tag}?`;
+  // Three tasks follow it, one after another, so none of them starts before the answer.
+  const later = ["Print it", "Pack it", "Send it"].reduce<string[]>(
+    (all, name) => [...all, makeCard(`${name} ${tag}`, all.at(-1) ?? card)],
+    [],
+  );
 
   // The Bot escalates, then blocks the card on the person; then it asks, which waits in its chat.
   await send(stack, cookies, `[[scenario: escalate ${title}|30]]`);
@@ -211,6 +225,9 @@ test("what waits is answered in place in a phone's Hub, and a card a Bot blocked
     await each.goto(`/waiting?open=card:${card}`);
     await expect(each.locator(`#for-you-card-${card}`)).toContainText(need, { timeout: 60_000 });
   });
+  const waiting = opened.locator('[data-later-work="3"]');
+  await waiting.locator("summary").click();
+  await expect(waiting.locator("a")).toHaveCount(later.length);
   // Later puts it off for this person alone: it folds under the list and comes back when they say so.
   const under = page.locator(`[data-later-for="card:${card}"]`);
   await under.locator('[data-action="postpone"]').click();

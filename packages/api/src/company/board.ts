@@ -196,6 +196,7 @@ export function presentCard(
   assignedAt?: number,
 ): CardView {
   const parents = new Set(detail.links.parents);
+  const parts = kanban.partsOf(detail);
   const wait = kanban.waitsOnPerson(detail.task, detail.events);
   const { body, doneWhen } = splitBody(detail.task.body ?? "");
   return {
@@ -228,7 +229,7 @@ export function presentCard(
       id: link.id,
       title: link.title,
       status: link.status,
-      relation: parents.has(link.id) ? "waitsOn" : "splitInto",
+      relation: parts.has(link.id) ? "splitInto" : parents.has(link.id) ? "waitsOn" : "waitedBy",
     })),
   };
 }

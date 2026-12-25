@@ -31,7 +31,7 @@ import { RequestCard, useRequestAnswer } from "@/components/access/request-card"
 import { useBotOf } from "@/components/connections/bot-subpage";
 import { BotFace } from "@/components/bot-face";
 import { AskBody, askHeading, askLabel, Buttons, useTakeBack } from "@/components/chat/ask-card";
-import { CardAnswer } from "@/components/company/blocked-card";
+import { CardAnswer, LaterWork } from "@/components/company/blocked-card";
 import { useMoney } from "@/components/company/budget";
 import {
   DecisionDetail,
@@ -603,6 +603,7 @@ function OpenCard({ card, titled }: { card: BlockedCard; titled: boolean }) {
       </DetailPlate>
       <div className="px-3 pb-1">
         <CardAnswer card={card} bot={known} />
+        <LaterWork card={card} />
         <Link
           to="/board/$cardId"
           params={{ cardId: card.id }}

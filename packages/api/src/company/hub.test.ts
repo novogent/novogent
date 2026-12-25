@@ -6,8 +6,9 @@ import { HermesApiError } from "@novogent/hermes";
 import { call } from "@orpc/server";
 import { z } from "zod";
 
-import { testPerson } from "../access/access.fixtures";
+import { testAccess, testPerson } from "../access/access.fixtures";
 import { authorityOf, recordAuthority } from "../access/authority";
+import { hubFor } from "../access/filters";
 import { hubRouter } from "../routers/hub";
 import { enrollmentFixture } from "./enrollment.fixtures";
 import { readBoard } from "./hub";
@@ -27,7 +28,12 @@ interface Card {
   last_failure_error?: string;
 }
 
-function board(cards: Card[], events: Record<string, unknown[]> = {}, worker = "bora") {
+function board(
+  cards: Card[],
+  events: Record<string, unknown[]> = {},
+  worker = "bora",
+  children: Record<string, string[]> = {},
+) {
   const at = Math.ceil(Date.now() / 1000);
   const requests: { method: string; path: string; body?: unknown }[] = [];
   const api = {
@@ -66,7 +72,7 @@ function board(cards: Card[], events: Record<string, unknown[]> = {}, worker = "
         task: card ?? null,
         events: (events[id] ?? []).map((event, index) => ({ id: index + 1, ...Object(event) })),
         comments: [],
-        links: { parents: [], children: [] },
+        links: { parents: [], children: children[id] ?? [] },
         link_tasks: [],
       });
     },
@@ -155,6 +161,49 @@ test("the board names every blocked card with its kind and the reason of its lat
       startedAt: at * 1000,
     },
   ]);
+});
+
+test("a blocked card names the work that waits for it through every step, and leaves it out when a link cannot be read", async (t) => {
+  const { db, installations } = await enrollmentFixture(t);
+  const hub = await installations.resolve();
+  await bindTestProfiles(db, hub, ["default", "ada", "bora"]);
+  const { api } = board(
+    [
+      card("t-first", "blocked", "needs_input"),
+      card("t-second", "todo", null),
+      card("t-third", "todo", null, "bora"),
+      card("t-fourth", "todo", null, null),
+      card("t-over", "done", null),
+      card("t-lone", "blocked", "needs_input"),
+      card("t-broken", "blocked", "needs_input"),
+    ],
+    {},
+    "bora",
+    {
+      // The last one leads back to the first, which must not be counted or followed again.
+      "t-first": ["t-second", "t-over"],
+      "t-second": ["t-third", "t-fourth"],
+      "t-third": ["t-fourth", "t-first"],
+      "t-broken": ["t-missing"],
+    },
+  );
+  hub.api.request = api.request;
+  const read = await readBoard({ db, installations, hermes: installations.resolve });
+  assert.deepEqual(
+    read.blocked.map(({ id, later }) => [id, later?.map((each) => each.id)]),
+    [
+      ["t-first", ["t-second", "t-third", "t-fourth"]],
+      ["t-lone", undefined],
+      ["t-broken", undefined],
+    ],
+  );
+  const seen = hubFor(testAccess([botIdOf(hub, "ada")]), read);
+  const [first] = seen.blocked;
+  assert.deepEqual(
+    first?.later?.map((each) => each.id),
+    ["t-second", "t-fourth"],
+  );
+  assert.equal(first?.laterHidden, 1);
 });
 
 test("an answer comments in the person's name and sends the card back; a card that moved or is gone is refused", async (t) => {

@@ -114,6 +114,10 @@ export const company: Catalog["company"] = {
       send: "Gönder",
       retry: "Yeniden dene",
       onBoard: "Kart: {{title}}",
+      later_one: "Bir görev bunu bekliyor",
+      later_other: "{{count}} görev bunu bekliyor",
+      laterHidden_one: "ve senin göremediğin bir görev",
+      laterHidden_other: "ve senin göremediğin {{count}} görev",
     },
   },
   reports: {

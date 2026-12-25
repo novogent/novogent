@@ -46,7 +46,8 @@ async function readHome(
   const workers =
     active?.op === "activeWorkers" && "value" in active.outcome ? active.outcome.value : null;
   const names = new Set<string>();
-  for (const { card } of blocked ?? []) if (card.assignee) names.add(card.assignee);
+  for (const { card, later } of blocked ?? [])
+    for (const { assignee } of [card, ...(later ?? [])]) if (assignee) names.add(assignee);
   for (const worker of workers ?? []) {
     const name = worker.task_assignee ?? worker.profile;
     if (name) names.add(name);
@@ -77,10 +78,20 @@ async function readHome(
     if (!route) board.boardRead = false;
     return route;
   };
-  for (const { card, stuck, reason, since } of blocked ?? []) {
+  for (const { card, stuck, reason, since, later } of blocked ?? []) {
     if (card.idempotency_key && pending.has(card.idempotency_key)) continue;
     const route = await reference(card.id);
     if (!route) continue;
+    const waiting: NonNullable<BlockedCard["later"]> = [];
+    for (const each of later ?? []) {
+      const own = await reference(each.id);
+      if (own)
+        waiting.push({
+          id: own.id,
+          title: each.title,
+          ...assigned(each.assignee, each.createdAt, own.leftBy),
+        });
+    }
     board.blocked.push({
       id: route.id,
       title: card.title,
@@ -88,6 +99,7 @@ async function readHome(
       kind: kindOf(stuck, card.block_kind),
       reason,
       since: ms(since),
+      ...(waiting.length > 0 ? { later: waiting } : {}),
     });
   }
   for (const worker of workers ?? []) {
@@ -103,14 +115,20 @@ async function readHome(
   return board;
 }
 
-/** A missing home or worker feed leaves the remaining cards visible. */
+/**
+ * A missing home or worker feed leaves the remaining cards visible. The question most work waits for
+ * comes first, then the newest.
+ */
 export async function readBoard(source: CompanySource): Promise<HubBoard> {
   const homes = await companyHomes(source.db);
   const parts = await Promise.all(homes.map((home) => readHome(source, home).catch(() => null)));
   return {
     blocked: parts
       .flatMap((part) => part?.blocked ?? [])
-      .sort((a, b) => (b.since ?? 0) - (a.since ?? 0)),
+      .sort(
+        (a, b) =>
+          (b.later?.length ?? 0) - (a.later?.length ?? 0) || (b.since ?? 0) - (a.since ?? 0),
+      ),
     working: parts.flatMap((part) => part?.working ?? []),
     boardRead: parts.length > 0 && parts.every((part) => part?.boardRead),
   };

@@ -116,18 +116,23 @@ export function useAskerOf(
   };
 }
 
-/** Who blocked a card, what it needs and since when, as one line. */
+/** How many tasks cannot start before a blocked card is done, those the person may not see included. */
+export const laterCount = (card: Pick<BlockedCard, "later" | "laterHidden">): number =>
+  (card.later?.length ?? 0) + (card.laterHidden ?? 0);
+
+/** Who blocked a card, what it needs, how much work waits for it and since when, as one line. */
 export function useBlockedLine() {
   const { t } = useTranslation();
   const sayBot = useSayBot();
   const ago = useAgo();
   return (
-    card: Pick<BlockedCard, "botId" | "kind" | "since">,
+    card: Pick<BlockedCard, "botId" | "kind" | "since" | "later" | "laterHidden">,
     bot: Pick<Bot, "name"> | undefined,
   ): string =>
     parts(
       card.botId ? sayBot(bot?.name, card.botId) : t("company.hub.card.nobody"),
       t(`company.hub.card.kind.${card.kind}`),
+      laterCount(card) > 0 ? t("company.hub.card.later", { count: laterCount(card) }) : null,
       card.since === null ? null : ago(card.since),
     );
 }
@@ -279,7 +284,7 @@ export function standingOf(item: Waits): Standing {
 
 /**
  * For you's list: what the person had put off and is back, then the newest first, with the asks' own
- * answered state. `later` is what they put off, the next one back first. `kindOf` says what a Bot's
+ * answered state; of the blocked cards the one most work waits for leads. `later` is what they put off, the next one back first. `kindOf` says what a Bot's
  * need asks of the person.
  */
 export function useWaitItems(
@@ -323,7 +328,7 @@ export function useWaitItems(
     open: !request.allowed,
     request,
   });
-  const items = [
+  const byTime = [
     ...forYou.pending.map(ofDecision),
     ...asks.entries.map(ofAsk),
     ...forYou.blocked.map(ofCard),
@@ -331,6 +336,13 @@ export function useWaitItems(
   ]
     .map((item): Waits => ({ ...item, returned: forYou.putOffs.has(item.key) }))
     .sort((a, b) => Number(b.returned) - Number(a.returned) || b.at - a.at);
+  // Between them the blocked cards keep their places, the one most work waits for first.
+  const isCard = (item: Waits) => item.type === "card" && !item.returned;
+  const ranked = new Map(forYou.blocked.map((card, index) => [cardStanding(card).key, index]));
+  const cards = byTime
+    .filter(isCard)
+    .sort((a, b) => (ranked.get(a.key) ?? 0) - (ranked.get(b.key) ?? 0));
+  const items = byTime.map((item) => (isCard(item) ? (cards.shift() ?? item) : item));
   const listed = new Set(items.map(({ key }) => key));
   const { away } = forYou;
   const later: Away<Waits>[] = [

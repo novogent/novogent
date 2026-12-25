@@ -223,7 +223,14 @@ export const scorecardFor = (access: Access, card: Scorecard): Scorecard => ({
 
 export const hubFor = (access: Access, board: HubBoard): HubBoard => ({
   ...board,
-  blocked: board.blocked.filter((card) => seesCard(access, card)),
+  blocked: board.blocked
+    .filter((card) => seesCard(access, card))
+    .map((card) => {
+      if (!card.later) return card;
+      const later = card.later.filter((each) => seesCard(access, each));
+      const hidden = card.later.length - later.length;
+      return { ...card, later, ...(hidden > 0 ? { laterHidden: hidden } : {}) };
+    }),
   working: board.working.filter((card) => seesCard(access, card)),
 });
 

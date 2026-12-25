@@ -27,6 +27,22 @@ export const blockedCardSchema = z.object({
   reason: z.string().nullable(),
   /** When it was blocked (ms). */
   since: z.number().nullable(),
+  /**
+   * The open cards that cannot start before it is done, through every step; absent when none waits
+   * or its links could not be read.
+   */
+  later: z
+    .array(
+      z.object({
+        id: cardIdSchema,
+        title: z.string(),
+        botId: botIdSchema.nullable(),
+        leftBy: botIdSchema.nullable().optional(),
+      }),
+    )
+    .optional(),
+  /** How many more wait that the caller may not see. */
+  laterHidden: z.number().int().positive().optional(),
 });
 export type BlockedCard = z.infer<typeof blockedCardSchema>;
 

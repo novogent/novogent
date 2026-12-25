@@ -69,7 +69,7 @@ export const boardCardSchema = z.object({
   /** When a card put off comes back by itself (ms); null for one that waits for a person to move it. */
   until: z.number().nullable(),
   commentCount: z.number().int(),
-  /** Cards it was split into, done out of all; null when it has none. */
+  /** The cards that wait for it, done out of all; null when none does. */
   progress: z.object({ done: z.number().int(), total: z.number().int() }).nullable(),
   /** The newest summary its Bot handed off; a preview on the board, whole on the card. */
   summary: z.string().nullable(),
@@ -206,8 +206,11 @@ export const cardViewSchema = boardCardSchema.extend({
       id: cardIdSchema,
       title: z.string(),
       status: z.string(),
-      /** `waitsOn`: this card waits for it; `splitInto`: it is one of this card's parts. */
-      relation: z.enum(["waitsOn", "splitInto"]),
+      /**
+       * `waitsOn`: this card waits for it; `splitInto`: it is one of this card's parts;
+       * `waitedBy`: it waits for this card.
+       */
+      relation: z.enum(["waitsOn", "splitInto", "waitedBy"]),
     }),
   ),
 });

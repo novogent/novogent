@@ -611,13 +611,13 @@ function Waiting({
 }
 
 /**
- * The cards this one waits for or was split into, by relation, each with where it stands. What it
+ * The cards this one waits for, was split into or holds up, each with where it stands. What it
  * waits for is changed here; its parts are its Bot's.
  */
 function Links({ card, place }: { card: CardView; place: Place }) {
   const { t } = useTranslation();
   const waits = useWaits(card);
-  const relations = (["splitInto", "waitsOn"] as const).filter(
+  const relations = (["splitInto", "waitsOn", "waitedBy"] as const).filter(
     (relation) =>
       card.links.some((link) => link.relation === relation) ||
       (relation === "waitsOn" && waits.editable),

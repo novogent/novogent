@@ -423,7 +423,7 @@ test("a card's page names its history in the board's words and leaves Hermes's b
     view.links.map((link) => [link.id, link.relation]),
     [
       ["t-up", "waitsOn"],
-      ["t-part", "splitInto"],
+      ["t-part", "waitedBy"],
     ],
   );
   await assert.rejects(companyCard(source, "t-gone"), CardGone);

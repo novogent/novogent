@@ -86,6 +86,16 @@ const blocked = z.strictObject({
   stuck: z.enum(kanban.STUCK),
   reason: z.string().nullable(),
   since: z.number().nullable(),
+  later: z
+    .array(
+      z.strictObject({
+        id,
+        title: z.string(),
+        assignee: z.string().nullable(),
+        createdAt: z.number().nullable(),
+      }),
+    )
+    .nullable(),
 });
 const worker = kanban.workerSchema.strict().extend({ task_id: id });
 const failure = z.strictObject({ error: z.enum(["NOT_FOUND", "REFUSED", "UNAVAILABLE"]) });

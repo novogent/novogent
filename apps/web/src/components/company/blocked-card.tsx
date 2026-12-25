@@ -3,6 +3,7 @@ import type { BlockedCard } from "@novogent/api/schemas/hub";
 import { answeredCard, cardQuestions, withFiles, type CardQuestions } from "@novogent/core";
 import {
   cardAnswerKey,
+  laterCount,
   useAnswerCard,
   useAnswerDraft,
   useAnswerFiles,
@@ -12,6 +13,7 @@ import {
 } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
+import { Link } from "@tanstack/react-router";
 import { RotateCw, Send } from "lucide-react";
 import { useId, type FormEvent } from "react";
 
@@ -91,6 +93,38 @@ export function CardQuestionsForm({
         }
       />
     </div>
+  );
+}
+
+/** How many tasks cannot start before this one is answered; it opens to their titles. */
+export function LaterWork({ card }: { card: BlockedCard }) {
+  const { t } = useTranslation();
+  const count = laterCount(card);
+  if (count === 0) return null;
+  return (
+    <details data-later-work={count} className="mt-3 rounded-lg bg-fill-1 px-3 text-footnote">
+      <summary className="flex min-h-11 cursor-pointer items-center font-medium select-none">
+        {t("company.hub.card.later", { count })}
+      </summary>
+      <ul className="pb-1.5">
+        {card.later?.map(({ id, title }) => (
+          <li key={id}>
+            <Link
+              to="/board/$cardId"
+              params={{ cardId: id }}
+              className="flex min-h-11 items-center break-words hover:underline"
+            >
+              {title}
+            </Link>
+          </li>
+        ))}
+        {card.laterHidden ? (
+          <li className="flex min-h-11 items-center text-ink-2">
+            {t("company.hub.card.laterHidden", { count: card.laterHidden })}
+          </li>
+        ) : null}
+      </ul>
+    </details>
   );
 }
 

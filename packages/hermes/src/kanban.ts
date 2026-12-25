@@ -536,9 +536,19 @@ export interface PersonWait {
   since: number | null;
 }
 
+/** A card that starts only once another one is done, directly or through cards in between. */
+export interface LaterCard {
+  id: string;
+  title: string;
+  assignee: string | null;
+  createdAt: number | null;
+}
+
 /** A card waiting on a person, with why and since when. */
 export interface BlockedCard extends PersonWait {
   card: KanbanCard;
+  /** The open cards that wait for it; null when its links could not be read. */
+  later: LaterCard[] | null;
 }
 
 const words = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : null);
@@ -586,19 +596,73 @@ export function waitsOnPerson(
   };
 }
 
-/** The cards waiting on a person (`waitsOnPerson`), newest first. */
+const linkedSchema = z.object({
+  task: cardSchema.nullable(),
+  links: z.object({ children: z.array(z.string()) }),
+});
+type Linked = z.infer<typeof linkedSchema>;
+
+const OVER: ReadonlySet<string> = new Set(["done", "archived"]);
+
+/** The open cards after `first`, each once however the links meet again. */
+async function laterCards(
+  read: (id: string) => Promise<Linked>,
+  { id, children }: { id: string; children: readonly string[] },
+): Promise<LaterCard[]> {
+  const seen = new Set([id]);
+  const later: LaterCard[] = [];
+  let wave = [...children];
+  while (wave.length > 0) {
+    const fresh = [...new Set(wave)].filter((each) => !seen.has(each));
+    for (const each of fresh) seen.add(each);
+    const found = (await Promise.all(fresh.map(read))).filter(
+      ({ task }) => task && !OVER.has(task.status),
+    );
+    for (const { task } of found)
+      if (task)
+        later.push({
+          id: task.id,
+          title: task.title,
+          assignee: task.assignee ?? null,
+          createdAt: task.created_at ?? null,
+        });
+    wave = found.flatMap(({ links }) => links.children);
+  }
+  return later;
+}
+
+/** The cards waiting on a person (`waitsOnPerson`), newest first, with the work that waits for each. */
 export async function blockedOnPerson(api: Pick<HermesApi, "request">): Promise<BlockedCard[]> {
   const cards = (await listCards(api)).filter(mayWait);
+  const linked = new Map<string, Promise<Linked>>();
+  // Two blocked cards often lead to the same later ones.
+  const readLinked = (id: string) => {
+    const reading = linked.get(id) ?? api.request("GET", cardPath(id), { schema: linkedSchema });
+    linked.set(id, reading);
+    return reading;
+  };
   const read = await Promise.all(
     cards.map(async (card) => {
-      const { events } = await api.request("GET", cardPath(card.id), {
-        schema: z.object({ events: z.array(eventSchema) }),
+      const { events, links } = await api.request("GET", cardPath(card.id), {
+        schema: linkedSchema.pick({ links: true }).extend({ events: z.array(eventSchema) }),
       });
       const wait = waitsOnPerson(card, events);
-      return wait ? [{ card, ...wait }] : [];
+      if (!wait) return [];
+      const later = await laterCards(readLinked, { id: card.id, children: links.children }).catch(
+        () => null,
+      );
+      return [{ card, ...wait, later }];
     }),
   );
   return read.flat();
+}
+
+/** The cards this one was split into; Hermes makes it wait for each of them. */
+export function partsOf({ events }: Pick<CardDetail, "events">): ReadonlySet<string> {
+  const ids = events
+    .filter(({ kind }) => kind === "decomposed")
+    .flatMap(({ payload }) => (Array.isArray(payload?.child_ids) ? payload.child_ids : []));
+  return new Set(ids.filter((id): id is string => typeof id === "string"));
 }
 
 export const workerSchema = z.object({
