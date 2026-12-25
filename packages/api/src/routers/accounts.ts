@@ -3,6 +3,7 @@ import { protectedProcedure, superadminProcedure } from "../index";
 import { accountActions } from "../company/account-actions";
 import type { CompanySource } from "../company/installations";
 import { runModelCommand } from "../company/model-dispatch";
+import { teamModels } from "../company/team-models";
 import { repairDesk } from "../waiting/start";
 
 /** An owner put an account right: what waited for it is checked and goes on. */
@@ -30,13 +31,18 @@ export const accountsRouter = {
       return runModelCommand(context, accountActions.ways, input, signal);
     }),
 
-  /** Makes a connected model the main Bot's model, which new Bots start with. */
+  /**
+   * Makes a connected model the main Bot's model, which new Bots start with. On the primary computer
+   * it is the workspace's, so the Bots that follow the workspace take it too.
+   */
   setDefault: superadminProcedure
     .input(accountActions.setDefault.input)
     .output(accountActions.setDefault.output)
     .errors({ SERVICE_UNKNOWN: { status: 404 } })
     .handler(async ({ context, input, signal, errors }) => {
-      return runModelCommand(context, accountActions.setDefault, input, signal, errors);
+      const change = () =>
+        runModelCommand(context, accountActions.setDefault, input, signal, errors);
+      return input.home === "primary" ? teamModels(context).changeWorkspace(change) : change();
     }),
 
   /** The Bots whose own model is billed per call: who stops once only plans may be used. */

@@ -497,6 +497,16 @@ export const company: Catalog["company"] = {
       "Geri alınabilen her şeye karar verir ve kaydeder. Limiti aşan harcama, bağlayıcı sözler ve geri alınamayan işler yine sana gelir.",
     failed: "Kaydedilemedi. Yeniden dene.",
   },
+  teamPause: {
+    pause: "Ekibi duraklat",
+    resume: "Ekibi yeniden çalıştır",
+    hint: "Bot’larının şu an yaptığı işi bitirir. Sen ekibi yeniden çalıştırana kadar rutinleri ve kartları bekler, onlara yazılan mesajlar saklanır.",
+    pausedHint:
+      "Duraklatıldı. Bot’ları yeni iş almıyor. Kartları ve onlar için saklanan mesajlar, ekibi yeniden çalıştırınca devam eder.",
+    paused: "{{name}} ekibi duraklatıldı",
+    resumed: "{{name}} ekibi yeniden çalışıyor",
+    failed: "Değiştirilemedi. Yeniden dene.",
+  },
   policy: {
     title: "Yetki sınırları",
     intro:
@@ -942,6 +952,7 @@ export const company: Catalog["company"] = {
     teamEmpty: "Şu an bu ekipte Bot yok.",
     stoppedBot: "Bütçesi dolduğu için durdu",
     stoppedTeam: "{{team}} ekibinin bütçesi dolduğu için durdu",
+    stoppedTeamPause: "{{team}} ekibi duraklatıldı",
     stoppedCompany: "Çalışma alanı bütçesi doldu",
     stoppedPlan: "{{service}} aboneliğinin bir payını ayırmak için durdu",
     near: "Bütçesinin %{{percent}} kadarını geçti",
@@ -1086,6 +1097,8 @@ export const company: Catalog["company"] = {
         "Çalışma alanı bütçesi dolduğu için Bot’un yürüttüğü iş durdu. Bütçe izin verene ya da sen Bot’u yeniden çalıştırana kadar yeni iş almaz.",
       stoppedTeam:
         "{{team}} ekibinin bütçesi dolduğu için durdu: o bütçe izin verene ya da sen yeniden çalıştırana kadar yeni iş almıyor.",
+      stoppedTeamPause:
+        "{{team}} ekibi duraklatıldı: ekip yeniden çalışana ya da sen bu Bot’u yeniden çalıştırana kadar yeni iş almıyor.",
       stoppedPlan:
         "Durdu: {{service}} aboneliğinde %{{left}} kalmıştı ve yetki sınırları %{{keep}} pay ayırıyor. Abonelik yenilenince ya da sen çalıştırınca Bot işine döner.",
       stoppedPlanUntil:
@@ -1380,6 +1393,14 @@ export const company: Catalog["company"] = {
     autonomyCompany: "{{name}} Bot’ların karar yetkisini değiştirdi",
     autonomyCompanyUndo: "{{name}} Bot’ların karar yetkisindeki bir değişikliği geri aldı",
     undoneAutonomyToast: "Geri alındı. Karar yetkisi önceki haline döndü.",
+    teamModel: "{{name}}, {{team}} ekibinin modelini değiştirdi",
+    teamModelUndo: "{{name}}, {{team}} ekibinin modelindeki bir değişikliği geri aldı",
+    teamModelNone: "Kendi modeli yok",
+    undoneTeamModelToast: "Geri alındı. Ekibin modeli önceki haline döndü.",
+    teamPaused: "{{name}}, {{team}} ekibini duraklattı",
+    teamResumed: "{{name}}, {{team}} ekibini yeniden çalıştırdı",
+    teamPauseValues: "Ekibin bütün Bot’ları",
+    undoneTeamPauseToast: "Geri alındı. Ekip önceki haline döndü.",
     initiative: "{{name}} bir Bot’un kendiliğinden getirdiklerini değiştirdi: {{bot}}",
     initiativeUndo:
       "{{name}} bir Bot’un kendiliğinden getirdiklerindeki değişikliği geri aldı: {{bot}}",

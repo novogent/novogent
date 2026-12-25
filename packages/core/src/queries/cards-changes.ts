@@ -12,7 +12,14 @@ import { joinList, useTranslation } from "@novogent/i18n";
 import { ORPCError } from "@orpc/client";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 
-import { connectionName, keepsLine, memberOf, platformName, readableName } from "../index.ts";
+import {
+  connectionName,
+  keepsLine,
+  memberOf,
+  platformName,
+  prettyModel,
+  readableName,
+} from "../index.ts";
 import { useApi } from "./api.ts";
 import type { NameOfBot } from "./decisions.ts";
 
@@ -79,6 +86,18 @@ export function useChangeText({ botName, money, number, setting: known }: Change
       return whose
         ? t(`company.changes.autonomy${end}`, { name, whose })
         : t(`company.changes.autonomyCompany${end}`, { name });
+    }
+    if (entry.subject === "teamModel" || entry.subject === "teamPause") {
+      const team = memberName(entry, entry.team);
+      if (entry.subject === "teamModel")
+        return t(entry.undoes ? "company.changes.teamModelUndo" : "company.changes.teamModel", {
+          name,
+          team,
+        });
+      return t(entry.paused ? "company.changes.teamPaused" : "company.changes.teamResumed", {
+        name,
+        team,
+      });
     }
     if (entry.subject === "initiative")
       return t(entry.undoes ? "company.changes.initiativeUndo" : "company.changes.initiative", {
@@ -386,6 +405,9 @@ export function useChangeText({ botName, money, number, setting: known }: Change
   const detail = (entry: AuditEntry) => {
     if (entry.subject === "autonomy")
       return t(`company.autonomy.${entry.after.level ?? "inherit"}`);
+    if (entry.subject === "teamModel")
+      return entry.model ? prettyModel(entry.model) : t("company.changes.teamModelNone");
+    if (entry.subject === "teamPause") return t("company.changes.teamPauseValues");
     if (entry.subject === "initiative")
       return joinList(
         entry.parts.map((part) => t(`company.changes.initiativeParts.${part}`)),
@@ -569,6 +591,12 @@ export function useUndoLogged(handedOver: (queryClient: QueryClient, left: numbe
       } else if (result.subject === "autonomy") {
         void queryClient.invalidateQueries({ queryKey: orpc.company.autonomy.key() });
         tell({ text: t("company.changes.undoneAutonomyToast") });
+      } else if (result.subject === "teamModel") {
+        void queryClient.invalidateQueries({ queryKey: orpc.models.key() });
+        tell({ text: t("company.changes.undoneTeamModelToast") });
+      } else if (result.subject === "teamPause") {
+        void queryClient.invalidateQueries({ queryKey: orpc.budget.state.key() });
+        tell({ text: t("company.changes.undoneTeamPauseToast") });
       } else if (result.subject === "initiative") {
         void queryClient.invalidateQueries({ queryKey: orpc.company.initiative.key() });
         tell({ text: t("company.changes.undoneInitiativeToast") });

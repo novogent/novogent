@@ -315,19 +315,21 @@ export function useBudgetEditor({
         ? t("company.budget.sheet.stoppedCompany")
         : stoppedBy === "team"
           ? t("company.budget.sheet.stoppedTeam", { team: stopTeam })
-          : stoppedBy === "plan" && spend?.stopPlan
-            ? t(
-                spend.stopPlan.resetsAt === null
-                  ? "company.budget.sheet.stoppedPlan"
-                  : "company.budget.sheet.stoppedPlanUntil",
-                {
-                  service: spend.stopPlan.name,
-                  left: spend.stopPlan.left,
-                  keep: spend.stopPlan.keep,
-                  time: backAt(new Date(spend.stopPlan.resetsAt ?? 0)),
-                },
-              )
-            : t("company.budget.sheet.stopped");
+          : stoppedBy === "teamPause"
+            ? t("company.budget.sheet.stoppedTeamPause", { team: stopTeam })
+            : stoppedBy === "plan" && spend?.stopPlan
+              ? t(
+                  spend.stopPlan.resetsAt === null
+                    ? "company.budget.sheet.stoppedPlan"
+                    : "company.budget.sheet.stoppedPlanUntil",
+                  {
+                    service: spend.stopPlan.name,
+                    left: spend.stopPlan.left,
+                    keep: spend.stopPlan.keep,
+                    time: backAt(new Date(spend.stopPlan.resetsAt ?? 0)),
+                  },
+                )
+              : t("company.budget.sheet.stopped");
 
   const limit = amountOk ? cents : (rule?.limitCents ?? null);
   const share = limit ? standing.spentCents / limit : null;
@@ -505,6 +507,8 @@ export function useBudgetStatus(state: BudgetMonth) {
       return { text: t("company.budget.stoppedCompany"), tone: "danger" };
     if (stoppedBy === "team")
       return { text: t("company.budget.stoppedTeam", { team }), tone: "danger" };
+    if (stoppedBy === "teamPause")
+      return { text: t("company.budget.stoppedTeamPause", { team }), tone: "warning" };
     if (stoppedBy === "bot") return { text: t("company.budget.stoppedBot"), tone: "danger" };
     if (stoppedBy === "plan")
       return {

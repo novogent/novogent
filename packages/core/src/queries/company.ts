@@ -292,7 +292,10 @@ export function useCompanyAreas({
   const team = chart.data ? largestTeam(orgTree(chart.data.members)) : null;
   const latest = reports.data?.reports[0];
   const writing = runningReview(rows);
-  const stopped = budget.data?.bots.filter((bot) => bot.stoppedBy !== null).length ?? 0;
+  // A paused team is no budget's doing.
+  const stopped =
+    budget.data?.bots.filter((bot) => bot.stoppedBy !== null && bot.stoppedBy !== "teamPause")
+      .length ?? 0;
   const top = topSpender(budget.data?.bots);
   const topics = policy.data?.policy.closedList.filter((item) => item.on).length;
   /** The words for a read still on its way (none) or failed. */

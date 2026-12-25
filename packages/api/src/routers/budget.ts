@@ -5,7 +5,7 @@ import { appUsageOver } from "../apps/ask-limits";
 import { BindingError } from "../company/bindings";
 import { companyDirectory, type CompanySource } from "../company/installations";
 import { budgetDesk } from "../company/budget";
-import { parseMember } from "../company/organization";
+import { organizationDesk, parseMember } from "../company/organization";
 import { companyUsage } from "../company/usage";
 import { namesOfWork, usageByWork, workCost } from "../company/work-cost";
 import { workLimitDesk } from "../company/work-limits";
@@ -26,6 +26,7 @@ import {
 import { botIdSchema } from "../schemas/bots";
 import {
   budgetStateSchema,
+  pauseTeamInputSchema,
   setBudgetInputSchema,
   usageHistorySchema,
   usageInputSchema,
@@ -238,6 +239,20 @@ export const budgetRouter = {
     .handler(async ({ context }) => ({
       resumed: await budgetDesk(context).resumeAll(context.actor),
     })),
+
+  /**
+   * Pauses the Bots of one team, or lets them work again: running work ends, routines and cards
+   * wait and people's messages are kept. An audit entry with its undo.
+   */
+  pauseTeam: superadminProcedure
+    .input(pauseTeamInputSchema)
+    .output(z.object({ changed: z.boolean() }))
+    .errors({ NOT_FOUND: {} })
+    .handler(async ({ context, input: { team, paused }, errors }) => {
+      if (paused && !(await organizationDesk(context).chart(true)).teams.includes(team))
+        throw errors.NOT_FOUND();
+      return { changed: await budgetDesk(context).pauseTeam(context.actor, team, paused) };
+    }),
 
   /**
    * Asks the owners to let the Bot, or the paused workspace, work again. However many ask, the

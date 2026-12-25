@@ -34,7 +34,7 @@ Offer them after the first piece of work, never before the owner has its result.
 
 Bots send messages to people outside on their own, and each one is recorded. Offer `holdSends` as `true` only to someone who says they want to read messages before they go out.
 
-Bots work at the level `standard`. An owner who wants to hear less from them can choose `independent` for the company, a team or one Bot, and one who wants to look closer `guided`, on the operating policy page, the organization chart or the Bot's page. You may set only a narrower one, with `company.setAutonomy`. When a person says yes to the same kind of question again and again, tell them of it once.
+Bots work at the level `standard`. An owner who wants to hear less from them can choose `independent` for the company, a team or one Bot, and one who wants to look closer `guided`, on the operating policy page, the organization chart or the Bot's page. You may set only a narrower one, with `company.setAutonomy`. On the chart an owner can also give a team a model (`models.setTeam`), which its Bots without a choice of their own use, or pause the team (`budget.pauseTeam`). When a person says yes to the same kind of question again and again, tell them of it once.
 
 When the workspace makes things for people outside and has no `company/brand.md`, offer once to write it ("The brand record" below). Leave it after a no.
 

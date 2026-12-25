@@ -1,33 +1,34 @@
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
-import { profileName } from "../company/identity";
+import { pickOnHome as picker } from "../company/bot-model";
+import { organizationDesk } from "../company/organization";
+import { MainFollowsNothing, ModelForNobody, teamModels } from "../company/team-models";
 import { protectedProcedure, superadminProcedure } from "../index";
-import type { Context } from "../context";
-import { pickModel, type PickerAction } from "../company/model-picker";
 import { botIdSchema } from "../schemas/bots";
+import { memberKeySchema } from "../schemas/company";
 import {
+  confirmedSchema,
+  followedModelSchema,
   helpersModelSchema,
   modelOptionsSchema,
   modelPickSchema,
   setHelpersInputSchema,
   setModelInputSchema,
   setModelResultSchema,
+  setTeamModelInputSchema,
+  setTeamModelResultSchema,
   thinkingSchema,
 } from "../schemas/models";
 
 // A Bot's model and thinking level. Connecting a model service (a sign-in or an API key) is the
 // accounts router's; this router only picks among what is connected.
 
-async function picker(context: Context, botId: string, action: PickerAction, signal?: AbortSignal) {
-  const remote = await context.installations?.remoteBinding(botId);
-  if (remote) {
-    const result = await remote.home.picker(remote.bot, action, signal);
-    await remote.verify();
-    return result;
-  }
-  const hub = await context.hermes(botId);
-  return pickModel(hub, profileName(hub, botId), action);
+/** No connected service of the Bots offers the model, or the main Bot was asked to follow one. */
+function refused(error: unknown): never {
+  if (error instanceof ModelForNobody || error instanceof MainFollowsNothing)
+    throw new ORPCError("CONFLICT");
+  throw error;
 }
 
 export const modelsRouter = {
@@ -46,14 +47,57 @@ export const modelsRouter = {
       return result.options;
     }),
 
-  /** Gives the Bot a model; its Bot Chat uses it from the next reply on. */
+  /**
+   * Gives the Bot a model of its own; its Bot Chat uses it from the next reply on. The main Bot's is
+   * the workspace's, so the Bots that follow the workspace take it too.
+   */
   set: protectedProcedure
     .input(setModelInputSchema)
     .output(setModelResultSchema)
-    .handler(async ({ context, input: { botId, ...pick }, signal }) => {
-      const result = await picker(context, botId, { op: "set", ...pick }, signal);
-      if (result.op !== "set") throw new ORPCError("CONFLICT");
-      return { outcome: result.outcome, warnings: result.warnings };
+    .handler(({ context, input: { botId, confirmed, ...pick }, signal }) =>
+      teamModels(context).choose(botId, pick, async () => {
+        const result = await picker(context, botId, { op: "set", ...pick, confirmed }, signal);
+        if (result.op !== "set") throw new ORPCError("CONFLICT");
+        return { outcome: result.outcome, warnings: result.warnings };
+      }),
+    ),
+
+  /** Whether the Bot has a model of its own, and which team or the workspace it follows without. */
+  source: protectedProcedure
+    .input(z.object({ botId: botIdSchema }))
+    .output(followedModelSchema)
+    .handler(async ({ context, input }) => {
+      const source = await teamModels(context).read(input);
+      const hidden = source.team !== null && !context.access.seesMember(source.team);
+      return hidden ? { ...source, team: null } : source;
+    }),
+
+  /** Takes the Bot's own model away, so it follows its team or the workspace again. */
+  follow: protectedProcedure
+    .input(z.object({ botId: botIdSchema, confirmed: confirmedSchema }))
+    .output(setModelResultSchema)
+    .handler(({ context, input: { botId, confirmed } }) =>
+      teamModels(context).follow(botId, confirmed).catch(refused),
+    ),
+
+  /** The model of a team, and what it takes without one of its own. */
+  team: superadminProcedure
+    .input(z.object({ team: memberKeySchema }))
+    .output(followedModelSchema)
+    .handler(({ context, input }) => teamModels(context).read(input)),
+
+  /**
+   * Gives a team a model, or takes it away with null. Every Bot of the team without a model of its
+   * own takes it at once. An audit entry with its undo.
+   */
+  setTeam: superadminProcedure
+    .input(setTeamModelInputSchema)
+    .output(setTeamModelResultSchema)
+    .errors({ NOT_FOUND: {} })
+    .handler(async ({ context, input: { team, pick, confirmed }, errors }) => {
+      if (pick && !(await organizationDesk(context).chart(true)).teams.includes(team))
+        throw errors.NOT_FOUND();
+      return teamModels(context).setTeam(context.actor, team, pick, confirmed).catch(refused);
     }),
 
   /** Sets how hard the Bot thinks, for every chat it has. */

@@ -476,6 +476,21 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
     before: autonomyValuesSchema,
     after: autonomyValuesSchema,
   }),
+  /** The model a team works with; null while it has none of its own. */
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("teamModel"),
+    team: memberKeySchema,
+    names: z.record(z.string(), z.string()),
+    model: z.string().nullable(),
+  }),
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("teamPause"),
+    team: memberKeySchema,
+    names: z.record(z.string(), z.string()),
+    paused: z.boolean(),
+  }),
   /** What a Bot brings up by itself; its texts stay in the log and are not listed. */
   z.object({
     ...auditEntryBase,

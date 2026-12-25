@@ -3,6 +3,7 @@ import { canThink, modelCount, samePick } from "@novogent/core";
 import {
   LEAD_CHOICE,
   type RoutineTarget,
+  useFollowModel,
   useModelChoice,
   usePickerOptions,
 } from "@novogent/core/queries";
@@ -20,7 +21,8 @@ import { ListSkeleton, LoadError } from "@/components/states";
  * What a Bot thinks with: its thinking level and its model, picked from the services this
  * installation has connected. Pinned models sit on top of every list. A model Hermes warns
  * of asks once, with the reasons, before it is used. Connecting a service is not done here. With `routine`,
- * the pick is pinned on that routine's runs, and "the Bot's own" clears the pin.
+ * the pick is pinned on that routine's runs, and "the Bot's own" clears the pin. Without, a Bot
+ * other than the main one may follow its team or the workspace, the first choice.
  */
 export function ModelSheet({
   open,
@@ -85,6 +87,7 @@ function ModelPicker({
   const { t } = useTranslation();
   const options = usePickerOptions(bot.id);
   const { pinned, saving, asking, choose, think } = useModelChoice(bot, routine, onDone);
+  const source = useFollowModel(bot, routine === undefined, onDone);
 
   if (options.isPending) {
     return <ListSkeleton label={t("models.loading")} rows={4} />;
@@ -103,6 +106,23 @@ function ModelPicker({
 
   const current = pinned ? pinned.model : data.current;
   const thinking = pinned ? pinned.thinking : data.thinking;
+  // A follower's model is marked at the choice it came from, so its own row makes it the Bot's own.
+  const marked = source?.following ? null : current;
+  const lead = pinned
+    ? {
+        label: t("models.botsOwn", { name: bot.name }),
+        selected: pinned.model === null,
+        busy: saving === LEAD_CHOICE,
+        onPick: () => (pinned.model === null ? onDone() : void choose(null)),
+      }
+    : source
+      ? {
+          label: source.label,
+          selected: source.following,
+          busy: source.busy,
+          onPick: () => (source.following ? onDone() : source.follow()),
+        }
+      : undefined;
 
   return (
     <div className="space-y-6 pt-1">
@@ -138,25 +158,23 @@ function ModelPicker({
           busy={saving !== null}
           onConfirm={() => void choose(asking.pick, true)}
         />
+      ) : source?.asking ? (
+        <ModelWarnings
+          model={source.pick.model}
+          warnings={source.asking}
+          busy={source.busy}
+          onConfirm={() => source.follow(true)}
+        />
       ) : null}
 
       <ModelList
         botId={bot.id}
         options={data}
-        current={current}
+        current={marked}
         saving={saving}
         initialQuery={initialQuery}
-        onPick={(pick) => (samePick(current, pick) ? onDone() : void choose(pick))}
-        lead={
-          pinned
-            ? {
-                label: t("models.botsOwn", { name: bot.name }),
-                selected: pinned.model === null,
-                busy: saving === LEAD_CHOICE,
-                onPick: () => (pinned.model === null ? onDone() : void choose(null)),
-              }
-            : undefined
-        }
+        onPick={(pick) => (samePick(marked, pick) ? onDone() : void choose(pick))}
+        lead={lead}
       />
     </div>
   );

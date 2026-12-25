@@ -55,6 +55,8 @@ import { ANSWER_SUBJECT } from "./answers";
 import { scopeOfRule, writeRuleIn } from "./budget";
 import { limitValues, scopeOfLimit, WORK_LIMIT, writeLimitIn } from "./work-limits";
 import { AUTONOMY, restoreAutonomyIn } from "./autonomy";
+import { TEAM_MODEL, teamModelValues, writeTeamModelIn } from "./team-models";
+import { TEAM_PAUSE, teamPauseValues, writeTeamPauseIn } from "./team-pause";
 import { writeDatasetIn } from "./data";
 import { writeGoalIn, writeProjectIn } from "./goals";
 import { kindValuesSchema } from "../schemas/kind-values";
@@ -234,6 +236,10 @@ async function personNames(
       if (team?.startsWith("person:")) ids.add(team.slice("person:".length));
       continue;
     }
+    if (entry.subject === TEAM_MODEL || entry.subject === TEAM_PAUSE) {
+      if (entry.subjectId.startsWith("person:")) ids.add(entry.subjectId.slice("person:".length));
+      continue;
+    }
     if (entry.subject === RULE_SUBJECT) {
       const team = (ruleValues(entry.after) ?? ruleValues(entry.before))?.team;
       if (team?.startsWith("person:")) ids.add(team.slice("person:".length));
@@ -390,6 +396,15 @@ export async function listAudit(
           before: autonomyValues(entry.before),
           after: autonomyValues(entry.after),
         };
+      }
+      case TEAM_MODEL:
+      case TEAM_PAUSE: {
+        const team = entry.subjectId;
+        const known = people.get(team);
+        const whose = { ...base, team, names: known ? { [team]: known } : {} };
+        return entry.subject === TEAM_MODEL
+          ? { ...whose, subject: TEAM_MODEL, model: teamModelValues(entry.after)?.model ?? null }
+          : { ...whose, subject: TEAM_PAUSE, paused: teamPauseValues(entry.after).paused };
       }
       case INITIATIVE:
         return {
@@ -779,6 +794,8 @@ export type UndoneChange =
   | ({ subject: "budget" } & BudgetScope)
   | { subject: "limit" }
   | { subject: "autonomy" }
+  | { subject: typeof TEAM_MODEL }
+  | { subject: typeof TEAM_PAUSE }
   | { subject: "initiative" }
   | { subject: "goal" }
   | { subject: "project" }
@@ -895,6 +912,16 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
       if (entry.subject === AUTONOMY) {
         await restoreAutonomyIn(tx, actor, entry, autonomyValues(entry.before).level);
         return { subject: "autonomy" };
+      }
+      if (entry.subject === TEAM_MODEL) {
+        const back = teamModelValues(entry.before);
+        await writeTeamModelIn(tx, actor, entry.subjectId, back, { undoes: entry.id });
+        return { subject: TEAM_MODEL };
+      }
+      if (entry.subject === TEAM_PAUSE) {
+        const { paused } = teamPauseValues(entry.before);
+        await writeTeamPauseIn(tx, actor, entry.subjectId, paused, { undoes: entry.id });
+        return { subject: TEAM_PAUSE };
       }
       if (entry.subject === INITIATIVE) {
         const parts = initiativeFields(entry.before, entry.after);

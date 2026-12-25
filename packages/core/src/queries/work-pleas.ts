@@ -24,6 +24,8 @@ export function useStopWords(): (by: BudgetStopper, name: string) => string {
           return t("chat.budgetStoppedCompany", { name });
         case "team":
           return t("chat.budgetStoppedTeam", { name });
+        case "teamPause":
+          return t("chat.teamPaused", { name });
         case "plan":
           return t("chat.planStopped", { name });
         case "bot":

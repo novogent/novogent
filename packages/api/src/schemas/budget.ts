@@ -31,10 +31,10 @@ export const budgetRuleSchema = budgetLimitRuleSchema.extend({ updatedAt: z.numb
 export type BudgetRule = z.infer<typeof budgetRuleSchema>;
 
 /**
- * What stops a Bot: its own budget, a team's it belongs to, the company's, or `plan`, the share of
- * its subscription the operating policy keeps back.
+ * What stops a Bot: its own budget, a team's it belongs to, the pause of such a team, the company's
+ * budget, or `plan`, the share of its subscription the operating policy keeps back.
  */
-export const budgetStopperSchema = z.enum(["bot", "team", "company", "plan"]);
+export const budgetStopperSchema = z.enum(["bot", "team", "teamPause", "company", "plan"]);
 export type BudgetStopper = z.infer<typeof budgetStopperSchema>;
 
 /** One Bot's spend this month, in US dollars as Hermes counts them. */
@@ -57,7 +57,7 @@ export const botSpendSchema = z.object({
    * company's, since the narrowest budget is the one to raise.
    */
   stoppedBy: budgetStopperSchema.nullable(),
-  /** The team whose budget stops it, when `stoppedBy` is `team`. */
+  /** The team whose budget or pause stops it, when `stoppedBy` is `team` or `teamPause`. */
   stopTeam: memberKeySchema.nullable(),
   /** The subscription that stops it, when `stoppedBy` is `plan`, as it stood then, in percents. */
   stopPlan: z
@@ -127,6 +127,8 @@ export const budgetStateSchema = budgetMonthSchema.extend({
     independent: z.int().nonnegative(),
   }),
   paused: companyPauseSchema.nullable(),
+  /** The teams an owner paused, by their lead, the first paused first. */
+  pausedTeams: z.array(z.object({ team: memberKeySchema, since: z.number() })),
   rules: z.array(budgetRuleSchema),
   /** Whether the signed-in person may change budgets and resume Bots (the superadmin). */
   canEdit: z.boolean(),
@@ -138,6 +140,9 @@ export const budgetStateSchema = budgetMonthSchema.extend({
   previous: budgetMonthSchema.nullable(),
 });
 export type BudgetState = z.infer<typeof budgetStateSchema>;
+
+/** Pauses the team `team` leads, or lets it work again. */
+export const pauseTeamInputSchema = z.object({ team: memberKeySchema, paused: z.boolean() });
 
 /** Sets a budget, or removes it with `limitCents` null. */
 export const setBudgetInputSchema = z

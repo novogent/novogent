@@ -758,6 +758,11 @@ export const ACTION_LINES: {
     actions: {
       options: "List the models a Bot can use, and read the one it uses.",
       set: "Change the model a Bot uses. When it answers confirm, tell the person every warning and set confirmed only on their yes.",
+      source: "Read whether a Bot has a model of its own or follows its team or the workspace.",
+      follow: "Have a Bot follow its team's model, or the workspace's, again.",
+      team: "Read a team's model, by the member who leads the team.",
+      setTeam:
+        "Give a team a model, or null for the one above it; its Bots without a model of their own take it. When it answers confirm, tell the person every warning first.",
       setThinking: "Set how hard a Bot thinks (reasoning effort).",
       helpers: "Read which model a Bot's helpers work with.",
       setHelpers:
@@ -968,6 +973,7 @@ export const ACTION_LINES: {
       pauseAll: "Pause the whole company: stop every Bot's work.",
       resumeAll: "End the company-wide pause.",
       resume: "Let a Bot its budget stopped work again.",
+      pauseTeam: "Pause every Bot of one team, by its lead, or let the team work again.",
       askOwner: "Ask the owners to let a stopped Bot work again; only a person's own device.",
       pleas: "List who asks the owners to let a stopped Bot work again.",
       missed: "List the routines whose time passed while their Bot was stopped.",

@@ -22,6 +22,8 @@ import {
 } from "./organization";
 import { entryMoment, recordChange, type Actor } from "@novogent/db/audit";
 import { workRule } from "@novogent/db/schema/rules";
+import { TEAM_MODEL, teamModel, teamModelValues, writeTeamModelIn } from "./team-models";
+import { pausedTeams, TEAM_PAUSE, teamPauseValues, writeTeamPauseIn } from "./team-pause";
 import { decisionDesk } from "./decisions";
 import { moveRuleBackIn, moveTeamRulesIn, RULE_SUBJECT, ruleDesk } from "./rules";
 
@@ -50,8 +52,8 @@ async function remembers(context: Context, lead: string): Promise<boolean> {
 /**
  * Hands the team `from` leads to `to`: everyone who reports to `from` reports to `to`; `to` takes
  * the place of `from` in the chart (whom it reports to) unless `to` is above `from`; the team's
- * budget moves when `to` has none; its working rules move; and while memory is on, the team's memory
- * moves to `to`'s. `gone`: the lead is a Bot that was deleted.
+ * budget, its autonomy and its model move when `to` has none; its working rules and a pause move;
+ * and while memory is on, the team's memory moves to `to`'s. `gone`: the lead is a Bot that was deleted.
  */
 export async function handOver(
   context: Context,
@@ -128,13 +130,23 @@ export async function handOver(
           await writeAutonomyIn(tx, actor, { botId: null, team: to }, level, part);
         await writeAutonomyIn(tx, actor, { botId: null, team: from }, null, part);
       }
+      const model = await teamModel(tx, from);
+      if (model) {
+        if (!(await teamModel(tx, to))) await writeTeamModelIn(tx, actor, to, model, part);
+        await writeTeamModelIn(tx, actor, from, null, part);
+      }
+      const paused = (await pausedTeams(tx)).some(({ team }) => team === from);
+      if (paused) {
+        await writeTeamPauseIn(tx, actor, to, true, part);
+        await writeTeamPauseIn(tx, actor, from, false, part);
+      }
       const settled = await moveTeamRulesIn(tx, actor, { from, to }, entry, now);
-      return { entry, lines: changed, budget, settled };
+      return { entry, lines: changed, budget, paused, settled };
     },
     { behavior: "immediate" },
   );
   desk.changedElsewhere();
-  if (moved.budget === "moved") await budgetDesk(context).applyNow();
+  if (moved.budget === "moved" || moved.paused) await budgetDesk(context).applyNow();
   ruleDesk(db).settled();
   decisionDesk(context).ruleChanged({ opened: null, settled: moved.settled });
 
@@ -234,6 +246,12 @@ export async function undoHandOver(
         } else if (part.subject === AUTONOMY) {
           const back = autonomyValuesSchema.catch({ level: null }).parse(part.before);
           await restoreAutonomyIn(tx, actor, part, back.level, { partOf: undo, now });
+        } else if (part.subject === TEAM_MODEL) {
+          const back = teamModelValues(part.before);
+          await writeTeamModelIn(tx, actor, part.subjectId, back, options);
+        } else if (part.subject === TEAM_PAUSE) {
+          const back = teamPauseValues(part.before);
+          await writeTeamPauseIn(tx, actor, part.subjectId, back.paused, options);
         } else if (part.subject === RULE_SUBJECT)
           await moveRuleBackIn(tx, actor, part.subjectId, part.before, options);
       }
@@ -243,7 +261,8 @@ export async function undoHandOver(
   );
   const { parts } = undo;
   organizationDesk(context).changedElsewhere();
-  if (parts.some((part) => part.subject === "budget")) await budgetDesk(context).applyNow();
+  if (parts.some((part) => part.subject === "budget" || part.subject === TEAM_PAUSE))
+    await budgetDesk(context).applyNow();
   ruleDesk(db).settled();
 
   let left = undo.skipped;

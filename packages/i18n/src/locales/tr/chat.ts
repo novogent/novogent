@@ -144,6 +144,7 @@ export const chat: Catalog["chat"] = {
     "Çalışma alanı bu ayki bütçesine ulaştı, bu yüzden {{name}} şu an çalışmıyor.",
   budgetStoppedTeam:
     "Bağlı olduğu ekibin bu ayki bütçesi doldu, bu yüzden {{name}} şu an çalışmıyor.",
+  teamPaused: "Bağlı olduğu ekip duraklatıldı, bu yüzden {{name}} şu an çalışmıyor.",
   planStopped:
     "{{name}} için kullanılan abonelikte yalnızca ayrılan pay kaldı. Abonelik yenilenene kadar çalışmıyor.",
   budgetOpen: "Bütçeyi aç",

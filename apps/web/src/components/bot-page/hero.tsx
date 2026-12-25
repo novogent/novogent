@@ -7,6 +7,7 @@ import { ChevronDown } from "lucide-react";
 import type { Ref } from "react";
 
 import { BotFace } from "@/components/bot-face";
+import { ModelSource } from "@/components/model/model-source";
 
 /**
  * Who the Bot is: its live face in its own soft light, its name, what it is for (or, while it
@@ -81,6 +82,7 @@ export function BotHero({
           <ChevronDown className="text-ink-3" strokeWidth={2.25} aria-hidden />
         </Button>
       ) : null}
+      {onModel ? <ModelSource botId={bot.id} /> : null}
     </section>
   );
 }

@@ -34,6 +34,7 @@ import { Sheet } from "@/components/bot-page/sheet";
 import { ChoiceList } from "@/components/choice-list";
 import { AutonomyField } from "@/components/company/autonomy";
 import { LinkTag } from "@/components/company/bot-links";
+import { TeamWork } from "@/components/company/team-work";
 import { BudgetMeter, useMoney } from "@/components/company/budget";
 import { PersonMark } from "@/components/person-mark";
 import { NeedTag, PresenceDot, showsStateDot, STATE_DOT } from "@/components/roster/row";
@@ -747,6 +748,7 @@ export function MemberDetail({
   onChange,
   onHandOver,
   onAccess,
+  onModel,
 }: {
   view: ChartView;
   member: OrgMember;
@@ -756,6 +758,7 @@ export function MemberDetail({
   onChange: (member: OrgMember) => void;
   onHandOver: (member: OrgMember) => void;
   onAccess: (member: OrgMember) => void;
+  onModel: (member: OrgMember) => void;
 }) {
   const { t } = useTranslation();
   const money = useMoney();
@@ -768,6 +771,8 @@ export function MemberDetail({
     useRosterWords(),
   );
   const dot = row && showsStateDot(row.face) ? STATE_DOT[row.face] : null;
+  // A team whose last member left keeps its pause until an owner ends it here.
+  const paused = budget?.pausedTeams.some((each) => each.team === member.key) ?? false;
 
   return (
     <div data-member-detail={member.key} className="flex flex-col gap-4.5">
@@ -835,6 +840,14 @@ export function MemberDetail({
       </dl>
       {leads && chart.canEdit ? (
         <AutonomyField key={member.key} scope={{ botId: null, team: member.key }} />
+      ) : null}
+      {(leads || paused) && chart.canEdit ? (
+        <TeamWork
+          key={`work-${member.key}`}
+          member={member}
+          budget={budget}
+          onModel={() => onModel(member)}
+        />
       ) : null}
       {member.kind === "bot" || chart.canEdit ? (
         <div className="flex flex-col gap-2">

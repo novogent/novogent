@@ -290,6 +290,8 @@ const refusedBy = (error: string | null): BudgetStopper | null => {
       return "bot";
     case "budget_team":
       return "team";
+    case "budget_teamPause":
+      return "teamPause";
     case "budget_company":
       return "company";
     case "budget_plan":

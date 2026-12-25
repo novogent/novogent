@@ -40,6 +40,7 @@ import {
   openPleas,
   type MissedRun,
 } from "./pleas";
+import { pausedTeamOf, pausedTeams, pauseRule, writeTeamPauseIn } from "./team-pause";
 import { companySpend } from "./usage";
 import { withToolSpend } from "./tool-charges";
 import { refreshWorkUsage } from "./work-usage";
@@ -79,6 +80,9 @@ import {
 // A subscription has no price, so no budget in dollars measures it. The operating policy's plan
 // reserve stops a Bot whose own model runs on a subscription once no more than that share is left,
 // with the same stop, until the subscription starts again or a person resumes the Bot.
+//
+// A team an owner paused stops its Bots the same way, until the pause ends, the Bot leaves the team
+// or a person resumes that one Bot.
 
 /** How often spend is read while some budget exists, and otherwise, to keep month baselines close. */
 const WATCH_MS = 20_000;
@@ -96,28 +100,34 @@ export const PAUSED_ERROR = { PAUSED: { status: 409 } } as const;
 export const ruleIdOf = ({ botId, team }: BudgetScope) =>
   team !== null ? `team:${team}` : botId === null ? COMPANY_BUDGET : `bot:${botId}`;
 
-/** Whose budget a rule id names. */
+/** Whose budget a rule id names; the team, for a stop of its pause. */
 export function scopeOfRule(ruleId: string): BudgetScope {
+  const paused = pausedTeamOf(ruleId);
+  if (paused !== null) return { botId: null, team: paused };
   if (ruleId.startsWith("team:")) return { botId: null, team: ruleId.slice(5) };
   if (ruleId.startsWith("bot:")) return { botId: ruleId.slice(4), team: null };
   return { botId: null, team: null };
 }
 
-const stopperOf = (ruleId: string): BudgetStopper =>
-  ruleId.startsWith("team:")
-    ? "team"
-    : ruleId === COMPANY_BUDGET
-      ? "company"
-      : ruleId === PLAN_RESERVE
-        ? "plan"
-        : "bot";
-const NARROWEST: Record<BudgetStopper, number> = { bot: 0, team: 1, company: 2, plan: 3 };
+function stopperOf(ruleId: string): BudgetStopper {
+  if (pausedTeamOf(ruleId) !== null) return "teamPause";
+  if (ruleId.startsWith("team:")) return "team";
+  if (ruleId === COMPANY_BUDGET) return "company";
+  return ruleId === PLAN_RESERVE ? "plan" : "bot";
+}
+const NARROWEST: Record<BudgetStopper, number> = {
+  bot: 0,
+  team: 1,
+  teamPause: 2,
+  company: 3,
+  plan: 4,
+};
 
 /** Whether the Bot belongs to the team `lead` leads in the chart: it is the lead or reports to it. */
 const inTeam = (lines: ReadonlyMap<string, string | null>, botId: string, lead: string) =>
   `bot:${botId}` === lead || leadsOf(lines, `bot:${botId}`).includes(lead);
 
-const PARK_REASON = "Waiting until the assigned Bot's budget allows more work.";
+const PARK_REASON = "Waiting until the assigned Bot may work again.";
 const dollars = (amount: number) => `$${(amount / 100).toFixed(2)}`;
 const newId = () => randomBytes(12).toString("base64url");
 
@@ -253,6 +263,7 @@ function stopReason({ ruleId, spentCents, limitCents, month, data }: EventRow): 
     const until = resetsAt ? ` It starts again at ${new Date(resetsAt).toISOString()}.` : "";
     return `Its ${name} subscription has ${left}% left, and the company keeps ${keep}% back.${until}`;
   }
+  if (pausedTeamOf(ruleId) !== null) return "An owner paused its team.";
   const scope = scopeOfRule(ruleId);
   const whose = scope.team !== null ? "its team's" : scope.botId === null ? "the company's" : "its";
   return `It spent ${dollars(spentCents)} of ${whose} ${dollars(limitCents)} budget for ${month}.`;
@@ -442,7 +453,9 @@ export class BudgetDesk extends CompanyDesk {
     if (this.timer) clearTimeout(this.timer);
     const [rule] = await this.db.select({ id: budgetRule.id }).from(budgetRule).limit(1);
     const keeps = (await readPolicy(this.db)).policy.planReserve > 0;
-    this.timer = setTimeout(() => void this.check(), rule || keeps ? WATCH_MS : IDLE_MS);
+    // A Bot that joins or leaves a paused team, and a card given to a stopped one, are seen by a pass.
+    const pauses = (await pausedTeams(this.db)).length > 0;
+    this.timer = setTimeout(() => void this.check(), rule || keeps || pauses ? WATCH_MS : IDLE_MS);
     this.timer.unref?.();
   }
 
@@ -526,6 +539,10 @@ export class BudgetDesk extends CompanyDesk {
       missing: [...this.missing],
       delivery,
       ...pause,
+      pausedTeams: (await pausedTeams(this.db)).map(({ team, pausedAt }) => ({
+        team,
+        since: pausedAt.getTime(),
+      })),
       rules: rules.map((rule) => ({
         botId: rule.botId,
         team: rule.team,
@@ -598,7 +615,8 @@ export class BudgetDesk extends CompanyDesk {
       ...(await this.spendView(
         all,
         metered,
-        stops,
+        // The closed month says whom its budgets stopped.
+        stops.filter((stop) => pausedTeamOf(stop.ruleId) === null),
         lines,
         rules.map((rule) => rule.scope),
       )),
@@ -930,6 +948,61 @@ export class BudgetDesk extends CompanyDesk {
     await this.check();
   }
 
+  /** Pauses a team or lets it work again; false when it already stood so. */
+  async pauseTeam(actor: Actor, team: string, paused: boolean): Promise<boolean> {
+    const changed = await this.db.transaction(
+      (tx) => writeTeamPauseIn(tx, actor, team, paused, { now: this.now() }),
+      { behavior: "immediate" },
+    );
+    if (changed) await this.applyTeamPauses();
+    return changed;
+  }
+
+  /** Applies the teams' pauses at once, without a new reading of what the Bots spent. */
+  applyTeamPauses(): Promise<void> {
+    this.changed();
+    return this.exclusive(async () => {
+      const hermes = await this.hermes();
+      await this.stopPausedTeams(await hermes.bots(), await reportingLines(this.db));
+      await this.reconcile(hermes);
+      await this.schedule();
+    });
+  }
+
+  private async stopPausedTeams(
+    bots: readonly string[],
+    lines: ReadonlyMap<string, string | null>,
+  ): Promise<void> {
+    const system: Actor = { kind: "system", id: null };
+    const paused = new Map((await pausedTeams(this.db)).map((row) => [row.team, row.pausedAt]));
+    const held = new Set<string>();
+    for (const stop of await activeStops(this.db)) {
+      const team = pausedTeamOf(stop.ruleId);
+      if (team === null || stop.botId === null) continue;
+      // A Bot its computer does not list now keeps its stop.
+      const covered = !bots.includes(stop.botId) || inTeam(lines, stop.botId, team);
+      if (paused.has(team) && covered) held.add(`${team} ${stop.botId}`);
+      else await this.lift(stop, "lifted", system);
+    }
+    for (const [team, pausedAt] of paused) {
+      const rule = { id: pauseRule(team), limitCents: 0 };
+      const resumed = await this.db
+        .select({ botId: budgetEvent.botId })
+        .from(budgetEvent)
+        .where(
+          and(
+            eq(budgetEvent.ruleId, rule.id),
+            eq(budgetEvent.kind, "resumed"),
+            gte(budgetEvent.at, pausedAt),
+          ),
+        );
+      for (const botId of coveredBy({ botId: null, team }, bots, lines)) {
+        if (held.has(`${team} ${botId}`) || resumed.some((row) => row.botId === botId)) continue;
+        await this.record(rule, botId, monthOf(this.now()), "stopped", 0, system);
+      }
+    }
+  }
+
   /** Lets a stopped Bot run for the rest of the month, whatever its budgets say. */
   async resume(actor: Actor, botId: string): Promise<boolean> {
     return this.exclusive(async () => {
@@ -959,9 +1032,10 @@ export class BudgetDesk extends CompanyDesk {
     const system: Actor = { kind: "system", id: null };
     // A month boundary alone cannot prove that the new month is under budget.
     for (const stop of await activeStops(this.db)) {
-      if (stop.ruleId !== PLAN_RESERVE && !rules.some((rule) => rule.id === stop.ruleId))
-        await this.lift(stop, "lifted", system);
+      if (stop.ruleId === PLAN_RESERVE || pausedTeamOf(stop.ruleId) !== null) continue;
+      if (!rules.some((rule) => rule.id === stop.ruleId)) await this.lift(stop, "lifted", system);
     }
+    await this.stopPausedTeams(bots, lines);
     await this.applyReserve(hermes, bots, month);
     for (const rule of rules) {
       const covered = coveredBy(rule, bots, lines);

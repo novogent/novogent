@@ -417,6 +417,7 @@ export function budgetFor(access: Access, state: BudgetState): BudgetState {
     ),
     missing: state.missing.filter((botId) => access.sees(botId)),
     delivery: state.delivery.filter(({ botId }) => access.sees(botId)),
+    pausedTeams: state.pausedTeams.filter(({ team }) => access.seesMember(team)),
     previous: state.previous && { ...monthFor(access, state.previous), ...whole(state.previous) },
   };
 }

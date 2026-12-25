@@ -11,7 +11,7 @@ export const accounts: Catalog["accounts"] = {
   defaultTitle: "Varsayılan model",
   defaultNone: "Henüz yok",
   defaultFooter:
-    "{{name}} bu modelle düşünür. Bu bilgisayardaki yeni Bot’lar da bu modelle başlar. Her Bot kendi sayfasında başka bir modele geçebilir.",
+    "{{name}} bu modelle düşünür. Bu bilgisayardaki yeni Bot’lar da bu modelle başlar; ne kendisinin ne ekibinin modeli olan Bot’lar da bunu kullanır. Her Bot kendi sayfasında başka bir modele geçebilir.",
   pickTitle: "Varsayılan model",
   cancel: "Vazgeç",
   saved: "Varsayılan model artık {{model}}",

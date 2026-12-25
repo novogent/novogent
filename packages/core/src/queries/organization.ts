@@ -28,6 +28,8 @@ export const MEMBER_TITLE_MAX = 80;
 export const CHART_SUBJECTS = [
   "member",
   "handover",
+  "teamModel",
+  "teamPause",
   "owner",
   "permissions",
   "account",

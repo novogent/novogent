@@ -9,7 +9,7 @@ export const accounts = {
   defaultTitle: "Default model",
   defaultNone: "None yet",
   defaultFooter:
-    "{{name}} uses this model. New Bots on this computer start with it too. Each Bot can switch on its own page.",
+    "{{name}} uses this model. New Bots on this computer start with it too, and a Bot without a model of its own or of its team follows it. Each Bot can switch on its own page.",
   pickTitle: "Default model",
   cancel: "Cancel",
   saved: "{{model}} is the default model now",

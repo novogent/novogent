@@ -497,6 +497,16 @@ export const company = {
       "Decides everything that can be undone and records it. Money above the limit, binding commitments and what can’t be undone still come to you.",
     failed: "This could not be saved. Try again.",
   },
+  teamPause: {
+    pause: "Pause the team",
+    resume: "Let the team work again",
+    hint: "Ends what its Bots are doing now. Their routines and cards wait, and messages to them are kept, until you let the team work again.",
+    pausedHint:
+      "Paused. Its Bots take no new work. Their cards and the messages kept for them go on once you let the team work again.",
+    paused: "{{name}}’s team is paused",
+    resumed: "{{name}}’s team works again",
+    failed: "Couldn’t change this. Try again.",
+  },
   policy: {
     title: "Operating policy",
     intro: "Every Bot works by these rules; a change reaches a Bot from its next message.",
@@ -939,6 +949,7 @@ export const company = {
     teamEmpty: "No Bots are in this team now.",
     stoppedBot: "Stopped by its budget",
     stoppedTeam: "Stopped by {{team}}’s team budget",
+    stoppedTeamPause: "{{team}}’s team is paused",
     stoppedCompany: "Workspace budget reached",
     stoppedPlan: "Stopped to keep part of {{service}} back",
     near: "Past {{percent}}% of its budget",
@@ -1084,6 +1095,8 @@ export const company = {
         "The workspace reached its budget. The Bot stopped its current work and takes no new work until the budget allows it or you resume the Bot.",
       stoppedTeam:
         "Stopped by {{team}}’s team budget: it takes no new work until that budget allows it or you let it work again.",
+      stoppedTeamPause:
+        "{{team}}’s team is paused: the Bot takes no new work until the team works again or you let this Bot work again.",
       stoppedPlan:
         "Stopped: {{service}} had {{left}}% left, and the operating policy keeps {{keep}}% back. The Bot works again once the subscription renews or you resume it.",
       stoppedPlanUntil:
@@ -1375,6 +1388,14 @@ export const company = {
     autonomyCompany: "{{name}} changed how far Bots decide alone",
     autonomyCompanyUndo: "{{name}} undid a change to how far Bots decide alone",
     undoneAutonomyToast: "Undone. How far they decide alone is back as it was before.",
+    teamModel: "{{name}} changed the model of {{team}}’s team",
+    teamModelUndo: "{{name}} undid a change to the model of {{team}}’s team",
+    teamModelNone: "No model of its own",
+    undoneTeamModelToast: "Undone. The team’s model is back as it was before.",
+    teamPaused: "{{name}} paused {{team}}’s team",
+    teamResumed: "{{name}} let {{team}}’s team work again",
+    teamPauseValues: "Every Bot of the team",
+    undoneTeamPauseToast: "Undone. The team is back as it was before.",
     initiative: "{{name}} changed what {{bot}} brings up",
     initiativeUndo: "{{name}} undid a change to what {{bot}} brings up",
     initiativeParts: {

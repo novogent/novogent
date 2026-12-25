@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { botIdSchema } from "./bots";
+import { memberKeySchema } from "./company";
 
 /**
  * How hard a Bot thinks before it answers. `auto` is Hermes's own default; the others ask for
@@ -97,6 +98,30 @@ export const setModelResultSchema = z.object({
   warnings: z.array(modelWarningSchema),
 });
 export type SetModelResult = z.infer<typeof setModelResultSchema>;
+
+/**
+ * The model a team or a Bot works with. `own` was chosen for it; without one it takes `pick`, from
+ * the team `team` leads or, with none, from the workspace, whose model is the main Bot's. The main
+ * Bot follows nothing, so its `pick` is null.
+ */
+export const followedModelSchema = z.object({
+  own: modelPickSchema.nullable(),
+  team: memberKeySchema.nullable(),
+  pick: modelPickSchema.nullable(),
+});
+export type FollowedModel = z.infer<typeof followedModelSchema>;
+
+/** The model of the team `team` leads; null has it take the one above it. */
+export const setTeamModelInputSchema = z.object({
+  team: memberKeySchema,
+  pick: modelPickSchema.nullable(),
+  confirmed: confirmedSchema,
+});
+/** `kept`: the Bots that could not take the model and stay on theirs. */
+export const setTeamModelResultSchema = setModelResultSchema.extend({
+  kept: z.array(botIdSchema),
+});
+export type SetTeamModelResult = z.infer<typeof setTeamModelResultSchema>;
 
 export const setModelResult = (warnings: ModelWarning[]): SetModelResult => ({
   outcome: warnings.length > 0 ? "confirm" : "saved",

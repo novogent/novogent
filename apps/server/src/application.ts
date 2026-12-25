@@ -8,6 +8,7 @@ import { carryOnDesk } from "@novogent/api/carry-on/start";
 import { budgetDesk } from "@novogent/api/company/budget";
 import { limitEverySender } from "@novogent/api/company/sender-limits";
 import { type CompanyLayer, startCompany } from "@novogent/api/company/start";
+import { teamModels } from "@novogent/api/company/team-models";
 import { viewDesk } from "@novogent/api/company/views";
 import { deviceDesk } from "@novogent/api/devices/desk";
 import { laterDesk } from "@novogent/api/later/send";
@@ -335,6 +336,9 @@ export async function workspaceApplication(
         carryOn.start().catch((error: unknown) => log(`carry on: ${String(error)}`));
         // Messages held for a stopped Bot go once its stop ends, which this desk tells of.
         budgetDesk(serverContext).subscribe(() => later.hurry());
+        // A Bot that moves to another team takes that team's model.
+        const models = teamModels(serverContext, log);
+        organizationDesk(serverContext).subscribe(() => void models.settle());
         // After the notifier, which tells people of a message that could not go.
         void push
           .then(() => later.start())

@@ -60,6 +60,7 @@ import { goalDesk } from "../company/goals";
 import { isHandOver, undoHandOver } from "../company/handover";
 import { changeInstructions, replacedInstructions } from "../company/instructions";
 import { organizationDesk, ReportingCycle } from "../company/organization";
+import { teamModels } from "../company/team-models";
 import { undoArchived } from "../company/finished-cards";
 import { undoSkill } from "../company/skills";
 import {
@@ -404,9 +405,11 @@ export const companyRouter = {
             "limit",
             "goal",
             "project",
+            "workKind",
             "dataset",
             "autonomy",
-            "workKind",
+            "teamModel",
+            "teamPause",
             "initiative",
             "member",
             "owner",
@@ -682,6 +685,14 @@ export const companyRouter = {
       if (undone.subject === "appUpload") return { subject: undone.subject };
       if (undone.subject === "goal" || undone.subject === "project") {
         goalDesk(context).settled();
+        return { subject: undone.subject };
+      }
+      if (undone.subject === "teamModel") {
+        await teamModels(context).settle();
+        return { subject: undone.subject };
+      }
+      if (undone.subject === "teamPause") {
+        await budgetDesk(context).applyTeamPauses();
         return { subject: undone.subject };
       }
       if (

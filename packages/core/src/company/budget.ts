@@ -68,5 +68,14 @@ export function sendStopOf(error: unknown): SendStop | null {
   if (error.code !== "BUDGET_STOPPED" || !("data" in error)) return null;
   if (!error.data || typeof error.data !== "object") return null;
   const by = "by" in error.data ? error.data.by : null;
-  return by === "bot" || by === "team" || by === "company" || by === "plan" ? by : null;
+  switch (by) {
+    case "bot":
+    case "team":
+    case "teamPause":
+    case "company":
+    case "plan":
+      return by;
+    default:
+      return null;
+  }
 }

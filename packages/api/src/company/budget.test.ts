@@ -563,6 +563,65 @@ test("a team budget stops every Bot under its lead in the chart, and a Bot moved
   );
 });
 
+test("a paused team stops its Bots alone, and its end releases their cards", async () => {
+  const fake = fakeHermes();
+  const now = { at: december(3) };
+  const { desk, told } = deskFor(fake, now);
+  const team = "person:u1";
+  await store.db.insert(orgMember).values([{ id: `bot:${ADA_ID}`, reportsTo: team }]);
+  await desk.check();
+  assert.equal(await desk.pauseTeam(owner, team, true), true);
+  assert.equal(await desk.pauseTeam(owner, team, true), false, "it already stood so");
+
+  assert.deepEqual([...fake.stopped.keys()], [ADA_ID]);
+  assert.match(fake.stopped.get(ADA_ID) ?? "", /paused its team/);
+  assert.deepEqual(fake.ended, [ADA_ID]);
+  assert.equal(fake.cards.get("card-1")?.status, "scheduled");
+  assert.equal(fake.cards.get("card-3")?.status, "todo", "another team's work goes on");
+  assert.deepEqual(told, [], "a pause is no news of a budget");
+  const state = await desk.state();
+  assert.deepEqual(
+    state.pausedTeams.map((row) => row.team),
+    [team],
+  );
+  const ada = state.bots.find((each) => each.botId === ADA_ID);
+  assert.deepEqual([ada?.stoppedBy, ada?.stopTeam], ["teamPause", team]);
+  // A pass that finds no budget for the stop does not end it.
+  now.at += 60_000;
+  await desk.applyNow();
+  assert.ok(fake.stopped.has(ADA_ID));
+
+  const [entry] = (await listAudit(store.db, { limit: 1 })).entries;
+  assert.ok(entry?.subject === "teamPause" && entry.paused && entry.undoable);
+  assert.deepEqual(await undoChange(store.db, owner, entry.id), { subject: "teamPause" });
+  await desk.applyTeamPauses();
+  assert.equal(fake.stopped.size, 0);
+  assert.equal(fake.cards.get("card-1")?.status, "ready");
+});
+
+test("a Bot a person resumes works while its team stays paused, and one that leaves works too", async () => {
+  const fake = fakeHermes();
+  const now = { at: december(3) };
+  const { desk } = deskFor(fake, now);
+  await store.db.insert(orgMember).values([
+    { id: `bot:${ADA_ID}`, reportsTo: "person:u1" },
+    { id: `bot:${BORA_ID}`, reportsTo: "person:u1" },
+  ]);
+  await desk.check();
+  await desk.pauseTeam(owner, "person:u1", true);
+  now.at += 60_000;
+  assert.equal(await desk.resume(owner, ADA_ID), true);
+  await desk.applyNow();
+  assert.deepEqual([...fake.stopped.keys()], [BORA_ID]);
+
+  await store.db
+    .update(orgMember)
+    .set({ reportsTo: null })
+    .where(eq(orgMember.id, `bot:${BORA_ID}`));
+  await desk.applyNow();
+  assert.equal(fake.stopped.size, 0);
+});
+
 test("a missing reading keeps a limit in force across a month change until Hermes reports", async () => {
   const fake = fakeHermes();
   const now = { at: december(30) };

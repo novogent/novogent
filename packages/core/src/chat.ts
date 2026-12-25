@@ -279,7 +279,7 @@ export interface ChatState {
   /**
    * A failure to show that belongs to no turn: a send that failed ("send_failed"), one the running
    * reply declined ("not_taken"), one the company's pause refused ("paused") or a budget did
-   * ("budget_bot", "budget_team", "budget_company", "budget_plan"), or a message from the Bot side.
+   * ("budget_bot", "budget_team", "budget_teamPause", "budget_company", "budget_plan"), or a message from the Bot side.
    */
   error: string | null;
   /** The next stop is the one a message sent instead of an answer causes; it gets no note. */
@@ -587,6 +587,7 @@ const SEND_ERRORS = new Set([
   "paused",
   "budget_bot",
   "budget_team",
+  "budget_teamPause",
   "budget_company",
   "budget_plan",
 ]);

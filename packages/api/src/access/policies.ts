@@ -450,6 +450,10 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
   models: {
     options: manage,
     set: manage,
+    source: manage,
+    follow: manage,
+    team: owner,
+    setTeam: owner,
     setThinking: manage,
     helpers: owner,
     setHelpers: owner,
@@ -593,6 +597,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     pauseAll: owner,
     resumeAll: owner,
     resume: budgets,
+    pauseTeam: owner,
     askOwner: message,
     pleas: filtered(OWN_RECORD),
     missed: owner,

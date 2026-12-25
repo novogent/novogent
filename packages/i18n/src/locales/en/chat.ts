@@ -144,6 +144,7 @@ export const chat = {
     "The workspace reached its budget for this month, so {{name}} isn’t working now.",
   budgetStoppedTeam:
     "The team {{name}} belongs to reached its budget for this month, so it isn’t working now.",
+  teamPaused: "An owner paused the team {{name}} belongs to, so it isn’t working now.",
   planStopped:
     "The subscription {{name}} runs on is down to the share kept back, so it isn’t working until the subscription renews.",
   budgetOpen: "Open Budget",

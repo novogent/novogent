@@ -16,6 +16,7 @@ import {
   StateCounts,
   WideChart,
 } from "@/components/company/organization";
+import { TeamModelSheet } from "@/components/company/team-work";
 import { Page } from "@/components/page";
 import { useTwoPanes, useWide } from "@/components/shell/browser";
 import { useShell } from "@/components/shell/shell-context";
@@ -50,6 +51,7 @@ function OrganizationScreen() {
   const [editing, setEditing] = useState<OrgMember | null>(null);
   const [handing, setHanding] = useState<OrgMember | null>(null);
   const [granting, setGranting] = useState<OrgMember | null>(null);
+  const [modelOf, setModelOf] = useState<OrgMember | null>(null);
   const access = useAccessState(chart.data?.canEdit === true);
 
   // The member floats over the chart where both fit; narrower, a press opens a sheet.
@@ -73,6 +75,10 @@ function OrganizationScreen() {
     setSheetOpen(false);
     setGranting(member);
   };
+  const chooseModel = (member: OrgMember) => {
+    setSheetOpen(false);
+    setModelOf(member);
+  };
   const detail = (member: OrgMember, inSheet: boolean) =>
     view ? (
       <MemberDetail
@@ -83,6 +89,7 @@ function OrganizationScreen() {
         onChange={change}
         onHandOver={handOver}
         onAccess={grant}
+        onModel={chooseModel}
       />
     ) : null;
 
@@ -194,6 +201,14 @@ function OrganizationScreen() {
               }}
               chart={view.chart}
               member={editing}
+            />
+          ) : null}
+          {modelOf ? (
+            <TeamModelSheet
+              member={modelOf}
+              onOpenChange={(open) => {
+                if (!open) setModelOf(null);
+              }}
             />
           ) : null}
           {handing ? (
