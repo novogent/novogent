@@ -4,7 +4,8 @@ import { Link, type ErrorComponentProps } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
 import { EmptyState, LoadError } from "@/components/states";
-import { isStaleCode, loadNewCode } from "@/lib/app-update";
+import { isStaleCode, loadAgain, loadNewCode } from "@/lib/app-update";
+import { onNetworkBack } from "@/lib/network";
 
 /** An address no page has: say so and lead back in. */
 export function NoPage() {
@@ -41,8 +42,9 @@ export function RouteError({ error }: ErrorComponentProps) {
     if (stale && !loadNewCode()) setUpdating(false);
   }, [stale]);
   useEffect(() => {
-    window.addEventListener("online", loadNewCode);
-    return () => window.removeEventListener("online", loadNewCode);
+    // Not `loadNewCode`, which holds a second load within a minute: each return of the network is a
+    // reason of its own.
+    return onNetworkBack(() => void loadAgain());
   }, []);
   return (
     <div className="mx-auto w-full max-w-120 px-4 py-10 compact:px-8">

@@ -257,6 +257,8 @@ export function ChatScreen({
     respond,
     helpers,
   } = useChatRoom({ botId, topic, name, reader, manages, sentFrom, onNotice: showNotice });
+  // Offline nothing brings a chat never opened before, so it is told rather than shown as loading.
+  const unopened = !chat.loaded && !online;
   // The thread draws from deferred copies, in slices between other work: a long chat opening, or a
   // change every turn reads, never holds the page still while it redraws.
   const drawn = useDeferredValue(entries);
@@ -637,11 +639,12 @@ export function ChatScreen({
         >
           <div className="mx-auto max-w-(--ng-chat-w) px-4 pt-6 pb-10 sm:px-6">
             {!chat.loaded || drawing ? (
-              chat.historyFailed || offline ? (
+              chat.historyFailed || offline || unopened ? (
                 <CantOpen
                   botId={botId}
                   hue={hue}
                   detail={machine?.status}
+                  online={online}
                   onRetry={() => {
                     if (offline) roster.retry();
                     chat.retryHistory();

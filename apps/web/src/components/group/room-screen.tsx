@@ -155,8 +155,8 @@ export function RoomScreen({ groupId }: { groupId: string }) {
       >
         <div className="mx-auto max-w-(--ng-chat-w) px-4 pt-6 pb-10 sm:px-6">
           {!room.loaded ? (
-            room.historyFailed ? (
-              <RoomCantOpen onRetry={room.retryHistory} />
+            room.historyFailed || !online ? (
+              <RoomCantOpen online={online} onRetry={room.retryHistory} />
             ) : (
               <RoomSkeleton />
             )
