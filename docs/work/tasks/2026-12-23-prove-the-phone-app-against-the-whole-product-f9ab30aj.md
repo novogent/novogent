@@ -117,6 +117,12 @@ history:
     from: ready
     to: ready
     reason: null
+  - at: 2026-12-25T16:13:41.635Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: ready
+    to: ready
+    reason: null
 ---
 
 # Prove the phone app against the whole product
@@ -160,6 +166,8 @@ Specs changed or added since then, on simulated phones, each passed on the syste
 Open for the next run: `outcome`, `offers`, `reading`, `moving`, `groups` and `topics` on the iPhone; `network` on Android, for the words of a chat first opened offline (93436fe6). `groups` and `topics` passed on Android before a3987e06 was committed, with the same change in the tree.
 
 Also open: `signin` on both systems, with a look at the workspace's file after a close from another device. Source review found the chat list left in it, and ba4befa6 removes it; types and lint passed, no phone has run it.
+
+The same look covers the cache folder: the list lies there since 18310594, and no answer of the server may lie in `Cache.db` or `fsCachedData`, where a simulator held a chat's history before the server marked its answers `no-store`.
 
 ## Notes
 
