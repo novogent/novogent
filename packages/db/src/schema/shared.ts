@@ -75,6 +75,73 @@ export const groupMessage = sqliteTable(
     userId: text("user_id").notNull(),
     /** Their name then, which labels the message for the Bots in Hermes's log. */
     name: text("name").notNull(),
+    /** The people it named, each with their name then. */
+    people: text("people", { mode: "json" }).$type<NamedPerson[]>(),
+    /** What the server put before the words for the Bots: lines that had asked none of them. */
+    before: text("before"),
   },
   (table) => [primaryKey({ columns: [table.conversation, table.eventId] })],
+);
+
+/** A person a message named, by the name it was written with. */
+export interface NamedPerson {
+  id: string;
+  name: string;
+}
+
+/**
+ * What a group's conversation holds beside Hermes's log: a message that asked no Bot, which a room
+ * cannot take, one said into a Bot's running turn, and who stopped, skipped or quieted a Bot.
+ */
+export const groupLine = sqliteTable(
+  "group_line",
+  {
+    conversation: text("conversation")
+      .notNull()
+      .references(() => sharedConversation.id, { onDelete: "cascade" }),
+    id: text("id").notNull(),
+    /** The `seq` of the log's entry it stands after. */
+    after: integer("after").notNull(),
+    kind: text("kind", {
+      enum: ["said", "stopped", "skipped", "quieted", "unquieted"],
+    }).notNull(),
+    userId: text("user_id").notNull(),
+    /** Their name then. */
+    name: text("name").notNull(),
+    /** The Bot it is about, or whose turn a message joined. */
+    botId: text("bot_id"),
+    /** The message, or on `stopped` what the Bot had written so far. */
+    text: text("text").default("").notNull(),
+    people: text("people", { mode: "json" }).$type<NamedPerson[]>(),
+    /** False while the group's Bots were not handed the message. */
+    told: integer("told", { mode: "boolean" }).default(true).notNull(),
+    at: integer("at", { mode: "timestamp_ms" }).default(now).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.conversation, table.id] }),
+    index("group_line_after_idx").on(table.conversation, table.after),
+  ],
+);
+
+/**
+ * What keeps one Bot of a group from its turns: the one running (`stop`), the next (`skip`), or each
+ * until somebody names it (`quiet`). The server writes them to a file its plugin reads.
+ */
+export const groupHold = sqliteTable(
+  "group_hold",
+  {
+    conversation: text("conversation")
+      .notNull()
+      .references(() => sharedConversation.id, { onDelete: "cascade" }),
+    botId: text("bot_id").notNull(),
+    kind: text("kind", { enum: ["quiet", "skip", "stop"] }).notNull(),
+    /** The Hermes profile behind the Bot's seat, by which the plugin knows itself. */
+    profile: text("profile").notNull(),
+    userId: text("user_id").notNull(),
+    name: text("name").notNull(),
+    /** The `seq` of the log's newest entry then. */
+    after: integer("after").notNull(),
+    at: integer("at", { mode: "timestamp_ms" }).default(now).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.conversation, table.botId, table.kind] })],
 );
