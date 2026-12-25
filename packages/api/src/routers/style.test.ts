@@ -38,7 +38,7 @@ async function company(t: TestContext) {
     app: "gmail",
     state: "ok",
     since: new Date(),
-    connectedBy: "deniz",
+    signedInBy: "deniz",
   });
   const account = {
     connection_id: ACCOUNT,

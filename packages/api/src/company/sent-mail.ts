@@ -128,7 +128,7 @@ async function signedInBy(db: Reader, botId: string, userId: string) {
       and(
         eq(hostedAccount.installationId, installationId),
         eq(hostedAccount.app, START_APPS.mail),
-        eq(hostedAccount.connectedBy, userId),
+        eq(hostedAccount.signedInBy, userId),
       ),
     );
 }

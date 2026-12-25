@@ -179,7 +179,13 @@ export const hostedAccount = sqliteTable(
       .default("ok")
       .notNull(),
     since: integer("since", { mode: "timestamp_ms" }).default(now).notNull(),
+    /** Whom to tell about it; a guess where Hermes gave the account a new id. */
     connectedBy: text("connected_by").references(() => user.id, { onDelete: "set null" }),
+    /**
+     * Whose account it is: who signed in to it while this server watched, and nobody where that is
+     * not certain. What only the account's own person may allow asks this, never `connectedBy`.
+     */
+    signedInBy: text("signed_in_by").references(() => user.id, { onDelete: "set null" }),
   },
   (table) => [primaryKey({ columns: [table.installationId, table.id] })],
 );

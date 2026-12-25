@@ -1,0 +1,1 @@
+ALTER TABLE `hosted_account` ADD `signed_in_by` text REFERENCES user(id) ON DELETE SET NULL;

@@ -157,7 +157,13 @@ export async function noteAccounts(
       if (found === known.state && name === known.name) continue;
       await db
         .update(hostedAccount)
-        .set({ name, state: found, ...(found === known.state ? {} : { since: at }) })
+        .set({
+          name,
+          state: found,
+          ...(found === known.state ? {} : { since: at }),
+          // Somebody signed in to it elsewhere, perhaps with a login of their own.
+          ...(known.state === "signIn" && found === "ok" ? { signedInBy: null } : {}),
+        })
         .where(and(accountsIn(installationId), eq(hostedAccount.id, id)));
     }
     if (gone.length > 0)
@@ -178,17 +184,30 @@ export async function noteAccounts(
     .onConflictDoUpdate({ target: hostedRead.installationId, set: values });
 }
 
-/** Keeps that a person signed in to an account, in place of the one it `replaces`. */
+/**
+ * Keeps that a person signed in to an account, in place of the one it `replaces`. `watched`: this
+ * server saw that person alone begin the sign-in and saw it end.
+ */
 export async function noteSignedIn(
   db: Database,
   installationId: string,
-  account: { id: string; app: string; replaces: string | null; userId: string },
+  account: { id: string; app: string; replaces: string | null; userId: string; watched: boolean },
   now: number,
 ): Promise<void> {
-  const { id, app, replaces, userId } = account;
+  const { id, app, replaces, userId, watched } = account;
   const rows = await db.select().from(hostedAccount).where(accountsIn(installationId));
   const name = rows.find((row) => row.app === app && row.name)?.name ?? null;
-  const stands = { state: "ok" as const, since: new Date(now), connectedBy: userId };
+  const before = rows.find((row) => row.id === id);
+  const theirs = before?.signedInBy === userId;
+  // Under its old id an account may have worked all along, which proves no new sign-in. The page may
+  // also ask once more after the end was seen, and that takes nothing back.
+  const own = id === replaces ? watched && theirs : watched || (theirs && before.state === "ok");
+  const stands = {
+    state: "ok" as const,
+    since: new Date(now),
+    connectedBy: userId,
+    signedInBy: own ? userId : null,
+  };
   await db
     .insert(hostedAccount)
     .values({ installationId, id, app, name, ...stands })

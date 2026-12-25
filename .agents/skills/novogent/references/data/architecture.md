@@ -128,7 +128,7 @@ The remaining tables, each documented where its schema file declares it:
 | [lessons.ts](../../../../../packages/db/src/schema/lessons.ts) | `lesson`, `lesson_item` | the schema file; the `lessons` router alone writes them. A lesson names what a person handed over and never holds pasted text, and an item of a fact holds no words of it |
 | [tool-prices.ts](../../../../../packages/db/src/schema/tool-prices.ts) | `tool_price`, `tool_charge`, `plan_price` | the schema file; [tool-prices.ts](../../../../../packages/api/src/company/tool-prices.ts) writes the first, [tool-charges.ts](../../../../../packages/api/src/company/tool-charges.ts) the second, [plan-prices.ts](../../../../../packages/api/src/company/plan-prices.ts) the third |
 | [never-rules.ts](../../../../../packages/db/src/schema/never-rules.ts) | `never_rule` | the schema file; [never-rules.ts](../../../../../packages/api/src/company/never-rules.ts) alone writes it |
-| [waiting.ts](../../../../../packages/db/src/schema/waiting.ts) | `repair`, `work_hold`, `routine_watch`, `connection_state`, `hosted_account`, `hosted_read` | the schema file; `RepairDesk` in [desk.ts](../../../../../packages/api/src/waiting/desk.ts) writes them |
+| [waiting.ts](../../../../../packages/db/src/schema/waiting.ts) | `repair`, `work_hold`, `routine_watch`, `connection_state`, `hosted_account`, `hosted_read` | the schema file; `RepairDesk` in [desk.ts](../../../../../packages/api/src/waiting/desk.ts) writes them. `hosted_account.connected_by` says whom to tell; `signed_in_by` says whose account it is and is empty unless the server watched one person sign in |
 
 `pnpm ctx table <name>` prints a table's columns, writers and readers.
 

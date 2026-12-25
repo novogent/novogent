@@ -5,6 +5,7 @@ import { botAction } from "@novogent/db/schema/actions";
 import { user } from "@novogent/db/schema/auth";
 import { carryOn } from "@novogent/db/schema/carry-on";
 import { auditEntry } from "@novogent/db/schema/company";
+import { hostedAccount } from "@novogent/db/schema/waiting";
 import { createTestDatabase } from "@novogent/db/testing";
 import type { routines as hermesRoutines } from "@novogent/hermes";
 
@@ -392,6 +393,40 @@ test("a lost sign-in to an everyday app is one item, holds what reads it, and a 
   assert.deepEqual(await w.desk.list("owner"), []);
   assert.equal(w.switched.filter((line) => line.endsWith(" on")).length, 2);
   assert.equal(w.told.length, 1);
+});
+
+test("an account is a person's own only by a sign-in this server watched them end", async (t) => {
+  const w = await setup(t);
+  await w.db.insert(user).values({ id: "other", name: "Other", email: "other@example.test" });
+  const whose = async (id: string) =>
+    (await w.db.select().from(hostedAccount)).find((row) => row.id === id)?.signedInBy ?? null;
+  const signIn = (operationId: string, accountId: string, userId: string) => ({
+    botId: BOT,
+    app: "gmail",
+    operationId,
+    accountId,
+    again: null,
+    userId,
+  });
+  const connected = { state: "connected" } as const;
+  w.world.apps = ["c1", "c2"].map((id) => ({ id, app: "gmail", state: "active" }));
+
+  const mine = signIn("op1", "c1", "owner");
+  w.desk.appSignInBegan(mine);
+  await w.desk.appSignInStands(mine, connected);
+  // The page asks once more after the end was seen.
+  await w.desk.appSignInStands(mine, connected);
+  assert.equal(await whose("c1"), "owner");
+
+  // A sign-in nobody began names somebody else's account.
+  await w.desk.appSignInStands(signIn("made-up", "c1", "other"), connected);
+  assert.notEqual(await whose("c1"), "other");
+
+  // Two people hold the same open sign-in, so nobody knows who ended it.
+  w.desk.appSignInBegan(signIn("op2", "c2", "owner"));
+  w.desk.appSignInBegan(signIn("op2", "c2", "other"));
+  await w.desk.appSignInStands(signIn("op2", "c2", "other"), connected);
+  assert.equal(await whose("c2"), null);
 });
 
 test("the apps' service is asked once for several due routines, and never without an account", async (t) => {

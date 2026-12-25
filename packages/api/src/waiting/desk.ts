@@ -186,7 +186,10 @@ export class RepairDesk extends CompanyDesk {
   /** When each Bot last used an app with success, and until when the record of it was read. */
   private readonly appsUsed = new Map<string, number>();
   private appUseRead = 0;
-  private readonly signIns = new Map<string, { signIn: AppSignIn; until: number }>();
+  private readonly signIns = new Map<
+    string,
+    { signIn: AppSignIn; until: number; /** One person alone began it. */ alone: boolean }
+  >();
 
   constructor(private readonly sources: WaitingSources) {
     super(sources.now);
@@ -756,7 +759,10 @@ export class RepairDesk extends CompanyDesk {
 
   /** An owner began to sign in to an app. Its end counts also when they close the page meanwhile. */
   appSignInBegan(signIn: AppSignIn): void {
-    this.signIns.set(signIn.operationId, { signIn, until: this.now() + SIGN_IN_MS });
+    // Hermes hands a second person the sign-in that is open, and either may be the one who ends it.
+    const open = this.signIns.get(signIn.operationId);
+    const alone = !open || (open.alone && open.signIn.userId === signIn.userId);
+    this.signIns.set(signIn.operationId, { signIn, until: this.now() + SIGN_IN_MS, alone });
   }
 
   /**
@@ -776,12 +782,20 @@ export class RepairDesk extends CompanyDesk {
     this.signIns.delete(operationId);
     if (result.state !== "connected") return;
     await this.exclusive(async () => {
-      await this.signedIn(signIn, !known);
+      await this.signedIn(signIn, { watched: known?.alone ?? false, asks: !known });
       await this.pass();
     });
   }
 
-  private async followSignIn({ signIn, until }: { signIn: AppSignIn; until: number }) {
+  private async followSignIn({
+    signIn,
+    until,
+    alone,
+  }: {
+    signIn: AppSignIn;
+    until: number;
+    alone: boolean;
+  }) {
     if (this.now() > until) return void this.signIns.delete(signIn.operationId);
     const result = await this.sources.appSignIn(signIn.botId, signIn).catch(() => null);
     if (!result) return;
@@ -790,18 +804,23 @@ export class RepairDesk extends CompanyDesk {
       return;
     }
     this.signIns.delete(signIn.operationId);
-    if (result.state === "connected") await this.signedIn(signIn);
+    if (result.state === "connected") await this.signedIn(signIn, { watched: alone });
   }
 
   /** Keeps it; `asks` for the accounts where nobody knows which one it made or replaced. */
   private async signedIn(
     { botId, app, accountId, again, userId }: AppSignIn,
-    asks = false,
+    { watched, asks = false }: { watched: boolean; asks?: boolean },
   ): Promise<void> {
     const id = accountId ?? again;
     const installationId = await this.sources.installation(botId);
     if (id)
-      await noteSignedIn(this.db, installationId, { id, app, replaces: again, userId }, this.now());
+      await noteSignedIn(
+        this.db,
+        installationId,
+        { id, app, replaces: again, userId, watched },
+        this.now(),
+      );
     if (!id || asks) await this.askApps(installationId);
     await this.repairApps(installationId);
   }
