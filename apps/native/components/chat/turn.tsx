@@ -43,7 +43,7 @@ export interface TurnContext {
   receipts: Record<string, Receipt>;
   /** The kept record of each answer given here, by ask id: what takes it back. */
   kept?: Record<string, string>;
-  onRespond: (askId: string, answer: AskAnswer, receipt: Receipt) => Promise<void>;
+  onRespond: (askId: string, answer: AskAnswer, receipt: Receipt) => Promise<boolean | void>;
   onStopAsking?: () => void;
   onReact: (reaction: string | null, rowId: number) => Promise<void>;
   /** Puts the reply, or the words picked in it, into the message box as a quote. */
