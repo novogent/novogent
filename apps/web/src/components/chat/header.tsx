@@ -44,6 +44,7 @@ import { chatDisc } from "./disc";
 import { usePaneId } from "./pane";
 import type { PanelTab } from "./panel-state";
 import { ThinkingSub } from "./thinking-sub";
+import { ReadRepliesItem } from "./read-replies-item";
 import { WidthSub } from "./width-sub";
 
 /** A button of the wide header's track; the one whose panel is open is lifted. */
@@ -211,6 +212,7 @@ export function ChatHeader({
             {t("asks.stopAsking.resume")}
           </MenuItem>
         ) : null}
+        {may("message") ? <ReadRepliesItem botId={botId} /> : null}
         <MenuSeparator />
         {wide ? <WidthSub /> : null}
         <MenuItem data-item="info" onClick={onInfo} icon={<Info aria-hidden />}>

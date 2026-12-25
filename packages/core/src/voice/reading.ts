@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 
 import { fileRefKey } from "@novogent/api/schemas/file-ref";
 import type { CallProblem } from "./call.ts";
-import type { VoicePlatform } from "./platform.ts";
+import type { SoundContext, VoicePlatform } from "./platform.ts";
 import { VoicePlayer } from "./voice-player.ts";
 import { VoiceWire } from "./voice-wire.ts";
 
@@ -13,6 +13,22 @@ const changed = () => {
   for (const listener of listeners) listener();
 };
 
+// Made inside a tap for a reply that is read later, when no tap is there to start the sound.
+let ready: SoundContext | null = null;
+
+/** Gets the speaker ready inside a tap, for the next `readAloud`, however much later it comes. */
+export function readyToRead(platform: VoicePlatform): void {
+  if (ready) return;
+  ready = platform.soundContext({ aloud: true });
+  void ready?.resume().catch(() => undefined);
+}
+
+/** Lets go of a speaker made ready that nothing will be read through. */
+export function dropReady(): void {
+  void ready?.close().catch(() => undefined);
+  ready = null;
+}
+
 /** Stops whatever reply is being read aloud. */
 export function stopReading(): void {
   if (!reading) return;
@@ -22,7 +38,10 @@ export function stopReading(): void {
   changed();
 }
 
-/** Reads `sentences` in the Bot's voice. Call it inside the tap: phones only play what a tap started. */
+/**
+ * Reads `sentences` in the Bot's voice. Call it inside the tap, or after a tap called
+ * `readyToRead`: phones only play what a tap started.
+ */
 export function readAloud(
   platform: VoicePlatform,
   botId: string,
@@ -33,7 +52,8 @@ export function readAloud(
   stopReading();
   pauseVoiceNotes();
   const wire = new VoiceWire(botId, platform);
-  const player = new VoicePlayer(wire, platform, { aloud: true });
+  const player = new VoicePlayer(wire, platform, { aloud: true, context: ready });
+  ready = null;
   player.onIdle = () => {
     if (reading?.player === player) stopReading();
   };

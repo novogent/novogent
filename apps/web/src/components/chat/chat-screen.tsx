@@ -659,7 +659,10 @@ export function ChatScreen({
     commands,
     manages,
     put: putDraft,
-    onSent: stick,
+    onSent: () => {
+      stick();
+      voice.sent();
+    },
     onModel: openModel,
     onLater: keepLater,
     ...(paused || stoppedBy ? { onHold: keepLater } : {}),

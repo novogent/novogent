@@ -44,6 +44,11 @@ export const voice = {
   },
   readAloud: "Read aloud",
   stopReading: "Stop reading",
+  replies: {
+    read: "Read replies aloud",
+    costs: "This voice costs money for each reply it reads.",
+    mayCost: "This voice may cost money for each reply.",
+  },
   listen: "Listen",
   listenTo: "Listen to {{name}}",
   problems: {

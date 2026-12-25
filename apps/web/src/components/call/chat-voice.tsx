@@ -1,8 +1,10 @@
-import type { BotChat, TimelineEntry } from "@novogent/core";
+import { useReadReplies, type BotChat, type TimelineEntry } from "@novogent/core";
 import { useCallback, useMemo, useRef, type RefObject } from "react";
 
 import { DictationButton } from "@/components/voice/dictation";
-import { ReadAloudButton } from "@/components/voice/read-aloud";
+import { webVoice } from "@/components/voice/platform";
+import { ReadAloudButton, useReadText } from "@/components/voice/read-aloud";
+import { useReadsReplies } from "@/lib/use-reads-replies";
 
 import { chatDisc } from "@/components/chat/disc";
 
@@ -65,6 +67,16 @@ export function useChatVoice({
     ),
     [botId, name],
   );
+  const [reads] = useReadsReplies(botId);
+  const read = useReadText(botId, name);
+  const sent = useReadReplies({
+    on: reads,
+    calling: call.open,
+    platform: webVoice,
+    chat,
+    entries,
+    read,
+  });
   const { fold } = call;
   const typeInstead = useCallback(() => {
     fold(true);
@@ -92,6 +104,8 @@ export function useChatVoice({
       />
     ),
     readAloud,
+    /** Call as a message goes out from here, inside the tap that sends it. */
+    sent,
     spoken: spokenIds,
     surface: call.open ? (
       <CallSurface

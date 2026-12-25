@@ -23,7 +23,7 @@ interface Sentence {
  * Says sentences one after another in a Bot's voice as their audio arrives over the voice socket,
  * each scheduled on one Web Audio clock right after the one before. Made inside the tap that
  * starts it, so phones let it play. `aloud` asks a phone to play it even on silent, for reading
- * aloud; a call's audio session stays the microphone's.
+ * aloud; a call's audio session stays the microphone's. `context` is one a tap made earlier.
  */
 export class VoicePlayer implements CallMouth, SpeechSink {
   private readonly wire: VoiceWire;
@@ -41,10 +41,14 @@ export class VoicePlayer implements CallMouth, SpeechSink {
   onIdle?: (() => void) | undefined;
   onProblem?: ((problem: CallProblem) => void) | undefined;
 
-  constructor(wire: VoiceWire, platform: VoicePlatform, options: { aloud?: boolean } = {}) {
+  constructor(
+    wire: VoiceWire,
+    platform: VoicePlatform,
+    { context, ...options }: { aloud?: boolean; context?: SoundContext | null } = {},
+  ) {
     this.wire = wire;
     wire.sink = this;
-    this.context = platform.soundContext(options);
+    this.context = context ?? platform.soundContext(options);
     this.meter = this.context ? new Meter(this.context) : null;
     void this.context?.resume().catch(() => undefined);
   }

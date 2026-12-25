@@ -2,9 +2,30 @@ import { readAloud, sentencesOf, stopReading, useIsReading } from "@novogent/cor
 import { useTranslation } from "@novogent/i18n";
 import { iconButtonVariants, MainAction } from "@novogent/ui/components/button";
 import { Square, Volume2 } from "lucide-react";
+import { useCallback } from "react";
 import { toast } from "sonner";
 
 import { webVoice } from "./platform";
+
+/** Reads a text out loud in the Bot's voice, and says why when it cannot. */
+export function useReadText(botId: string, name: string) {
+  const { t } = useTranslation();
+  return useCallback(
+    ({ id, text }: { id: string; text: string }) => {
+      const sentences = sentencesOf(text, t("voice.linkWord"));
+      if (sentences.length === 0) return;
+      readAloud(webVoice, botId, id, sentences, (problem) =>
+        toast.error(
+          problem === "notSetUp"
+            ? t("voice.problems.cantSpeak", { name })
+            : t("voice.problems.notSpoken"),
+          { id: "read-aloud" },
+        ),
+      );
+    },
+    [botId, name, t],
+  );
+}
 
 /**
  * Reads a finished reply or a report out loud in the Bot's voice, sentence by sentence; again stops
@@ -27,6 +48,7 @@ export function ReadAloudButton({
 }) {
   const { t } = useTranslation();
   const on = useIsReading(id);
+  const read = useReadText(botId, name);
   const label = on ? t("voice.stopReading") : t("voice.readAloud");
   const words = on
     ? t("voice.stopReading")
@@ -34,22 +56,7 @@ export function ReadAloudButton({
       ? t("voice.listen")
       : t("voice.listenTo", { name });
   const icon = on ? <Square aria-hidden className="fill-current" /> : <Volume2 aria-hidden />;
-  const press = () => {
-    if (on) {
-      stopReading();
-      return;
-    }
-    const sentences = sentencesOf(text, t("voice.linkWord"));
-    if (sentences.length === 0) return;
-    readAloud(webVoice, botId, id, sentences, (problem) =>
-      toast.error(
-        problem === "notSetUp"
-          ? t("voice.problems.cantSpeak", { name })
-          : t("voice.problems.notSpoken"),
-        { id: "read-aloud" },
-      ),
-    );
-  };
+  const press = () => (on ? stopReading() : read({ id, text }));
 
   if (look === "main")
     return (

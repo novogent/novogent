@@ -45,6 +45,11 @@ export const voice: Catalog["voice"] = {
   },
   readAloud: "Sesli oku",
   stopReading: "Okumayı durdur",
+  replies: {
+    read: "Yanıtları sesli oku",
+    costs: "Bu ses okuduğu her yanıt için para harcar.",
+    mayCost: "Bu ses okuduğu her yanıt için para harcayabilir.",
+  },
   listen: "Dinle",
   listenTo: "{{name}} okusun",
   problems: {
