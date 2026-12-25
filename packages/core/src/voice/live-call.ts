@@ -22,9 +22,6 @@ const IDLE_MS = 600;
 const LEVEL_MS = 16;
 /** How much of the spoken exchange the call keeps; a turn carries what fits Hermes's budget. */
 const EXCHANGE_LINES = 40;
-/** What the voice is told once the Bot's answer is said, so "how far along?" is answered right. */
-const FINISHED_NOTE = "The task is finished and its result was said to the user.";
-
 /** The live voice would not start: not the microphone, the engine (no key, a refusal, the line). */
 export class LiveFailed extends Error {
   override name = "LiveFailed";
@@ -128,6 +125,11 @@ export class LiveCall implements CallMouth {
     this.transport.speak(this.transport.activeDelegationId, sentence);
   }
 
+  /** Tells the voice something quietly: it knows it from now on and says nothing. */
+  note(text: string): void {
+    this.transport.think(this.transport.activeDelegationId, text);
+  }
+
   stop(): void {
     this.transport.dropQueuedSpeech?.();
   }
@@ -210,10 +212,7 @@ export class LiveCall implements CallMouth {
       this.idleTimer = null;
       this.caption = "";
       this.captionItem = undefined;
-      if (this.relaying) {
-        this.relaying = false;
-        this.transport.think(this.transport.activeDelegationId, FINISHED_NOTE);
-      }
+      this.relaying = false;
       this.onIdle?.();
     }, IDLE_MS);
   }

@@ -9,6 +9,7 @@ import {
   type CallEvent,
   type CallState,
 } from "./call.ts";
+import { callStatusKey } from "./words.ts";
 
 const play = (events: CallEvent[], from: CallState = initialCallState) =>
   events.reduce(callReducer, from);
@@ -147,6 +148,23 @@ test("a call hears the person's language until it is moved to another", () => {
   assert.equal(moved.language, "en");
   assert.equal(moved.phase, "listening", "moving the language does not interrupt the call");
   assert.equal(callReducer(moved, { type: "language", language: "en" }), moved);
+});
+
+test("asked whether they are there, the person can answer; a silent call ends and says why", () => {
+  const waiting = play([{ type: "transcribed", text: "Send it" }, { type: "waiting" }], listening);
+  const asked = callReducer(waiting, { type: "unsure" });
+  assert.equal(listenModeFor(asked), "listen", "the answer is heard while it needs the screen");
+  assert.equal(callReducer(asked, { type: "here" }).asking, false);
+  const over = callReducer(asked, { type: "hangUp", at: 9, unheard: true });
+  assert.equal(over.asking, false);
+  assert.equal(callStatusKey(over), "call.status.unheard");
+  assert.equal(callStatusKey(callReducer(asked, { type: "hangUp", at: 9 })), "call.status.ended");
+});
+
+test("an answer while the Bot works leaves it on the person's request", () => {
+  const answered = play([{ type: "speech" }, { type: "back" }], answering);
+  assert.equal(answered.phase, "thinking");
+  assert.equal(answered.interrupted, false);
 });
 
 test("a call's time reads like a phone's", () => {

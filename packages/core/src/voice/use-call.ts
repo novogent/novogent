@@ -1,8 +1,9 @@
 import type { AppRouterClient } from "@novogent/api/routers/index";
 import type { SpeechLanguage } from "@novogent/api/schemas/appearance";
-import { useCallback, useEffect, useReducer, useRef } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 
 import type { ChatState, LiveTurn } from "../chat.ts";
+import { helperBusy } from "../chat/helpers.ts";
 import type { BotChat } from "../react/use-bot-chat.ts";
 import type { TimelineEntry } from "../chat/timeline.ts";
 import {
@@ -16,6 +17,7 @@ import {
 } from "./call.ts";
 import { liveVoiceContext, type SpokenLine, voiceContext } from "./context.ts";
 import { voiceProblem } from "./problems.ts";
+import { SilenceClock } from "./silence.ts";
 import { hangsUp, languageMark, SentenceCutter } from "./spoken.ts";
 import type { ListenMode } from "./turns.ts";
 
@@ -78,7 +80,24 @@ export interface CallMouth {
    * reply is done, the call shows the Bot working, not a sentence.
    */
   readonly live?: boolean;
+  /** Tells a live voice something it knows from then on, without saying it. */
+  note?: (text: string) => void;
 }
+
+/** What the Bot says on a call by itself, in the person's language. */
+export interface CallLines {
+  /** Nobody has spoken for a while. */
+  stillThere: string;
+  /** The person answered that, and their request is still being worked on. */
+  stillWorking: string;
+  /** The same, while the Bot needs the person on screen. */
+  stillWaiting: string;
+}
+
+/** What a live voice knows once the Bot's answer is said, so "how far along?" is answered right. */
+const FINISHED_NOTE = "The task is finished and its result was said to the user.";
+/** How often the call looks whether anybody is still talking. */
+const LOOK_MS = 1000;
 
 export interface UseCallOptions {
   client: AppRouterClient;
@@ -86,11 +105,12 @@ export interface UseCallOptions {
   /** The topic the call happens in; none for the Bot Chat. */
   topic?: string | null;
   /** The chat the call happens in: the reply is followed from its live turn. */
-  chat: Pick<BotChat, "turn" | "settled" | "ended" | "state" | "audience">;
+  chat: Pick<BotChat, "turn" | "settled" | "ended" | "state" | "audience" | "helpers">;
   /** The thread, for the recent conversation a spoken turn carries. */
   entries: TimelineEntry[];
   /** "the link" in the person's language, said for a bare address. */
   linkWord: string;
+  lines: CallLines;
   /** The language the call starts hearing the person in. */
   language: SpeechLanguage;
   /** Made inside the tap that starts the call: phones only start audio a tap starts. */
@@ -124,6 +144,8 @@ export interface Call {
   setLanguage: (language: SpeechLanguage) => void;
   /** The person is done talking, whatever the level says. */
   finishTurn: () => void;
+  /** The person says with a press that they are still there. */
+  here: () => void;
   /** Asks for the microphone again after it was refused or failed. */
   retry: () => void;
   /** The person's level for a meter, read without re-rendering the call. */
@@ -169,6 +191,13 @@ export function useCall(options: UseCallOptions): Call {
   const run = useRef(0);
   const opening = useRef<{ text: string; said: boolean } | null>(null);
   const sentences = useRef(0);
+  const [clock] = useState(() => new SilenceClock());
+  /** The Bot asked whether the person is there, and no turn has told it so yet. */
+  const asked = useRef(false);
+  /** What the mouth is saying is the call's own line, not the Bot's reply. */
+  const aside = useRef(false);
+  /** The turn being said answers that question while the Bot still works, so it stops nothing. */
+  const answering = useRef(false);
   const levelNow = useRef(0);
   const listeners = useRef(new Set<() => void>());
   const [, rerender] = useReducer((n: number) => n + 1, 0);
@@ -184,6 +213,9 @@ export function useCall(options: UseCallOptions): Call {
   const release = useCallback(() => {
     run.current += 1;
     following.current = null;
+    asked.current = false;
+    aside.current = false;
+    answering.current = false;
     ear.current?.close();
     ear.current = null;
     live.current?.drop();
@@ -203,6 +235,23 @@ export function useCall(options: UseCallOptions): Call {
     opts.current.onEnded?.();
   }, [release]);
 
+  /** Somebody spoke or did something, so the call is not forgotten. */
+  const present = useCallback(() => {
+    clock.renew(Date.now());
+    dispatch({ type: "here" });
+  }, [clock]);
+
+  const saysItself = useCallback((line: string) => {
+    aside.current = true;
+    mouth.current?.say(line);
+  }, []);
+
+  /** The Bot is still on the person's request, or waits for them on screen. */
+  const back = useCallback(() => {
+    dispatch({ type: "back" });
+    if (opts.current.chat.state === "waiting") dispatch({ type: "waiting" });
+  }, []);
+
   const send = useCallback(async (text: string, mine: number, spoken?: string) => {
     const { client, botId, topic, chat, entries } = opts.current;
     following.current = {
@@ -216,6 +265,8 @@ export function useCall(options: UseCallOptions): Call {
       moved: false,
     };
     const interrupted = stateRef.current.interrupted;
+    const question = asked.current ? opts.current.lines.stillThere : null;
+    asked.current = false;
     dispatch({ type: "sent" });
     opts.current.onSpoken?.(text, Date.now());
     try {
@@ -226,7 +277,11 @@ export function useCall(options: UseCallOptions): Call {
         ...(chat.audience === null ? {} : { audience: chat.audience }),
         voice: {
           context:
-            spoken ?? voiceContext(entries, stateRef.current.language, opening.current?.text),
+            spoken ??
+            voiceContext(entries, stateRef.current.language, {
+              opening: opening.current?.text,
+              asked: question,
+            }),
           ...(interrupted ? { interrupted: true } : {}),
         },
       });
@@ -253,10 +308,18 @@ export function useCall(options: UseCallOptions): Call {
         dispatch({ type: "problem", problem: voiceProblem(error, "notHeard") });
       }
       if (mine !== run.current) return;
+      if (text) present();
       dispatch({ type: "transcribed", text });
-      if (text) await send(text, mine);
+      const answers = answering.current && following.current?.done === false;
+      answering.current = false;
+      if (answers) {
+        if (!text) return back();
+        asked.current = false;
+        const { chat, lines } = opts.current;
+        saysItself(chat.state === "waiting" ? lines.stillWaiting : lines.stillWorking);
+      } else if (text) await send(text, mine);
     },
-    [send],
+    [back, present, saysItself, send],
   );
 
   const end = useCallback(() => {
@@ -295,10 +358,17 @@ export function useCall(options: UseCallOptions): Call {
     };
     voice.onIdle = () => {
       if (mine !== run.current) return;
+      const own = aside.current;
+      aside.current = false;
       if (!following.current || following.current.done) {
+        if (following.current) voice.note?.(FINISHED_NOTE);
         following.current = null;
         dispatch({ type: "quiet" });
-      } else if (voice.live) dispatch({ type: "paused" });
+        return;
+      }
+      const waits = opts.current.chat.state === "waiting";
+      if (voice.live || own || waits) dispatch({ type: "paused" });
+      if (waits) dispatch({ type: "waiting" });
     };
     voice.onProblem = (problem) => {
       if (mine === run.current) dispatch({ type: "problem", problem });
@@ -308,9 +378,12 @@ export function useCall(options: UseCallOptions): Call {
     const hear = () => {
       live.current?.drop();
       live.current = opts.current.listen(stateRef.current.language, (text) => {
-        if (mine === run.current) dispatch({ type: "partial", text });
+        if (mine !== run.current) return;
+        if (text.trim()) present();
+        dispatch({ type: "partial", text });
       });
     };
+    const answers = () => clock.asked && following.current?.done === false;
     const microphone = opts.current.makeEar({
       level: (level) => {
         levelNow.current = level;
@@ -318,6 +391,7 @@ export function useCall(options: UseCallOptions): Call {
       },
       speech: () => {
         if (mine !== run.current) return;
+        answering.current = answers();
         hear();
         dispatch({ type: "speech" });
       },
@@ -329,21 +403,28 @@ export function useCall(options: UseCallOptions): Call {
         live.current?.drop();
         live.current = null;
         dispatch({ type: "nothing" });
+        if (answering.current && following.current?.done === false) back();
+        answering.current = false;
       },
       turn: (wav) => {
         if (mine === run.current) void heard(wav, mine);
       },
       partial: (text) => {
-        if (mine === run.current) dispatch({ type: "partial", text });
+        if (mine !== run.current) return;
+        if (text.trim()) present();
+        dispatch({ type: "partial", text });
       },
       words: (text, exchange, request) => {
         if (mine !== run.current || !text.trim()) return;
+        present();
+        answering.current = false;
         dispatch({ type: "heard" });
         dispatch({ type: "transcribed", text });
         void send(text.trim(), mine, liveVoiceContext(exchange, request));
       },
       cancel: () => {
         if (mine !== run.current) return;
+        present();
         following.current = null;
         // With no turn, a stop would end the helpers an earlier one sent, which nobody asked for.
         const { turn, state } = opts.current.chat;
@@ -354,8 +435,13 @@ export function useCall(options: UseCallOptions): Call {
       },
       barge: () => {
         if (mine !== run.current) return;
+        answering.current = answers();
         hear();
         mouth.current?.stop();
+        if (answering.current) {
+          dispatch({ type: "speech" });
+          return;
+        }
         const busy = opts.current.chat.turn !== null;
         following.current = null;
         dispatch({ type: "barge" });
@@ -377,7 +463,7 @@ export function useCall(options: UseCallOptions): Call {
       },
     );
     rerender();
-  }, [end, heard, ready, release, send, warm]);
+  }, [back, clock, end, heard, present, ready, release, send, warm]);
 
   const start = useCallback(
     (words?: string) => {
@@ -439,7 +525,9 @@ export function useCall(options: UseCallOptions): Call {
     const finished = !turn && ended !== follow.endedBefore && follow.startedAt !== null;
     if (reply) {
       const text = textOf(reply);
-      for (const sentence of follow.cutter.take(text, finished)) mouth.current?.say(sentence);
+      const said = follow.cutter.take(text, finished);
+      for (const sentence of said) mouth.current?.say(sentence);
+      if (said.length > 0) present();
       const language = follow.moved ? null : languageMark(text);
       if (language) {
         follow.moved = true;
@@ -456,11 +544,52 @@ export function useCall(options: UseCallOptions): Call {
       follow.done = true;
       if (ended?.status === "error") dispatch({ type: "problem", problem: "replyFailed" });
       if (!mouth.current?.busy) {
+        if (ended?.status === "complete") mouth.current?.note?.(FINISHED_NOTE);
         following.current = null;
         dispatch({ type: "quiet" });
       }
     }
-  }, [turn, settled, ended, botState]);
+  }, [turn, settled, ended, botState, present]);
+
+  // A call nobody talks on asks once, then ends; the Bot's work and its results go on in the chat.
+  const look = useCallback(() => {
+    const { chat, lines } = opts.current;
+    const { phase } = stateRef.current;
+    const voice = mouth.current;
+    const step = clock.tick(Date.now(), {
+      speaking: voice?.live ? phase === "speaking" : voice?.busy === true,
+      working:
+        phase === "thinking" ||
+        (chat.turn !== null && chat.state !== "waiting") ||
+        Object.values(chat.helpers).some(helperBusy),
+      hearing: phase === "hearing" || phase === "transcribing",
+    });
+    if (step === "ask") {
+      asked.current = true;
+      dispatch({ type: "unsure" });
+      saysItself(lines.stillThere);
+    } else if (step === "end") dispatch({ type: "hangUp", at: Date.now(), unheard: true });
+  }, [clock, saysItself]);
+  const running = state.phase !== "connecting" && state.phase !== "ended";
+  useEffect(() => {
+    if (!running) return;
+    clock.renew(Date.now());
+    const timer = setInterval(look, LOOK_MS);
+    return () => clearInterval(timer);
+  }, [running, clock, look]);
+  // Where noise never stops, the moment a turn of it is over is the one to ask in.
+  useEffect(() => {
+    if (running) look();
+  }, [running, state.phase, look]);
+  // A message typed in the chat while the call is folded is a sign of life too.
+  const typedAt = turn && turn.origin === undefined ? turn.startedAt : null;
+  useEffect(() => {
+    if (typedAt !== null) present();
+  }, [typedAt, present]);
+  const here = useCallback(() => {
+    asked.current = false;
+    present();
+  }, [present]);
 
   // After the Bot's goodbye the line waits a moment, then hangs up and folds away.
   useEffect(() => {
@@ -486,8 +615,21 @@ export function useCall(options: UseCallOptions): Call {
     start,
     restart,
     end,
-    mute: useCallback((muted: boolean) => dispatch({ type: "mute", muted }), []),
-    fold: useCallback((folded: boolean) => dispatch({ type: "fold", folded }), []),
+    here,
+    mute: useCallback(
+      (muted: boolean) => {
+        here();
+        dispatch({ type: "mute", muted });
+      },
+      [here],
+    ),
+    fold: useCallback(
+      (folded: boolean) => {
+        here();
+        dispatch({ type: "fold", folded });
+      },
+      [here],
+    ),
     setLanguage: useCallback(
       (language: SpeechLanguage) => dispatch({ type: "language", language }),
       [],

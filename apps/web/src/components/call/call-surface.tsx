@@ -161,6 +161,7 @@ export function CallSurface({
           ) : state.phase === "waiting" ? (
             <Button onClick={onOpenChat}>{t("call.openChat")}</Button>
           ) : null}
+          {state.asking ? <Button onClick={call.here}>{t("call.here")}</Button> : null}
         </div>
 
         <div className="relative flex min-h-20 shrink-0 flex-col items-center justify-end gap-2 px-6 pb-4 text-center">

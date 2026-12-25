@@ -83,6 +83,12 @@ test("the context names the language the call hears and how the Bot moves it", (
   assert.match(voiceContext([], "tr"), /::language\{code\} alone on the first line/);
 });
 
+test("the context holds what the Bot said on the call that no message holds", () => {
+  const context = voiceContext([], "en", { asked: "Are you still there?" });
+  assert.match(context, /you just asked the person: Are you still there\?/);
+  assert.doesNotMatch(voiceContext([], "en"), /asked the person/);
+});
+
 test("a live voice's turn carries what was said on the call and the request it restated", () => {
   const exchange = Array.from({ length: 60 }, (_, i) => ({
     who: i % 2 ? ("bot" as const) : ("person" as const),

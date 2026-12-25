@@ -62,6 +62,10 @@ export interface CallState {
   parting: boolean;
   /** The next spoken turn says that the person talked over the Bot. */
   interrupted: boolean;
+  /** Nobody has spoken for a while: the Bot asked whether the person is there, and waits. */
+  asking: boolean;
+  /** The call ended by itself because nobody spoke. */
+  unheard: boolean;
   /** The language the call hears the person in; the person or the Bot can move it. */
   language: SpeechLanguage;
   startedAt: number;
@@ -91,9 +95,15 @@ export type CallEvent =
   | { type: "quiet" }
   /** A live voice stopped talking while the Bot still works on the answer. */
   | { type: "paused" }
+  /** The person answered while the Bot is still on their request, which goes on. */
+  | { type: "back" }
   | { type: "barge" }
+  /** The Bot asks whether the person is still there. */
+  | { type: "unsure" }
+  /** The person showed they are. */
+  | { type: "here" }
   | { type: "sent" }
-  | { type: "hangUp"; at: number }
+  | { type: "hangUp"; at: number; unheard?: true }
   | { type: "mute"; muted: boolean }
   | { type: "fold"; folded: boolean };
 
@@ -107,6 +117,8 @@ export const initialCallState: CallState = {
   leaving: false,
   parting: false,
   interrupted: false,
+  asking: false,
+  unheard: false,
   language: "auto",
   startedAt: 0,
   endedAt: null,
@@ -166,6 +178,12 @@ export function callReducer(state: CallState, event: CallEvent): CallState {
       };
     case "paused":
       return state.phase === "speaking" ? { ...state, phase: "thinking", spoken: null } : state;
+    case "back":
+      return { ...state, phase: "thinking", you: null, spoken: null };
+    case "unsure":
+      return { ...state, asking: true };
+    case "here":
+      return state.asking ? { ...state, asking: false } : state;
     case "barge":
       return {
         ...state,
@@ -176,7 +194,16 @@ export function callReducer(state: CallState, event: CallEvent): CallState {
         interrupted: true,
       };
     case "hangUp":
-      return { ...state, ...stay, phase: "ended", endedAt: event.at, spoken: null, you: null };
+      return {
+        ...state,
+        ...stay,
+        phase: "ended",
+        endedAt: event.at,
+        spoken: null,
+        you: null,
+        asking: false,
+        unheard: event.unheard ?? false,
+      };
     case "mute":
       return { ...state, muted: event.muted };
     case "fold":
@@ -192,6 +219,7 @@ export const ENDED_MS = 1400;
 /**
  * The microphone for the call's current state: the person's turn, talking over the Bot while it
  * answers, or nothing while a turn is turned into text, the Bot needs the screen, or it is folded.
+ * The Bot asking whether the person is there hears the answer even while it needs the screen.
  */
 export function listenModeFor(state: CallState): "listen" | "barge" | "off" {
   if (state.muted || state.folded) return "off";
@@ -202,6 +230,8 @@ export function listenModeFor(state: CallState): "listen" | "barge" | "off" {
     case "thinking":
     case "speaking":
       return "barge";
+    case "waiting":
+      return state.asking ? "listen" : "off";
     default:
       return "off";
   }

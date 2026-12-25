@@ -107,6 +107,8 @@ export function useChatVoice({
     /** Call as a message goes out from here, inside the tap that sends it. */
     sent,
     spoken: spokenIds,
+    /** The last call here ended because nobody spoke, which the chat says. */
+    forgotten: call.forgotten,
     surface: call.open ? (
       <CallSurface
         call={call}

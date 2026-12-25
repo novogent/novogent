@@ -17,6 +17,7 @@ export * from "./problems.ts";
 export * from "./reading.ts";
 export * from "./speech-language.ts";
 export * from "./spoken-log.ts";
+export * from "./silence.ts";
 export * from "./spoken.ts";
 export * from "./thread.ts";
 export * from "./turns.ts";

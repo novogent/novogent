@@ -18,6 +18,8 @@ const fixtures = useDevelopmentBots();
 
 /** What the answered voice says: long enough to capture the call while it speaks. */
 const SPOKEN = wav(25, () => 0);
+/** A line that is over at once, for a call that has to be quiet again. */
+const BRIEF = wav(0.3, () => 0);
 
 test.use({ launchOptions: fakeMicLaunch(fakeMicRecording()) });
 test.beforeEach(async ({ page }) => {
@@ -38,14 +40,15 @@ const answer = (route: Route, json: unknown) =>
  * The Bot's voice socket, answered in the page: no turn is heard live, so each one goes as its
  * recording, and every sentence comes back whole as the answered voice.
  */
-const speech = (socket: WebSocketRoute) =>
+const speech = (socket: WebSocketRoute) => speaks(socket, SPOKEN);
+const speaks = (socket: WebSocketRoute, clip: Buffer) =>
   socket.onMessage((message) => {
     if (typeof message !== "string") return;
     const frame = JSON.parse(message) as { type: string; turn?: number; id?: number };
     if (frame.type === "listen") socket.send(JSON.stringify({ type: "unheard", turn: frame.turn }));
     if (frame.type !== "say") return;
     socket.send(JSON.stringify({ type: "clip", id: frame.id, mime: "audio/wav" }));
-    socket.send(SPOKEN);
+    socket.send(clip);
     socket.send(JSON.stringify({ type: "said", id: frame.id }));
   });
 /** A Bot whose speech-to-text hears live: the words come in two parts, whole once the turn is done. */
@@ -421,6 +424,38 @@ test("on a call the person's words go to the Bot as a spoken turn, its answer is
 
   unreached(info(), "call-bot-hangs-up", "the fake model never ends a reply with the hang-up mark");
   unreached(info(), "call-barge-in", "the fake microphone cannot talk over the Bot on cue");
+});
+
+test("a call nobody talks on asks once, stays for an answer, and else ends and says so in the chat", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.route(STATUS, (route) => answer(route, READY));
+  // The microphone's one sound holds no words, so it does not count as somebody speaking.
+  await page.route(TRANSCRIBE, (route) => answer(route, { text: "" }));
+  await page.routeWebSocket(VOICE_SOCKET, (socket) => speaks(socket, BRIEF));
+  await openChat(page);
+  const noise = page.waitForResponse(TRANSCRIBE, { timeout: 60_000 });
+  await page.locator("#chat-call").click();
+  await noise;
+  const surface = callSurface(page);
+  const listens = page.locator('dialog[data-phase="listening"]');
+  await expect(listens).toBeVisible({ timeout: 30_000 });
+  const here = surface.getByRole("button", { name: /I’m still here|Buradayım/ });
+  await page.clock.fastForward(121_000);
+  await expect(here).toBeVisible();
+  await expect(listens, "the question is said").toBeVisible({ timeout: 30_000 });
+  await here.click();
+  await expect(here).toHaveCount(0);
+  await page.clock.fastForward(60_000);
+  await expect(here, "the clock began again").toHaveCount(0);
+  await page.clock.fastForward(62_000);
+  await expect(here).toBeVisible();
+  await page.clock.fastForward(31_000);
+  await expect(surface).toHaveCount(0, { timeout: 30_000 });
+  await expect(
+    page.getByText(/Call ended, nobody spoke|Arama bitti, kimse konuşmadı/),
+  ).toBeVisible();
 });
 
 function info() {

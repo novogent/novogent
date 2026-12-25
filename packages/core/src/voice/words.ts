@@ -44,5 +44,7 @@ const PHASE_TEXT = {
 } as const satisfies Record<CallPhase, string>;
 
 /** The line that says where the call is; the Bot's own work replaces it while it thinks. */
-export const callStatusKey = (state: Pick<CallState, "phase" | "muted">) =>
-  state.muted && state.phase !== "ended" ? "call.status.muted" : PHASE_TEXT[state.phase];
+export const callStatusKey = (state: Pick<CallState, "phase" | "muted" | "unheard">) => {
+  if (state.unheard) return "call.status.unheard";
+  return state.muted && state.phase !== "ended" ? "call.status.muted" : PHASE_TEXT[state.phase];
+};

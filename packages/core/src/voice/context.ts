@@ -100,18 +100,26 @@ export function liveVoiceContext(exchange: SpokenLine[], request?: string): stri
   return [HANGUP_NOTE, ...lines, ...restated].join("\n");
 }
 
+/** What the Bot said on a call that no message holds. */
+export interface CallNotes {
+  /** Its first words, when it called the person. */
+  opening?: string | null | undefined;
+  /** Its question whether the person is still there, which their words now follow. */
+  asked?: string | null | undefined;
+}
+
 /**
  * The context a spoken turn carries to the Bot: how to end the call, the language it hears the
- * person in, then what was said lately. `opening` is what the Bot said when it called the person,
- * which no message holds.
+ * person in, what the Bot said that no message holds, then what was said lately.
  */
 export function voiceContext(
   entries: TimelineEntry[],
   language: SpeechLanguage,
-  opening?: string | null,
+  { opening, asked }: CallNotes = {},
 ): string {
   const notes = [HANGUP_NOTE, languageNote(language)];
   if (opening) notes.push(`(You called the person, and opened the call with: ${opening})`);
+  if (asked) notes.push(`(Nobody had spoken for a while, so you just asked the person: ${asked})`);
   const budget = VOICE_CONTEXT_CHARS - notes.join("\n").length - 1;
   const lines = recentLines(spokenLines(entries), { chars: budget }).map(
     (line) => `${line.who === "person" ? "User" : "Assistant"}: ${line.text}`,

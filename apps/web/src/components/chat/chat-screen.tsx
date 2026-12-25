@@ -1016,6 +1016,7 @@ export function ChatScreen({
                   onDismiss={() => chat.dismissAside(aside.id)}
                 />
               ))}
+              {voice.forgotten ? <QuietNote>{t("call.status.unheard")}</QuietNote> : null}
             </div>
           </div>
         </div>

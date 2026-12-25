@@ -116,6 +116,11 @@ export function useBotCall({
     chat,
     entries,
     linkWord: t("voice.linkWord"),
+    lines: {
+      stillThere: t("call.stillThere"),
+      stillWorking: t("call.stillWorking"),
+      stillWaiting: t("call.stillWaiting"),
+    },
     language,
     makeEar: (events) => liveCall.current?.ear(events) ?? new MicEar(events, platform),
     makeMouth: (disconnected) => {
@@ -179,6 +184,16 @@ export function useBotCall({
     start(inSentences(callReason(why, say)));
   });
 
+  // The chat says why the call is over until something new is said in it.
+  const place = `${botId} ${topic ?? ""}`;
+  const [forgotten, setForgotten] = useState<string | null>(null);
+  const told = useEffectEvent((unheard: boolean) => setForgotten(unheard ? place : null));
+  useEffect(() => told(state.unheard), [state.unheard]);
+  const newest = chat.turn?.startedAt ?? 0;
+  useEffect(() => {
+    if (state.endedAt !== null && newest > state.endedAt) setForgotten(null);
+  }, [newest, state.endedAt]);
+
   // The cues mark what a person would otherwise have to look for.
   const heard = useRef(false);
   const { phase } = state;
@@ -223,6 +238,8 @@ export function useBotCall({
     player,
     /** This call runs on a live voice engine. */
     live,
+    /** The last call in this chat ended because nobody spoke. */
+    forgotten: forgotten === place,
     turnByTurn: leaveLive,
   };
 }
