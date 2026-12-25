@@ -501,7 +501,7 @@ export class MemoryService {
     if (ref.kind === "bot" && session.behind?.kind === "person") return;
     throw new MemoryRefusal(
       session.behind?.kind === "person"
-        ? "This conversation is private to the person writing, so save it to own, which keeps it for them alone. They add what others should know on the Memory page."
+        ? "This conversation is private to the person writing, so save it to own, which keeps it for them alone. When others should know it, ask them with memory_share; they can also add it on the Memory page."
         : "Nobody's request stands behind this turn, so nothing from it is saved. Carry on without saving.",
     );
   }
