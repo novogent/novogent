@@ -21,6 +21,13 @@ export const opensWord = (before: string | undefined): boolean =>
 
 export const escapeRegex = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/**
+ * A word in lower case as a pattern that finds it in any case. "İ" turns into two characters there,
+ * which a pattern that ignores case does not find in "İrem".
+ */
+export const wordPattern = (word: string): string =>
+  escapeRegex(word).replace(/i\u0307/g, "(?:\u0130|i\u0307)");
+
 const key = (name: string) => name.trim().toLowerCase();
 
 /** Each person's words, the one to write first. `bots` are the names and handles Bots answer to. */
@@ -58,7 +65,7 @@ export function namedRanges<P extends Nameable>(
   const words = [...new Set([...byWord.keys(), ...bots.map(key)])]
     .filter(Boolean)
     .sort((a, b) => b.length - a.length);
-  const pattern = new RegExp(`@(${words.map(escapeRegex).join("|")})(?![\\p{L}\\p{N}_-])`, "giu");
+  const pattern = new RegExp(`@(${words.map(wordPattern).join("|")})(?![\\p{L}\\p{N}_-])`, "giu");
   const own = text.replace(QUOTED, (quoted) => " ".repeat(quoted.length));
   return [...own.matchAll(pattern)].flatMap((match) => {
     const { index } = match;

@@ -9,6 +9,7 @@ import { groupRosterRow, LOOSE_PLACE, rosterBlocks, type RosterRow } from "../ro
 import { checkGroupFiles } from "./files.ts";
 import {
   groupsByActivity,
+  groupUnread,
   lastLine,
   nextSpeakers,
   pausedRound,
@@ -378,6 +379,14 @@ test("after a reconnect, a member whose turn ended out of sight no longer reads 
     at: 161,
   });
   assert.ok(still.live.ada?.turn);
+});
+
+test("a reply stays unread when people talk to each other after it, and not when the reader read on", () => {
+  const answer = reply("ada", "Done.");
+  const among = { ...said("@Ece see?"), seq: answer.seq, unasked: true as const };
+  const group = { seq: answer.seq, recent: [answer, among] };
+  assert.equal(groupUnread(group, answer.seq - 1), true);
+  assert.equal(groupUnread(group, answer.seq), false);
 });
 
 test("a lead's hand-off note stands in for its routing turn, which never shows as a reply", () => {

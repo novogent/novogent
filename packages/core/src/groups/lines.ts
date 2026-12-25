@@ -173,7 +173,10 @@ export function groupUnread(
 ): boolean {
   if (seen === MARKED_UNREAD) return true;
   if (seen === undefined) return false;
-  const newest = group.recent.at(-1);
+  // What people say to each other after a Bot's reply does not make that reply read.
+  const newest = group.recent.findLast(
+    (item) => item.kind !== "said" || !(item.unasked || item.joined),
+  );
   return group.seq > seen && newest !== undefined && newest.seq > seen && newest.kind === "reply";
 }
 

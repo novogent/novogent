@@ -1,9 +1,9 @@
 import {
-  escapeRegex,
   EVERYONE_WORDS,
   namedRanges,
   opensWord,
   QUOTED,
+  wordPattern,
   type Nameable,
 } from "@novogent/api/schemas/named-people";
 
@@ -68,7 +68,7 @@ function matcher(members: readonly Mentionable[]): Matcher {
     .filter(Boolean)
     .sort((a, b) => b.length - a.length);
   const pattern = words.length
-    ? new RegExp(`@(${words.map(escapeRegex).join("|")})(?![\\p{L}\\p{N}_-])`, "giu")
+    ? new RegExp(`@(${words.map(wordPattern).join("|")})(?![\\p{L}\\p{N}_-])`, "giu")
     : null;
   const made = { pattern, byWord, labels };
   matchers.set(members, made);

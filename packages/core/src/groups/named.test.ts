@@ -31,6 +31,16 @@ test("a message naming only people asks no Bot, and one naming a Bot too asks it
   assert.deepEqual(named("> @Ayla said so"), [], "a quoted name tells nobody");
 });
 
+test("a name that starts with a dotted capital I is found", () => {
+  const irem = [{ id: "p5", name: "İrem" }];
+  assert.deepEqual(
+    peopleNamed("@İrem bakar mısın?", irem, members).map(({ id }) => id),
+    ["p5"],
+  );
+  const bots = [{ id: "ipek", name: "İpek", handle: "ipek-1" }];
+  assert.equal(outgoingText("@İpek bak", bots), "@ipek-1 bak");
+});
+
 test("a name two people have names neither, and the picker tells them apart", () => {
   assert.deepEqual(named("@Deniz look"), []);
   assert.equal(unclearPerson("@Deniz look", people, members), true);
