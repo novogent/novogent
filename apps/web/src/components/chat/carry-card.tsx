@@ -3,7 +3,7 @@ import type { Reader } from "@novogent/core";
 import { useCarryOn } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
-import { Hourglass } from "lucide-react";
+import { Hourglass, RotateCw } from "lucide-react";
 
 import { Notice } from "@/components/states";
 
@@ -30,7 +30,7 @@ export function CarryCard({
   onModel: (chosen: () => void) => void;
 }) {
   const { t } = useTranslation();
-  const { text, action, decides, busy, goOn, end } = useCarryOn({
+  const { text, action, ending, byModel, decides, busy, goOn, end } = useCarryOn({
     botId,
     topic,
     name,
@@ -39,9 +39,9 @@ export function CarryCard({
     manages,
   });
   return (
-    <Notice icon={<Hourglass />} data-carry={carry.state}>
+    <Notice icon={byModel ? <Hourglass /> : <RotateCw />} data-carry={carry.state}>
       <p role="status">{text}</p>
-      {decides ? (
+      {decides && (action || ending) ? (
         <div className="mt-2.5 flex flex-wrap gap-2">
           {action ? (
             <Button
@@ -54,7 +54,7 @@ export function CarryCard({
               {action}
             </Button>
           ) : null}
-          {manages ? (
+          {manages && byModel ? (
             <Button
               size="sm"
               data-action="other-model"
@@ -64,9 +64,11 @@ export function CarryCard({
               {t("chat.carry.model")}
             </Button>
           ) : null}
-          <Button size="sm" data-action="end" disabled={busy} onClick={end}>
-            {t("chat.carry.end")}
-          </Button>
+          {ending ? (
+            <Button size="sm" data-action="end" disabled={busy} onClick={end}>
+              {ending}
+            </Button>
+          ) : null}
         </div>
       ) : null}
     </Notice>

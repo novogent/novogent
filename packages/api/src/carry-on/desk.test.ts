@@ -9,6 +9,7 @@ import { isCarryMark } from "../company/decision-mark";
 import { streamFrom } from "../live/stream";
 import type { ChatEvent } from "../schemas/chat";
 import { CarryOnDesk } from "./desk";
+import type { Ending } from "./ending";
 import { waitsFor } from "./waits";
 
 // A reply that stopped halfway, through the desk the sends and the chat's events drive: when it
@@ -20,6 +21,7 @@ const chat = { botId: "ada", topic: null };
 let store: TestDatabase;
 let at: number;
 let may: "go" | "held" | "gone";
+let ending: Ending;
 let sent: { userId: string; text: string }[];
 let listeners: Set<(event: ChatEvent) => void>;
 let desk: CarryOnDesk;
@@ -37,6 +39,7 @@ const open = () =>
         [{ type: "sync", running: false }],
       ),
     may: async () => may,
+    ending: async () => ending,
     send: async ({ userId }, text) => void sent.push({ userId, text }),
     now: () => at,
   });
@@ -46,6 +49,7 @@ beforeEach(async () => {
   await store.db.insert(user).values({ id: "user-1", name: "Deniz", email: "deniz@example.test" });
   at = Date.UTC(2026, 11, 2, 9, 0);
   may = "go";
+  ending = { kind: "ended" };
   sent = [];
   listeners = new Set();
   desk = open();
@@ -179,4 +183,57 @@ test("a failure with no end named, and a call, leave nothing to go on with", asy
   endsAtLimit(at + HOUR);
   await pause(20);
   assert.equal(desk.current(chat), null);
+});
+
+/** Hermes restarted under the running reply; `later`: ms until it was back and closed it. */
+function cut(id: string, later = 0): void {
+  at += later;
+  ending = { kind: "cut", id, at, restarted: true, step: null };
+  say({ type: "turn.end", status: later ? "complete" : "interrupted", text: "" });
+}
+
+test("a reply a restart cut off goes on by itself, twice at most", async () => {
+  await desk.wrote(chat);
+  begins();
+  for (const attempt of [1, 2]) {
+    cut(`row-${attempt}`);
+    await until(() => state() === "waiting");
+    assert.equal(desk.current(chat)?.reason, "restart");
+    await restarted(60_000);
+    await until(() => sent.length === attempt);
+    begins();
+  }
+  cut("row-3");
+  await until(() => state() === "gaveUp");
+  assert.equal(sent.length, 2);
+});
+
+test("after a step that may have reached somebody outside only a person has it go on", async () => {
+  await desk.wrote(chat);
+  begins();
+  say({ type: "step.start", id: "s1", tool: "gmail_send_email", at });
+  cut("row-1");
+  await until(() => state() === "uncertain");
+  assert.equal(desk.current(chat)?.step?.tool, "gmail_send_email");
+  await restarted(60_000);
+  await pause(20);
+  assert.equal(sent.length, 0);
+  assert.equal(await desk.goOn(chat, desk.current(chat)?.id ?? ""), true);
+  assert.match(sent[0]?.text ?? "", /gmail_send_email/);
+});
+
+test("a reply cut off long ago waits for a person, and one a person stopped does not go on", async () => {
+  await desk.wrote(chat);
+  begins();
+  cut("row-1", HOUR);
+  await until(() => state() === "offered");
+  await desk.wrote(chat);
+  assert.equal(desk.current(chat), null);
+  begins();
+  ending = { kind: "ended" };
+  say({ type: "turn.end", status: "interrupted", text: "" });
+  await restarted(60_000);
+  await pause(20);
+  assert.equal(desk.current(chat), null);
+  assert.equal(sent.length, 0);
 });

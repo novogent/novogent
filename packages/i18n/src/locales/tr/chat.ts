@@ -181,6 +181,15 @@ export const chat: Catalog["chat"] = {
     end: "Devam etme",
     notStarted: "{{name}} şu anda devam edemiyor. Bir dakika sonra tekrar dene.",
     notChanged: "Olmadı. Tekrar dene.",
+    /** Hermes restarted in the middle of the reply. */
+    restart: {
+      goesOn: "Yeniden başlatma yüzünden yarım kaldı. {{name}} devam ediyor.",
+      stopped: "Yeniden başlatma yüzünden yarım kaldı. İstersen {{name}} devam eder.",
+      uncertain:
+        "Yeniden başlatma yüzünden yarım kaldı. Son adım tamamlanmış olabilir: {{step}}. Önce ona bak, sonra {{name}} devam edebilir.",
+      gaveUp:
+        "Yeniden başlatmalar bu cevabı tekrar tekrar yarıda kesti, {{name}} denemeyi bıraktı.",
+    },
   },
   backup: {
     live: {

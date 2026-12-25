@@ -41,10 +41,16 @@ export function turnFailure(surface: unknown): TurnFailure | null {
 
 /**
  * How Hermes's own closing lines for a turn that failed or was cut off begin
- * (`agent/turn_failure_copy.py`). A chat's row carries `display_kind: "failed_turn"`; the previews
- * of the session list carry the line alone, shortened, and are known by it.
+ * (`agent/turn_failure_copy.py`; for its own restart `gateway/session_settlement_recovery.py`). A
+ * chat's row carries `display_kind: "failed_turn"`; the previews of the session list carry the line
+ * alone, shortened, and are known by it.
  */
+const RESTART_NOTICES = [
+  "Gateway restarting: this turn was interrupted",
+  "Gateway shutting down: this turn was interrupted",
+];
 const NOTICES = [
+  ...RESTART_NOTICES,
   "Your request was not processed. Send it again",
   "This turn did not complete. Some actions may",
   "An automated delivery was interrupted and was",
@@ -58,6 +64,10 @@ const STOPPED = /^Operation interrupted(?:[.:…]| during retry\b)[^\n]*$/;
 /** Whether a stored reply is only Hermes's line for a turn that was stopped, not the Bot's words. */
 export const isStopNotice = (text: string | null | undefined): boolean =>
   !!text && STOPPED.test(text.trim());
+
+/** Whether a stored reply is Hermes's line for a turn its own restart or stop cut off. */
+export const isRestartNotice = (text: string | null | undefined): boolean =>
+  !!text && RESTART_NOTICES.some((notice) => text.trimStart().startsWith(notice));
 
 /** Whether a stored reply's preview is Hermes's line for an unfinished turn, not the Bot's words. */
 export const isFailureNotice = (text: string | null | undefined): boolean =>

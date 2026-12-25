@@ -55,3 +55,26 @@ test("a reply a limit stopped shows when it goes on, and the model can be change
   await action(later, "other-model").click();
   await expect(later.getByRole("dialog")).toBeVisible();
 });
+
+test("a reply a restart cut off after an outward step names the step and waits for a yes", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await scriptLiveStream(page, "bots.events", () => [
+    { type: "sync", running: false },
+    {
+      type: "carry",
+      carry: {
+        id: "stopped-1",
+        reason: "restart",
+        state: "uncertain",
+        by: "person:somebody",
+        step: { tool: "send_message" },
+      },
+    },
+  ]);
+  await page.goto(`/bots/${fixtures.ada}`);
+  await expect(card(page)).toHaveAttribute("data-carry", "uncertain", { timeout: 60_000 });
+  await expect(action(page, "go-on")).toBeVisible();
+  await expect(action(page, "other-model")).toHaveCount(0);
+});

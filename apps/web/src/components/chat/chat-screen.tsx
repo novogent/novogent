@@ -550,6 +550,8 @@ export function ChatScreen({
   });
   const transcript = useTranscript(name, entries);
   const problem = useSendProblem(chat.error, name);
+  // Once its turn runs, the thread says that the reply goes on.
+  const carrying = chat.turn ? null : chat.carry;
 
   // Keyboard: Esc closes the top layer before it stops a reply; ⌘/Ctrl+F finds; typing goes to the composer.
   const keysHere = !pane || pane.active;
@@ -770,13 +772,15 @@ export function ChatScreen({
               ) : null}
               <HelperCards helpers={helpers.turn} onStop={chat.stopHelper} />
               <HelperCards helpers={helpers.background} onStop={chat.stopHelper} />
-              {tellsStop(chat, entries) ? <QuietNote>{t("chat.stopped")}</QuietNote> : null}
-              {chat.carry && chat.carry.state !== "running" && !chat.turn ? (
+              {!carrying && tellsStop(chat, entries) ? (
+                <QuietNote>{t("chat.stopped")}</QuietNote>
+              ) : null}
+              {carrying ? (
                 <CarryCard
                   botId={botId}
                   topic={topic}
                   name={name}
-                  carry={chat.carry}
+                  carry={carrying}
                   reader={reader}
                   manages={manages}
                   onModel={(chosen) => openModel("", chosen)}

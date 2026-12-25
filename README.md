@@ -36,7 +36,7 @@ The film (75 seconds, no sound) and the pictures on this page show Northlight St
 ### Talk to your Bots
 
 - **A roster like a contact list.** A Bot's face shows whether it is working, waiting for you or idle, next to what it is doing now and what it spent this month.
-- **One chat per Bot, with topics beside it.** Attach files, stop a reply, edit and send again. A message sent while the Bot works can change its course now, join at its next step or wait for the reply. A reply that a usage limit stops goes on by itself once the limit ends.
+- **One chat per Bot, with topics beside it.** Attach files, stop a reply, edit and send again. A message sent while the Bot works can change its course now, join at its next step or wait for the reply. A reply that a usage limit stops goes on by itself once the limit ends, and one that a restart cuts off goes on once Hermes is back.
 - **See the work.** The plan, each step and command, the files a Bot changed with a way to restore them, and a record of every tool it used.
 - **Questions instead of guesses.** A Bot asks for permission, offers choices as buttons, and asks for a password or key that you type on your own device, never into its chat.
 - **Voice.** Voice notes, replies read aloud and calls.

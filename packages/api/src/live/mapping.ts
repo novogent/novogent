@@ -18,6 +18,7 @@ import {
   type BotConnection,
   type HermesInstall,
   type TranscriptRow,
+  isRestartNotice,
   isStopNotice,
   storedFailure,
 } from "@novogent/hermes";
@@ -667,7 +668,7 @@ export function toHistoryItem(stored: TranscriptRow, index: number): HistoryItem
       text: "",
       at,
       via: "failed",
-      failed,
+      failed: { ...failed, ...(isRestartNotice(rowText(row)) ? { restarted: true as const } : {}) },
     };
   // A person's message (typed, spoken or steered into a turn) carries their name as the label the
   // Bot saw, and the row's submission id names them; Hermes's own notes open with brackets too.

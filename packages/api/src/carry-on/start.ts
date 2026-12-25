@@ -3,6 +3,7 @@ import { user } from "@novogent/db/schema/auth";
 import { eq } from "drizzle-orm";
 
 import { accessFor } from "../access/access";
+import { runChat } from "../company/chat-dispatch";
 import { requireApart } from "../company/apart";
 import { budgetDesk } from "../company/budget";
 import { companyBot } from "../company/identity";
@@ -15,6 +16,10 @@ import { sendToChat } from "../live/submit";
 import type { ChatEvent } from "../schemas/chat";
 import { personId } from "../schemas/person";
 import { CarryOnDesk, type ChatPlace, type OwedTurn } from "./desk";
+import { endingOf, type Ending } from "./ending";
+
+/** The newest rows of a chat that tell how its last turn ended and what its last step was. */
+const TAIL = 20;
 
 async function* follow(
   source: CompanySource,
@@ -48,6 +53,14 @@ async function may(source: CompanySource, turn: OwedTurn): Promise<"go" | "held"
   // Asks Hermes something, so a gateway that is still away is found out before anything is sent.
   if (target.kind === "local") await companyBot(target.hub, botId).queueState(topic);
   return "go";
+}
+
+async function ending(source: CompanySource, { botId, topic }: ChatPlace): Promise<Ending> {
+  const action = { op: "history", topic, limit: TAIL } as const;
+  const reply = await runChat(source, botId, { kind: "history", action });
+  return reply.kind === "history" && reply.result.op === "history"
+    ? endingOf(reply.result.items)
+    : { kind: "open" };
 }
 
 async function send(source: CompanySource, turn: OwedTurn, text: string): Promise<void> {
@@ -86,6 +99,7 @@ export function carryOnDesk(source: CompanySource): CarryOnDesk {
       db,
       follow: (chat, signal) => follow(server, chat, signal),
       may: (turn) => may(server, turn),
+      ending: (chat) => ending(server, chat),
       send: (turn, text) => send(server, turn, text),
     });
     desks.set(db, desk);

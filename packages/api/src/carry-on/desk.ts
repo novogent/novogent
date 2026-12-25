@@ -10,16 +10,38 @@ import type { CarryOn } from "../schemas/carry-on";
 import type { ChatEvent } from "../schemas/chat";
 import { personId } from "../schemas/person";
 import { failureFix } from "../schemas/turn-failure";
+import { carryStep, type Ending } from "./ending";
 import { carryNote } from "./note";
+import { mayReachOutside } from "./reach";
 import { setWait } from "./waits";
 
-// A reply a person asked for that a usage limit stops goes on by itself once the limit ends. The
-// desk follows a chat from the person's message until its turn ended, keeps the turn as one row of
+// A reply a person asked for that a usage limit stops goes on by itself once the limit ends, and one
+// that a restart of Hermes cut off goes on as soon as Hermes is back. The desk follows a chat from the person's message until its turn ended, keeps the turn as one row of
 // `carry_on`, and at the due time starts a turn in the person's name that finishes the work.
 
 const DAY_MS = 24 * 60 * 60_000;
 /** The times a reply goes on by itself after a limit. */
 const LIMIT_ATTEMPTS = 3;
+/** The times a reply goes on by itself after a restart. */
+const RESTART_ATTEMPTS = 2;
+/** A reply cut off longer ago than this goes on only when a person says so. */
+const RECENT_MS = 15 * 60_000;
+/** The pause before a reply that was cut off goes on, in which a person can still stop it. */
+const RESUME_MS = 5_000;
+/** When the stored history is read for how a turn ended that nobody saw end; the last one repeats. */
+const LOOKS_MS = [0, 3_000, 10_000, 30_000, 60_000] as const;
+/** How far Hermes's clock and the row's last sign of work may lie apart. */
+const SLACK_MS = 60_000;
+/** What only a Bot at work on its turn sends. */
+const WORK: ReadonlySet<ChatEvent["type"]> = new Set([
+  "text",
+  "reasoning",
+  "step.start",
+  "step.progress",
+  "step.end",
+]);
+/** How often the last sign of work is written down. */
+const MOVED_MS = 30_000;
 /** Added to the end of a limit, so the chats one limit stopped do not all start in one second. */
 const LATER_MS = [10_000, 60_000] as const;
 /** The longest one timer runs: a computer that slept past the moment notices it this soon. */
@@ -57,6 +79,8 @@ export interface CarryOnSources {
    * `held`: the workspace is paused or a budget stops the Bot. Throws while the Bot is out of reach.
    */
   may(turn: OwedTurn): Promise<"go" | "held" | "gone">;
+  /** How the chat's newest turn ended, by its stored history. Throws while the Bot is out of reach. */
+  ending(chat: ChatPlace): Promise<Ending>;
   /** Starts a turn in the chat with the server's words, in the person's name and with their rights. */
   send(turn: OwedTurn, text: string): Promise<void>;
   now?: () => number;
@@ -71,6 +95,8 @@ interface Chat extends ChatPlace {
   sent: boolean;
   /** The person's next turn is a call's, which is never kept. */
   call: boolean;
+  /** The running step that may reach somebody outside, by its call. */
+  step: string | null;
   following: { done: AbortController; ready: Promise<void> } | null;
   timer: ReturnType<typeof setTimeout> | null;
   again: number;
@@ -83,15 +109,15 @@ const personOf = (id: string | undefined) =>
 
 /** The row as its chat shows it; null for a turn that is only being written. */
 function shown(row: Row | null): CarryOn | null {
-  if (!row?.reason || row.reason !== "limit") return null;
-  const { id, state, dueAt } = row;
-  if (state === "uncertain") return null;
+  if (!row?.reason) return null;
+  const { id, state, dueAt, step } = row;
   return {
     id,
     reason: row.reason,
     state: state === "working" ? "running" : state,
     ...(dueAt && state !== "working" ? { until: dueAt.getTime() } : {}),
     by: personId(row.userId),
+    ...(state === "uncertain" && step ? { step } : {}),
   };
 }
 
@@ -209,6 +235,7 @@ export class CarryOnDesk {
         turn: null,
         sent: false,
         call: false,
+        step: null,
         following: null,
         timer: null,
         again: 0,
@@ -234,8 +261,15 @@ export class CarryOnDesk {
   /** Changes the turn kept; memory first, so nothing that runs meanwhile sees the old one. */
   private async change(chat: Chat, change: Partial<Row>): Promise<void> {
     if (!chat.row) return;
-    chat.row = { ...chat.row, ...change };
+    const stored = this.note(chat, change);
     this.tell(chat);
+    await stored;
+  }
+
+  /** Changes what no chat shows of the turn kept. */
+  private async note(chat: Chat, change: Partial<Row>): Promise<void> {
+    if (!chat.row) return;
+    chat.row = { ...chat.row, ...change };
     await this.sources.db.update(carryOn).set(change).where(eq(carryOn.id, chat.row.id));
   }
 
@@ -354,13 +388,15 @@ export class CarryOnDesk {
     const attempts = asked ? 0 : (chat.row?.attempts ?? 0) + 1;
     chat.again = 0;
     chat.sent = true;
-    await this.change(chat, { state: "working", attempts, dueAt: null });
+    const movedAt = new Date(this.now());
+    const { step } = chat.row;
+    await this.change(chat, { state: "working", attempts, dueAt: null, movedAt, step: null });
     const { row } = chat;
     // A message the person sent meanwhile took this turn's place.
     if (!row || row.id !== id || !chat.sent) return false;
     this.after(chat, START_MS, () => this.unsent(chat, id));
     try {
-      await this.sources.send(row, carryNote(row.reason ?? "limit"));
+      await this.sources.send(row, carryNote(row.reason ?? "limit", step));
       return true;
     } catch {
       await this.unsent(chat, id);
@@ -387,17 +423,22 @@ export class CarryOnDesk {
 
   private async follow(chat: Chat, signal: AbortSignal, ready: () => void): Promise<void> {
     signal.addEventListener("abort", ready, { once: true });
+    let heardAt = this.now();
+    let failures = 0;
     while (!signal.aborted) {
       try {
         let replay = false;
         for await (const event of this.sources.follow(chat, signal)) {
           if (signal.aborted) return;
+          heardAt = this.now();
+          failures = 0;
+          if (chat.turn === "kept") await this.moved(chat, event);
           if (event.type === "sync") {
             replay = event.running;
             if (!event.running) {
               chat.turn = null;
               ready();
-              await this.outOfSight(chat);
+              if (chat.row?.state === "working" && !chat.sent) this.look(chat);
             }
           } else if (event.type === "turn.start") {
             await this.started(chat, event, replay);
@@ -407,15 +448,81 @@ export class CarryOnDesk {
         }
       } catch {
         // The Bot or its computer is out of reach; the pause below tries again.
+        failures += 1;
       }
-      await pause(RECONNECT_MS, undefined, { signal, ref: false }).catch(() => undefined);
+      if (chat.row?.state === "working" && this.now() - heardAt > DAY_MS) {
+        await this.drop(chat).catch(() => undefined);
+        return this.forget(chat);
+      }
+      const wait = Math.min(RECONNECT_MS * 2 ** Math.min(failures, 5), NAP_MS);
+      await pause(wait, undefined, { signal, ref: false }).catch(() => undefined);
     }
   }
 
-  /** A chat that rests while its turn is kept as working: that turn ended where nobody saw how. */
-  private async outOfSight(chat: Chat): Promise<void> {
-    if (chat.row?.state !== "working" || chat.sent) return;
-    await this.drop(chat);
+  /** Keeps when the Bot was last seen at work and the last step that may have reached outside. */
+  private async moved(chat: Chat, event: ChatEvent): Promise<void> {
+    const { row } = chat;
+    if (row?.state !== "working") return;
+    if (event.type === "step.start") {
+      const outside = mayReachOutside(event);
+      // A step beside an outward one that still runs does not make that one certain.
+      if (outside || (row.step && chat.step === null))
+        await this.note(chat, { step: outside ? carryStep(event) : null });
+      if (outside) chat.step = event.id;
+    } else if (event.type === "step.end" && event.id === chat.step) chat.step = null;
+    // A turn found gone after a reconnect ends then, long after the Bot last worked on it.
+    const working =
+      WORK.has(event.type) || (event.type === "turn.end" && event.status === "interrupted");
+    if (working && this.now() - row.movedAt.getTime() > MOVED_MS)
+      await this.note(chat, { movedAt: new Date(this.now()) });
+  }
+
+  /**
+   * The chat rests while its turn is kept as working: it ended where nobody saw how, or was
+   * `stopped`. The stored history says which, once Hermes is back and has closed the turn.
+   */
+  private look(chat: Chat, stopped = false, round = 0, since = this.now()): void {
+    const id = chat.row?.id;
+    // Nothing goes on while this is open, so the chat says nothing of the kind.
+    if (chat.row?.reason) void this.change(chat, { reason: null }).catch(() => undefined);
+    this.after(chat, LOOKS_MS[Math.min(round, LOOKS_MS.length - 1)] ?? 0, async () => {
+      const waits = () => chat.row?.id === id && chat.row?.state === "working" && !chat.sent;
+      if (!waits()) return;
+      const ending = await this.sources.ending(chat).catch(() => null);
+      const { row } = chat;
+      if (!row || !waits()) return;
+      if (ending?.kind === "cut" && (ending.restarted || !stopped)) {
+        const newer = ending.id !== row.cut && ending.at >= row.movedAt.getTime() - SLACK_MS;
+        if (newer) return this.cutOff(chat, ending);
+      }
+      const over =
+        (stopped && ending !== null && (ending.kind !== "open" || round > 1)) ||
+        (ending?.kind === "ended" && round > 0);
+      if (over || this.now() - since > RECENT_MS) {
+        await this.drop(chat);
+        this.linger(chat);
+      } else this.look(chat, stopped, round + 1, since);
+    });
+  }
+
+  /** A restart cut the turn off. */
+  private async cutOff(chat: Chat, ending: Extract<Ending, { kind: "cut" }>): Promise<void> {
+    const { row } = chat;
+    if (!row) return;
+    const step = row.step ?? ending.step;
+    const cut = { reason: "restart", cut: ending.id, step, dueAt: null } as const;
+    if (
+      !step &&
+      row.attempts < RESTART_ATTEMPTS &&
+      this.now() - row.movedAt.getTime() < RECENT_MS
+    ) {
+      const dueAt = new Date(this.now() + RESUME_MS);
+      await this.change(chat, { ...cut, state: "waiting", dueAt });
+      this.arm(chat);
+      return;
+    }
+    const state = step ? "uncertain" : row.attempts < RESTART_ATTEMPTS ? "offered" : "gaveUp";
+    await this.change(chat, { ...cut, state });
     this.linger(chat);
   }
 
@@ -425,6 +532,7 @@ export class CarryOnDesk {
     replay: boolean,
   ): Promise<void> {
     if (replay && chat.turn !== null) return;
+    chat.step = null;
     if (event.origin) {
       chat.turn = "other";
       return;
@@ -432,6 +540,7 @@ export class CarryOnDesk {
     if (chat.sent || (replay && chat.row?.state === "working")) {
       chat.sent = false;
       this.rest(chat);
+      chat.again = 0;
       chat.turn = "kept";
       return;
     }
@@ -447,6 +556,9 @@ export class CarryOnDesk {
     chat.turn = null;
     const { row } = chat;
     if (!kept || row?.state !== "working") return;
+    const unseen = event.status === "complete" && !event.text && event.assistantRowId == null;
+    if (event.status === "interrupted" || unseen)
+      return this.look(chat, event.status === "interrupted");
     const ends = failureFix(event.failure) === "limit" ? event.failure?.resetsAt : undefined;
     if (event.status !== "error" || ends === undefined || ends <= this.now()) {
       await this.drop(chat);
@@ -456,7 +568,7 @@ export class CarryOnDesk {
     // The chat stays followed: a message already in Hermes's queue starts its turn right after this.
     if (row.attempts < LIMIT_ATTEMPTS && ends - this.now() <= DAY_MS) {
       const dueAt = new Date(ends + randomInt(LATER_MS[0], LATER_MS[1]));
-      await this.change(chat, { state: "waiting", reason: "limit", dueAt });
+      await this.change(chat, { state: "waiting", reason: "limit", dueAt, step: null });
       this.arm(chat);
       return;
     }

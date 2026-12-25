@@ -569,7 +569,12 @@ export const historyItemSchema = z.discriminatedUnion("kind", [
     helpers: z.array(helperReportSchema).optional(),
     /** What stopped the turn a `failed` message closes, as Hermes named it; empty when it did not. */
     failed: z
-      .object({ error: z.string().optional(), failure: turnFailureSchema.optional() })
+      .object({
+        error: z.string().optional(),
+        failure: turnFailureSchema.optional(),
+        /** Hermes says its own restart cut the turn off. */
+        restarted: z.literal(true).optional(),
+      })
       .optional(),
     /** The decision a `decision` message brought to the Bot: an answer, a silence default or a reversal. */
     decision: z.string().optional(),

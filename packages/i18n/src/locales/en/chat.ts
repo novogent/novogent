@@ -182,6 +182,14 @@ export const chat = {
     end: "Don’t carry on",
     notStarted: "{{name}} can’t carry on right now. Try again in a minute.",
     notChanged: "That didn’t work. Try again.",
+    /** Hermes restarted in the middle of the reply. */
+    restart: {
+      goesOn: "Interrupted by a restart. {{name}} is carrying on.",
+      stopped: "Interrupted by a restart. {{name}} can carry on when you say so.",
+      uncertain:
+        "Interrupted by a restart. The last step may already have gone through: {{step}}. Check it first, then {{name}} can carry on.",
+      gaveUp: "Restarts interrupted this reply again and again, so {{name}} stopped trying.",
+    },
   },
   /** Under a reply a backup model writes or wrote; both names are models. */
   backup: {

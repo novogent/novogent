@@ -460,7 +460,7 @@ export const ACTION_LINES: {
   },
   carryOn: {
     about:
-      "A reply in a Bot's chat that a usage limit stopped halfway: whether and when the Bot goes on with it. People only.",
+      "A reply in a Bot's chat that a usage limit or a restart stopped halfway: whether and when the Bot goes on with it. People only.",
     actions: {
       goOn: "Have a Bot go on with a reply that stopped halfway.",
       end: "Keep a Bot from going on by itself with a reply that stopped halfway.",
