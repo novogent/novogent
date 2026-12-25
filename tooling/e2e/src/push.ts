@@ -3,6 +3,9 @@ import { createServer, type IncomingHttpHeaders } from "node:http";
 
 import { expect, type Page } from "@playwright/test";
 
+import { rpc, type StateCookie } from "./account.ts";
+import type { StackUrls } from "./stack/stack.ts";
+
 // Web Push without a vendor push service. Chromium under test has none, so a page's PushManager
 // hands out a subscription whose address is a push service a spec runs on 127.0.0.1 (the server
 // takes loopback push addresses in development only). The server's real Web Push sender encrypts
@@ -128,6 +131,21 @@ export async function fakePushManager(
     },
     { endpoint, keys, worker },
   );
+}
+
+/**
+ * Signs every device of this person out of notifications. The run's owner is shared by all specs,
+ * so a device a spec leaves behind is listed, and sent every later note, in the specs after it.
+ */
+export async function forgetDevices(
+  stack: StackUrls,
+  cookies: readonly StateCookie[],
+): Promise<void> {
+  const overview = (await rpc(stack, "notifications/overview", {}, cookies).catch(() => null)) as {
+    devices?: { id: string }[];
+  } | null;
+  for (const { id } of overview?.devices ?? [])
+    await rpc(stack, "notifications/remove", { device: id }, cookies).catch(() => undefined);
 }
 
 /**

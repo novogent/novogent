@@ -6,7 +6,7 @@ import { rpc } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
 import { expectWritten, settleChat } from "../../src/chat.ts";
 import { choose } from "../../src/controls.ts";
-import { browserKeys, fakePushManager, pushService } from "../../src/push.ts";
+import { browserKeys, fakePushManager, forgetDevices, pushService } from "../../src/push.ts";
 import { useDevelopmentBots, expect, test } from "../../src/test.ts";
 
 const fixtures = useDevelopmentBots();
@@ -401,15 +401,7 @@ test("each choice changes what reaches the person's browsers: hidden text, quiet
     await rpc(stack, "notifications/setBotDefault", { level: "all" }, cookies).catch(
       () => undefined,
     );
-    const overview = (await rpc(stack, "notifications/overview", {}, cookies).catch(
-      () => null,
-    )) as {
-      devices?: { id: string }[];
-    } | null;
-    for (const device of overview?.devices ?? [])
-      await rpc(stack, "notifications/remove", { device: device.id }, cookies).catch(
-        () => undefined,
-      );
+    await forgetDevices(stack, cookies);
     await context.close();
     await mine.close();
     await theirs.close();

@@ -7,7 +7,13 @@ import { createBot, rpc, type StateCookie } from "../../src/account.ts";
 import { chooseChromium } from "../../src/browser.ts";
 import { unreached } from "../../src/capture.ts";
 import { devHermesHome, devHermesLocks } from "../../src/paths.ts";
-import { browserKeys, fakePushManager, pushService, turnOnNotes } from "../../src/push.ts";
+import {
+  browserKeys,
+  fakePushManager,
+  forgetDevices,
+  pushService,
+  turnOnNotes,
+} from "../../src/push.ts";
 import type { StackUrls } from "../../src/stack/stack.ts";
 import { expect, test } from "../../src/test.ts";
 
@@ -533,6 +539,7 @@ test("a notification button answers the escalation without opening the app", asy
     await device.click();
     await expect(device).toHaveAttribute("aria-checked", "false", { timeout: 30_000 });
   } finally {
+    await forgetDevices(stack, cookies);
     await service.close();
   }
   unreached(

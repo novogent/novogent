@@ -14,7 +14,13 @@ import {
 } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
 import { devHermesHome, devHermesLocks } from "../../src/paths.ts";
-import { browserKeys, fakePushManager, pushService, turnOnNotes } from "../../src/push.ts";
+import {
+  browserKeys,
+  fakePushManager,
+  forgetDevices,
+  pushService,
+  turnOnNotes,
+} from "../../src/push.ts";
 import type { StackUrls } from "../../src/stack/stack.ts";
 import { useDevelopmentBots, expect, test } from "../../src/test.ts";
 
@@ -391,6 +397,7 @@ test("the Bot is told about at its warning share and stopped at its limit, and i
       "a company budget's stop would stop every Bot of the development home; the API tests cover it",
     );
   } finally {
+    await forgetDevices(stack, cookies);
     await service.close();
   }
 });

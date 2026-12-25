@@ -6,7 +6,13 @@ import { rpc, type StateCookie } from "../../src/account.ts";
 import { chooseChromium } from "../../src/browser.ts";
 import { unreached } from "../../src/capture.ts";
 import { testComputer } from "../../src/computer.ts";
-import { browserKeys, fakePushManager, pushService, turnOnNotes } from "../../src/push.ts";
+import {
+  browserKeys,
+  fakePushManager,
+  forgetDevices,
+  pushService,
+  turnOnNotes,
+} from "../../src/push.ts";
 import type { StackUrls } from "../../src/stack/stack.ts";
 import { expect, test } from "../../src/test.ts";
 
@@ -336,6 +342,7 @@ test("a Bot's login step reaches the person, who takes the computer over, does i
       "a server short of memory refuses to start the computer; this machine has enough, and the off card's turn on button is disabled from the same status field",
     );
   } finally {
+    await forgetDevices(stack, cookies);
     await service.close();
   }
 });
