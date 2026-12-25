@@ -186,8 +186,12 @@ class Arguments {
     if (value === undefined) return [];
     return (Array.isArray(value) ? value : [value]).map((each) => {
       if (!isRecord(each)) return textOf(each);
-      const named = Object.entries(each).find(([key]) => /name|path|url/i.test(key));
-      return textOf(named?.[1]);
+      // Both a name and an address show: a name alone would hide where the file comes from.
+      const named = Object.entries(each).filter(
+        ([key, part]) => /name|path|url|link|id$/i.test(key) && !isEmpty(part),
+      );
+      if (named.length === 0) throw new Unreadable();
+      return named.map(([, part]) => textOf(part)).join(" · ");
     });
   }
 
@@ -243,12 +247,13 @@ function tellsOf(args: Arguments): "all" | "outside" | "none" | null {
 
 function invitation(args: Arguments): Drawn {
   const zone = args.text(["timezone", "starttimezone"]);
+  const endZone = args.text(["endtimezone"]) ?? zone;
   const start = timeOf(args.take(START), zone);
   return {
     kind: "invitation",
     title: args.text(TITLE),
     start,
-    end: args.has(END) ? timeOf(args.take(END), zone) : null,
+    end: args.has(END) ? timeOf(args.take(END), endZone) : null,
     place: args.text(["location", "place", "where"]),
     guests: args.people(GUESTS),
     calendar: args.text(["calendar", "calendarid", "calendarname"]),

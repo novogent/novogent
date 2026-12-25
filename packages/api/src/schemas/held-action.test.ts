@@ -41,6 +41,30 @@ test("a held calendar call is an invitation with its time, its guests and whethe
   assert.equal(typed.tells, null);
 });
 
+test("an end in its own zone keeps it, and an attached file shows its name and its address", () => {
+  const flight = heldActionOf({
+    tool: "mcp__calendar__create_event",
+    args: {
+      summary: "Flight",
+      start: "2026-03-01T12:00:00",
+      end: "2026-03-01T14:00:00",
+      timeZone: "Europe/Istanbul",
+      endTimeZone: "Europe/Berlin",
+    },
+  });
+  assert.ok(flight?.kind === "invitation");
+  assert.deepEqual(flight.end, { at: Date.UTC(2026, 2, 1, 13) });
+  const url = "https://files.example.test/x";
+  const file = (attachment: unknown) =>
+    heldActionOf({
+      tool: "mcp__mail__send_email",
+      args: { to: "a@example.com", subject: "Hi", body: "Yes", attachments: [attachment] },
+    });
+  const mail = file({ filename: "a.pdf", url });
+  assert.deepEqual(mail?.kind === "mail" && mail.files, [`a.pdf · ${url}`]);
+  assert.equal(file({ content: "eA==" }), null, "a file nobody can name keeps the call's text");
+});
+
 test("a mail keeps every argument, and a command the shell would change has no drawing", () => {
   const mail = heldActionOf(
     terminal(
