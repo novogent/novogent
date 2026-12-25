@@ -27,7 +27,9 @@ class RunNotesTest(unittest.TestCase):
 
     def test_only_a_run_that_knows_its_last_report_hears_how_to_read_it(self):
         on_time = execution(timedelta(0))
-        self.assertIn("the last run failed", self.told(on_time, ["self"]))
+        told = self.told(on_time, ["self"])
+        self.assertIn("the last run failed", told)
+        self.assertIn("as a reminder does, give them in full", told)
         self.assertEqual(self.told(on_time, ["other"]), "")
 
     def test_a_late_run_hears_when_it_was_due(self):

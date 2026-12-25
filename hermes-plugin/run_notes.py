@@ -15,8 +15,9 @@ LATE_TAG = "novogent-late-run"
 LAST_TAG = "novogent-last-report"
 LAST = (
     "Your previous run's output, when it stands above, is your last report. Say what is new or changed "
-    "since then, and do not repeat it. When that text is an error and not a report, the last run "
-    "failed: do this run's work in full and do not read the error as news."
+    "since then instead of repeating it. When the instruction asks for the same words or the whole "
+    "result each time, as a reminder does, give them in full all the same. When that text is an error "
+    "and not a report, the last run failed: do this run's work in full and do not read the error as news."
 )
 # The same limit as LATE_START_MS in packages/api/src/routers/routines.ts, by which people read it.
 LATE = timedelta(minutes=15)
