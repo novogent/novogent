@@ -798,6 +798,49 @@ test("a held email names its recipients and words, and a held command shows itse
   assert.deepEqual(draftOf("terminal", { command }), { to: "a@example.com", words: command });
 });
 
+test("copies of one email are one decision, and only the copies shown get its answer", async () => {
+  const { hermes, turns } = fakeHermes();
+  const now = { at: Date.UTC(2026, 11, 3, 9) };
+  const company = desk(hermes, now);
+  const mail = async (letter: string, to: string, body = "We open on Monday.") => {
+    now.at += 1_000;
+    const { id } = await company.holdSend("ada", {
+      tool: "mcp__mail__send_email",
+      args: { to, subject: "News", body },
+      digest: letter.repeat(64),
+    });
+    return String(id);
+  };
+  const first = await mail("1", "a@example.com");
+  const second = await mail("2", "b@example.com");
+  const other = await mail("3", "c@example.com", "Another text.");
+  const waiting = (await listWaiting(store.db, null)).decisions.filter(({ id }) =>
+    [first, second, other].includes(id),
+  );
+  assert.deepEqual(waiting.map(({ id }) => id).toSorted(), [first, other].toSorted());
+  assert.deepEqual(waiting.find(({ id }) => id === first)?.copies, [
+    { id: first, to: "a@example.com" },
+    { id: second, to: "b@example.com" },
+  ]);
+  assert.equal(waiting.find(({ id }) => id === other)?.copies, null);
+
+  // A copy that came after the screen was drawn keeps waiting.
+  const late = await mail("4", "d@example.com");
+  await company.answer(
+    { kind: "person", id: "u1" },
+    { id: first, choice: "send", copies: [second, other] },
+  );
+  await company.idle();
+  assert.equal((await rowOf(second)).choice, "send");
+  assert.ok((await rowOf(second)).deliveredAt, "one turn brings both");
+  assert.equal((await rowOf(late)).status, "pending");
+  assert.equal((await rowOf(other)).status, "pending", "another message is no copy");
+  const told = turns.filter(({ text }) => text.includes("held drafts of the same message"));
+  assert.equal(told.length, 1);
+  assert.match(told[0]?.text ?? "", /a@example\.com[\s\S]*b@example\.com/);
+  assert.equal(await mail("2", "b@example.com"), second, "the answered copy goes out");
+});
+
 test("another command near a held one in time does not take its draft", async () => {
   const { hermes } = fakeHermes();
   const now = { at: Date.UTC(2026, 11, 2, 9) };

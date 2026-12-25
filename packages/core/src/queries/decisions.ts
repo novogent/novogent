@@ -26,6 +26,7 @@ import {
 import { useApi } from "./api.ts";
 import { NAMELESS_BOT, useSayBot } from "./bot-name.ts";
 import { refreshDecisionLists } from "./company-live.ts";
+import { drawnAction } from "./held-action.ts";
 
 /** A Bot's name by its company ID; a Bot that is gone reads as unknown and no ID as nothing. */
 export type NameOfBot = (id: string | null) => string;
@@ -142,13 +143,26 @@ export function useDecisionText({ botName, me }: { botName: NameOfBot; me: strin
       const name = view.data?.field;
       return name === "approvalMode" ? t("company.changes.fields.approvalMode") : "";
     };
+    // A draft is named by what it makes, and the copies of one message by how many people get it.
+    const draftTitle = (view: DecisionView): string => {
+      const action = drawnAction(view);
+      const to = view.title ?? "";
+      if (view.copies)
+        return t(`company.decisions.draft.copies.${action?.kind === "mail" ? "mail" : "message"}`, {
+          count: view.copies.length,
+        });
+      if (action?.kind === "mail") return t("company.decisions.draft.mailTitle", { to });
+      if (action?.kind === "invitation" && action.title)
+        return t("company.decisions.draft.invitationTitle", { title: action.title });
+      return t("company.decisions.draft.title", { to });
+    };
     const title = (view: DecisionView): string =>
       view.kind === "rule"
         ? t(`rules.decision.title.${ruleChange(view)?.kind ?? "changed"}`, {
             title: view.title ?? "",
           })
         : view.kind === "draft"
-          ? t("company.decisions.draft.title", { to: view.title ?? "" })
+          ? draftTitle(view)
           : view.kind === "takeover"
             ? (view.title ?? t("steps.takeover.done"))
             : view.kind === "review"
@@ -162,20 +176,25 @@ export function useDecisionText({ botName, me }: { botName: NameOfBot; me: strin
     const option = (view: DecisionView, id: string | null): string | null =>
       id === FROM_NOW_ON && lastingOf(view) && !holdsAction(view)
         ? t("company.decisions.lasting.always", { option: optionLabel(view, id) ?? "" })
-        : view.kind === "draft" && (id === "send" || id === FROM_NOW_ON || id === "cancel")
-          ? t(`company.decisions.draft.${id}`)
-          : view.kind === "takeover" && (id === "done" || id === "declined")
-            ? t(`company.decisions.takeover.${id}`)
-            : holdsAction(view) && (id === "allow" || id === FROM_NOW_ON || id === "decline")
-              ? t(`company.decisions.ownerAction.${id}`)
-              : view.kind === "rule" &&
-                  (id === "keep" ||
-                    id === "undo" ||
-                    id === "edit" ||
-                    id === "accept" ||
-                    id === "decline")
-                ? t(`rules.decision.option.${id}`)
-                : optionLabel(view, id);
+        : view.copies && id === "send"
+          ? t(
+              `company.decisions.draft.sendCopies.${drawnAction(view)?.kind === "mail" ? "mail" : "message"}`,
+              { count: view.copies.length },
+            )
+          : view.kind === "draft" && (id === "send" || id === FROM_NOW_ON || id === "cancel")
+            ? t(`company.decisions.draft.${id}`)
+            : view.kind === "takeover" && (id === "done" || id === "declined")
+              ? t(`company.decisions.takeover.${id}`)
+              : holdsAction(view) && (id === "allow" || id === FROM_NOW_ON || id === "decline")
+                ? t(`company.decisions.ownerAction.${id}`)
+                : view.kind === "rule" &&
+                    (id === "keep" ||
+                      id === "undo" ||
+                      id === "edit" ||
+                      id === "accept" ||
+                      id === "decline")
+                  ? t(`rules.decision.option.${id}`)
+                  : optionLabel(view, id);
     /** What was decided: the chosen option, or the person's own words where they picked none. */
     const chosenIn = (view: DecisionView): string | null =>
       answeredInOwnWords(view) ? view.note : option(view, view.choice);
@@ -535,16 +554,20 @@ export function useStandingChoice(view: DecisionView): string | null {
  * `ruleError` words why a rule could not be kept.
  */
 export function useAnswerDecision(
-  view: Pick<DecisionView, "id">,
+  view: Pick<DecisionView, "id"> & Partial<Pick<DecisionView, "copies">>,
   { botName, ruleError }: { botName: NameOfBot; ruleError: (error: unknown) => string },
 ) {
   const { t } = useTranslation();
   const { client, orpc, tell } = useApi();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: { choice: string; note?: string; callShown?: true }) =>
-      client.company.answer({ id: view.id, ...input }),
+    mutationFn: (input: { choice: string; note?: string; callShown?: true }) => {
+      const copies = view.copies?.map(({ id }) => id).filter((id) => id !== view.id);
+      return client.company.answer({ id: view.id, ...input, ...(copies ? { copies } : {}) });
+    },
     onSuccess: (answered) => {
+      if (view.copies)
+        void queryClient.invalidateQueries({ queryKey: orpc.company.decision.key() });
       queryClient.setQueryData(
         orpc.company.decision.queryKey({ input: { id: view.id } }),
         answered,

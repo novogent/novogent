@@ -65,6 +65,7 @@ export * from "./decisions.ts";
 export * from "./decisions-review.ts";
 export * from "./decisions-rule.ts";
 export * from "./decisions-takeover.ts";
+export * from "./held-action.ts";
 export * from "./error-key.ts";
 export * from "./failures.ts";
 export * from "./files.ts";

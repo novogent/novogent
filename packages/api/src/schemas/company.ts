@@ -822,6 +822,11 @@ export const decisionViewSchema = z.object({
   createdAt: z.number(),
   /** A review's options with their verdicts; null for every other kind. */
   review: z.array(reviewItemSchema).nullable(),
+  /**
+   * The waiting drafts that send the same message, this one included and the oldest first, by whom
+   * each goes to; null for a decision that stands alone. A list holds the oldest of them.
+   */
+  copies: z.array(z.object({ id: z.string(), to: z.string() })).nullable(),
 });
 export type DecisionView = z.infer<typeof decisionViewSchema>;
 
@@ -917,6 +922,13 @@ export const answerInputSchema = z.object({
     .optional()
     .describe(
       `The screen showed the whole call or message; needed to allow an owner's action and for "${FROM_NOW_ON}".`,
+    ),
+  copies: z
+    .array(z.string().min(1).max(64))
+    .max(200)
+    .optional()
+    .describe(
+      "The other drafts of the same message shown with this one, which get the same answer.",
     ),
 });
 

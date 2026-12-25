@@ -88,6 +88,7 @@ import {
 } from "./standing-permissions";
 import { quoted } from "./turn";
 import { foldText } from "../schemas/fold-text";
+import { copyKeyOf } from "../schemas/held-action";
 import { writtenOut } from "../schemas/written-out";
 import { ruleChangeSchema } from "../schemas/rules";
 import { answerRuleIn, ruleDesk, type RuleEffects } from "./rules";
@@ -447,8 +448,43 @@ function detailOf(row: Row): string | null {
   return action ? [ownerActionText(action), row.detail].filter(Boolean).join("\n\n") : row.detail;
 }
 
+/** What the waiting drafts of one message to several people share; null for any other decision. */
+function copyGroup(row: Pick<Row, "kind" | "status" | "botId" | "topic" | "forUser" | "data">) {
+  if (row.kind !== "draft" || row.status !== "pending") return null;
+  const key = copyKeyOf(row.data);
+  return key && JSON.stringify([row.botId, row.topic, row.forUser, key]);
+}
+
+/** The waiting drafts of each message that several people get, the oldest first. */
+async function copiesOf(db: Reader, rows: Row[]): Promise<Map<string, Row[]>> {
+  const bots = new Set(rows.flatMap((row) => (copyGroup(row) && row.botId ? [row.botId] : [])));
+  const groups = new Map<string, Row[]>();
+  if (bots.size === 0) return groups;
+  const waiting = await db
+    .select()
+    .from(decision)
+    .where(
+      and(
+        eq(decision.kind, "draft"),
+        eq(decision.status, "pending"),
+        inArray(decision.botId, [...bots]),
+      ),
+    )
+    .orderBy(asc(decision.createdAt), asc(decision.id));
+  for (const row of waiting) {
+    const group = copyGroup(row);
+    if (group) groups.set(group, [...(groups.get(group) ?? []), row]);
+  }
+  return groups;
+}
+
 async function viewsOf(db: Reader, rows: Row[]): Promise<DecisionView[]> {
   const work = await tasksOf(db, rows);
+  const copies = await copiesOf(db, rows);
+  const copiesIn = (row: Row): DecisionView["copies"] => {
+    const group = copies.get(copyGroup(row) ?? "") ?? [];
+    return group.length > 1 ? group.map(({ id, title }) => ({ id, to: title ?? "" })) : null;
+  };
   const people = await namesOf(
     db,
     rows.flatMap((row) => [
@@ -493,6 +529,7 @@ async function viewsOf(db: Reader, rows: Row[]): Promise<DecisionView[]> {
     delivered: row.deliveredAt !== null,
     createdAt: row.createdAt.getTime(),
     review: reviewOf(row),
+    copies: copiesIn(row),
   }));
 }
 
@@ -634,7 +671,8 @@ export async function listDecisions(
 
 /**
  * Every decision waiting for a person, newest first. It is not paged: each one is the person's to
- * answer, so a list or a count that left some out would hide work that waits.
+ * answer, so a list or a count that left some out would hide work that waits. The copies of one
+ * message are one decision, which the oldest of them stands for and names.
  */
 export async function listWaiting(
   db: Reader,
@@ -645,7 +683,8 @@ export async function listWaiting(
     .from(decision)
     .where(and(eq(decision.status, "pending"), inScope(scope)))
     .orderBy(desc(decision.createdAt), desc(decision.id));
-  return { decisions: await viewsOf(db, rows) };
+  const views = await viewsOf(db, rows);
+  return { decisions: views.filter(({ id, copies }) => !copies || copies[0]?.id === id) };
 }
 
 /** How far apart in time an escalate step and the escalation it recorded may be. */
@@ -954,6 +993,8 @@ function turnText(
   original: Row | null,
   settler: string | null,
   outcome: string | null,
+  /** The other drafts of the same message, answered with this one. */
+  copies: Row[] = [],
 ): string {
   const mark = decisionMark(row.id);
   const who = settler ?? "A person";
@@ -984,11 +1025,23 @@ function turnText(
     const tool = typeof row.data?.tool === "string" ? row.data.tool : "the tool";
     // The arguments are spelled out because a Bot may hold several drafts to the same peer.
     const args = argumentsText(row.data?.args ?? {});
+    const all = copies.length + 1;
+    const lines = [args, ...copies.map((copy) => argumentsText(copy.data?.args ?? {}))].join("\n");
     if (gaveStanding(row))
-      return `${mark}\n${who} sent your held draft to ${title} and allowed you to send with ${waysText(row)} from now on.${said} ${LASTS} Each send is recorded. Call ${tool} again now with exactly these arguments, so that this one goes out:\n${args}`;
-    return row.choice === "send"
-      ? `${mark}\n${who} sent your held draft to ${title}.${said} Call ${tool} again now with exactly these arguments, and that one call goes out; any change makes it wait as a new draft:\n${args}`
-      : `${mark}\n${who} cancelled your held draft to ${title}.${said} Do not send it, and carry on without it.`;
+      return `${mark}\n${who} sent your held draft to ${title} and allowed you to send with ${waysText(row)} from now on.${said} ${LASTS} Each send is recorded. ${
+        copies.length > 0
+          ? `Call ${tool} again now ${all} times, once with exactly the arguments of each line, so that every copy goes out:\n${lines}`
+          : `Call ${tool} again now with exactly these arguments, so that this one goes out:\n${args}`
+      }`;
+    if (row.choice === "send")
+      return copies.length > 0
+        ? `${mark}\n${who} sent your ${all} held drafts of the same message.${said} Call ${tool} again now ${all} times, once with exactly the arguments of each line, and those calls go out; any change makes one wait as a new draft:\n${lines}`
+        : `${mark}\n${who} sent your held draft to ${title}.${said} Call ${tool} again now with exactly these arguments, and that one call goes out; any change makes it wait as a new draft:\n${args}`;
+    return `${mark}\n${who} cancelled your held draft to ${title}${copies.length > 0 ? ` and the ${copies.length} other copies of it` : ""}.${said} ${
+      row.note
+        ? "Do not send it as it stands. If the note asks for a change, make it and send the corrected message, which waits as a new draft; else carry on without it."
+        : "Do not send it, and carry on without it."
+    }`;
   }
   if (row.kind === "takeover") {
     // Hermes tells a Bot nothing when its computer comes back, so this turn is how it learns.
@@ -1535,22 +1588,28 @@ export class DecisionDesk extends CompanyDesk {
         }
         const { to, words } = draftOf(held.tool, held.args);
         const id = newId();
-        await tx.insert(decision).values({
-          id,
-          kind: "draft",
-          topic,
-          forUser,
-          actorKind: "bot",
-          actorId: profile,
-          botId: profile,
-          title: to,
-          detail: words,
-          options: draftOptions(ways.length > 0),
-          createdAt: now,
-          ...(goes ? sentNow : { status: "pending", data: { ...data, released: false } }),
-        });
+        const [made] = await tx
+          .insert(decision)
+          .values({
+            id,
+            kind: "draft",
+            topic,
+            forUser,
+            actorKind: "bot",
+            actorId: profile,
+            botId: profile,
+            title: to,
+            detail: words,
+            options: draftOptions(ways.length > 0),
+            createdAt: now,
+            ...(goes ? sentNow : { status: "pending", data: { ...data, released: false } }),
+          })
+          .returning();
         if (goes) return { release: true as const, id };
-        return { release: false as const, id, fresh: true };
+        // People were told of the first copy of a message, and the others join its decision.
+        const group = made && copyGroup(made);
+        const copy = group ? ((await copiesOf(tx, [made])).get(group) ?? []).length > 1 : false;
+        return { release: false as const, id, fresh: !copy };
       },
       { behavior: "immediate" },
     );
@@ -1845,6 +1904,8 @@ export class DecisionDesk extends CompanyDesk {
       via?: "app" | "notification";
       /** The screen it was given on showed the whole call an owner's action holds. */
       callShown?: true;
+      /** The other drafts of the same message that the screen showed with this one. */
+      copies?: string[];
     },
     owner = false,
     registration?: { device: string; sessionId: string | undefined },
@@ -1852,6 +1913,7 @@ export class DecisionDesk extends CompanyDesk {
     userId: string | null = actor.kind === "person" ? actor.id : null,
   ): Promise<DecisionView> {
     let effects: RuleEffects = { opened: null, settled: [] };
+    let copies: string[] = [];
     const view = await this.settle(
       actor,
       input.id,
@@ -1898,6 +1960,27 @@ export class DecisionDesk extends CompanyDesk {
               : labelOf(row, input.choice) !== null;
         if (!allowed) throw new BadChoice(input.choice);
         const answer = { choice: input.choice, note: input.note || null };
+        if (input.copies?.length) {
+          // Only what still waits and is this same message; the rest were answered meanwhile.
+          const group = (await copiesOf(tx, [row])).get(copyGroup(row) ?? "") ?? [];
+          const shown = new Set(input.copies);
+          for (const copy of group.filter(({ id }) => id !== row.id && shown.has(id))) {
+            await tx
+              .update(decision)
+              .set({
+                ...answer,
+                // The permission is the answer to one of them, so taking it back ends it whole.
+                choice: sends ? "send" : input.choice,
+                status: "settled",
+                settledByKind: actor.kind,
+                settledBy: actor.id,
+                settledAt: new Date(this.now()),
+                data: { ...copy.data, ...settledFor(actor, userId), copyOf: row.id },
+              })
+              .where(eq(decision.id, copy.id));
+            copies.push(copy.id);
+          }
+        }
         if (row.kind !== "rule")
           return actor.kind === "bot"
             ? { ...answer, data: { ...row.data, ...settledFor(actor, userId) } }
@@ -1908,6 +1991,7 @@ export class DecisionDesk extends CompanyDesk {
       },
       registration,
     );
+    for (const id of copies) this.afterSettled(id);
     if (view.kind === "rule") {
       ruleDesk(this.db).settled();
       this.ruleChanged(effects);
@@ -2352,6 +2436,23 @@ export class DecisionDesk extends CompanyDesk {
     if (this.stopped) return;
     const [row] = await this.db.select().from(decision).where(eq(decision.id, id)).limit(1);
     if (!row || row.deliveredAt || row.status !== "settled" || !row.botId) return;
+    // The turn that brings the draft it was answered with names this copy too.
+    if (typeof row.data?.copyOf === "string") return;
+    const copies =
+      row.kind === "draft"
+        ? await this.db
+            .select()
+            .from(decision)
+            .where(
+              and(
+                eq(decision.botId, row.botId),
+                eq(decision.kind, "draft"),
+                isNull(decision.deliveredAt),
+                sql`json_extract(${decision.data}, '$.copyOf') = ${row.id}`,
+              ),
+            )
+            .orderBy(asc(decision.createdAt), asc(decision.id))
+        : [];
     const [original] = row.reverses
       ? await this.db.select().from(decision).where(eq(decision.id, row.reverses)).limit(1)
       : [];
@@ -2415,7 +2516,7 @@ export class DecisionDesk extends CompanyDesk {
     if (chat)
       await hub.send(
         row.botId,
-        turnText(row, original ?? null, who, outcome),
+        turnText(row, original ?? null, who, outcome, copies),
         chat.by,
         chat.topic,
         row.id,
@@ -2423,7 +2524,7 @@ export class DecisionDesk extends CompanyDesk {
     await this.db
       .update(decision)
       .set({ deliveredAt: new Date(this.now()) })
-      .where(eq(decision.id, row.id));
+      .where(inArray(decision.id, [row.id, ...copies.map(({ id }) => id)]));
     this.changed();
   }
 

@@ -307,6 +307,8 @@ test("a held send waits as a draft; a cancelled one never goes out and a sent on
   const held = await waitingDraft(stack, cookies, first);
   await expect(card(page, held.id)).toHaveAttribute("data-state", "waiting", { timeout: 30_000 });
   await expect(card(page, held.id).locator('button[name="answer"]')).toHaveCount(2);
+  // It is drawn as the message it is: who gets it, then its words.
+  await expect(card(page, held.id).locator('[data-held="message"] dd')).toHaveText("partner");
   await expect(card(page, held.id).locator("blockquote")).toHaveText(first);
   // The server's words reach the Bot through the plugin, not the plugin's own fallback.
   await expect(log(page).locator("article").last()).toContainText("Held as a draft for a person");
@@ -386,7 +388,10 @@ test("a held send waits as a draft; a cancelled one never goes out and a sent on
     await each.goto("/company");
     await expect(inHub(each)).toHaveAttribute("data-state", "waiting", { timeout: 60_000 });
   });
+  // Cancel asks what should change, and nothing written only cancels.
   await inHub(page).locator('button[name="answer"][value="cancel"]').click();
+  await expect(inHub(page).locator('textarea[name="draft-change"]')).toBeFocused();
+  await inHub(page).locator('button[name="cancel-draft"]').click();
   await expect(toast(page).last()).toBeVisible({ timeout: 30_000 });
   await expect(inHub(page)).toHaveCount(0, { timeout: 30_000 });
   if (wide) await page.setViewportSize(wide);

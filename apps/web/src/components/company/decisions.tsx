@@ -52,6 +52,7 @@ import { useBotRights } from "@/components/bot-page/rights";
 import { Markdown } from "@/components/chat/markdown";
 // The open decision draws these two kinds with their own cards, which read this file's words in
 // turn; the cycle is safe because neither side touches the other while its module loads.
+import { HeldActionView } from "@/components/company/held-action";
 import { ReviewCard } from "@/components/company/review-card";
 import { TakeoverCard } from "@/components/company/takeover-card";
 import { RuleChangeText } from "@/components/company/rule-change";
@@ -350,7 +351,13 @@ export function DecisionDetail({ view, titled = true }: { view: DecisionView; ti
     );
 
   const reason =
-    view.kind === "reversal" ? (answeredInOwnWords(view) ? null : view.note) : view.detail;
+    view.kind === "reversal"
+      ? answeredInOwnWords(view)
+        ? null
+        : view.note
+      : view.kind === "draft"
+        ? null
+        : view.detail;
   return (
     <article
       {...(titled ? { "aria-labelledby": titleId } : { "aria-label": title })}
@@ -358,6 +365,7 @@ export function DecisionDetail({ view, titled = true }: { view: DecisionView; ti
     >
       <Plate view={view} title={titled ? <PlateTitle id={titleId}>{title}</PlateTitle> : null} />
       <RuleChangeText view={view} className="mx-3" />
+      {view.kind === "draft" ? <HeldActionView view={view} className="mx-3" /> : null}
       {reason ? (
         <section aria-labelledby={reasonId} className="px-3">
           <h3 id={reasonId} className={DETAIL_HEADING}>
@@ -626,6 +634,64 @@ function OwnAnswer({
 }
 
 /**
+ * What should change, asked after Cancel on a held draft: the words go to the Bot, which may send a
+ * corrected version that waits again. Left empty, the draft is only cancelled.
+ */
+function CancelDraft({
+  bot,
+  busy,
+  onCancel,
+  onBack,
+}: {
+  bot: string;
+  busy: boolean;
+  onCancel: (note?: string) => void;
+  onBack: () => void;
+}) {
+  const { t } = useTranslation();
+  const [words, setWords] = useState("");
+  const note = words.trim();
+  return (
+    <form
+      data-cancel-draft
+      className="flex flex-col gap-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!busy) onCancel(note || undefined);
+      }}
+    >
+      <Field
+        label={t("company.decisions.draft.change.label")}
+        hint={t("company.decisions.draft.change.hint", { bot })}
+      >
+        {({ id, describedBy }) => (
+          <Textarea
+            id={id}
+            aria-describedby={describedBy}
+            name="draft-change"
+            autoFocus
+            rows={2}
+            maxLength={1000}
+            value={words}
+            onChange={(event) => setWords(event.target.value)}
+          />
+        )}
+      </Field>
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button disabled={busy} onClick={onBack}>
+          {t("company.decisions.own.back")}
+        </Button>
+        <Button variant="primary" type="submit" name="cancel-draft" busy={busy}>
+          {note
+            ? t("company.decisions.draft.change.send", { bot })
+            : t("company.decisions.draft.change.only")}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/**
  * The answer while a decision waits: its options, the recommended one in the ink. An escalation
  * also takes the person's own words; the other kinds take a note that goes with the option.
  */
@@ -635,9 +701,24 @@ function Answer({ view, bot }: { view: DecisionView; bot: string }) {
   const answer = useAnswer(view);
   const [note, setNote] = useState("");
   const [writing, setWriting] = useState<boolean | null>(null);
+  const [cancelling, setCancelling] = useState(false);
   const headId = useId();
   const ownersOnly = useOwnersOnly(view);
   const options = useOffered(view);
+  if (cancelling)
+    return (
+      <section aria-labelledby={headId} className="flex flex-col gap-2 px-3">
+        <h3 id={headId} className={cn(DETAIL_HEADING, "mb-0.5")}>
+          {t("company.decisions.answer")}
+        </h3>
+        <CancelDraft
+          bot={bot}
+          busy={answer.isPending}
+          onCancel={(note) => answer.mutate({ choice: "cancel", ...(note ? { note } : {}) })}
+          onBack={() => setCancelling(false)}
+        />
+      </section>
+    );
   if (writing)
     return (
       <section aria-labelledby={headId} className="flex flex-col gap-2 px-3">
@@ -688,14 +769,16 @@ function Answer({ view, bot }: { view: DecisionView; bot: string }) {
               disabled={answer.isPending || ownersOnly}
               aria-describedby={option.id === FROM_NOW_ON ? "from-now-on" : undefined}
               onClick={() =>
-                answer.mutate({
-                  choice: option.id,
-                  ...(note.trim() ? { note } : {}),
-                  // `DecisionDetail` prints the call or the message above these buttons.
-                  ...(option.id === FROM_NOW_ON || (holdsAction(view) && option.id === "allow")
-                    ? { callShown: true as const }
-                    : {}),
-                })
+                view.kind === "draft" && option.id === "cancel" && !note.trim()
+                  ? setCancelling(true)
+                  : answer.mutate({
+                      choice: option.id,
+                      ...(note.trim() ? { note } : {}),
+                      // `DecisionDetail` prints the call or the message above these buttons.
+                      ...(option.id === FROM_NOW_ON || (holdsAction(view) && option.id === "allow")
+                        ? { callShown: true as const }
+                        : {}),
+                    })
               }
               className={cn(
                 "pressable flex min-h-12 items-center gap-2.5 rounded-full py-1.5 ps-4.5 pe-1.5 text-start disabled:opacity-50",
@@ -958,7 +1041,7 @@ function Reverse({ view, bot }: { view: DecisionView; bot: string }) {
 }
 
 /** Answers an escalation as the signed-in person. */
-const useAnswer = (view: Pick<DecisionView, "id">) =>
+const useAnswer = (view: Pick<DecisionView, "id"> & Partial<Pick<DecisionView, "copies">>) =>
   useAnswerDecision(view, { botName: useBotNames(), ruleError: useRuleError() });
 
 /**
@@ -1032,13 +1115,34 @@ export function EscalationCard({
   const { t } = useTranslation();
   const words = useDecisionWords();
   const view = useDecisionCard(decisionId, initial);
-  const answer = useAnswer({ id: decisionId });
+  const answer = useAnswer(view ?? { id: decisionId });
   const waiting = view?.status === "pending";
   const [writing, setWriting] = useState<boolean | null>(null);
+  const [cancelling, setCancelling] = useState(false);
   // A request for the owner shows its options to everyone, and only the owner can pick one.
   const ownersOnly = useOwnersOnly(view);
   const offered = useOffered(view);
   const heading = view ? words.title(view) : (title ?? t("company.decisions.detailTitle"));
+  const first = view?.copies?.[0]?.id;
+
+  // The copies of one message are answered on the card of the first of them.
+  if (first && first !== decisionId)
+    return (
+      <p
+        data-event="draft"
+        data-decision={decisionId}
+        data-copy-of={first}
+        className="max-w-full px-3 text-footnote text-ink-2"
+      >
+        <Link
+          to="/company/decisions/$decisionId"
+          params={{ decisionId: first }}
+          className="flex min-h-11 items-center break-words hover:underline"
+        >
+          {t("company.decisions.draft.copyOf", { to: view?.title ?? "" })}
+        </Link>
+      </p>
+    );
 
   return (
     <section
@@ -1056,11 +1160,7 @@ export function EscalationCard({
         decisionId={decisionId}
       />
       {view ? <RuleChangeText view={view} className="mt-3" /> : null}
-      {view?.kind === "draft" && view.detail ? (
-        <blockquote className="mt-3 rounded-lg bg-fill-2 px-3 py-2 text-subhead text-pretty break-words whitespace-pre-wrap select-text">
-          {view.detail}
-        </blockquote>
-      ) : null}
+      {view?.kind === "draft" ? <HeldActionView view={view} className="mt-3" /> : null}
       {view && waiting ? (
         <div className="mt-3 space-y-2">
           {writing ? (
@@ -1069,6 +1169,13 @@ export function EscalationCard({
               busy={answer.isPending}
               onSend={(said) => answer.mutate({ choice: OWN_ANSWER, note: said })}
               onCancel={() => setWriting(false)}
+            />
+          ) : cancelling ? (
+            <CancelDraft
+              bot={words.botName(view.bot)}
+              busy={answer.isPending}
+              onCancel={(note) => answer.mutate({ choice: "cancel", ...(note ? { note } : {}) })}
+              onBack={() => setCancelling(false)}
             />
           ) : holdsAction(view) ? null : (
             <div
@@ -1086,7 +1193,11 @@ export function EscalationCard({
                     name="answer"
                     value={option.id}
                     disabled={answer.isPending || ownersOnly}
-                    onClick={() => answer.mutate({ choice: option.id })}
+                    onClick={() =>
+                      view.kind === "draft" && option.id === "cancel"
+                        ? setCancelling(true)
+                        : answer.mutate({ choice: option.id })
+                    }
                     className={WRAPPING_BUTTON}
                   >
                     {words.option(view, option.id) ?? option.label}
