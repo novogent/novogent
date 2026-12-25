@@ -13,6 +13,7 @@ import { inSentences } from "../notifications/notes.ts";
 import type { BotChat } from "../react/use-bot-chat.ts";
 import { putAnswered, useAnsweredCall, useTalking } from "../voice/answered.ts";
 import { CallSounds } from "../voice/cues.ts";
+import { openWork } from "../voice/jobs.ts";
 import type { LiveLine } from "../voice/live/line.ts";
 import { LIVE_ENGINES } from "../voice/live/voice-live-engines.ts";
 import { LiveCall, LiveFailed, liveHistory } from "../voice/live-call.ts";
@@ -25,6 +26,7 @@ import { useCall, type LiveHearing } from "../voice/use-call.ts";
 import { VoicePlayer } from "../voice/voice-player.ts";
 import { VoiceWire } from "../voice/voice-wire.ts";
 import { useApi } from "./api.ts";
+import { cardTarget } from "./board.ts";
 
 /** A live voice hears the turn itself: there is nothing for the call to hear live. */
 const NO_HEARING: LiveHearing = {
@@ -32,6 +34,22 @@ const NO_HEARING: LiveHearing = {
   end: () => Promise.resolve(null),
   drop: () => undefined,
 };
+
+/** The Bot's open tasks and decisions this person may see, in the words a call carries them in. */
+function useOpenWork(botId: string, enabled: boolean): string {
+  const { orpc } = useApi();
+  const reading = { enabled, staleTime: 60_000, meta: { ownErrorState: true } };
+  const board = useQuery({ ...orpc.board.list.queryOptions(), ...reading }).data;
+  const waiting = useQuery({ ...orpc.company.waiting.queryOptions(), ...reading }).data;
+  return useMemo(() => {
+    if (!enabled) return "";
+    const cards = (board?.columns ?? []).flatMap((column) => column.cards);
+    return openWork(
+      cards.filter((card) => cardTarget(card) === botId),
+      (waiting?.decisions ?? []).filter((decision) => decision.bot === botId),
+    );
+  }, [enabled, board, waiting, botId]);
+}
 
 /**
  * A call with one Bot in an app: the call itself (`useCall`), with a few soft cues, on one of two
@@ -65,7 +83,7 @@ export function useBotCall({
   onStart?: () => void;
 }) {
   const { t } = useTranslation();
-  const { client, orpc } = useApi();
+  const { client, orpc, tell } = useApi();
   const sounds = useRef<CallSounds | null>(null);
   const player = useRef<VoicePlayer | LiveCall | null>(null);
   const wire = useRef<VoiceWire | null>(null);
@@ -109,6 +127,10 @@ export function useBotCall({
   // Opening a WebSocket engine's session costs nothing, so it is ready before the call starts.
   useEffect(() => prewarm(), [engine, line, historyKey]);
 
+  const [talking, setTalking] = useState(false);
+  // In a shared topic the others read what the Bot says, so it is told nothing only this person sees.
+  const work = useOpenWork(botId, talking && chat.audience === null);
+
   const call = useCall({
     client,
     botId,
@@ -120,7 +142,9 @@ export function useBotCall({
       stillThere: t("call.stillThere"),
       stillWorking: t("call.stillWorking"),
       stillWaiting: t("call.stillWaiting"),
+      restInChat: t("call.jobs.restInChat"),
     },
+    work,
     language,
     makeEar: (events) => liveCall.current?.ear(events) ?? new MicEar(events, platform),
     makeMouth: (disconnected) => {
@@ -179,6 +203,7 @@ export function useBotCall({
 
   // An answered call waits for the line it runs on; the Bot opens by saying why it called.
   useTalking(call.open);
+  useEffect(() => setTalking(call.open), [call.open]);
   useAnsweredCall(botId, topic, !status.isPending && !call.open, ({ why }) => {
     const say: CallTranslate = (key, values) => t(key, values ?? {});
     start(inSentences(callReason(why, say)));
@@ -224,6 +249,11 @@ export function useBotCall({
     if (liveCall.current) restart();
     else askAgain();
   }, [restart, askAgain]);
+  const { stopHelper } = chat;
+  const stopJob = useCallback(
+    (id: string) => stopHelper(id).catch(() => tell({ text: t("chat.helpers.stopFailed") })),
+    [stopHelper, tell, t],
+  );
   const leaveLive = useCallback(() => {
     leftLive.current = true;
     setTurnByTurn(true);
@@ -240,6 +270,8 @@ export function useBotCall({
     live,
     /** The last call in this chat ended because nobody spoke. */
     forgotten: forgotten === place,
+    /** Stops one of the call's jobs; the others go on. */
+    stopJob,
     turnByTurn: leaveLive,
   };
 }

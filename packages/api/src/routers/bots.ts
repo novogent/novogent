@@ -582,7 +582,8 @@ export const botsRouter = {
     }),
 
   stop: protectedProcedure
-    .input(chatInput)
+    // With no reply running a stop ends the helpers still out; `turnOnly` leaves them at work.
+    .input(chatInput.extend({ turnOnly: z.boolean().optional() }))
     .output(z.object({ stopped: z.boolean() }))
     .handler(async ({ context, input }) => {
       const { botId, ...fields } = input;

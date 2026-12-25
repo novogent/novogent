@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import type { Helper } from "../chat.ts";
 import type { TimelineEntry } from "../chat/timeline.ts";
 import {
   liveVoiceContext,
@@ -87,6 +88,37 @@ test("the context holds what the Bot said on the call that no message holds", ()
   const context = voiceContext([], "en", { asked: "Are you still there?" });
   assert.match(context, /you just asked the person: Are you still there\?/);
   assert.doesNotMatch(voiceContext([], "en"), /asked the person/);
+});
+
+test("the context numbers the jobs under way as the screen does and tells how to stop one", () => {
+  const job = (id: string, goal: string): Helper => ({
+    id,
+    goal,
+    index: 0,
+    count: 1,
+    status: "running",
+    turnAt: 1,
+  });
+  const notes = {
+    jobs: [job("sa-1", "Find a hotel\nIn Izmir"), job("sa-2", "Compare the offers\nAll three")],
+    work: "x".repeat(700),
+    unfinished: "y".repeat(900),
+    untold: true,
+  };
+  const exchange = Array.from({ length: 40 }, () => ({
+    who: "person" as const,
+    text: "z".repeat(500),
+  }));
+  for (const context of [
+    voiceContext([you("z".repeat(9000))], "tr", notes),
+    liveVoiceContext(exchange, "forget it", notes),
+  ]) {
+    assert.match(context, /2\. "Compare the offers" \(subagent_id sa-2\)/);
+    assert.match(context, /Tell it after your answer/);
+    assert.ok(context.length <= VOICE_CONTEXT_CHARS);
+    assert.match(context, /User: z+/, "the conversation still fits");
+  }
+  assert.doesNotMatch(voiceContext([], "tr"), /subagent_id/);
 });
 
 test("a live voice's turn carries what was said on the call and the request it restated", () => {

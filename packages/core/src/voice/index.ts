@@ -4,6 +4,7 @@ export * from "./call.ts";
 export * from "./context.ts";
 export * from "./cues.ts";
 export * from "./halo.ts";
+export * from "./jobs.ts";
 export * from "./live-call.ts";
 export type { LiveLine } from "./live/line.ts";
 export { resampleLinear } from "./live/live-pcm.ts";

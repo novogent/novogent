@@ -47,7 +47,7 @@ export const messageAction = z.discriminatedUnion("op", [
   delivery
     .pick({ topic: true, clientId: true, author: true, text: true })
     .extend({ op: z.literal("resend"), rowId: z.int().nonnegative() }),
-  z.strictObject({ op: z.literal("stop"), topic }),
+  z.strictObject({ op: z.literal("stop"), topic, turnOnly: z.boolean().optional() }),
   z.strictObject({
     op: z.literal("withdraw"),
     topic,
@@ -432,7 +432,7 @@ async function performMessage(
     }
     case "stop": {
       // Hermes's interrupt ends a turn; helpers that outlived theirs are stopped one by one.
-      const helpers = live.running ? [] : live.helpersOut();
+      const helpers = live.running || input.turnOnly ? [] : live.helpersOut();
       for (const ask of live.openAsks())
         await bot.respond(ask.id, { kind: "dismiss" }).catch(() => false);
       await bot.interrupt(topic);

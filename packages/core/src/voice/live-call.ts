@@ -131,6 +131,7 @@ export class LiveCall implements CallMouth {
   }
 
   stop(): void {
+    this.relaying = false;
     this.transport.dropQueuedSpeech?.();
   }
 
@@ -143,10 +144,6 @@ export class LiveCall implements CallMouth {
 
   private handOver(context: LiveTranscriptFragment[], options?: VoiceLiveDelegationOptions): void {
     const action = options?.action ?? "ask";
-    if (action === "cancel") {
-      this.events?.cancel();
-      return;
-    }
     if (action === "aside") return;
     const fresh = context.filter((f) => f.speaker === "user" && f.startMs >= this.handedUpTo);
     this.handedUpTo = Math.max(this.handedUpTo, ...context.map((f) => f.endMs + 1));
@@ -157,7 +154,8 @@ export class LiveCall implements CallMouth {
     const exchange = this.exchange.flatMap((line) =>
       squash(line.text) ? [{ who: line.who, text: squash(line.text) }] : [],
     );
-    if (text) this.events?.words(text, exchange, options?.request);
+    if (action === "cancel") this.events?.cancel(text, exchange);
+    else if (text) this.events?.words(text, exchange, options?.request);
   }
 
   private heard(fragment: LiveTranscriptFragment): void {

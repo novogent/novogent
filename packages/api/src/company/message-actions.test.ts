@@ -101,6 +101,11 @@ test("a stop ends the reply being written, and the helpers still out once no rep
   assert.deepEqual(did, ["interrupt"]);
   tell({ type: "turn.complete", status: "complete", text: "Sent" });
   did.length = 0;
+  // A call stops only the reply it talks over, even one that just ended; its jobs go on.
+  const turnOnly = { op: "stop", topic: "t1", turnOnly: true } as const;
+  await executeMessage(hub, "ada", turnOnly, randomUUID());
+  assert.deepEqual(did, ["interrupt"]);
+  did.length = 0;
   await stop();
   assert.deepEqual(did, ["interrupt", "interrupt h1"]);
   // Hermes wakes the Bot with what the stopped helpers had; it does not start over.

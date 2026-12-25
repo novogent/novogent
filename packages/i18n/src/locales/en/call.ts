@@ -22,6 +22,11 @@ export const call = {
   stillWorking: "Good. I’m still working on it.",
   stillWaiting: "Good. I need you on the screen.",
   here: "I’m still here",
+  jobs: {
+    title: "Working on",
+    stop: "Stop {{name}}",
+    restInChat: "The rest is in the chat.",
+  },
   mute: "Mute",
   typeInstead: "Type instead",
   end: "End call",

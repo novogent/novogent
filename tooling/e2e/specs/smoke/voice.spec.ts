@@ -1,6 +1,6 @@
 import type { Page, Route, WebSocketRoute } from "@playwright/test";
 
-import { expectWritten } from "../../src/chat.ts";
+import { expectWritten, settleChat } from "../../src/chat.ts";
 import { signIn } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
 import { fakeMicLaunch, fakeMicRecording, pageMicrophone, wav } from "../../src/fake-mic.ts";
@@ -41,12 +41,18 @@ const answer = (route: Route, json: unknown) =>
  * recording, and every sentence comes back whole as the answered voice.
  */
 const speech = (socket: WebSocketRoute) => speaks(socket, SPOKEN);
-const speaks = (socket: WebSocketRoute, clip: Buffer) =>
+const speaks = (socket: WebSocketRoute, clip: Buffer, said: string[] = []) =>
   socket.onMessage((message) => {
     if (typeof message !== "string") return;
-    const frame = JSON.parse(message) as { type: string; turn?: number; id?: number };
+    const frame = JSON.parse(message) as {
+      type: string;
+      turn?: number;
+      id?: number;
+      text?: string;
+    };
     if (frame.type === "listen") socket.send(JSON.stringify({ type: "unheard", turn: frame.turn }));
     if (frame.type !== "say") return;
+    said.push(frame.text ?? "");
     socket.send(JSON.stringify({ type: "clip", id: frame.id, mime: "audio/wav" }));
     socket.send(clip);
     socket.send(JSON.stringify({ type: "said", id: frame.id }));
@@ -94,8 +100,8 @@ const callSurface = (page: Page) => page.locator("dialog[data-phase]");
 const dictate = (page: Page) => page.locator('[data-voice="dictate"]');
 const dictateDone = (page: Page) => page.locator('[data-voice="dictate-done"]');
 
-async function openChat(page: Page): Promise<void> {
-  await page.goto(`/bots/${fixtures.ada}`);
+async function openChat(page: Page, bot = fixtures.ada): Promise<void> {
+  await page.goto(`/bots/${bot}`);
   await expect(composer(page)).toBeVisible({ timeout: 60_000 });
   // A reply still running from another spec would hold the next turn.
   const live = page.getByRole("log").locator('article[aria-busy="true"]');
@@ -424,6 +430,47 @@ test("on a call the person's words go to the Bot as a spoken turn, its answer is
 
   unreached(info(), "call-bot-hangs-up", "the fake model never ends a reply with the hang-up mark");
   unreached(info(), "call-barge-in", "the fake microphone cannot talk over the Bot on cue");
+});
+
+test("long requests of a call go on as jobs: each shows by its name, can be stopped, and the result is said", async ({
+  page,
+}) => {
+  const said: string[] = [];
+  const ask = (scenario: string) =>
+    page.route(TRANSCRIBE, (route) =>
+      answer(route, { text: `Find dinner ideas [[scenario: ${scenario}]]` }),
+    );
+  await settleChat(page, fixtures.bora);
+  await page.route(STATUS, (route) => answer(route, READY));
+  await page.routeWebSocket(VOICE_SOCKET, (socket) => speaks(socket, BRIEF, said));
+  await openChat(page, fixtures.bora);
+  const surface = callSurface(page);
+  const hangUp = async () => {
+    await surface.locator('[data-call-control="end"]').click();
+    await expect(surface).toHaveCount(0);
+  };
+  await ask("helpers");
+  await page.locator("#chat-call").click();
+  await expect
+    .poll(() => said.join(" "), { timeout: 120_000, message: "the result comes back by voice" })
+    .toContain("Both helpers are back");
+  expect(said.join(" "), "the reply that sent them off was said too").toContain("two helpers off");
+  await hangUp();
+
+  await ask("helpers hold");
+  await page.locator("#chat-call").click();
+  const jobs = surface.locator("[data-call-job]");
+  await expect(jobs).toHaveCount(2, { timeout: 90_000 });
+  await expect(jobs.filter({ hasText: "Find three recipe ideas" })).toBeVisible();
+  await jobs.first().getByRole("button").click();
+  await expect(jobs, "the other one goes on").toHaveCount(1, { timeout: 30_000 });
+  await hangUp();
+  // Hanging up stops nothing: the job still runs in the chat, where it is stopped now.
+  const running = page.locator('[data-helper][data-status="running"]');
+  await expect(running).toHaveCount(1);
+  await running.locator("button:not([aria-expanded])").click();
+  await expect(running).toHaveCount(0, { timeout: 30_000 });
+  unreached(info(), "call-job-by-voice", "the fake model cannot tell which job words name");
 });
 
 test("a call nobody talks on asks once, stays for an answer, and else ends and says so in the chat", async ({

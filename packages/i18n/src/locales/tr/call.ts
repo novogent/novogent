@@ -24,6 +24,11 @@ export const call: Catalog["call"] = {
   stillWorking: "Tamam. Üzerinde çalışmaya devam ediyorum.",
   stillWaiting: "Tamam. Ekranda sana ihtiyacım var.",
   here: "Buradayım",
+  jobs: {
+    title: "Üzerinde çalıştıkları",
+    stop: "Durdur: {{name}}",
+    restInChat: "Gerisi sohbette.",
+  },
   mute: "Sessize al",
   typeInstead: "Yazarak devam et",
   end: "Aramayı bitir",

@@ -4,12 +4,13 @@ import {
   callClock,
   callStatusKey,
   isMicProblem,
+  jobName,
   type CallState,
 } from "@novogent/core";
 import { useVoiceStatus } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
-import { ChevronDown, Keyboard, Mic, MicOff, PhoneOff } from "lucide-react";
+import { ChevronDown, Keyboard, Mic, MicOff, PhoneOff, Square } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { BotFace } from "@/components/bot-face";
@@ -164,6 +165,8 @@ export function CallSurface({
           {state.asking ? <Button onClick={call.here}>{t("call.here")}</Button> : null}
         </div>
 
+        <Jobs call={call} />
+
         <div className="relative flex min-h-20 shrink-0 flex-col items-center justify-end gap-2 px-6 pb-4 text-center">
           {state.you ? (
             <p className="max-w-120 text-subhead text-pretty text-ink-2">
@@ -211,6 +214,45 @@ export function CallSurface({
         />
       ) : null}
     </dialog>
+  );
+}
+
+/** The long requests the Bot works on beside the call, numbered as the person can name them. */
+function Jobs({ call: { jobs, stopJob } }: { call: BotCall }) {
+  const { t } = useTranslation();
+  const [stopping, setStopping] = useState<string | null>(null);
+  if (jobs.length === 0) return null;
+  return (
+    <section
+      aria-label={t("call.jobs.title")}
+      className="mx-5 max-h-48 w-[calc(100%-40px)] max-w-100 shrink-0 self-center overflow-y-auto rounded-2xl bg-elevated py-1 ps-4 pe-1 shadow-card"
+    >
+      <ol>
+        {jobs.map((job, index) => {
+          const name = jobName(job.goal);
+          return (
+            <li key={job.id} data-call-job className="flex min-h-11 items-center gap-3">
+              <span aria-hidden className="shrink-0 text-footnote text-ink-2 tabular-nums">
+                {index + 1}
+              </span>
+              <span className="min-w-0 flex-1 truncate text-subhead">{name}</span>
+              <IconButton
+                label={t("call.jobs.stop", { name })}
+                disabled={stopping === job.id}
+                onClick={(event) => {
+                  // The row goes away with its button, so the call itself takes the focus.
+                  event.currentTarget.closest("dialog")?.focus();
+                  setStopping(job.id);
+                  void stopJob(job.id).finally(() => setStopping(null));
+                }}
+              >
+                <Square aria-hidden />
+              </IconButton>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
   );
 }
 
