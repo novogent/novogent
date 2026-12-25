@@ -3,6 +3,7 @@ import type { Database } from "@novogent/db";
 import {
   runConnectionAction,
   runHealthAction,
+  runHostedAppAction,
   runRoutineAction,
 } from "../company/ability-dispatch";
 import { activeBinding, BindingError } from "../company/bindings";
@@ -11,6 +12,7 @@ import { directoryParts, type CompanySource } from "../company/installations";
 import { workLimitDesk } from "../company/work-limits";
 import { notifierFor } from "../push/notifier";
 import { listRoutines, toRun } from "../routers/routines";
+import type { HostedApps } from "../schemas/hosted-apps";
 import { RepairDesk, RoutineGone } from "./desk";
 
 const desks = new WeakMap<Database, RepairDesk>();
@@ -70,6 +72,13 @@ export function repairDesk(context: CompanySource): RepairDesk {
       if (reply.op !== "health") throw new BindingError("mismatch");
       return reply.health === "ok" ? "works" : "refused";
     },
+    async appAccounts(botId) {
+      return (await runHostedAppAction(source, botId, { op: "accounts" })).accounts;
+    },
+    async appSignIn(botId, { app, operationId, accountId }) {
+      const sign = { op: "status" as const, app, operationId, accountId };
+      return (await runHostedAppAction(source, botId, sign)).result;
+    },
     allowance: () => limits.waiting(),
     refusedSince: (since) => limits.refusedSince(since),
     plan: (botId) => control().plan(botId),
@@ -103,4 +112,18 @@ export function repairDesk(context: CompanySource): RepairDesk {
   limits.whenMoved(() => void desk.hurry().catch(() => undefined));
   desks.set(db, desk);
   return desk;
+}
+
+/** The everyday apps and their accounts, as a person's page asks for them; the desk hears the answer. */
+export async function readHostedApps(
+  source: CompanySource,
+  botId: string,
+  signal?: AbortSignal,
+): Promise<HostedApps> {
+  const { value } = await runHostedAppAction(source, botId, { op: "list" }, signal);
+  if (value.available)
+    void repairDesk(source)
+      .appsRead(botId, value)
+      .catch(() => undefined);
+  return value;
 }

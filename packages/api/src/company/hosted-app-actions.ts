@@ -5,6 +5,7 @@ import { z } from "zod";
 import {
   hostedAccountIdSchema,
   hostedAccountNameSchema,
+  hostedAccountSchema,
   hostedAppSlugSchema,
   hostedAppsSchema,
   hostedConnectResultSchema,
@@ -20,6 +21,7 @@ const operationId = hostedOperationSchema;
 
 export const hostedAppAction = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("list") }),
+  z.strictObject({ op: z.literal("accounts") }),
   z.strictObject({ op: z.literal("tools"), app }),
   z.strictObject({
     op: z.literal("connect"),
@@ -36,6 +38,10 @@ export type HostedAppAction = z.infer<typeof hostedAppAction>;
 
 export const hostedAppResult = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("list"), value: hostedAppsSchema }),
+  z.strictObject({
+    op: z.literal("accounts"),
+    accounts: z.array(hostedAccountSchema.pick({ id: true, app: true, state: true })).nullable(),
+  }),
   z.strictObject({ op: z.literal("tools"), tools: z.array(hostedToolSchema) }),
   z.strictObject({ op: z.literal("connect"), result: hostedConnectResultSchema }),
   z.strictObject({ op: z.literal("status"), result: hostedSignInSchema }),
@@ -58,6 +64,8 @@ export async function executeHostedApp(
         const value = await hosted.hostedApps(bot);
         return { op, value: value ? { available: true, ...value } : { available: false } };
       }
+      case "accounts":
+        return { op, accounts: await hosted.hostedAccounts(bot) };
       case "tools":
         return { op, tools: await hosted.hostedTools(bot, input.app) };
       case "connect":

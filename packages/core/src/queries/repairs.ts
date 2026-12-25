@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   connectionName,
   dateFormat,
+  type HostedAttempt,
   isSecureReturn,
   type NoteTranslate,
   readerZone,
@@ -15,9 +16,11 @@ import {
   type SignInWindow,
   untilTime,
   useConnect,
+  useHostedSignIn,
 } from "../index.ts";
 import { useApi } from "./api.ts";
 import { isSigningIn } from "./connections.ts";
+import { HOSTED_REFUSED } from "./hosted-apps.ts";
 import { useAccessStatus } from "./settings.ts";
 import { useRoutineWords } from "./routines.ts";
 
@@ -83,6 +86,8 @@ export function useRepair(
   const attempt = flow.attempts[name];
   const service = connectionName(name);
   const opening = () => openWindow(t("connections.detail.opening", { service }));
+  const app = useHostedSignIn({ client, botId, app: repair.app?.slug ?? "", onChange: refresh });
+  const appSignIn = appSignInOf(app, repair, opening, (key) => t(key, { service }));
   const signsIn = repair.kind === "connection" && cause === "signIn";
   const say: NoteTranslate = (key, values) => t(key, values ?? {});
   const lines = repair.fixed
@@ -116,27 +121,29 @@ export function useRepair(
       repair.fixed || askedAt === null
         ? null
         : t("shell.forYou.repair.asked", { when: moment(askedAt) }),
-    /** The sign-in of a connection; null where an owner puts it right on another page. */
-    signIn: signsIn
-      ? {
-          busy: isSigningIn(attempt) && attempt?.phase !== "blocked",
-          /** Why the last try did not finish, or that the browser has to be asked again. */
-          said:
-            attempt?.phase === "failed"
-              ? t(signInFailureKey(attempt.reason, isSecureReturn(new URL(returnOrigin))), {
-                  service,
-                })
-              : attempt?.phase === "signing-in"
-                ? t("connections.detail.signingIn", { service })
-                : attempt?.phase === "blocked"
-                  ? t("connections.detail.blocked")
-                  : null,
-          start: () => {
-            if (attempt?.phase === "blocked") flow.reopen(name, opening());
-            else void flow.connect(name, opening());
-          },
-        }
-      : null,
+    /** The sign-in of a connection or an app; null where an owner puts it right on another page. */
+    signIn:
+      appSignIn ??
+      (signsIn
+        ? {
+            busy: isSigningIn(attempt) && attempt?.phase !== "blocked",
+            /** Why the last try did not finish, or that the browser has to be asked again. */
+            said:
+              attempt?.phase === "failed"
+                ? t(signInFailureKey(attempt.reason, isSecureReturn(new URL(returnOrigin))), {
+                    service,
+                  })
+                : attempt?.phase === "signing-in"
+                  ? t("connections.detail.signingIn", { service })
+                  : attempt?.phase === "blocked"
+                    ? t("connections.detail.blocked")
+                    : null,
+            start: () => {
+              if (attempt?.phase === "blocked") flow.reopen(name, opening());
+              else void flow.connect(name, opening());
+            },
+          }
+        : null),
     checking: check.isPending,
     check: () => check.mutate({ id }),
     dismissing: dismiss.isPending,
@@ -144,8 +151,61 @@ export function useRepair(
   };
 }
 
+type AppWords =
+  | "connections.apps.asking"
+  | "connections.detail.signingIn"
+  | "connections.detail.blocked"
+  | "connections.apps.unknown"
+  | "connections.apps.failed"
+  | (typeof HOSTED_REFUSED)[keyof typeof HOSTED_REFUSED];
+
+/** What a sign-in to an everyday app says while it goes on, and why it did not finish. */
+function appSignInSays(attempt: HostedAttempt | null): AppWords | null {
+  switch (attempt?.phase) {
+    case "starting":
+      return "connections.apps.asking";
+    case "waiting":
+      return "connections.detail.signingIn";
+    case "blocked":
+      return "connections.detail.blocked";
+    case "unknown":
+      return "connections.apps.unknown";
+    case "failed":
+      return "connections.apps.failed";
+    case "refused":
+      return HOSTED_REFUSED[attempt.reason];
+    default:
+      return null;
+  }
+}
+
+/** The sign-in of the app's account that ended; null for any other repair. */
+function appSignInOf(
+  { attempt, start, reopen, check }: ReturnType<typeof useHostedSignIn>,
+  { fixed, app }: Repair,
+  opening: () => SignInWindow,
+  say: (key: AppWords) => string,
+) {
+  const accountId = app?.accountId;
+  if (fixed || !accountId) return null;
+  const words = appSignInSays(attempt);
+  return {
+    busy:
+      attempt?.phase === "starting" ||
+      attempt?.phase === "waiting" ||
+      (attempt?.phase === "unknown" && attempt.checking),
+    said: words && say(words),
+    start: () => {
+      if (attempt?.phase === "blocked") reopen(opening());
+      // It may have gone through, and a second sign-in would then be one too many.
+      else if (attempt?.phase === "unknown") void check();
+      else void start(opening(), { accountId });
+    },
+  };
+}
+
 const repairName = ({ kind, name }: Pick<Repair, "kind" | "name">) =>
-  kind === "connection" ? connectionName(name) : name;
+  kind === "account" ? name : connectionName(name);
 
 /** Why a routine waits, in a line for its row and with what happens next for its page. */
 export function useRoutineWait() {

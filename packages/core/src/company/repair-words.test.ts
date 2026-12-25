@@ -12,6 +12,10 @@ test("a repair names its connection as a person does, and the first routines tha
     repairTitle({ kind: "connection", cause: "signIn", name: "my-shop" }, say),
     "signIn My shop",
   );
+  assert.equal(
+    repairTitle({ kind: "app", cause: "signIn", name: "googlecalendar" }, say),
+    "signIn Google Calendar",
+  );
   assert.equal(repairWaits(["Brief", "Follow-ups"], say, join), "waits Brief, Follow-ups");
   assert.equal(repairWaits(["a", "b", "c", "d", "e"], say, join), "waitsMore a, b, c|2");
 });

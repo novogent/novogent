@@ -24,7 +24,7 @@ export const repairTitle = (
   t: Say,
 ) =>
   t(`notifications.note.repair.${cause}`, {
-    name: kind === "connection" ? connectionName(name) : name,
+    name: kind === "account" ? name : connectionName(name),
   });
 
 /** Which routines cannot run until then, the first few by name; empty when none waits. */

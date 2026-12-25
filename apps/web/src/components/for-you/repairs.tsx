@@ -104,17 +104,17 @@ function RepairCard({ repair }: { repair: Repair }) {
   );
 }
 
-/** The page that puts the cause right: the connection, the Bot's model, or the account's own sheet. */
-function FixLink({ repair: { kind, cause, botId, name, service } }: { repair: Repair }) {
+/** The page that puts the cause right: the connection or app, the Bot's model, or the account's sheet. */
+function FixLink({ repair: { kind, cause, botId, name, service, app } }: { repair: Repair }) {
   const { t } = useTranslation();
   const look = buttonVariants({ size: "sm", variant: "primary" });
   const label = t(`shell.forYou.repair.fix.${cause}`);
-  if (kind === "connection")
+  if (kind !== "account")
     return (
       <Link
         to="/bots/$botId/connections"
         params={{ botId }}
-        search={{ connection: name }}
+        search={app ? { app: app.slug } : { connection: name }}
         data-action="fix"
         className={look}
       >

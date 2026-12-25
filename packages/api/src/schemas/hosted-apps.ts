@@ -37,6 +37,7 @@ export const hostedAppsSchema = z.discriminatedUnion("available", [
   }),
   z.object({ available: z.literal(false) }),
 ]);
+export type HostedApps = z.infer<typeof hostedAppsSchema>;
 
 /** What a Bot can do with an app; Hermes could not tell what an `unclassified` tool does. */
 export const hostedToolSchema = z.object({

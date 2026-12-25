@@ -8,7 +8,7 @@ import { routineHooks, routines as hermesRoutines } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
-import { runHookAction, runHostedAppAction, runRoutineAction } from "../company/ability-dispatch";
+import { runHookAction, runRoutineAction } from "../company/ability-dispatch";
 import { activeBinding, BindingError } from "../company/bindings";
 import { companyZone } from "../company/clock";
 import { anothersRoutine } from "../company/origin";
@@ -59,7 +59,7 @@ import {
 } from "../routines/results";
 import { forgetWaits, standsStill } from "../waiting/holds";
 import { askedToRead, withSources, type Looked } from "../waiting/runs";
-import { repairDesk } from "../waiting/start";
+import { readHostedApps, repairDesk } from "../waiting/start";
 import { routineWorthSchema, setRoutineWorthSchema } from "../schemas/worth";
 import { botIdSchema } from "../schemas/bots";
 import { cronFields } from "../schemas/cron-line";
@@ -1221,8 +1221,8 @@ export const routinesRouter = {
     .input(botInput)
     .output(readyStartsSchema)
     .handler(async ({ context, input, signal }) => {
-      const { value } = await runHostedAppAction(context, input.botId, { op: "list" }, signal);
-      const accounts = value.available ? value.accounts : [];
+      const read = await readHostedApps(context, input.botId, signal);
+      const accounts = read.available ? read.accounts : [];
       return {
         starts: (["mail", "calendar", "row"] as const).map((kind) => ({
           kind,
@@ -1244,10 +1244,8 @@ export const routinesRouter = {
       const { access } = context;
       const bots = await Promise.all(
         [...access.bots("assign")].map(async (botId) => {
-          const read = await runHostedAppAction(context, botId, { op: "list" }, signal).catch(
-            () => null,
-          );
-          const accounts = read?.value.available ? read.value.accounts : [];
+          const read = await readHostedApps(context, botId, signal).catch(() => null);
+          const accounts = read?.available ? read.accounts : [];
           const at = (wanted: string): JobAccount => {
             if (!read) return "unknown";
             const states = accounts.filter(({ app }) => app === wanted).map(({ state }) => state);

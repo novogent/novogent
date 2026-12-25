@@ -1,11 +1,11 @@
 import type { Database } from "@novogent/db";
 import { botAction } from "@novogent/db/schema/actions";
-import { connectionState } from "@novogent/db/schema/waiting";
+import { connectionState, hostedAccount } from "@novogent/db/schema/waiting";
 import { routines as hermesRoutines } from "@novogent/hermes";
 import { asc, inArray } from "drizzle-orm";
 
 import type { RoutineRun } from "../schemas/routines";
-import { namedSource, readSources } from "./causes";
+import { appOf, namedSource, readSources } from "./causes";
 
 /** What tells of a quiet run whether it looked at all: whether it used a tool and what it was asked. */
 export interface Looked {
@@ -39,10 +39,15 @@ export async function withSources<T extends RoutineRun & { botId: string }>(
   if (quiet.length === 0) return [...runs];
   const ids = quiet.map((run) => run.id);
   const bots = [...new Set(quiet.map((run) => run.botId))];
-  const [calls, connections] = await Promise.all([
+  const [calls, connections, apps] = await Promise.all([
     db.select().from(botAction).where(inArray(botAction.session, ids)).orderBy(asc(botAction.at)),
     db.select().from(connectionState).where(inArray(connectionState.botId, bots)),
+    db.select({ app: hostedAccount.app, name: hostedAccount.name }).from(hostedAccount),
   ]);
+  const named = (source: string) => {
+    const app = appOf(source);
+    return app === null ? source : (apps.find((row) => row.app === app && row.name)?.name ?? app);
+  };
   return runs.map((run) => {
     if (run.outcome !== "quiet") return run;
     const names = connections.filter((row) => row.botId === run.botId).map((row) => row.name);
@@ -53,6 +58,6 @@ export async function withSources<T extends RoutineRun & { botId: string }>(
       (usedTools === false && own.length === 0 && instruction !== null
         ? namedSource(instruction, names)
         : null);
-    return source === null ? run : { ...run, outcome: "unchecked" as const, source };
+    return source === null ? run : { ...run, outcome: "unchecked" as const, source: named(source) };
   });
 }

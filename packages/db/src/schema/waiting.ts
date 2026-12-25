@@ -5,8 +5,11 @@ import { user } from "./auth";
 
 const now = sql`(cast(unixepoch('subsecond') * 1000 as integer))`;
 
-/** What a person repairs: a model account the Bots work on, or one Bot's connection. */
-export const REPAIR_KINDS = ["account", "connection"] as const;
+/**
+ * What a person repairs: a model account the Bots work on, one Bot's connection, or an everyday app
+ * whose accounts every Bot of a Hermes home shares.
+ */
+export const REPAIR_KINDS = ["account", "connection", "app"] as const;
 
 /**
  * Why it cannot be used. An account: no credit left, a refused key, an ended sign-in, a model it

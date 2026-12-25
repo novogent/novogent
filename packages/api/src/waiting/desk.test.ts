@@ -12,6 +12,7 @@ import { BindingError } from "../company/bindings";
 import type { RepairCheck } from "../schemas/repairs";
 import type { Routine } from "../schemas/routines";
 import { noteOpening, setWorth } from "../company/worth";
+import type { AccountStand } from "./app-accounts";
 import { EQUAL_FAILURES, RepairDesk, type WaitingSources } from "./desk";
 import { noteConnected, routineWaits, standsStill } from "./holds";
 import { onlyReads } from "./rhythm";
@@ -51,6 +52,10 @@ async function setup(t: TestContext) {
     /** What the owners' limit holds, and the starts it refused. */
     waiting: new Map<string, Date | null>(),
     refused: new Map<string, Date>(),
+    /** The accounts at the everyday apps' service, whether it answers, and how often it was asked. */
+    apps: [] as AccountStand[],
+    appsAnswer: true,
+    appsAsked: 0,
   };
   const listed = async () => {
     const waits = await routineWaits(db);
@@ -119,6 +124,12 @@ async function setup(t: TestContext) {
       return [{ name: "gmail", state: world.connection }];
     },
     tryConnection: async () => "unknown",
+    async appAccounts() {
+      world.appsAsked += 1;
+      if (!world.appsAnswer) throw new Error("out of reach");
+      return world.apps;
+    },
+    appSignIn: async () => ({ state: "unknown" }),
     allowance: async () => ({ since: now, bots: world.waiting }),
     refusedSince: async () => world.refused,
     plan: async () => null,
@@ -179,6 +190,20 @@ async function setup(t: TestContext) {
       failing: reason ? { kind: "run", at: now, times: 1, reason } : null,
     });
   };
+  /** The routine ran just now and read Gmail as an everyday app. */
+  const readGmail = async (id: string) => {
+    ran(id);
+    await db.insert(botAction).values({
+      id,
+      botId: BOT,
+      tool: "connectors__gmail__GMAIL_FETCH_EMAILS",
+      outcome: "ok",
+      summary: "",
+      durationMs: 1,
+      session: `${id}-${now}`,
+      at: new Date(now),
+    });
+  };
   const later = async (ms: number) => {
     now += ms;
     await desk.look();
@@ -195,6 +220,7 @@ async function setup(t: TestContext) {
     released,
     add,
     ran,
+    readGmail,
     later,
     wait,
     now: () => now,
@@ -326,6 +352,85 @@ test("one lost sign-in is one item for whoever connected it, told twice at most,
   assert.equal(w.told.length, 2);
   assert.deepEqual(await w.desk.list("owner"), []);
   assert.equal(w.switched.filter((line) => line.endsWith(" on")).length, 2);
+});
+
+test("a lost sign-in to an everyday app is one item, holds what reads it, and a new one releases it", async (t) => {
+  const w = await setup(t);
+  w.add("brief", "Morning brief");
+  w.add("follow", "Follow-ups");
+  w.world.apps = [{ id: "c1", app: "gmail", state: "active" }];
+  await w.readGmail("brief");
+  await w.readGmail("follow");
+  await w.later(MINUTE);
+  assert.equal(w.world.appsAsked, 1);
+  assert.deepEqual(w.told, []);
+
+  w.world.apps = [{ id: "c1", app: "gmail", state: "ended" }];
+  await w.later(60 * MINUTE);
+  const [open, ...more] = await w.desk.list("owner");
+  assert.deepEqual(more, []);
+  assert.deepEqual(
+    [open?.kind, open?.cause, open?.app, open?.routines.length],
+    ["app", "signIn", { slug: "gmail", accountId: "c1" }, 2],
+  );
+  assert.deepEqual(w.switched.toSorted(), ["brief off", "follow off"]);
+  assert.equal(w.told.length, 1);
+
+  // With no account left that works, nothing is asked until somebody signs in.
+  await w.later(3 * 60 * MINUTE);
+  assert.equal(w.world.appsAsked, 2);
+  w.desk.appSignInBegan({
+    botId: BOT,
+    app: "gmail",
+    operationId: "op",
+    accountId: "c1",
+    again: "c1",
+    userId: "owner",
+  });
+  await w.desk.appSignInStands("op", { state: "connected" });
+  assert.deepEqual(await w.desk.list("owner"), []);
+  assert.equal(w.switched.filter((line) => line.endsWith(" on")).length, 2);
+  assert.equal(w.told.length, 1);
+});
+
+test("the apps' service is asked once for several due routines, and never without an account", async (t) => {
+  const w = await setup(t);
+  const ids = ["a", "b", "c"];
+  for (const id of ids) w.add(id, id);
+  await w.later(MINUTE);
+  await w.later(2 * 60 * MINUTE);
+  assert.equal(w.world.appsAsked, 0);
+
+  w.world.apps = [{ id: "c1", app: "gmail", state: "active" }];
+  await w.desk.appsRead(BOT, {
+    apps: [],
+    accounts: [{ id: "c1", app: "gmail", state: "active", label: "", name: null, connectedAt: "" }],
+  });
+  for (const id of ids) await w.readGmail(id);
+  await w.later(MINUTE);
+  assert.equal(w.world.appsAsked, 0);
+  for (const id of ids) {
+    const job = w.jobs.get(id) ?? assert.fail(id);
+    job.routine.nextRunAt = w.now() + 20 * MINUTE;
+  }
+  await w.later(16 * MINUTE);
+  await w.later(MINUTE);
+  assert.equal(w.world.appsAsked, 1);
+});
+
+test("a service that does not answer, or lists nothing, is no lost sign-in", async (t) => {
+  const w = await setup(t);
+  w.add("brief", "Morning brief");
+  w.world.apps = [{ id: "c1", app: "gmail", state: "active" }];
+  await w.readGmail("brief");
+  await w.later(MINUTE);
+  w.world.appsAnswer = false;
+  await w.later(60 * MINUTE);
+  w.world.appsAnswer = true;
+  w.world.apps = [];
+  await w.later(60 * MINUTE);
+  assert.equal(w.world.appsAsked, 3);
+  assert.deepEqual([w.told, w.switched, await w.desk.list("owner")], [[], [], []]);
 });
 
 test("a routine whose app could not be read three times in a row is paused with one note", async (t) => {

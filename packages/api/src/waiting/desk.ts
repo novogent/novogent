@@ -7,6 +7,8 @@ import { carryOn } from "@novogent/db/schema/carry-on";
 import { routineRhythm } from "@novogent/db/schema/routines";
 import {
   connectionState,
+  hostedAccount,
+  hostedRead,
   repair,
   routineWatch,
   workHold,
@@ -21,11 +23,23 @@ import type { BotPlan } from "../company/budget-actions";
 import { CompanyDesk } from "../company/desk";
 import type { BotAccount } from "../company/health-actions";
 import { SIGN_IN_WARNING_MS } from "../schemas/accounts";
+import type { HostedApps, HostedSignIn } from "../schemas/hosted-apps";
 import type { NoteFact } from "../schemas/notifications";
 import type { Repair, RepairCheck } from "../schemas/repairs";
 import type { Routine } from "../schemas/routines";
 import {
+  appUse,
+  asksNow,
+  noteAccounts,
+  noteRemoved,
+  noteSignedIn,
+  routineSources,
+  type AccountStand,
+} from "./app-accounts";
+import {
   accountCause,
+  appOf,
+  appSource,
   failedService,
   failureCause,
   readSources,
@@ -48,10 +62,10 @@ import {
 } from "./rhythm";
 
 // Work that cannot succeed waits instead of failing again and again (ADR-004: each wait has a record
-// and one press ends it). An AI account or a connection that is out is one repair, told once; the
-// routines and cards that need it are switched off and parked, and released when it works again. A
-// routine that keeps failing for one cause is paused, and one whose results nobody reads leaves times
-// out until somebody does. What cannot be read never holds anything.
+// and one press ends it). An AI account, a connection or an everyday app that is out is one repair,
+// told once; the routines and cards that need it are switched off and parked, and released when it
+// works again. A routine that keeps failing for one cause is paused, and one whose results nobody
+// reads leaves times out until somebody does. What cannot be read never holds anything.
 
 const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
@@ -68,6 +82,10 @@ const ASK_AGAIN_MS = 3 * DAY_MS;
 const DOWN_MS = DAY_MS;
 /** Hermes needs a moment to use a new sign-in; until then it still reports the old state. */
 const SETTLE_MS = 2 * MINUTE_MS;
+/** How long a sign-in to an app that a person began is followed; Hermes ends it a little earlier. */
+const SIGN_IN_MS = 11 * MINUTE_MS;
+/** How late the record of a Bot's call may arrive. */
+const RECORD_MS = 10 * MINUTE_MS;
 /** How long a run that ended may take to have its history. */
 const HISTORY_MS = 10 * MINUTE_MS;
 /** Failures of one cause in a row before a routine is paused. */
@@ -88,6 +106,17 @@ export interface Allowance {
 const ROOM: Allowance = { since: 0, bots: new Map() };
 
 type CronRun = hermesRoutines.CronRun;
+
+/** A sign-in to an everyday app that an owner began. */
+export interface AppSignIn {
+  botId: string;
+  app: string;
+  operationId: string;
+  /** The account Hermes makes for it, once known, and the one it signs in again. */
+  accountId: string | null;
+  again: string | null;
+  userId: string;
+}
 
 /** The routine, or its Bot, does not exist any more. */
 export class RoutineGone extends Error {
@@ -111,6 +140,9 @@ export interface WaitingSources {
     botId: string,
   ): Promise<{ name: string; state: "ok" | "signIn" | "down" | "off" | "unknown" }[]>;
   tryConnection(botId: string, name: string): Promise<RepairCheck>;
+  /** The accounts of the Bot's home at the apps' service, one request there; null without apps. */
+  appAccounts(botId: string): Promise<AccountStand[] | null>;
+  appSignIn(botId: string, signIn: AppSignIn): Promise<HostedSignIn>;
   plan(botId: string): Promise<BotPlan | null>;
   allowance(): Promise<Allowance>;
   /** The starts refused since then, by `<bot>\n<kind>\n<work>`. */
@@ -134,6 +166,7 @@ const accountOut = ({ kind, cause }: RepairRow) => kind === "account" && cause !
 
 const routineKey = (botId: string, id: string) => `${botId}\n${id}`;
 const connectionRepair = (botId: string, name: string) => `connection:${botId}:${name}`;
+const appRepair = (installationId: string, app: string) => `app:${installationId}:${app}`;
 
 /** Whether the routine runs more often than once an hour. */
 const oftenThanHourly = ({ schedule, nextRunAt, lastRun }: Routine) =>
@@ -147,6 +180,12 @@ export class RepairDesk extends CompanyDesk {
   private connectionsRead = 0;
   private endsRead = 0;
   private readonly accounts = new Map<string, { at: number; account: BotAccount | null }>();
+  /** When each home was last asked for its apps' accounts, also in vain. */
+  private readonly appsAsked = new Map<string, number>();
+  /** When each Bot last used an app with success, and until when the record of it was read. */
+  private readonly appsUsed = new Map<string, number>();
+  private appUseRead = 0;
+  private readonly signIns = new Map<string, { signIn: AppSignIn; until: number }>();
 
   constructor(private readonly sources: WaitingSources) {
     super(sources.now);
@@ -200,6 +239,7 @@ export class RepairDesk extends CompanyDesk {
     }
     const began = this.now();
     const { routines, offline } = await this.sources.routines();
+    await this.readApps(routines);
     await this.each(routines, (routine) => this.judge(routine));
     await this.readAccounts(routines);
     await this.readEnds(routines);
@@ -274,15 +314,22 @@ export class RepairDesk extends CompanyDesk {
     this.changed();
   }
 
-  /** A deleted Bot's connection needs nobody any more; one that is only out of reach keeps its repair. */
-  private async closeOfGone({ id, kind, botId }: RepairRow): Promise<void> {
-    if (kind !== "connection") return;
+  /** A deleted Bot's connection needs nobody any more; one only out of reach keeps its repair. */
+  private async closeOfGone({ id, kind, botId, installationId }: RepairRow): Promise<void> {
+    if (kind === "account") return;
     const gone = await this.sources.installation(botId).then(
       () => false,
       (error: unknown) =>
         error instanceof BindingError && (error.reason === "unknown" || error.reason === "removed"),
     );
     if (!gone) return;
+    if (kind === "app") {
+      // The other Bots of the home share the account.
+      const other = (await this.homes()).get(installationId)?.[0];
+      if (!other) return this.close(id, true);
+      await this.db.update(repair).set({ botId: other }).where(eq(repair.id, id));
+      return this.changed();
+    }
     await this.db.delete(connectionState).where(eq(connectionState.botId, botId));
     await this.close(id, true);
   }
@@ -326,6 +373,7 @@ export class RepairDesk extends CompanyDesk {
       ...(holder?.owner && row.forUser ? { forUser: row.forUser } : { forOwner: true as const }),
       repairId: row.id,
       about: row.kind,
+      ...(row.kind === "app" ? { app: row.subject } : {}),
       cause: row.cause,
       name: row.name,
       covered: row.covered,
@@ -361,6 +409,11 @@ export class RepairDesk extends CompanyDesk {
       .from(repair)
       .leftJoin(user, eq(user.id, repair.forUser))
       .orderBy(asc(repair.since));
+    const ended = await this.db
+      .select()
+      .from(hostedAccount)
+      .where(eq(hostedAccount.state, "signIn"))
+      .orderBy(asc(hostedAccount.since));
     const out: Repair[] = [];
     for (const { row, holderIsOwner } of rows) {
       if (holderIsOwner && row.forUser !== viewer) continue;
@@ -384,6 +437,15 @@ export class RepairDesk extends CompanyDesk {
         botId: row.botId,
         name: row.name,
         service: row.kind === "account" ? row.subject : null,
+        app:
+          row.kind === "app"
+            ? {
+                slug: row.subject,
+                accountId:
+                  ended.find((each) => appRepair(each.installationId, each.app) === row.id)?.id ??
+                  null,
+              }
+            : null,
         covered: row.covered,
         since: row.since.getTime(),
         askedAt: row.askedAt?.getTime() ?? null,
@@ -419,6 +481,12 @@ export class RepairDesk extends CompanyDesk {
 
   private async tryOne(row: RepairRow): Promise<RepairCheck> {
     if (row.kind === "connection") return this.sources.tryConnection(row.botId, row.subject);
+    if (row.kind === "app") {
+      const accounts = await this.askApps(row.installationId);
+      const [now] = await this.db.select().from(repair).where(eq(repair.id, row.id));
+      if (now?.closedAt) return "works";
+      return accounts?.some(({ app }) => app === row.subject) ? "refused" : "unknown";
+    }
     // The look before this one closes it once an account is connected, or the sign-in has a new end.
     if (!row.subject || row.cause === "ending") return "unknown";
     const on = await this.modelOn(row);
@@ -524,6 +592,203 @@ export class RepairDesk extends CompanyDesk {
           since,
         });
     }
+  }
+
+  // ── Everyday apps ─────────────────────────────────────────────────────────
+
+  /** The Bots within reach by the Hermes home they live in, whose apps' accounts they share. */
+  private async homes(): Promise<Map<string, string[]>> {
+    const homes = new Map<string, string[]>();
+    await this.each(await this.sources.bots(), async (botId) => {
+      const id = await this.sources.installation(botId);
+      homes.set(id, [...(homes.get(id) ?? []), botId]);
+    });
+    return homes;
+  }
+
+  /** Asks how the accounts of each home stand, where one is known to work and an answer is due. */
+  private async readApps(routines: readonly Routine[]): Promise<void> {
+    await this.each([...this.signIns.values()], (each) => this.followSignIn(each));
+    const now = this.now();
+    // An older use, before this server started, does not show that an account is still connected.
+    const use = await appUse(this.db, Math.max(this.appUseRead, now - DAY_MS));
+    this.appUseRead = now - RECORD_MS;
+    for (const [botId, at] of use) this.appsUsed.set(botId, at);
+    const [rows, reads, watched] = await Promise.all([
+      this.db.select().from(hostedAccount),
+      this.db.select().from(hostedRead),
+      this.db.select().from(routineWatch),
+    ]);
+    if (rows.length === 0 && this.appsUsed.size === 0) return;
+    const sources = new Map(
+      watched.map((row) => [routineKey(row.botId, row.routineId), row.sources]),
+    );
+    await this.each(await this.homes(), async ([installationId, bots]) => {
+      const read = reads.find((row) => row.installationId === installationId);
+      const asks = asksNow({
+        now,
+        read,
+        rows: rows.filter((row) => row.installationId === installationId),
+        askedAt: Math.max(read?.at.getTime() ?? 0, this.appsAsked.get(installationId) ?? 0),
+        usedAt: Math.max(0, ...bots.map((botId) => this.appsUsed.get(botId) ?? 0)),
+        routines: routines
+          .filter(({ botId }) => bots.includes(botId))
+          .map((routine) => ({
+            routine,
+            sources: sources.get(routineKey(routine.botId, routine.id)) ?? [],
+          })),
+      });
+      if (asks) await this.askApps(installationId, bots);
+    });
+  }
+
+  /** One request for a home, through the first of its Bots that has apps; null without an answer. */
+  private async askApps(installationId: string, bots?: string[]): Promise<AccountStand[] | null> {
+    this.appsAsked.set(installationId, this.now());
+    for (const botId of bots ?? (await this.homes()).get(installationId) ?? []) {
+      const accounts = await this.sources.appAccounts(botId).catch(() => undefined);
+      // A service that does not answer has said nothing about a sign-in.
+      if (accounts === undefined) return null;
+      if (accounts === null) continue;
+      await noteAccounts(this.db, installationId, accounts, this.now());
+      await this.repairApps(installationId);
+      return accounts;
+    }
+    return null;
+  }
+
+  /** Opens and closes the repairs of a home's apps, one for each app however many accounts ended. */
+  private async repairApps(installationId: string): Promise<void> {
+    const rows = await this.db
+      .select()
+      .from(hostedAccount)
+      .where(eq(hostedAccount.installationId, installationId))
+      .orderBy(asc(hostedAccount.since));
+    const open = (await this.open()).filter(
+      (row) => row.kind === "app" && row.installationId === installationId,
+    );
+    const ended = rows.filter(({ state }) => state === "signIn");
+    for (const app of new Set(ended.map((row) => row.app))) {
+      const id = appRepair(installationId, app);
+      const [first] = ended.filter((row) => row.app === app);
+      const botId = await this.botWith(app, installationId);
+      if (!first || !botId) continue;
+      const name = first.name ?? app;
+      await this.openRepair({
+        id,
+        kind: "app",
+        cause: "signIn",
+        installationId,
+        botId,
+        subject: app,
+        name,
+        forUser: first.connectedBy,
+        since: first.since,
+      });
+      const known = open.find((row) => row.id === id);
+      if (!known || known.name === name) continue;
+      await this.db.update(repair).set({ name }).where(eq(repair.id, id));
+      this.changed();
+    }
+    for (const { id, subject } of open)
+      if (!ended.some(({ app }) => app === subject))
+        await this.close(id, !rows.some(({ app }) => app === subject));
+  }
+
+  /** The Bot whose page shows the app: one with a routine that uses it, else the first of the home. */
+  private async botWith(app: string, installationId: string): Promise<string | null> {
+    const bots = (await this.homes()).get(installationId) ?? [];
+    const watched = await this.db.select().from(routineWatch);
+    const reader = watched.find(
+      (row) => bots.includes(row.botId) && row.sources.includes(appSource(app)),
+    );
+    return reader?.botId ?? bots[0] ?? null;
+  }
+
+  /** The repairs of apps without any account that works; while one does, no work waits for them. */
+  private async appsOut(): Promise<Set<string>> {
+    const rows = await this.db.select().from(hostedAccount);
+    const idOf = (row: (typeof rows)[number]) => appRepair(row.installationId, row.app);
+    const works = new Set(rows.filter(({ state }) => state === "ok").map(idOf));
+    return new Set(rows.map(idOf).filter((id) => !works.has(id)));
+  }
+
+  /** The repairs that stand for what a Bot's work reads, whether or not one is open. */
+  private async repairsOf(botId: string, sources: readonly string[]): Promise<string[]> {
+    const home = sources.some((source) => appOf(source) !== null)
+      ? await this.sources.installation(botId)
+      : "";
+    return sources.map((source) => {
+      const app = appOf(source);
+      return app === null ? connectionRepair(botId, source) : appRepair(home, app);
+    });
+  }
+
+  /** What a person's page just read of the apps, which counts as an answer for the whole home. */
+  appsRead(
+    botId: string,
+    { apps, accounts }: Pick<Extract<HostedApps, { available: true }>, "apps" | "accounts">,
+  ): Promise<void> {
+    const at = this.now();
+    return this.exclusive(async () => {
+      const installationId = await this.sources.installation(botId);
+      const names = new Map(apps.map(({ slug, name }) => [slug, name]));
+      await noteAccounts(this.db, installationId, accounts, at, names);
+      await this.repairApps(installationId);
+    });
+  }
+
+  /** A person removed an account, so nobody has to sign in to it again. */
+  appRemoved(botId: string, accountId: string): Promise<void> {
+    return this.exclusive(async () => {
+      const installationId = await this.sources.installation(botId);
+      await noteRemoved(this.db, installationId, accountId, this.now());
+      await this.repairApps(installationId);
+    });
+  }
+
+  /** An owner began to sign in to an app. Its end counts also when they close the page meanwhile. */
+  appSignInBegan(signIn: AppSignIn): void {
+    this.signIns.set(signIn.operationId, { signIn, until: this.now() + SIGN_IN_MS });
+  }
+
+  /** How a sign-in that began here stands; once it went through, what waited for it goes on. */
+  async appSignInStands(operationId: string, result: HostedSignIn): Promise<void> {
+    const known = this.signIns.get(operationId);
+    if (!known) return;
+    if (result.state === "waiting") {
+      known.signIn.accountId = result.accountId ?? known.signIn.accountId;
+      return;
+    }
+    // Hermes could not say how it ended, which the page asks again.
+    if (result.state === "unknown") return;
+    this.signIns.delete(operationId);
+    if (result.state !== "connected") return;
+    await this.exclusive(async () => {
+      await this.signedIn(known.signIn);
+      await this.pass();
+    });
+  }
+
+  private async followSignIn({ signIn, until }: { signIn: AppSignIn; until: number }) {
+    if (this.now() > until) return void this.signIns.delete(signIn.operationId);
+    const result = await this.sources.appSignIn(signIn.botId, signIn).catch(() => null);
+    if (!result) return;
+    if (result.state === "waiting") {
+      signIn.accountId = result.accountId ?? signIn.accountId;
+      return;
+    }
+    this.signIns.delete(signIn.operationId);
+    if (result.state === "connected") await this.signedIn(signIn);
+  }
+
+  private async signedIn({ botId, app, accountId, again, userId }: AppSignIn): Promise<void> {
+    const id = accountId ?? again;
+    if (!id) return;
+    const installationId = await this.sources.installation(botId);
+    const account = { id, app, replaces: again, userId };
+    await noteSignedIn(this.db, installationId, account, this.now());
+    await this.repairApps(installationId);
   }
 
   // ── Accounts ──────────────────────────────────────────────────────────────
@@ -749,6 +1014,10 @@ export class RepairDesk extends CompanyDesk {
     const { startTrouble: trouble } = routine;
     // Such a look wakes nobody, so Hermes tells of a good run. It keeps its place while it is paused.
     if (trouble && trouble.times >= FAILED_LOOKS && routine.status === "on" && !routine.waits) {
+      // An app that wants a new sign-in has its own repair, and the routine waits for that one.
+      const out = await this.appsOut();
+      if ((await this.repairsOf(botId, routineSources(routine))).some((id) => out.has(id)))
+        return true;
       await this.pause(
         routine,
         trouble.times,
@@ -879,13 +1148,13 @@ export class RepairDesk extends CompanyDesk {
   /** The run used a connection whose sign-in ended, so its repair stands for the failure. */
   private async lostSignIn(routine: Routine, names: string[]): Promise<boolean> {
     if (names.length === 0) return false;
-    await this.readConnections([routine.botId]);
+    if (names.some((name) => appOf(name) === null)) await this.readConnections([routine.botId]);
     const open = new Set(
       (await this.open()).filter((row) => row.cause === "signIn").map((row) => row.id),
     );
-    const lost = [...new Set(names)]
-      .map((name) => connectionRepair(routine.botId, name))
-      .filter((id) => open.has(id));
+    const lost = (await this.repairsOf(routine.botId, [...new Set(names)])).filter((id) =>
+      open.has(id),
+    );
     for (const id of lost) await this.addFailed(id, routine);
     return lost.length > 0;
   }
@@ -1007,13 +1276,17 @@ export class RepairDesk extends CompanyDesk {
         row.sources,
       ]),
     );
-    const signIns = new Set(open.filter((row) => row.cause === "signIn").map((row) => row.id));
+    const appsOut = await this.appsOut();
+    const signIns = new Set(
+      open
+        .filter((row) => row.cause === "signIn" && (row.kind !== "app" || appsOut.has(row.id)))
+        .map((row) => row.id),
+    );
     await this.each(routines, async (routine) => {
       const { botId, id, model, nextRunAt } = routine;
       if (routine.status !== "on" || routine.waits) return;
-      const lost = (sources.get(routineKey(botId, id)) ?? [])
-        .map((name) => connectionRepair(botId, name))
-        .find((each) => signIns.has(each));
+      const reads = routineSources(routine, sources.get(routineKey(botId, id)));
+      const lost = (await this.repairsOf(botId, reads)).find((each) => signIns.has(each));
       if (lost) return this.hold(routine, { cause: "connection", repairId: lost });
       const out = await this.outFor(botId, model);
       if (out) return this.hold(routine, { cause: "account", repairId: out });
@@ -1069,7 +1342,12 @@ export class RepairDesk extends CompanyDesk {
     allowance: Allowance,
   ): Promise<void> {
     const listed = new Map(routines.map((each) => [routineKey(each.botId, each.id), each]));
-    const open = new Set((await this.open()).map((row) => row.id));
+    const appsOut = await this.appsOut();
+    const open = new Set(
+      (await this.open())
+        .filter((row) => row.kind !== "app" || appsOut.has(row.id))
+        .map((row) => row.id),
+    );
     const bots = new Set(await this.sources.bots());
     await this.each(await this.db.select().from(workHold), async (hold) => {
       const { botId, workId, cause, state, repairId, until } = hold;

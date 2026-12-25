@@ -36,7 +36,10 @@ export function EverydayApps({
   }
   if (apps.apps.length === 0) return null;
   return (
-    <ListGroup title={t("connections.apps.title")}>
+    <ListGroup
+      title={t("connections.apps.title")}
+      footer={<span id="everyday-apps-asked">{t("connections.apps.asked")}</span>}
+    >
       {apps.apps.map((app) => {
         const accounts = apps.accountsOf(app.slug);
         const needsSignIn = accounts.some((account) => account.state === "ended");

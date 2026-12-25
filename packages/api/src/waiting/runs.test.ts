@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { botAction } from "@novogent/db/schema/actions";
-import { connectionState } from "@novogent/db/schema/waiting";
+import { connectionState, hostedAccount } from "@novogent/db/schema/waiting";
 import { createTestDatabase } from "@novogent/db/testing";
 
 import type { RoutineRun } from "../schemas/routines";
@@ -55,6 +55,28 @@ test("a quiet run that could not read its source says so, and one that got throu
       ["quiet", undefined],
     ],
   );
+});
+
+test("a quiet run that could not read an everyday app names the app as a person knows it", async (t) => {
+  const { db, close } = createTestDatabase();
+  t.after(close);
+  await db
+    .insert(hostedAccount)
+    .values({ installationId: "home", id: "c1", app: "googlecalendar", name: "Google Calendar" });
+  await db.insert(botAction).values({
+    id: "call",
+    botId: "ada",
+    tool: "connectors__googlecalendar__GOOGLECALENDAR_FIND_EVENT",
+    outcome: "error",
+    summary: "",
+    durationMs: 1,
+    session: "lost",
+  });
+  const [run] = await withSources(db, [quiet("lost")], () => ({
+    usedTools: null,
+    instruction: null,
+  }));
+  assert.deepEqual([run?.outcome, run?.source], ["unchecked", "Google Calendar"]);
 });
 
 test("a run that is handed what it reads is not asked whether it looked", () => {

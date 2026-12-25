@@ -2,8 +2,8 @@ import type { BotConnection, CatalogConnection } from "@novogent/api/schemas/con
 
 /**
  * How each service writes its own name: the connections the server offers (`CONNECTION_DIRECTORY`
- * in `@novogent/api`) and ones a Bot may already have. A connection missing here is shown from its
- * name, so nothing breaks; adding it here only fixes the capitals.
+ * in `@novogent/api`), everyday apps and ones a Bot may already have. A connection missing here is
+ * shown from its name, so nothing breaks; adding it here only fixes the capitals.
  */
 const NAMES: Record<string, string> = {
   airtable: "Airtable",
@@ -34,6 +34,10 @@ const NAMES: Record<string, string> = {
   gamma: "Gamma",
   gitlab: "GitLab",
   globalping: "Globalping",
+  googlecalendar: "Google Calendar",
+  googledocs: "Google Docs",
+  googledrive: "Google Drive",
+  googlesheets: "Google Sheets",
   grafana: "Grafana",
   hugging_face: "Hugging Face",
   indeed: "Indeed",

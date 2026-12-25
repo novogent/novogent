@@ -43,7 +43,7 @@ import {
 } from "../schemas/hosted-apps";
 import { setToolPricesSchema, toolPricesSchema } from "../schemas/tool-prices";
 import { connectionsOut } from "../waiting/holds";
-import { repairDesk } from "../waiting/start";
+import { readHostedApps, repairDesk } from "../waiting/start";
 import { botIdSchema } from "../schemas/bots";
 
 // Connections are per Bot: Hermes keeps each profile's MCP servers and their sign-ins in that
@@ -299,9 +299,7 @@ export const connectionsRouter = {
   apps: protectedProcedure
     .input(botInput)
     .output(hostedAppsSchema)
-    .handler(async ({ context, input, signal }) => {
-      return (await runHostedAppAction(context, input.botId, { op: "list" }, signal)).value;
-    }),
+    .handler(({ context, input, signal }) => readHostedApps(context, input.botId, signal)),
 
   /**
    * What a Bot can do with an app. Asking makes the computer known to Nous Research, without a name
@@ -341,7 +339,17 @@ export const connectionsRouter = {
     .output(hostedConnectResultSchema)
     .handler(async ({ context, input }) => {
       const { botId, ...sign } = input;
-      return (await runHostedAppAction(context, botId, { op: "connect", ...sign })).result;
+      const { result } = await runHostedAppAction(context, botId, { op: "connect", ...sign });
+      if (result.state === "waiting")
+        repairDesk(context).appSignInBegan({
+          botId,
+          app: input.app,
+          operationId: result.operationId,
+          accountId: result.accountId,
+          again: input.accountId ?? null,
+          userId: context.person.id,
+        });
+      return result;
     }),
 
   /** How an app's sign-in stands, also after Hermes let it go. */
@@ -355,7 +363,16 @@ export const connectionsRouter = {
     .output(hostedSignInSchema)
     .handler(async ({ context, input, signal }) => {
       const { botId, ...open } = input;
-      return (await runHostedAppAction(context, botId, { op: "status", ...open }, signal)).result;
+      const { result } = await runHostedAppAction(
+        context,
+        botId,
+        { op: "status", ...open },
+        signal,
+      );
+      void repairDesk(context)
+        .appSignInStands(input.operationId, result)
+        .catch(() => undefined);
+      return result;
     }),
 
   cancelAppSignIn: superadminProcedure
@@ -364,6 +381,7 @@ export const connectionsRouter = {
     .handler(async ({ context, input }) => {
       const { botId, ...open } = input;
       await runHostedAppAction(context, botId, { op: "cancel", ...open });
+      await repairDesk(context).appSignInStands(input.operationId, { state: "cancelled" });
       return { cancelled: true };
     }),
 
@@ -382,6 +400,9 @@ export const connectionsRouter = {
     .handler(async ({ context, input }) => {
       const { botId, accountId } = input;
       await runHostedAppAction(context, botId, { op: "remove", accountId });
+      void repairDesk(context)
+        .appRemoved(botId, accountId)
+        .catch(() => undefined);
       return { removed: true };
     }),
 

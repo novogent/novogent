@@ -68,6 +68,8 @@ export const connections = {
     loadFailed: "Couldn’t load the everyday apps.",
     partner:
       "{{app}} connects through Nous Research, the makers of Hermes. What a Bot reads or changes there passes through their servers. Connecting is free.",
+    asked:
+      "While an account is connected, Novogent asks Nous Research about once an hour, and shortly before a routine that uses it, whether it is still signed in. It reads none of your mail, calendar or messages.",
     signInWith: "Sign in with {{service}}",
     asking: "Asking for the sign-in page…",
     waiting:

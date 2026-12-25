@@ -9,7 +9,7 @@ import {
   type NeverRule,
   type NeverRuleValues,
 } from "../schemas/never-rules";
-import { toolNameOf, toolPrefixOf } from "../waiting/causes";
+import { APP_TOOLS, toolNameOf, toolPrefixOf } from "../waiting/causes";
 
 // What hermes-plugin/never.py reads: the company's rules on what Bots never do, with the names
 // Hermes gives the tools of each connection.
@@ -63,7 +63,7 @@ export function neverSentence(rule: NeverRuleValues): string {
 }
 
 /** An everyday app's tools are named by the app, some with its name once more. */
-const appPrefix = (app: string) => `connectors__${app}__`;
+const appPrefix = (app: string) => `${APP_TOOLS}${app}__`;
 
 export function neverFile(rules: readonly NeverRule[]): string {
   return `${JSON.stringify({

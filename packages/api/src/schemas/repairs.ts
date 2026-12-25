@@ -36,24 +36,27 @@ export const waitingRoutineSchema = z.object({
 });
 export type WaitingRoutine = z.infer<typeof waitingRoutineSchema>;
 
-/** An AI account or a connection that a person has to put right before work goes on. */
+/** An AI account, a connection or an everyday app that a person puts right before work goes on. */
 export const repairSchema = z.object({
   id: repairIdSchema,
-  kind: z.enum(["account", "connection"]),
+  kind: z.enum(["account", "connection", "app"]),
   /**
    * An account: `credit` ran out, its `key` is refused, its sign-in ended, it does not have the
    * `model`, or `none` is connected; `ending` tells that its sign-in works until `endsAt`, so nothing
-   * waits yet. A connection: its sign-in ended, or its service is `down`.
+   * waits yet. A connection: its sign-in ended, or its service is `down`. An app: the sign-in of one
+   * of its accounts ended.
    */
   cause: z.enum(["credit", "key", "signIn", "model", "none", "down", "ending"]),
   /** When the sign-in ends, for `ending`. */
   endsAt: z.number().nullable().optional(),
-  /** The Bot whose connection it is, or one that works on the account. */
+  /** The Bot whose connection it is, or one that works on the account or with the app. */
   botId: botIdSchema,
-  /** What a person calls the account, or the connection as Hermes names it. */
+  /** What a person calls the account or the app, or the connection as Hermes names it. */
   name: z.string(),
-  /** The account's service as Hermes names it; null for a connection. */
+  /** The account's service as Hermes names it; null for a connection and an app. */
   service: z.string().nullable(),
+  /** The app by its name in Hermes's catalog, and the account of it to sign in to again. */
+  app: z.object({ slug: z.string(), accountId: z.string().nullable() }).nullable().optional(),
   /** A backup model does the work meanwhile, so nothing waits. */
   covered: z.boolean(),
   since: z.number(),

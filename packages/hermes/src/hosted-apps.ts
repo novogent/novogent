@@ -163,6 +163,23 @@ export async function hostedApps(
   }
 }
 
+/**
+ * How the accounts of the Bot's home stand, and nothing else of them; null when this Hermes has no
+ * apps. Hermes asks its maker's service for them, and lists none when it has no sign-in to ask with.
+ */
+export async function hostedAccounts(
+  bot: BotConnection,
+): Promise<Pick<HostedAccount, "id" | "app" | "state">[] | null> {
+  try {
+    return (await accountRows(bot))
+      .map(toAccount)
+      .map(({ id, app, state }) => ({ id, app, state }));
+  } catch (error) {
+    if (hostedRefusal(error) === "unavailable") return null;
+    throw error;
+  }
+}
+
 const DOES = {
   read: "read",
   write: "change",

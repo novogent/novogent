@@ -95,6 +95,7 @@ test("an owner finds Gmail, reads who carries its data and signs in, and an uncl
   let outcome = "unknown";
   await standIn(page, () => outcome);
   await open(page);
+  await expect(page.locator("#everyday-apps-asked")).toContainText("Nous Research");
   await page.locator('main input[type="search"]').fill("gmail");
   await page.locator('main a[href$="connections?app=gmail"]').press("Enter");
   await expect(page).toHaveURL(/\?app=gmail$/);

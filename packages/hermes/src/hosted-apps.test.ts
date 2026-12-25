@@ -4,7 +4,13 @@ import { test } from "node:test";
 import type { z } from "zod";
 
 import type { BotConnection } from "./connection";
-import { connectHosted, hostedApps, hostedSignIn, hostedTools } from "./hosted-apps";
+import {
+  connectHosted,
+  hostedAccounts,
+  hostedApps,
+  hostedSignIn,
+  hostedTools,
+} from "./hosted-apps";
 
 const refusal = (code: number, reason?: string) =>
   Object.assign(new Error("refused"), { code, ...(reason ? { data: { reason } } : {}) });
@@ -73,6 +79,24 @@ test("the apps come from Hermes, without an account a newer sign-in replaced", a
     "connectors.accounts": { accounts: [] },
   });
   assert.equal(await hostedApps(off.bot), null);
+});
+
+test("the state of the accounts is read without their addresses, and apart from no answer", async () => {
+  const { bot, sent } = hermes({
+    "connectors.accounts": { accounts: [account("c1"), account("c2", { status: "expired" })] },
+  });
+  assert.deepEqual(await hostedAccounts(bot), [
+    { id: "c1", app: "gmail", state: "active" },
+    { id: "c2", app: "gmail", state: "ended" },
+  ]);
+  assert.deepEqual(
+    sent.map(({ method }) => method),
+    ["connectors.accounts"],
+  );
+  const none = hermes({ "connectors.accounts": refusal(-32601) });
+  assert.equal(await hostedAccounts(none.bot), null);
+  const down = hermes({ "connectors.accounts": refusal(5034, "ACCOUNTS_UNAVAILABLE") });
+  await assert.rejects(hostedAccounts(down.bot));
 });
 
 test("a sign-in opens only an https address, and signing in again names the account", async () => {

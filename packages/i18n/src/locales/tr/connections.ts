@@ -69,6 +69,8 @@ export const connections: Catalog["connections"] = {
     loadFailed: "Günlük uygulamalar yüklenemedi.",
     partner:
       "{{app}}, Hermes’in yapımcısı Nous Research üzerinden bağlanır. Bir Bot’un orada okuduğu ya da değiştirdiği her şey onların sunucularından geçer. Bağlanmak ücretsizdir.",
+    asked:
+      "Bir hesap bağlıyken Novogent, Nous Research’e yaklaşık saatte bir ve o hesabı kullanan bir rutinden kısa süre önce girişin hâlâ geçerli olup olmadığını sorar. Postalarını, takvimini ya da mesajlarını okumaz.",
     signInWith: "{{service}} ile giriş yap",
     asking: "Giriş sayfası isteniyor…",
     waiting: "Girişi açılan sayfada tamamla, sonra buraya dön. Bu sayfa kendiliğinden güncellenir.",

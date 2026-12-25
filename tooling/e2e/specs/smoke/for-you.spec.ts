@@ -144,6 +144,13 @@ test("a refused key and a lost sign-in are one card each, and what failed is off
                 }),
                 repair(lost),
                 repair({
+                  ...lost,
+                  id: "app:smoke:googlecalendar",
+                  kind: "app",
+                  name: "Google Calendar",
+                  app: { slug: "googlecalendar", accountId: "c1" },
+                }),
+                repair({
                   id: "ending:smoke:nous",
                   kind: "account",
                   cause: "ending",
@@ -171,9 +178,11 @@ test("a refused key and a lost sign-in are one card each, and what failed is off
     "href",
     "/settings/models?service=openrouter",
   );
-  const signIn = page.locator('[data-repair="signIn"]');
-  await expect(signIn).toContainText("Gmail");
-  await expect(signIn.locator('button[data-action="fix"]')).toBeEnabled();
+  for (const name of ["Gmail", "Google Calendar"]) {
+    const signIn = page.locator('[data-repair="signIn"]', { hasText: name });
+    await expect(signIn).toHaveCount(1);
+    await expect(signIn.locator('button[data-action="fix"]')).toBeEnabled();
+  }
   const ending = page.locator('[data-repair="ending"]');
   await expect(ending.locator('[data-action="fix"]')).toHaveAttribute(
     "href",

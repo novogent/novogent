@@ -497,8 +497,9 @@ export type NoteFact =
       unchecked?: string;
     }
   /**
-   * An AI account or a connection has to be put right by a person; told for the person who connected
-   * it, else for the owners. `waits`: the names of the routines that cannot run until then.
+   * An AI account, a connection or an everyday app has to be put right by a person; told for the
+   * person who connected it, else for the owners. `waits`: the names of the routines that cannot run
+   * until then.
    */
   | {
       kind: "repair";
@@ -507,9 +508,11 @@ export type NoteFact =
       forUser?: string;
       forOwner?: true;
       repairId: string;
-      about: "account" | "connection";
+      about: Repair["kind"];
+      /** The app by its name in Hermes's catalog, for `app`. */
+      app?: string;
       cause: Repair["cause"];
-      /** What a person calls the account, or the connection as Hermes names it. */
+      /** What a person calls the account or the app, or the connection as Hermes names it. */
       name: string;
       /** A backup model does the work meanwhile. */
       covered: boolean;

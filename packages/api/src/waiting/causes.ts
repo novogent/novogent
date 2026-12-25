@@ -77,9 +77,27 @@ export function toolNameOf(connection: string, tool: string): string {
 /** The web, as a source beside the Bot's connections. */
 export const WEB = "";
 
-/** The connection a tool belongs to among `names`, {@link WEB} for a look at the web, else null. */
+/** What Hermes's names for the tools of everyday apps start with; the app and its tool follow. */
+export const APP_TOOLS = "connectors__";
+const APP = "app:";
+
+/** An everyday app as a source, apart from a connection of the same name. */
+export const appSource = (app: string) => `${APP}${app.toLowerCase()}`;
+
+/** The app a source is, else null. */
+export const appOf = (source: string): string | null =>
+  source.startsWith(APP) ? source.slice(APP.length) : null;
+
+/**
+ * What a tool reads: the connection it belongs to among `names`, an app as {@link appSource} names
+ * it, {@link WEB} for a look at the web, else null.
+ */
 export function sourceOf(tool: string, names: readonly string[]): string | null {
   if (/^(?:web_|browser_)/.test(tool)) return WEB;
+  const app = tool.startsWith(APP_TOOLS)
+    ? /^(.+?)__/.exec(tool.slice(APP_TOOLS.length))?.[1]
+    : null;
+  if (app) return appSource(app);
   if (!tool.startsWith("mcp__")) return null;
   const known = names
     .filter((name) => tool.startsWith(`mcp__${inToolName(name)}__`))

@@ -50,7 +50,8 @@ export function useHostedApps(botId: string, query: string, canChange: boolean) 
   };
 }
 
-const REFUSED = {
+/** Why Hermes refused a sign-in or a change of an app's account. */
+export const HOSTED_REFUSED = {
   unavailable: "connections.apps.refused.unavailable",
   sign_in: "connections.apps.refused.signIn",
   name_taken: "connections.apps.refused.nameTaken",
@@ -103,7 +104,7 @@ export function useHostedApp({
       flow.attempt?.phase === "blocked" ||
       flow.attempt?.phase === "unknown",
     signInLabel: t("connections.apps.signInWith", { service: signInName(app) }),
-    refused: (reason: HostedRefusal) => t(REFUSED[reason]),
+    refused: (reason: HostedRefusal) => t(HOSTED_REFUSED[reason]),
     /** The Bots that can use the accounts, by name. */
     sharing: new Intl.ListFormat(language, { type: "conjunction" }).format(
       sharing.map((bot) => bot.name),
@@ -127,7 +128,7 @@ export function useHostedApp({
     signInAs: (text: string): string | null => {
       const name = hostedAccountName(text);
       if (!name) return badName;
-      if (accountNameTaken(accounts, name)) return t(REFUSED.name_taken);
+      if (accountNameTaken(accounts, name)) return t(HOSTED_REFUSED.name_taken);
       void flow.start(open(), { name });
       return null;
     },
@@ -149,7 +150,7 @@ export function useHostedApp({
       const { refused } = await rename
         .mutateAsync({ botId, accountId: account.id, name })
         .catch(() => ({ refused: "failed" as const }));
-      setRenameProblem(refused ? t(REFUSED[refused]) : null);
+      setRenameProblem(refused ? t(HOSTED_REFUSED[refused]) : null);
       return refused === null;
     },
     removing: remove.isPending,
