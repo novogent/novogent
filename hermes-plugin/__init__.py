@@ -1,6 +1,6 @@
 """Novogent's Hermes plugin: backend routes (dashboard/plugin_api.py) and the tools Bots use."""
 
-from . import actions, api, approvals, bots, budget, changes, chat, company, computer, events, facts, fence, group, guide, reactions, replies, sends, snapshots, style, teammates, voice
+from . import actions, api, approvals, bots, budget, changes, chat, company, computer, events, facts, fence, group, guide, meetings, reactions, replies, sends, snapshots, style, teammates, voice
 from . import apart, authority, connections, messages, never, notes, onboarding, own_notes, plans_only, reach, readings, rules, run_notes, scan_requests, secret_requests, settings_offers, sign_ins, sources, standing, trial, turns, work, work_place
 
 
@@ -134,6 +134,14 @@ def register(ctx):
     # A message to another Bot needs the owner's link and a person who may talk with that Bot.
     ctx.register_hook("pre_tool_call", messages.gate)
     ctx.register_hook("post_tool_call", messages.record)
+    # A call is joined only by the command below, which tells the people in it before it listens.
+    ctx.register_hook("pre_tool_call", meetings.gate)
+    ctx.register_cli_command(
+        name=meetings.COMMAND,
+        help="Take notes in one video call, for the Novogent server",
+        setup_fn=meetings.setup,
+        handler_fn=meetings.command,
+    )
     # A connection is a web address, never a program Hermes would start on the server.
     ctx.register_hook("pre_tool_call", connections.gate)
     # What one person said to a Bot several people work with stays out of the others' sessions.

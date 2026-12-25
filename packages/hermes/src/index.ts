@@ -139,6 +139,7 @@ export { changesFromMetadata, readInlineDiff, type FileChange, type FileChanges 
 export * as memory from "./memory";
 export * as appModel from "./app-model";
 export * as sentMail from "./sent-mail";
+export * as meetings from "./meetings";
 export * as memoryModel from "./memory-model";
 export * as skillCache from "./skill-cache";
 export * as skillWriting from "./skill-writing";
