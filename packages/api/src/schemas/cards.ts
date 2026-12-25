@@ -10,6 +10,12 @@ export type CardKind = z.infer<typeof cardKindSchema>;
 export const cardRatingSchema = z.enum(["helpful", "not_helpful"]);
 export type CardRating = z.infer<typeof cardRatingSchema>;
 
+/** Why a card was no use: the reader knew it, it is another's job, or it is too small. */
+export const CARD_REASONS = ["known", "not_mine", "small"] as const;
+export const cardReasonSchema = z.enum(CARD_REASONS);
+export type CardReason = z.infer<typeof cardReasonSchema>;
+export const CARD_NOTE_MAX = 200;
+
 export const cardIdSchema = z.string().regex(/^[\w-]{1,64}$/);
 
 const COMPANY_SOURCE = /^\/company\/(?:reports|decisions)\/[\w-]{1,64}$/;
@@ -60,6 +66,11 @@ export const botCardSchema = z.object({
   /** When it shows: when it was raised, or for whoever postponed it the time it is back. */
   showAt: z.number(),
   rating: cardRatingSchema.nullable(),
+  /** Why it was no use, and a person's own sentence on it, once somebody said. */
+  reason: cardReasonSchema.nullable().optional(),
+  note: z.string().nullable().optional(),
+  /** From this card on its Bot raises fewer, because nobody answered its cards for two weeks. */
+  quieter: z.literal(true).optional(),
   /** How many times people postponed it, each for themselves. */
   postponed: z.number().int().nonnegative(),
   /** The Kanban task the card is about, when the Bot named one. */
@@ -83,7 +94,11 @@ export const rateCardInputSchema = z.object({
   id: cardIdSchema,
   /** Null takes the rating back. */
   rating: cardRatingSchema.nullable(),
+  /** Only with `not_helpful`; a rating without them forgets the ones said before. */
+  reason: cardReasonSchema.nullable().optional(),
+  note: z.string().trim().max(CARD_NOTE_MAX).nullable().optional(),
 });
+export type RateCardInput = z.infer<typeof rateCardInputSchema>;
 
 export const postponeCardInputSchema = z.object({
   id: cardIdSchema,

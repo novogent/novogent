@@ -14,6 +14,7 @@ import { ActionsRow } from "@/components/actions/actions-row";
 import { BotDetailsSection } from "@/components/bot-page/details";
 import { FirstTime } from "@/components/bot-page/first-time";
 import { BotHero } from "@/components/bot-page/hero";
+import { InitiativeSection } from "@/components/bot-page/initiative";
 import { LookSection, SaveBar } from "@/components/bot-page/look-section";
 import { useBotRights } from "@/components/bot-page/rights";
 import { ManageSection } from "@/components/bot-page/manage-section";
@@ -168,6 +169,7 @@ function LoadedBotPage({
           </div>
         ) : null}
 
+        <InitiativeSection botId={botId} name={bot.name} />
         <LookSection edit={edit} formId={formId} botId={botId} takenNames={others} />
         <BotDetailsSection details={details} />
         {owner ? <ManageSection bot={bot} takenNames={takenNames} /> : null}

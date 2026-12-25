@@ -165,11 +165,50 @@ test("a Bot reads how a private card was taken without its title, and a shared o
   const card = (title: string) => raiseCardArgs.parse({ kind: "follow_up", title });
   const own = await desk.raise("ada", card("Call the clinic"), "user-1");
   const shared = await desk.raise("ada", card("Renew the domain"));
-  for (const { id } of [own, shared]) await desk.rate(String(id), "helpful", "user-1");
+  for (const { id } of [own, shared]) await desk.rate(String(id), { rating: "helpful" }, "user-1");
   const text = published.ada ?? "";
   assert.match(text, /"Renew the domain"/);
   assert.match(text, /"a private follow_up card"/);
   assert.ok(!text.includes("clinic"), "every conversation of the Bot reads this");
+});
+
+test("a reason why a card was no use reaches the Bot, and a private card's sentence never does", async () => {
+  const card = (title: string) => raiseCardArgs.parse({ kind: "follow_up", title });
+  const own = String((await desk.raise("ada", card("Call the clinic"), "user-1")).id);
+  const shared = String((await desk.raise("ada", card("Invoice 88 is open"))).id);
+  const said = { rating: "not_helpful", reason: "small", note: "Nothing under 100" } as const;
+  await desk.rate(own, { ...said, note: "My doctor told me" }, "user-1");
+  assert.equal((await desk.rate(shared, said, "user-1")).reason, "small");
+  const text = published.ada ?? "";
+  assert.match(text, /"Invoice 88 is open" \(too small, "Nothing under 100"\)/);
+  assert.match(text, /"a private follow_up card" \(too small\)/);
+  assert.ok(!text.includes("doctor"));
+
+  const helpful = await desk.rate(shared, { ...said, rating: "helpful" }, "user-1");
+  assert.deepEqual([helpful.reason, helpful.note], [undefined, undefined]);
+});
+
+test("a Bot nobody answered for two weeks raises one follow-up a week, until somebody does", async () => {
+  const byBot = (title: string, more: Record<string, unknown> = {}) =>
+    desk.raiseByBot("ada", raiseCardArgs.parse({ kind: "follow_up", title, ...more }), null);
+  for (const title of ["One", "Two", "Three"]) await byBot(title);
+  at += 14 * DAY;
+  assert.equal((await byBot("Four")).raised, true);
+  const quieter = async () =>
+    (await desk.list()).cards.filter((card) => card.quieter).map((card) => card.title);
+  assert.deepEqual(await quieter(), ["Four"], "it says so once");
+  at += DAY;
+  await assert.rejects(byBot("Five"), ToolRefusal);
+  const due = new Date(at + DAY).toISOString();
+  assert.equal((await byBot("Tax", { kind: "deadline", due_at: due })).raised, true);
+  at += 6 * DAY;
+  assert.equal((await byBot("Five")).raised, true);
+  assert.deepEqual(await quieter(), ["Four"]);
+
+  const five = (await desk.list()).cards.find((card) => card.title === "Five");
+  await desk.rate(String(five?.id), { rating: "helpful" }, "user-1");
+  assert.equal((await byBot("Six")).raised, true);
+  assert.equal((await byBot("Seven")).raised, true);
 });
 
 test("a reminder keeps its own board and Bot across namesakes, duplicate replies and disconnects", async (t) => {
@@ -235,8 +274,8 @@ test("a reminder keeps its own board and Bot across namesakes, duplicate replies
   assert.ok(calls.every((title) => title === "Remote"));
   assert.equal(await cardHermes(source).botName(b.id), "Remote reviewer");
 
-  await cards.rate(local.id, "helpful", owner.user.id);
-  await cards.rate(remote.id, "helpful", owner.user.id);
+  await cards.rate(local.id, { rating: "helpful" }, owner.user.id);
+  await cards.rate(remote.id, { rating: "helpful" }, owner.user.id);
   const sections = await cards.ratings();
   assert.match(sections[b.id] ?? "", /Remote review/);
   const saved = await readFile(company.companyFilePath(first, "card-ratings.json"), "utf8");
@@ -259,7 +298,7 @@ test("a rating and repeated postponing reach the Bot's section, and done or post
   const [first, second] = (await desk.list()).cards;
   assert.ok(first && second);
 
-  await desk.rate(first.id, "helpful", "user-1");
+  await desk.rate(first.id, { rating: "helpful" }, "user-1");
   assert.match(published.ada ?? "", /Helpful: "Order paper"|Helpful: "Call the bank back"/);
   assert.equal(published.bora, undefined, "a Bot with nothing rated gets no section");
 

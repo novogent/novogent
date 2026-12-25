@@ -47,12 +47,14 @@ import { joinCompany, joinFailed } from "../company/bots";
 import { budgetDesk } from "../company/budget";
 import { workLimitDesk } from "../company/work-limits";
 import { readAutonomy, setAutonomy } from "../company/autonomy";
+import { readInitiative, setInitiative } from "../company/initiative";
 import {
   autonomySchema,
   autonomyScopeSchema,
   setAutonomyInputSchema,
   type AutonomyScope,
 } from "../schemas/autonomy";
+import { initiativeSchema, setInitiativeInputSchema } from "../schemas/initiative";
 import { datasetDesk } from "../company/data";
 import { goalDesk } from "../company/goals";
 import { isHandOver, undoHandOver } from "../company/handover";
@@ -326,6 +328,21 @@ export const companyRouter = {
       return readAutonomy(context.db, scope);
     }),
 
+  /** What a Bot brings up by itself: its own setting and text, and what it learned from ratings. */
+  initiative: protectedProcedure
+    .input(z.object({ botId: botIdSchema }))
+    .output(initiativeSchema)
+    .handler(({ context, input }) => readInitiative(context.db, input.botId)),
+
+  /** Changes the parts given; null or an empty text lets the company's setting hold again. */
+  setInitiative: protectedProcedure
+    .input(setInitiativeInputSchema)
+    .output(initiativeSchema)
+    .handler(async ({ context, input: { botId, ...change } }) => {
+      await setInitiative(context.db, context.actor, botId, change);
+      return readInitiative(context.db, botId);
+    }),
+
   /** Whether Bots work only on their own computer, for every page that says so. */
   workPlace: protectedProcedure
     .output(workPlaceSchema)
@@ -385,6 +402,7 @@ export const companyRouter = {
             "project",
             "dataset",
             "autonomy",
+            "initiative",
             "member",
             "owner",
             "permissions",
@@ -661,7 +679,8 @@ export const companyRouter = {
         goalDesk(context).settled();
         return { subject: undone.subject };
       }
-      if (undone.subject === "autonomy") return { subject: undone.subject };
+      if (undone.subject === "autonomy" || undone.subject === "initiative")
+        return { subject: undone.subject };
       if (undone.subject === "dataset") {
         datasetDesk(context).settled();
         return { subject: undone.subject };

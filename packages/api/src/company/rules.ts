@@ -29,6 +29,7 @@ import { AUTONOMY_NOTE, autonomyOf } from "./autonomy";
 import { savedRoster } from "./bindings";
 import { companyZone, personZone } from "./clock";
 import { CompanyDesk } from "./desk";
+import { initiativeNote } from "./initiative";
 import { leadsOf, reportingLines, teamsOf, teamsUnder } from "./organization";
 
 // Working rules (ADR-030): how people want Bots to work. Anyone writes their own, their team's, the
@@ -850,14 +851,18 @@ export async function rulesNote(db: Database, caller: BotCaller): Promise<RulesN
     reader.userId ? await personZone(db, reader.userId) : null,
   );
   const level = AUTONOMY_NOTE[await autonomyOf(db, caller.profile)];
-  const withLevel = ({ head, foot }: { head: string; foot: string }, more: string | null) => ({
-    head: [head, level, more].filter((part) => part !== null).join("\n\n"),
+  const raises = await initiativeNote(db, caller);
+  const withLevel = (
+    { head, foot }: { head: string; foot: string },
+    ...more: (string | null)[]
+  ) => ({
+    head: [head, level, ...more].filter((part) => part !== null).join("\n\n"),
     foot,
   });
   return {
-    text: renderRules(applied, sourceOf, withLevel(NOTES.turn, clocks)),
+    text: renderRules(applied, sourceOf, withLevel(NOTES.turn, raises.turn, clocks)),
     helper: renderRules(applied, sourceOf, withLevel(NOTES.helper, clocks)),
-    copy: renderRules(alone, sourceOf, withLevel(NOTES.copy, null)),
+    copy: renderRules(alone, sourceOf, withLevel(NOTES.copy, raises.copy)),
   };
 }
 

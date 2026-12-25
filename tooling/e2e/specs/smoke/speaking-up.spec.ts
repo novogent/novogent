@@ -105,6 +105,56 @@ test("the owner sets how far Bots decide alone, and a Bot goes by it", async ({
   }
 });
 
+test("a person writes what one Bot brings up, and clears what it learned", async ({
+  page,
+  owner,
+  stack,
+  capture,
+}) => {
+  const { cookies } = await owner.session();
+  const raiserId = await createBot(
+    stack,
+    { profileName: `raiser-${tag}`, name: `Raiser ${tag}`, hue: 30, role: "", soul: "" },
+    cookies,
+  );
+  const now = async () => {
+    const read = await rpc(stack, "company/initiative", { botId: raiserId }, cookies);
+    return isRecord(read) ? { wishes: read.wishes, learned: read.learned } : null;
+  };
+  const section = (each: Page) => each.locator("#initiative");
+  const open = async (each: Page) => {
+    await each.goto(`/bots/${raiserId}/about`);
+    await expect(section(each).locator('textarea[name="bot-wishes"]')).toBeEnabled({
+      timeout: 60_000,
+    });
+  };
+  try {
+    await rpc(
+      stack,
+      "company/setInitiative",
+      { botId: raiserId, learned: "Small invoices are no use." },
+      cookies,
+    );
+    await open(page);
+    await capture("bot-initiative", open);
+    await section(page).locator('button[data-example="tone"]').click();
+    const text = section(page).locator('textarea[name="bot-wishes"]');
+    await expect(text).not.toHaveValue("");
+    await text.fill("Nothing about invoices under 100");
+    await section(page).locator('button[name="save-wishes"]').click();
+    await expect.poll(now).toEqual({
+      wishes: "Nothing about invoices under 100",
+      learned: "Small invoices are no use.",
+    });
+    await section(page).locator('button[name="clear-learned"]').click();
+    await expect.poll(async () => (await now())?.learned).toBeNull();
+  } finally {
+    await rpc(stack, "botAdmin/delete", { botId: raiserId }, cookies, 300_000).catch(
+      () => undefined,
+    );
+  }
+});
+
 test("a change to a Bot's instructions shows in the change log and is undone there", async ({
   page,
   owner,

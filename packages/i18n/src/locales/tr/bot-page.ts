@@ -49,6 +49,37 @@ export const botPage: Catalog["botPage"] = {
     save: "Değişiklikleri kaydet",
     discard: "Vazgeç",
   },
+  initiative: {
+    title: "Kendiliğinden getirdikleri",
+    advice: "Kendiliğinden ne zaman söz alır",
+    inherit: "Şirketteki gibi ({{level}})",
+    askedHint: "Biri istemedikçe öneri eklemez, takip kartı açmaz.",
+    mattersHint: "Sonucu değiştiren bir şeyi bir kez söyler.",
+    alwaysHint: "Daha iyi bir yol gördüğü her seferde söyler.",
+    wishes: "Neyi getirsin, neyi getirmesin",
+    wishesHint: "Yazdıkların yukarıdaki seçimden önce gelir. {{name}} bunlara uyar.",
+    examplesLabel: "Başlangıç için örnek satırlar",
+    examples: {
+      raise: "Getir: bu hafta ödenecek faturalar ve cevap bekleyen müşteriler",
+      leaveOut: "Getirme: 100’ün altındaki faturalar",
+      often: "Ne sıklıkla: haftada en çok iki kez",
+      tone: "Üslup: tek kısa cümle, övgü yok",
+    },
+    learned: "Öğrendikleri",
+    learnedHint:
+      "{{name}} bunu kartlarını nasıl değerlendirdiğine bakarak yazdı. Düzeltebilir ya da silebilirsin.",
+    learnedNone:
+      "Henüz bir şey yok. Birkaç kartı değerlendirilince {{name}} buraya kısa bir özet yazar.",
+    always:
+      "Bunların hiçbiri hataları, tehlikeleri, yaklaşan son tarihleri ya da işi durduran soruları geri tutmaz. {{name}} bunları her zaman söyler.",
+    onlyMe: "Yalnızca senin için mi?",
+    ownRules: "Kendi çalışma kuralını yaz",
+    save: "Kaydet",
+    clear: "Sil",
+    cleared: "Silindi.",
+    failed: "Kaydedilemedi. Yeniden dene.",
+    loadError: "Kendiliğinden getirdikleri yüklenemedi. Yeniden dene.",
+  },
   manage: {
     title: "Yönet",
   },

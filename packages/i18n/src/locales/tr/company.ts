@@ -191,6 +191,22 @@ export const company: Catalog["company"] = {
     overdue: "Süresi doldu: {{when}}",
     helpful: "İşe yaradı",
     notHelpful: "İşe yaramadı",
+    reason: {
+      title: "Neden işe yaramadı? İstersen boş bırak.",
+      known: "Zaten biliyordum",
+      not_mine: "Bu Bot’un işi değil",
+      small: "Çok önemsiz",
+      note: "Kendi sözlerinle",
+      save: "Kaydet",
+    },
+    never: {
+      press: "Bunu bana getirme",
+      rule: "Bana getirilmeyecekler",
+      text: "Bana böyle şeyler getirme: “{{title}}”",
+      saved: "Kendi çalışma kuralın olarak kaydedildi. Bot’lar senin için çalışırken buna uyar.",
+    },
+    quieter:
+      "Takip kartlarına iki haftadır kimse bakmadı. {{bot}} bundan sonra haftada en çok bir tane açar. Birini değerlendirir, erteler ya da tamamlarsan eskisi gibi devam eder.",
     putOff: "Sonra",
     postpone: {
       hour: "Bir saat sonra",
@@ -1290,6 +1306,15 @@ export const company: Catalog["company"] = {
     autonomyCompany: "{{name}} Bot’ların karar yetkisini değiştirdi",
     autonomyCompanyUndo: "{{name}} Bot’ların karar yetkisindeki bir değişikliği geri aldı",
     undoneAutonomyToast: "Geri alındı. Karar yetkisi önceki haline döndü.",
+    initiative: "{{name}} bir Bot’un kendiliğinden getirdiklerini değiştirdi: {{bot}}",
+    initiativeUndo:
+      "{{name}} bir Bot’un kendiliğinden getirdiklerindeki değişikliği geri aldı: {{bot}}",
+    initiativeParts: {
+      advice: "ne zaman söz aldığı",
+      wishes: "neyi getirip neyi getirmeyeceği",
+      learned: "öğrendikleri",
+    },
+    undoneInitiativeToast: "Geri alındı. Bot’un kendiliğinden getirdikleri önceki haline döndü.",
     budgetValues: "Ayda {{limit}}, %{{percent}} olunca haber verir",
     budgetNone: "Bütçe yok",
     startsLimit: "{{name}}, kendiliğinden başlayan işlerin sınırını değiştirdi",

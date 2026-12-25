@@ -550,6 +550,8 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     setPolicy: owner,
     autonomy: filtered(BY_BOT),
     setAutonomy: owner,
+    initiative: manage,
+    setInitiative: manage,
     workPlace: account,
     workPlaceEffect: owner,
     setWorkPlace: owner,

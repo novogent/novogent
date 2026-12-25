@@ -18,6 +18,8 @@ import type { RuleProposed, Rules, RuleSaved } from "../schemas/rules";
 import { writeTimeZone } from "./appearance";
 import { undoChange } from "./audit";
 import { readAutonomy, setAutonomy } from "./autonomy";
+import { CardDesk, raiseCardArgs } from "./cards";
+import { readInitiative, setInitiative } from "./initiative";
 import type { Run } from "./callbacks";
 import { executePlugin } from "./channel";
 import { DecisionDesk, decisionDesk } from "./decisions";
@@ -122,6 +124,39 @@ test("the nearest level of a Bot is told in its turns, and a Bot only narrows it
     .where(and(eq(auditEntry.subject, "autonomy"), eq(auditEntry.actorKind, "bot")));
   await undoChange(store.db, owner, narrowed?.id ?? "");
   assert.deepEqual(await readAutonomy(store.db, bot), { own: "independent", inherited: "guided" });
+});
+
+test("a Bot is told what it may bring up, and to sum up new ratings in turns of its manager", async () => {
+  const owner = { kind: "person", id: "olga" } as const;
+  assert.doesNotMatch(await note("olga"), /What you bring up/);
+  await setInitiative(store.db, owner, ada, { advice: "asked", wishes: "No invoices under 100" });
+  const told = await notes("olga");
+  for (const text of [told.text, told.copy]) {
+    assert.match(text, /Only when asked/);
+    assert.match(text, /No invoices under 100/);
+    assert.match(text, /a question that stops your work/);
+  }
+
+  const cards = new CardDesk(store.db, () => Promise.reject(new Error("no Hermes")));
+  const { id } = await cards.raise(ada, raiseCardArgs.parse({ kind: "follow_up", title: "Bill" }));
+  await cards.rate(String(id), { rating: "helpful" }, "olga");
+  assert.doesNotMatch(await note("olga"), /company\.setInitiative/, "one rating tells little");
+  await cards.rate(String(id), { rating: "not_helpful", reason: "small" }, "olga");
+  assert.match(await note("olga"), /company\.setInitiative/);
+  assert.doesNotMatch(await note(null), /company\.setInitiative/, "nobody's turn writes it");
+
+  await setInitiative(store.db, { kind: "bot", id: ada }, ada, {
+    learned: "Leave out small bills",
+  });
+  assert.match(await note("olga"), /Leave out small bills/);
+  assert.doesNotMatch(await note("olga"), /company\.setInitiative/);
+  const [entry] = await store.db
+    .select()
+    .from(auditEntry)
+    .where(and(eq(auditEntry.subject, "initiative"), eq(auditEntry.actorKind, "bot")));
+  await undoChange(store.db, owner, entry?.id ?? "");
+  const { learned, wishes, advice } = await readInitiative(store.db, ada);
+  assert.deepEqual([learned, wishes, advice], [null, "No invoices under 100", "asked"]);
 });
 
 test("a grant that a publication is replacing is refused as one that changes", async () => {

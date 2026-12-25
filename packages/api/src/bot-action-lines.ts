@@ -489,7 +489,7 @@ export const ACTION_LINES: {
     about: "Cards Bots raise on the Hub: rate, postpone, done, restore.",
     actions: {
       list: "List the cards Bots raised for people on the Hub.",
-      rate: "Rate a Hub card helpful or not.",
+      rate: "Rate a Hub card helpful or not, with a reason why not (known, not_mine or small) and a sentence.",
       postpone: "Postpone a Hub card until later, for the person alone.",
       done: "Mark a Hub card done.",
       restore: "Bring a done or postponed Hub card back.",
@@ -872,6 +872,10 @@ export const ACTION_LINES: {
         "Read how far the company (botId and team null), a team (its lead) or a Bot decides alone: guided, standard or independent.",
       setAutonomy:
         "Set how far the company, a team or a Bot decides alone, or null to go by what stands above it. You may only make it narrower; an owner widens it on the operating policy page, the Bot's page or the organization chart.",
+      initiative:
+        "Read what a Bot brings up by itself: when it speaks up (asked, matters or always; null follows the company), the text whoever manages it wrote, and what it learned from the ratings of its cards.",
+      setInitiative:
+        "Change what a Bot brings up by itself, only the parts you give: advice (asked, matters, always or null), wishes (what to raise, what to leave out, how often, in what tone; the whole text) and learned (a Bot's own summary of the ratings of its cards). Read it first. A person who wants something for themselves alone gets a rule of their own (rules.save).",
       workPlace:
         "Read where Bots may work: only on their own computer (`one`, with no cloud browser or remote sandbox), only on the workspace's computers (`workspace`) or without a rule (`people`).",
       workPlaceEffect:

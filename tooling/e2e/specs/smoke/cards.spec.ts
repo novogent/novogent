@@ -116,6 +116,13 @@ test("a Bot's card is rated, postponed and brought back, marked done, then answe
       .toContain('Helpful: "a private deadline card"');
     expect(botSection()).not.toContain(TITLE);
 
+    // Not helpful saves at once and then asks why; the reason reaches the Bot too.
+    await card(page).locator('button[name="not_helpful"]').click(ACT);
+    const reason = card(page).locator('[data-card-reason] button[data-reason="small"]');
+    await reason.click(ACT);
+    await expect(reason).toHaveAttribute("aria-pressed", "true", ACT);
+    await expect.poll(botSection, { timeout: 30_000 }).toContain("(too small)");
+
     // Later hides it until its time; Undo brings it back now.
     await card(page).locator('[data-action="postpone"]').click();
     await page.locator('[role="menuitem"][data-choice="tomorrow"]').click();

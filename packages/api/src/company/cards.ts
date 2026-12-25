@@ -18,7 +18,8 @@ import {
   type BotCard,
   type CardKind,
   type CardList,
-  type CardRating,
+  type CardReason,
+  type RateCardInput,
 } from "../schemas/cards";
 import { returnsAt } from "../schemas/put-off";
 import { BindingError } from "./bindings";
@@ -52,6 +53,13 @@ const CLOSES_AFTER_MS: Record<CardKind, number> = {
   deadline: 7 * DAY_MS,
   follow_up: 90 * DAY_MS,
 };
+/**
+ * A Bot whose newest follow-ups, this many of them and going back this far, all went unanswered
+ * raises one a week until somebody answers one.
+ */
+const UNANSWERED_CARDS = 3;
+const UNANSWERED_MS = 14 * DAY_MS;
+const QUIETER_EVERY_MS = 7 * DAY_MS;
 /** A deadline first told earlier than this before it falls due is told once more at this point. */
 const DUE_NOTICE_MS = DAY_MS;
 
@@ -99,6 +107,9 @@ const toCard = (row: Row): BotCard => ({
   dueAt: row.dueAt?.getTime() ?? null,
   showAt: row.showAt.getTime(),
   rating: row.rating,
+  ...(row.reason ? { reason: row.reason } : {}),
+  ...(row.reasonNote ? { note: row.reasonNote } : {}),
+  ...(row.quieter ? { quieter: true as const } : {}),
   postponed: row.postponed,
   taskId: row.taskId,
   createdAt: row.createdAt.getTime(),
@@ -145,25 +156,58 @@ export function cardOrder(a: BotCard, b: BotCard): number {
   return b.showAt - a.showAt;
 }
 
+const short = (text: string, max: number) =>
+  text.length > max ? `${text.slice(0, max - 1)}...` : text;
+
 /** Each line's titles, newest first and cut short, so a Bot's section stays within its budget. */
 const quoted = (titles: readonly string[]) =>
   titles
     .slice(0, 6)
-    .map((title) => `"${title.length > 70 ? `${title.slice(0, 69)}...` : title}"`)
+    .map((title) => `"${short(title, 70)}"`)
     .join(", ");
+
+const REASON: Record<CardReason, string> = {
+  known: "they knew it already",
+  not_mine: "not your job",
+  small: "too small",
+};
+/** The most of the unhelpful cards' line, whose reasons are longer than titles. */
+const NOT_HELPFUL_CHARS = 560;
+
+/** The unhelpful cards with what was wrong with them, those with a reason first. */
+function notHelpful(cards: readonly Pick<BotCard, "title" | "reason" | "note">[]): string {
+  const said = (card: (typeof cards)[number]) =>
+    [card.reason ? REASON[card.reason] : null, card.note ? `"${short(card.note, 120)}"` : null]
+      .filter(Boolean)
+      .join(", ");
+  const parts: string[] = [];
+  let left = NOT_HELPFUL_CHARS;
+  for (const card of [...cards].sort((a, b) => Number(!said(a)) - Number(!said(b)))) {
+    const why = said(card);
+    const part = `"${short(card.title, 70)}"${why ? ` (${why})` : ""}`;
+    if (part.length + 2 > left) break;
+    left -= part.length + 2;
+    parts.push(part);
+  }
+  return parts.join(", ");
+}
 
 /**
  * Each Bot's section on how people took its cards, in English for the Bot: what they found helpful
- * or not, and what they kept postponing. A Bot with nothing rated or postponed gets no section.
+ * or not and why, and what they kept postponing. A Bot with nothing rated or postponed gets no
+ * section.
  */
 export function renderRatings(
-  cards: readonly Pick<BotCard, "botId" | "title" | "rating" | "postponed">[],
+  cards: readonly Pick<BotCard, "botId" | "title" | "rating" | "reason" | "note" | "postponed">[],
 ): Record<string, string> {
-  const byBot = new Map<string, { helpful: string[]; not: string[]; postponed: string[] }>();
+  const byBot = new Map<
+    string,
+    { helpful: string[]; not: (typeof cards)[number][]; postponed: string[] }
+  >();
   for (const card of cards) {
     const lines = byBot.get(card.botId) ?? { helpful: [], not: [], postponed: [] };
     if (card.rating === "helpful") lines.helpful.push(card.title);
-    else if (card.rating === "not_helpful") lines.not.push(card.title);
+    else if (card.rating === "not_helpful") lines.not.push(card);
     if (card.postponed > 1) lines.postponed.push(card.title);
     byBot.set(card.botId, lines);
   }
@@ -171,7 +215,7 @@ export function renderRatings(
   for (const [botId, lines] of byBot) {
     const rows = [
       lines.helpful.length > 0 ? `- Helpful: ${quoted(lines.helpful)}` : null,
-      lines.not.length > 0 ? `- Not helpful: ${quoted(lines.not)}` : null,
+      lines.not.length > 0 ? `- Not helpful: ${notHelpful(lines.not)}` : null,
       lines.postponed.length > 0 ? `- Postponed more than once: ${quoted(lines.postponed)}` : null,
     ].filter((row): row is string => row !== null);
     if (rows.length === 0) continue;
@@ -229,6 +273,65 @@ export class CardDesk extends CompanyDesk {
     if (!args.card_id) return save(null);
     const hermes = await this.hermes();
     return hermes.withTask(botId, args.card_id, save);
+  }
+
+  /**
+   * `raise_card` as a Bot calls it: the same, held to one follow-up a week while the people it is
+   * for answer none (`isQuiet`). Briefs and dates that fall due always show.
+   */
+  async raiseByBot(
+    botId: string,
+    args: RaiseCardArgs,
+    forUser: string | null,
+  ): Promise<Record<string, unknown>> {
+    const quiet = args.kind === "follow_up" ? await this.quietOf(botId, forUser) : null;
+    if (quiet && this.now() - quiet.lastAt < QUIETER_EVERY_MS)
+      throw new ToolRefusal(
+        `Nobody answered your last ${quiet.cards} follow-ups, over two weeks, so you raise one a week until somebody does. Leave this one out, or put it into the next one you raise. A deadline still shows at once, and a question that stops your work goes with escalate.`,
+      );
+    const raised = await this.raise(botId, args, forUser);
+    if (quiet && !quiet.said && raised.raised === true) {
+      await this.db
+        .update(botCard)
+        .set({ quieter: true })
+        .where(eq(botCard.id, String(raised.id)));
+      this.changed();
+    }
+    return raised;
+  }
+
+  /**
+   * The Bot's newest follow-ups for the same readers up to the last one a person rated, postponed or
+   * finished: null while they are too few or too young to tell. `said`: one of them told people.
+   */
+  private async quietOf(
+    botId: string,
+    forUser: string | null,
+  ): Promise<{ cards: number; lastAt: number; said: boolean } | null> {
+    const now = this.now();
+    const rows = await this.db
+      .select()
+      .from(botCard)
+      .where(
+        and(
+          eq(botCard.botId, botId),
+          eq(botCard.kind, "follow_up"),
+          forUser === null ? isNull(botCard.forUser) : eq(botCard.forUser, forUser),
+        ),
+      )
+      .orderBy(desc(botCard.createdAt))
+      .limit(50);
+    const answered = rows.findIndex((row) => row.rating || row.postponed > 0 || row.doneBy);
+    const open = answered === -1 ? rows : rows.slice(0, answered);
+    const shown = open.filter((row) => row.showAt.getTime() <= now);
+    const [last, first] = [open[0], shown.at(-1)];
+    if (!last || !first || shown.length < UNANSWERED_CARDS) return null;
+    if (now - first.showAt.getTime() < UNANSWERED_MS) return null;
+    return {
+      cards: shown.length,
+      lastAt: last.createdAt.getTime(),
+      said: open.some((row) => row.quieter),
+    };
   }
 
   private async record(
@@ -357,8 +460,17 @@ export class CardDesk extends CompanyDesk {
       );
   }
 
-  async rate(id: string, rating: CardRating | null, by: string): Promise<BotCard> {
-    const row = await this.update(id, { rating, ratedBy: rating ? by : null });
+  /** A rating with its reason, which only an unhelpful card has. */
+  async rate(id: string, said: Omit<RateCardInput, "id">, by: string): Promise<BotCard> {
+    const { rating } = said;
+    const why = rating === "not_helpful" ? said : null;
+    const row = await this.update(id, {
+      rating,
+      ratedBy: rating ? by : null,
+      ratedAt: rating ? new Date(this.now()) : null,
+      reason: why?.reason ?? null,
+      reasonNote: why?.note || null,
+    });
     await this.publishRatings();
     return toCard(row);
   }
@@ -440,10 +552,12 @@ export class CardDesk extends CompanyDesk {
       return seen < RATINGS_SHOWN;
     });
     // Every conversation of the Bot reads this, a messaging app's too, so a card from a person's own
-    // conversation counts by its kind and never by its title.
+    // conversation counts by its kind and never by its title or the sentence said about it.
     return renderRatings(
       shown.map((row) =>
-        toCard(row.forUser ? { ...row, title: `a private ${row.kind} card` } : row),
+        toCard(
+          row.forUser ? { ...row, title: `a private ${row.kind} card`, reasonNote: null } : row,
+        ),
       ),
     );
   }

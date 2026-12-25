@@ -820,7 +820,11 @@ async function runTool(
         ...(await origin(call.args.card_id, "steer")),
       });
     case "raise_card":
-      return cardDesk(options).raise(profile, call.args, (await origin(call.args.card_id)).forUser);
+      return cardDesk(options).raiseByBot(
+        profile,
+        call.args,
+        (await origin(call.args.card_id)).forUser,
+      );
     case "update_directory":
       await requireKeeper(options, await caller());
       return organizationDesk(options).keep(profile, call.args);

@@ -54,16 +54,16 @@ export const cardsRouter = {
     };
   }),
 
-  /** Rates a card helpful or not, or takes the rating back; the Bot reads it from its next turn on. */
+  /**
+   * Rates a card helpful or not, with a reason why not, or takes the rating back; the Bot reads it
+   * from its next turn on.
+   */
   rate: personProcedure
     .input(rateCardInputSchema)
     .output(botCardSchema)
     .handler(async ({ context, input }) => {
       const desk = await cardsOf(context, input.id);
-      return cardFor(
-        context,
-        await desk.rate(input.id, input.rating, context.person.id).catch(refusal),
-      );
+      return cardFor(context, await desk.rate(input.id, input, context.person.id).catch(refusal));
     }),
 
   /** Hides a card from the person until `until`, when it shows to them and they are told again. */

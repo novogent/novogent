@@ -1,10 +1,13 @@
-import type { BotCard, CardRating } from "@novogent/api/schemas/cards";
+import type { BotCard, CardRating, CardReason, RateCardInput } from "@novogent/api/schemas/cards";
+import { RULE_TITLE_MAX } from "@novogent/api/schemas/rules";
 import { useTranslation } from "@novogent/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 
 import { deadlineState, postponeChoices, type PostponeChoice } from "../index.ts";
 import { useApi } from "./api.ts";
 import { useWhenBack } from "./put-off.ts";
+import { useRuleError } from "./rules.ts";
 
 /** A body longer than this starts folded, with a way to read it all. */
 export const HUB_CARD_FOLD = 320;
@@ -16,8 +19,9 @@ export function useHubCards() {
 }
 
 /**
- * What a person does with a card a Bot raised: rate it, postpone it or mark it done, with Undo for
- * the last two; a failure says so and changes nothing. `due` is its deadline in words, if it has one.
+ * What a person does with a card a Bot raised: rate it, say why it was no use, postpone it or mark
+ * it done, with Undo for the last two; a failure says so and changes nothing. `due` is its deadline
+ * in words, if it has one.
  */
 export function useHubCard(card: BotCard) {
   const { t } = useTranslation();
@@ -29,9 +33,44 @@ export function useHubCard(card: BotCard) {
   const restore = () => void client.cards.restore({ id: card.id }).then(refresh).catch(failed);
   const undo = { label: t("company.cards.undo"), onPress: restore };
   const rate = useMutation({
-    mutationFn: (rating: CardRating | null) => client.cards.rate({ id: card.id, rating }),
+    mutationFn: (said: Omit<RateCardInput, "id">) => client.cards.rate({ id: card.id, ...said }),
     onSuccess: () => void refresh(),
     onError: failed,
+  });
+  const why = (said: { reason?: CardReason | null; note?: string | null }) =>
+    rate.mutate({
+      rating: "not_helpful",
+      reason: card.reason ?? null,
+      note: card.note ?? null,
+      ...said,
+    });
+  const ruleError = useRuleError();
+  const [kept, setKept] = useState(false);
+  const never = useMutation({
+    mutationFn: () =>
+      client.rules.save({
+        title: t("company.cards.never.rule").slice(0, RULE_TITLE_MAX),
+        text: t("company.cards.never.text", { title: card.title }),
+      }),
+    onSuccess: ({ id }) => {
+      setKept(true);
+      const readAgain = () => queryClient.invalidateQueries({ queryKey: orpc.rules.key() });
+      void readAgain();
+      const takeBack = async () => {
+        const rule = (await client.rules.list({})).rules.find((each) => each.id === id);
+        if (rule) await client.rules.remove({ id, updatedAt: rule.updatedAt });
+        setKept(false);
+        await readAgain();
+      };
+      tell({
+        text: t("company.cards.never.saved"),
+        action: {
+          label: t("company.cards.undo"),
+          onPress: () => void takeBack().catch(failed),
+        },
+      });
+    },
+    onError: (error) => tell({ tone: "error", text: ruleError(error) }),
   });
   const postpone = useMutation({
     mutationFn: (until: number) => client.cards.postpone({ id: card.id, until }),
@@ -52,7 +91,12 @@ export function useHubCard(card: BotCard) {
   const state = card.dueAt === null ? null : deadlineState(card.dueAt, Date.now());
   return {
     busy: rate.isPending || postpone.isPending || done.isPending,
-    rate: (rating: CardRating) => rate.mutate(card.rating === rating ? null : rating),
+    rate: (rating: CardRating) => rate.mutate({ rating: card.rating === rating ? null : rating }),
+    /** Says why it was no use, or takes that reason back. */
+    because: (reason: CardReason) => why({ reason: card.reason === reason ? null : reason }),
+    explain: (note: string) => why({ note: note.trim() || null }),
+    /** A working rule of the person's own, which holds when a Bot works for them. */
+    never: { save: () => never.mutate(), busy: never.isPending, kept },
     /** To a time, or to a choice worked out at the moment it is picked; for this person alone. */
     postpone: (to: PostponeChoice | number) => {
       const until =

@@ -473,6 +473,13 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
     before: autonomyValuesSchema,
     after: autonomyValuesSchema,
   }),
+  /** What a Bot brings up by itself; its texts stay in the log and are not listed. */
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("initiative"),
+    botId: z.string(),
+    parts: z.array(z.enum(["advice", "wishes", "learned"])),
+  }),
   z.object({
     ...auditEntryBase,
     subject: z.literal("goal"),

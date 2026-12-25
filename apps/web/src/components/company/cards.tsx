@@ -1,8 +1,14 @@
-import type { BotCard, CardRating } from "@novogent/api/schemas/cards";
+import {
+  CARD_NOTE_MAX,
+  CARD_REASONS,
+  type BotCard,
+  type CardRating,
+} from "@novogent/api/schemas/cards";
 import { HUB_CARD_FOLD, useHubCard, useHubCards } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { DEFAULT_BOT_HUE, hueForBot } from "@novogent/tokens";
 import { Button, IconButton } from "@novogent/ui/components/button";
+import { Field, Input } from "@novogent/ui/components/field";
 import { cn } from "@novogent/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { Check, ThumbsDown, ThumbsUp } from "lucide-react";
@@ -21,7 +27,7 @@ import { useBotNames } from "@/lib/use-bot-names";
 
 /**
  * For you: the cards Bots raised (the morning brief, follow-ups and deadlines), each rated helpful
- * or not, postponed for the person alone or marked done, with Undo for the last two;
+ * or not (and why not), postponed for the person alone or marked done, with Undo for the last two;
  * those they postponed fold under the list, and one that is back leads it. With
  * `hideWhenQuiet` it shows nothing while no card is there, as on a phone.
  */
@@ -181,7 +187,89 @@ function CardItem({ card, author }: { card: BotCard; author: string }) {
           {t("company.cards.done")}
         </Button>
       </div>
+      {card.rating === "not_helpful" ? <CardReason card={card} act={act} /> : null}
+      {card.quieter ? (
+        <p data-quieter className="mt-3 text-footnote text-pretty text-ink-2">
+          {t("company.cards.quieter", { bot: author })}
+        </p>
+      ) : null}
     </li>
+  );
+}
+
+/** What was wrong with a card that did not help: three reasons, a sentence, and never again. */
+function CardReason({ card, act }: { card: BotCard; act: ReturnType<typeof useHubCard> }) {
+  const { t } = useTranslation();
+  const { busy, never } = act;
+  const titleId = useId();
+  const [note, setNote] = useState(card.note ?? "");
+  const changed = note.trim() !== (card.note ?? "");
+  return (
+    <div
+      role="group"
+      aria-labelledby={titleId}
+      data-card-reason
+      className="mt-3 space-y-3 rounded-xl bg-fill-1 p-3"
+    >
+      <p id={titleId} className="text-footnote font-medium text-pretty text-ink-2">
+        {t("company.cards.reason.title")}
+      </p>
+      <div className="flex flex-wrap gap-2 pointer-coarse:gap-y-4 pointer-coarse:py-2">
+        {CARD_REASONS.map((reason) => {
+          const on = card.reason === reason;
+          return (
+            <Button
+              key={reason}
+              size="sm"
+              variant={on ? "primary" : "secondary"}
+              aria-pressed={on}
+              data-reason={reason}
+              disabled={busy}
+              onClick={() => act.because(reason)}
+            >
+              {t(`company.cards.reason.${reason}`)}
+            </Button>
+          );
+        })}
+      </div>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (changed) act.explain(note);
+        }}
+      >
+        <Field label={t("company.cards.reason.note")}>
+          {({ id }) => (
+            <div className="flex items-center gap-2">
+              <Input
+                id={id}
+                name="card-note"
+                value={note}
+                maxLength={CARD_NOTE_MAX}
+                autoComplete="off"
+                onChange={(event) => setNote(event.target.value)}
+              />
+              {changed ? (
+                <Button type="submit" name="save-note" disabled={busy}>
+                  {t("company.cards.reason.save")}
+                </Button>
+              ) : null}
+            </div>
+          )}
+        </Field>
+      </form>
+      <Button
+        variant="accent"
+        size="sm"
+        name="never-raise"
+        busy={never.busy}
+        disabled={never.kept}
+        onClick={never.save}
+        className="-ms-3"
+      >
+        {t("company.cards.never.press")}
+      </Button>
+    </div>
   );
 }
 

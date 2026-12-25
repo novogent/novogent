@@ -57,6 +57,7 @@ import { limitValues, scopeOfLimit, WORK_LIMIT, writeLimitIn } from "./work-limi
 import { AUTONOMY, restoreAutonomyIn } from "./autonomy";
 import { writeDatasetIn } from "./data";
 import { writeGoalIn, writeProjectIn } from "./goals";
+import { INITIATIVE, initiativeFields, initiativeValues, writeInitiativeIn } from "./initiative";
 import { accountOn, accountPerson, writeAccountIn } from "./messaging-accounts";
 import { writeMemberIn } from "./organization";
 import { LastOwner, OwnerNotFound, writeOwnerIn } from "./owner";
@@ -387,6 +388,13 @@ export async function listAudit(
           after: autonomyValues(entry.after),
         };
       }
+      case INITIATIVE:
+        return {
+          ...base,
+          subject: "initiative",
+          botId: entry.subjectId,
+          parts: initiativeFields(entry.before, entry.after),
+        };
       case "goal":
         return {
           ...base,
@@ -760,6 +768,7 @@ export type UndoneChange =
   | ({ subject: "budget" } & BudgetScope)
   | { subject: "limit" }
   | { subject: "autonomy" }
+  | { subject: "initiative" }
   | { subject: "goal" }
   | { subject: "project" }
   | { subject: "dataset" }
@@ -867,6 +876,22 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
       if (entry.subject === AUTONOMY) {
         await restoreAutonomyIn(tx, actor, entry, autonomyValues(entry.before).level);
         return { subject: "autonomy" };
+      }
+      if (entry.subject === INITIATIVE) {
+        const parts = initiativeFields(entry.before, entry.after);
+        const back = initiativeValues(entry.before);
+        await writeInitiativeIn(
+          tx,
+          actor,
+          entry.subjectId,
+          {
+            ...(parts.includes("advice") ? { advice: back.advice } : {}),
+            ...(parts.includes("wishes") ? { wishes: back.wishes } : {}),
+            ...(parts.includes("learned") ? { learned: back.learned } : {}),
+          },
+          { undoes: entry.id },
+        );
+        return { subject: "initiative" };
       }
       if (entry.subject === "dataset") {
         const after = datasetValues(entry.after);

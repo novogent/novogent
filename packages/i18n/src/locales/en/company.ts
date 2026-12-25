@@ -191,6 +191,22 @@ export const company = {
     overdue: "Was due {{when}}",
     helpful: "Helpful",
     notHelpful: "Not helpful",
+    reason: {
+      title: "What was wrong with it? You can leave this out.",
+      known: "I already knew",
+      not_mine: "Not this Bot’s job",
+      small: "Too small",
+      note: "In your own words",
+      save: "Save",
+    },
+    never: {
+      press: "Don’t raise this with me",
+      rule: "Not to raise with me",
+      text: "Don’t raise things like this with me: “{{title}}”",
+      saved: "Saved as a working rule of your own. Bots follow it when they work for you.",
+    },
+    quieter:
+      "Nobody answered {{bot}}’s follow-ups for two weeks, so it raises at most one a week from now on. Once you rate, postpone or finish one, it raises them as before.",
     putOff: "Later",
     postpone: {
       hour: "In an hour",
@@ -1285,6 +1301,14 @@ export const company = {
     autonomyCompany: "{{name}} changed how far Bots decide alone",
     autonomyCompanyUndo: "{{name}} undid a change to how far Bots decide alone",
     undoneAutonomyToast: "Undone. How far they decide alone is back as it was before.",
+    initiative: "{{name}} changed what {{bot}} brings up",
+    initiativeUndo: "{{name}} undid a change to what {{bot}} brings up",
+    initiativeParts: {
+      advice: "when it speaks up",
+      wishes: "what to raise and leave out",
+      learned: "what it has learned",
+    },
+    undoneInitiativeToast: "Undone. What the Bot brings up is back as it was before.",
     budgetValues: "{{limit}} a month, tells at {{percent}}%",
     budgetNone: "No budget",
     startsLimit: "{{name}} changed how often work may start without a person",
