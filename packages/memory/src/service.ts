@@ -677,16 +677,16 @@ export class MemoryService {
   /**
    * The facts nearest to the turn's message, within the company's recall budget: the `context` the
    * Bot reads and which facts of this installation's memories stand in it. `silent` when not one of
-   * this installation's memories answered.
+   * this installation's memories answered, and null when none of them was asked.
    */
   async recall(
     profile: string,
     session: CallSession,
     query: string,
     author: TurnAuthor | null,
-  ): Promise<{ context: string; used: RecalledFact[]; silent: boolean }> {
+  ): Promise<{ context: string; used: RecalledFact[]; silent: boolean | null }> {
     const text = query.trim().slice(0, 2000);
-    if (!text) return { context: "", used: [], silent: false };
+    if (!text) return { context: "", used: [], silent: null };
     const company = this.spaces.company.within(RECALL_TIMEOUT_MS);
     const local = this.spaces.private.within(RECALL_TIMEOUT_MS);
     const own = peerOf({ kind: "bot", profile });
@@ -790,7 +790,7 @@ export class MemoryService {
     );
     const recalled = formatRecall(sections, this.policy.recallTokens * CHARS_PER_TOKEN);
     return {
-      silent: !answered && sources.some((source) => !source.linked),
+      silent: sources.some((source) => !source.linked) ? !answered : null,
       context: [recalled.text, missedNote(missed, sources.length)].filter(Boolean).join("\n\n"),
       used: recalled.kept.flatMap(({ section, id }) => {
         const source = sources[section];

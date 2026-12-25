@@ -89,6 +89,22 @@ test("a recall names the memory that did not answer, and says nothing when all d
   assert.doesNotMatch((await recall(fake.honcho)).context, /did not answer/);
 });
 
+test("a recall says memory is silent only when it was asked and did not answer", async () => {
+  const down = new Honcho({ url: "http://honcho", key: "k" }, "w", {
+    fetch: async () => new Response("", { status: 500 }),
+  });
+  const memory = new MemoryService(
+    { company: down, private: down, linked: [] },
+    { memoryBot: KEEPER, recallTokens: 1200, teamLearning: "off", several: true },
+    async () => [],
+    async () => ({ teams: [], below: [] }),
+  );
+  const silent = async (query: string) =>
+    (await memory.recall(BOT, chat(of("ece")), query, null)).silent;
+  assert.equal(await silent("When do we ship?"), true);
+  assert.equal(await silent("  "), null);
+});
+
 test("a fact whose last day has passed is neither recalled nor found, and one like it still is", async () => {
   const company = peerOf({ kind: "company" });
   const fake = fakeHoncho([

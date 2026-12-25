@@ -509,7 +509,8 @@ export async function runMemoryOp(
           ownWords(call.args.query, call.args.author),
           author,
         );
-        silence.recalled(botId, !silent);
+        // A message with no words asks memory nothing, so it says nothing of whether memory answers.
+        if (silent !== null) silence.recalled(botId, !silent);
         // The turn waits for its recall and for nothing else.
         if (!turn.run && !from?.work)
           void keepTrace(options, botId, { ...session, id: sessionId }, { used }, at).catch(

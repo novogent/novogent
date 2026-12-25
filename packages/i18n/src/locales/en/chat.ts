@@ -1130,7 +1130,7 @@ export const chat = {
     close: "Close this line",
     memory: {
       silent: "Memory is not answering. {{name}} works without it for now.",
-      lost: "Memory answers again, but some of what you told {{name}} meanwhile was not saved.",
+      lost: "Memory answers again, but some of what was said to {{name}} meanwhile was not saved.",
       open: "Check memory",
     },
     cost: {
