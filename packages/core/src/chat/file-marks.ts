@@ -252,7 +252,9 @@ function markItem(
     sending.copy ? `The attached ${code(sending.copy)} shows the numbers drawn on it.` : null,
   ];
   const parts = [facts.filter(Boolean).join(" ")];
-  if (holdsWords(place)) parts.push(indented(asQuote(text)));
+  // Empty cells carry the file's name as their text, which is not in the file.
+  if (holdsWords(place) && !(place.kind === "cells" && text === mark.name))
+    parts.push(indented(asQuote(text)));
   const around = "around" in place ? place.around : null;
   if (around && (around.before || around.after))
     parts.push(

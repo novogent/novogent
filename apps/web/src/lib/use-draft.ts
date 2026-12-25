@@ -36,6 +36,8 @@ export async function moveQuotes(
   to: string,
   which: (quote: DraftQuote) => boolean,
 ): Promise<boolean> {
+  // A list also reports a press on the choice it already has.
+  if (from === to) return true;
   await drafts.pull(to);
   const here = drafts.read(from);
   const there = drafts.read(to);

@@ -155,8 +155,10 @@ interface PictureLightboxProps {
 
 /** The version a comment on a working-folder picture names comes from its folder's listing. */
 function FolderPicture({ path, ...props }: PictureLightboxProps & { path: string }) {
-  const listed = useFileEntry(path).entry;
-  // The picture on the screen is the one that was read, so its version is the first one listed.
+  const { entry: known, listing } = useFileEntry(path);
+  // The picture on the screen is the one read as it opened, so its version is the first one listed
+  // then: a listing kept from before may name an older one.
+  const listed = listing.isFetching ? undefined : known;
   const [first, setFirst] = useState(listed);
   useEffect(() => setFirst((now) => now ?? listed), [listed]);
   const entry = first ?? listed;

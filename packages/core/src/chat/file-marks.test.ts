@@ -103,6 +103,14 @@ test("the message says the page, the words, what changed since and which copy sh
   );
 });
 
+test("an empty cell quotes no words, and its note stays the note", () => {
+  const place: MarkPlace = { kind: "cells", sheet: null, from: "B2", to: "B2" };
+  const text = withQuotes([mark("c", "costs.csv", place, { note: "Fill this in" })], "");
+  assert.doesNotMatch(text, /^ *>/m);
+  const [read] = splitMarks(text)?.marks ?? [];
+  assert.deepEqual([read?.words, read?.note], ["", "Fill this in"]);
+});
+
 test("words that only look like comments on files stay a person's own words", () => {
   assert.equal(splitMarks("Comments on files:\n\nI have none."), null);
   assert.equal(splitMarks("Comments on files:\n\n- **1** `a.md`, somewhere in it."), null);
