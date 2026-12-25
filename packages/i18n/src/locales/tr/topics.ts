@@ -32,6 +32,7 @@ export const topics: Catalog["topics"] = {
   archive: "Arşivle",
   archived: "Arşiv",
   noArchived: "Arşivde bir şey yok",
+  quiet: "30 gün yazılmayınca arşivlendi",
   restore: "{{name}} konusunu geri getir",
   loadFailed: "Konular yüklenemedi.",
   archivedToast: "{{name}} arşivlendi.",

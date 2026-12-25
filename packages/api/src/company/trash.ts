@@ -34,6 +34,7 @@ import { directoryOf, discoverBots } from "./identity";
 import { companyDirectory, companyHomes, type CompanySource } from "./installations";
 import { atProfile, type ProfileAction } from "./profile-actions";
 import { locateProfile, profileChanged, runProfile } from "./profile-dispatch";
+import { markBack } from "./quiet-marks";
 import { ruleDesk } from "./rules";
 import { takesPart } from "./shared";
 import { forgetTopic } from "./topic-removal";
@@ -368,6 +369,7 @@ export async function restoreTrash(source: Caller, id: string, asker: Asker): Pr
     if (!row.archived) {
       const outcome = await topicChange(source, botId, { op: "archive", topic, archived: false });
       if (outcome === "NO_SUCH_TOPIC") throw new NoSuchTopic(topic);
+      await markBack(db, { botId, topic });
     }
     await db.delete(trash).where(eq(trash.id, id));
     accessChanged(db);

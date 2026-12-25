@@ -30,6 +30,7 @@ export const topics = {
   archive: "Archive",
   archived: "Archived",
   noArchived: "Nothing archived",
+  quiet: "Archived after 30 quiet days",
   restore: "Bring back {{name}}",
   loadFailed: "Couldn’t load the topics.",
   archivedToast: "{{name}} is archived.",

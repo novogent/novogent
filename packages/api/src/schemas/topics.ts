@@ -26,6 +26,8 @@ export const topicSchema = z.object({
   running: z.boolean(),
   pinned: z.boolean(),
   archived: z.boolean(),
+  /** Set on an archived one that nobody archived: it had no message for 30 days. */
+  quiet: z.literal(true).optional(),
   /** The icon whoever keeps it chose; absent while it has none. */
   icon: drawnIconSchema.optional(),
   /** Who reads it, when it was started with other people; absent for a person's own topic. */

@@ -20,6 +20,7 @@ import {
 import { openShared, PersonNotAllowed, toAudience } from "../company/shared";
 import { iconList } from "../company/icon-list";
 import { iconMask } from "../company/page-styles";
+import { markBack, withQuiet } from "../company/quiet-marks";
 import { withLooks, writeTopicIcon, writeTopicOrder } from "../company/topic-looks";
 import { deleteTopic, TopicAtWork } from "../company/trash";
 import { protectedProcedure } from "../index";
@@ -63,7 +64,8 @@ export const topicsRouter = {
       const { botId, archived } = input;
       const rows = await listTopicRows(context, botId, archived, signal);
       const own = await topicsFor(context, botId, rows);
-      return withLooks(context.db, { userId: person.id, botId }, own);
+      const told = archived ? await withQuiet(context.db, botId, own) : own;
+      return withLooks(context.db, { userId: person.id, botId }, told);
     }),
 
   /**
@@ -194,7 +196,9 @@ export const topicsRouter = {
       );
       if (reply.kind !== "topic" || reply.result.op !== "archive")
         throw new BindingError("mismatch");
-      return changed(reply.result.outcome);
+      const done = changed(reply.result.outcome);
+      if (!input.archived) await markBack(context.db, { botId: input.botId, topic: input.topic });
+      return done;
     }),
 
   /**

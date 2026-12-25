@@ -6,6 +6,7 @@ import { executeChat, type ChatAction, type ChatResult } from "./chat-actions";
 import type { TurnComputer } from "../devices/desk";
 import type { CompanySource } from "./installations";
 import { locateProfile } from "./profile-dispatch";
+import { isQuiet, markBack } from "./quiet-marks";
 
 const operations = new WeakMap<CompanySource["db"], Map<string, string>>();
 function operationFor(db: CompanySource["db"], binding: string, request: ChatAction) {
@@ -40,14 +41,23 @@ export async function runMessage(
   action: MessageAction,
   computer?: TurnComputer | null,
 ) {
-  const reply = await runChatAt(
-    await locateProfile(source, id),
-    { kind: "message", action },
-    undefined,
-    computer,
-  );
+  const target = await locateProfile(source, id);
+  const topic = promptOf(action)?.topic;
+  if (topic) await openAgain(target, id, topic).catch(() => undefined);
+  const reply = await runChatAt(target, { kind: "message", action }, undefined, computer);
   if (reply.kind !== "message") throw new BindingError("mismatch");
   return reply.result;
+}
+
+/** A message in a topic archived for being quiet brings the topic back; it goes either way. */
+async function openAgain(
+  target: Awaited<ReturnType<typeof locateProfile>>,
+  botId: string,
+  topic: string,
+): Promise<void> {
+  if (!(await isQuiet(target.db, { botId, topic }))) return;
+  await runChatAt(target, { kind: "topic", action: { op: "archive", topic, archived: false } });
+  await markBack(target.db, { botId, topic });
 }
 
 export async function runChat(

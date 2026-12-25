@@ -271,7 +271,14 @@ function ArchivedRow({
   const [busy, setBusy] = useState(false);
   return (
     <div className="flex min-h-10 items-center gap-2.5 px-2.5 text-subhead text-ink-2">
-      <span className="min-w-0 flex-1 truncate">{name(topic)}</span>
+      <span className="flex min-w-0 flex-1 flex-col py-1">
+        <span className="truncate">{name(topic)}</span>
+        {topic.quiet ? (
+          <span data-quiet-topic className="text-caption text-pretty">
+            {t("topics.quiet")}
+          </span>
+        ) : null}
+      </span>
       <IconButton
         disabled={busy}
         data-archived-topic={topic.id}

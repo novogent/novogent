@@ -12,7 +12,7 @@ import { fileRestore } from "@novogent/db/schema/restores";
 import { chatDraft } from "@novogent/db/schema/drafts";
 import { sharedConversation } from "@novogent/db/schema/shared";
 import { chatSeen } from "@novogent/db/schema/seen";
-import { topicIcon, topicOrder } from "@novogent/db/schema/topics";
+import { quietTopic, topicIcon, topicOrder } from "@novogent/db/schema/topics";
 import { and, eq, isNotNull } from "drizzle-orm";
 
 import { topicView } from "../schemas/topic-id";
@@ -44,6 +44,7 @@ export async function forgetTopic(
         .where(and(eq(sharedConversation.id, topic), eq(sharedConversation.kind, "topic")));
       for (const table of [
         topicIcon,
+        quietTopic,
         chatPin,
         lookoutNote,
         fileRestore,

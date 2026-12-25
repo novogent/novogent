@@ -23,6 +23,7 @@ import { followFinished } from "./finished-cards";
 import { followOverdue } from "./overdue";
 import { followPlans } from "./work-plans";
 import { followTrash } from "./trash";
+import { followQuietTopics } from "./quiet-topics";
 import { organizationDesk, type OrganizationFile } from "./organization";
 import { checkSendsFile, heldSendsFile, readPolicy, renderConduct, renderPolicy } from "./policy";
 import { rewordReviews } from "./review-prompts";
@@ -101,7 +102,8 @@ export interface CompanyLayer {
  * instructions naming the Bots' folders as they are, every Bot kept on the accounts connected in Novogent
  * rather than another program's login, and every Bot made outside Novogent given its plugin; the decision desk, which applies the deadlines
  * that passed while the server was away; the budget desk, which reads spend and keeps the stops;
- * the look at what was deleted, which goes for good once it can no longer be restored;
+ * the look at what was deleted, which goes for good once it can no longer be restored, and at
+ * topics nobody wrote in for 30 days, which go to the archive;
  * the look at every routine's newest run, which gives what went wrong to the Bot that answers for it;
  * the look at the data the company relies on, whose keeper gets what is out of date or new, and at
  * goals and cards that went quiet;
@@ -169,6 +171,7 @@ export function startCompany(
       const waiting = repairDesk(options);
       const lookAtData = followData(options, options.log);
       const lookForOverdue = followOverdue(options, options.log);
+      const lookAtTopics = followQuietTopics(options, options.log);
       const lookForFinished = followFinished(options, options.log);
       const lookAtPlans = followPlans(options, options.log);
       const writePrompts = async () => {
@@ -298,6 +301,9 @@ export function startCompany(
           });
           await lookAtRoutines();
           await postToGroups();
+          await lookAtTopics().catch((error: unknown) => {
+            options.log(`company: quiet topics were not looked at (${String(error)})`);
+          });
           await lookAtData();
           await lookForOverdue();
           await lookForFinished();
