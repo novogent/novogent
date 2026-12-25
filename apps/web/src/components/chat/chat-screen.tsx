@@ -961,6 +961,7 @@ export function ChatScreen({
             onOpenChange={setModelOpen}
             bot={{ id: botId, name, hue }}
             query={modelQuery}
+            onChosen={() => modelChosen.current?.()}
           />
         </Suspense>
       ) : null}
@@ -1011,7 +1012,6 @@ function rangesFor(root: HTMLElement | null, query: string): Range[] {
       ranges.push(range);
     }
   }
-            onChosen={() => modelChosen.current?.()}
   return ranges;
 }
 
