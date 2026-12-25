@@ -694,3 +694,15 @@ test("resuming a company that is not paused changes nothing, and a budget stop o
   assert.equal(await desk.stoppedBy(ADA_ID), "bot");
   assert.equal(fake.stopped.has(ADA_ID), true);
 });
+
+test("a home that does not answer is not taken for a pause where work can wait", async () => {
+  const fake = fakeHermes();
+  const { desk } = deskFor(fake, { at: december(3) });
+  assert.equal(await desk.isHeld(ADA_ID), false);
+  const answers = fake.hermes.pauses;
+  fake.hermes.pauses = async () => ["failed"];
+  await assert.rejects(desk.isHeld(ADA_ID));
+  fake.hermes.pauses = answers;
+  assert.equal(await desk.pauseAll(owner), true);
+  assert.equal(await desk.isHeld(ADA_ID), true);
+});

@@ -189,8 +189,10 @@ export class CarryOnDesk {
     await this.loaded.catch(() => undefined);
     const chat = this.chat(place);
     chat.call = call;
-    if (chat.row && (chat.row.state !== "working" || chat.sent)) await this.drop(chat);
-    if (call) return this.forget(chat);
+    // A call cuts into the turn that runs; until it ended, a kept one is still followed.
+    if (chat.row && (chat.row.state !== "working" || chat.sent || (call && chat.turn !== "kept")))
+      await this.drop(chat);
+    if (call && !chat.row) return this.forget(chat);
     const { ready } = this.listen(chat);
     await Promise.race([ready, pause(READY_MS, undefined, { ref: false })]);
     if (!chat.row) this.linger(chat);
@@ -204,13 +206,14 @@ export class CarryOnDesk {
     const chat = this.chats.get(chatKey(place));
     const row = chat?.row;
     if (!chat || !row || row.id !== id || row.state === "working") return false;
-    const later = row.state === "offered" && !now && row.dueAt && row.dueAt.getTime() > this.now();
-    if (later) {
-      await this.change(chat, { state: "waiting", attempts: 0 });
-      this.arm(chat);
-      return true;
-    }
-    return this.begin(chat, true);
+    const ends = row.reason === "limit" && row.dueAt ? row.dueAt.getTime() : 0;
+    if (now || ends <= this.now()) return this.begin(chat, true);
+    // Another device may have asked for the same a moment ago; the reply waits already then.
+    if (row.state !== "offered") return true;
+    const dueAt = new Date(ends + randomInt(LATER_MS[0], LATER_MS[1]));
+    await this.change(chat, { state: "waiting", attempts: 0, dueAt });
+    this.arm(chat);
+    return true;
   }
 
   /** Ends the wait; the message stays as it is. False when `id` waits there no more. */
@@ -220,6 +223,14 @@ export class CarryOnDesk {
     await this.drop(chat);
     this.forget(chat);
     return true;
+  }
+
+  /** The chat was deleted, so nothing goes on there and no roster says that it will. */
+  async removed(place: ChatPlace): Promise<void> {
+    const chat = this.chats.get(chatKey(place));
+    if (!chat) return;
+    await this.drop(chat);
+    this.forget(chat);
   }
 
   private chat(place: ChatPlace): Chat {
@@ -546,7 +557,11 @@ export class CarryOnDesk {
     }
     const userId = personOf(event.by?.id);
     chat.turn = userId && !chat.call ? "kept" : "other";
-    if (userId && !chat.call) await this.keep(chat, userId);
+    if (!userId) return;
+    if (!chat.call) return this.keep(chat, userId);
+    // What was said on a call takes the place of the reply it cut into.
+    await this.drop(chat);
+    this.linger(chat);
   }
 
   private async ended(chat: Chat, event: Extract<ChatEvent, { type: "turn.end" }>): Promise<void> {

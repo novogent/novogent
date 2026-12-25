@@ -46,8 +46,7 @@ async function may(source: CompanySource, turn: OwedTurn): Promise<"go" | "held"
   const { botId, topic, userId } = turn;
   const access = await accessFor(source, userId);
   if (!access.person || !(await inChat(source.db, access, turn))) return "gone";
-  const budget = budgetDesk(source);
-  if ((await budget.isPaused(botId)) || (await budget.stoppedBy(botId))) return "held";
+  if (await budgetDesk(source).isHeld(botId)) return "held";
   await requireApart(source, botId, { asker: userId });
   const target = await locateProfile(source, botId);
   // Asks Hermes something, so a gateway that is still away is found out before anything is sent.

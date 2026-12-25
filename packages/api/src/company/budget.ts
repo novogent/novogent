@@ -724,6 +724,17 @@ export class BudgetDesk extends CompanyDesk {
     return roots.length !== 1 || roots[0] !== "running";
   }
 
+  /**
+   * Whether a pause or a budget holds the Bot now, for work that can wait. A home that does not
+   * answer throws: `isPaused` takes it for a pause, which would end a wait that only had to go on.
+   */
+  async isHeld(botId: string): Promise<boolean> {
+    if ((await latestPause(this.db))?.paused || (await this.stoppedBy(botId))) return true;
+    const [root] = await (await this.hermes()).pauses(null, { botId });
+    if (!root || root === "pending" || root === "failed") throw new BindingError("unreachable");
+    return root !== "running";
+  }
+
   pauseAll(actor: Actor) {
     return this.decidePause(actor, true);
   }

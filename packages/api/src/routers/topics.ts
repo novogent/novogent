@@ -8,6 +8,7 @@ import type { Database } from "@novogent/db";
 import { z } from "zod";
 
 import { onOwnDevice } from "../access/own-device";
+import { carryOnDesk } from "../carry-on/start";
 import { BindingError } from "../company/bindings";
 import { runChat } from "../company/chat-dispatch";
 import {
@@ -220,6 +221,7 @@ export const topicsRouter = {
         throw new BindingError("mismatch");
       if (reply.result.outcome === "CHAT_BUSY") throw errors.CHAT_BUSY();
       const removed = changed(reply.result.outcome);
+      await carryOnDesk(context).removed({ botId, topic });
       await forgetTopic(context.db, { botId, topic });
       accessChanged(context.db);
       return removed;

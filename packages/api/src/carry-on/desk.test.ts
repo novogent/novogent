@@ -150,6 +150,9 @@ test("a limit more than a day long waits for a person, who can have it go on whe
   assert.equal(await desk.goOn(chat, "another"), false);
   assert.equal(await desk.goOn(chat, carry?.id ?? ""), true);
   assert.equal(state(), "waiting");
+  // The same press on another device starts nothing before the limit ends.
+  assert.equal(await desk.goOn(chat, carry?.id ?? ""), true);
+  assert.equal(state(), "waiting");
   assert.equal(sent.length, 0);
   assert.equal(await desk.end(chat, carry?.id ?? ""), true);
   assert.equal(desk.current(chat), null);
@@ -185,7 +188,33 @@ test("a failure with no end named, and a call, leave nothing to go on with", asy
   assert.equal(desk.current(chat), null);
 });
 
-/** Hermes restarted under the running reply; `later`: ms until it was back and closed it. */
+test("a call that cuts into a reply that goes on takes its place, and the chat stops saying so", async () => {
+  await stoppedUntil(at + HOUR);
+  await restarted(2 * HOUR);
+  await until(() => sent.length === 1);
+  begins();
+  await pause(20);
+  assert.equal(state(), "running");
+  await desk.wrote(chat, { call: true });
+  say({ type: "turn.end", status: "interrupted", text: "" });
+  begins();
+  await until(() => state() === undefined);
+  endsAtLimit(at + HOUR);
+  await pause(20);
+  assert.equal(desk.current(chat), null);
+});
+
+test("a wait in a chat that was deleted ends, and no roster names it", async () => {
+  await stoppedUntil(at + HOUR);
+  await desk.removed(chat);
+  assert.equal(desk.current(chat), null);
+  assert.equal(waitsFor(store.db, "user-1").size, 0);
+  await restarted(2 * HOUR);
+  await pause(20);
+  assert.equal(sent.length, 0);
+});
+
+/** Hermes restarted under the running reply;`later`: ms until it was back and closed it. */
 function cut(id: string, later = 0): void {
   at += later;
   ending = { kind: "cut", id, at, restarted: true, step: null };
