@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 
 import type { Database } from "@novogent/db";
-import { workLink } from "@novogent/db/schema/goals";
+import { boardRoute, workLink } from "@novogent/db/schema/goals";
+import { botBinding, hermesInstallation } from "@novogent/db/schema/installations";
 import { workUsage as record } from "@novogent/db/schema/work-usage";
 import { createTestDatabase } from "@novogent/db/testing";
 import { HermesApiError, HermesHub } from "@novogent/hermes";
@@ -58,6 +59,8 @@ async function fixture(t: TestContext) {
   });
   t.after(() => hub.close());
   await bindTestProfiles(store.db, hub, ["default", "ada"]);
+  // A card from before its Bot was bound counts as nobody's, and the cards here are older than the test.
+  await store.db.update(botBinding).set({ boundAt: new Date(0) });
   const state = {
     sessions: [] as Listed[],
     asked: [] as number[],
@@ -72,6 +75,7 @@ async function fixture(t: TestContext) {
   ): Promise<T> => {
     if (path === "/api/plugins/kanban/tasks/t-1" && state.card)
       return request.schema.parse(state.card);
+    if (path === "/api/sessions/telegram") return request.schema.parse({ id: "telegram" });
     if (path !== "/api/plugins/novogent/usage/work" || state.down)
       throw new HermesApiError("not here", 404);
     const { profile, since } = request.body as { profile: string; since: number };
@@ -209,6 +213,59 @@ test("a card says its cost and its time at work and waiting, and its project the
   await assert.rejects(workCost(stranger, { kind: "card", id: "t-1" }));
   const nothing = await workCost(stranger, { kind: "project", id: "project_1" });
   assert.equal(nothing.total.cost, 0, "a project sums only the cards its reader may see");
+});
+
+test("a card two Bots worked on is one piece of work, under the one id the company knows it by", async (t) => {
+  const { db, state, source, ada } = await fixture(t);
+  const [home] = await db.select().from(hermesInstallation);
+  assert.ok(home);
+  // Handed over once: it lay on the board as t-0 and lies there as t-1.
+  await db.insert(boardRoute).values({
+    id: "t-0",
+    installationId: home.id,
+    cardId: "t-1",
+    previous: [{ installationId: home.id, cardId: "t-0" }],
+  });
+  state.card = {
+    task: { id: "t-1", title: "Write", assignee: "ada", status: "done", created_at: 1 },
+    comments: [],
+    events: [],
+    links: { parents: [], children: [] },
+    link_tasks: [],
+  };
+  state.sessions = [
+    session("before", 1, { source: "kanban", card: "t-0" }),
+    session("after", 2, { source: "kanban", card: "t-1" }),
+  ];
+  await refreshWorkUsage(source);
+  const usage = await usageByWork(
+    { ...source, access: testAccess([ada]) },
+    history(ada, line(3, 2)),
+  );
+  assert.deepEqual(
+    usage.top.map(({ id, name, state: open, cost }) => ({ id, name, open, cost })),
+    [{ id: "t-0", name: "Write", open: "open", cost: 3 }],
+  );
+  assert.equal((await db.select().from(boardRoute)).length, 1, "naming a card makes no second one");
+});
+
+test("for the only person here a messaging chat is private, and a deleted topic is gone", async (t) => {
+  const { db, hub, state, source, ada } = await fixture(t);
+  await testPerson(db, "tester", { on: [ada] });
+  hub.bot("ada").listTopics = async () => [];
+  state.sessions = [
+    session("telegram", 2, { source: "telegram", title: null, messaging: true }),
+    session("deleted", 1),
+  ];
+  await refreshWorkUsage(source);
+  const usage = await usageByWork(
+    { ...source, access: testAccess([ada]) },
+    history(ada, line(3, 2)),
+  );
+  assert.deepEqual(
+    usage.top.map(({ state: open }) => open),
+    ["private", "gone"],
+  );
 });
 
 test("the kinds add up to Hermes's total, and another person's chat has a sum without a name", async (t) => {

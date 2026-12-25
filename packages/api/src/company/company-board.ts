@@ -195,6 +195,22 @@ export async function cardPlaces(source: CompanySource, id: string): Promise<Car
   return [{ installationId, cardId }, ...previous];
 }
 
+/** The company's id of each card by `installation/card`, for the boards it lies and lay on alike. */
+export async function cardsByPlace({ db }: Pick<CompanySource, "db">) {
+  const routes = await db.select().from(boardRoute);
+  return new Map(
+    routes.flatMap(({ id, installationId, cardId, previous, handoff }) =>
+      [
+        { installationId, cardId },
+        ...previous,
+        ...(handoff?.stagedId
+          ? [{ installationId: handoff.installationId, cardId: handoff.stagedId }]
+          : []),
+      ].map((place): [string, string] => [`${place.installationId}/${place.cardId}`, id]),
+    ),
+  );
+}
+
 /**
  * How long Bots worked on a card and how long it stood without one so far, in ms. A board out of
  * reach throws, because a part of the time would read as all of it.

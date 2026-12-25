@@ -26,8 +26,15 @@ import {
 import { runRoutineAction } from "./ability-dispatch";
 import { activeBinding } from "./bindings";
 import { CardGone } from "./board";
-import { cardFor, cardPlaces, cardTime, registerCard } from "./company-board";
-import { conversationFor, listTopicRows, topicsFor } from "./conversations";
+import {
+  cardFor,
+  cardPlaces,
+  cardsByPlace,
+  cardTime,
+  companyCard,
+  registerCard,
+} from "./company-board";
+import { conversationFor, listTopicRows, stands, topicsFor } from "./conversations";
 import { companyHomes, type CompanySource } from "./installations";
 import { namedReview } from "./reports";
 import { requireRoom, roomFor } from "./rooms";
@@ -100,9 +107,36 @@ const GROUP_OF: Readonly<Record<Row["kind"], WorkGroup>> = {
   other: "other",
 };
 
-/** A group is one piece of work whichever of its Bots answered; all other work is one Bot's. */
-const keyOf = (row: Row) =>
-  JSON.stringify([row.kind, row.kind === "group" ? "" : row.botId, row.workId]);
+/** The installations each Bot is and was bound to. */
+async function homesOfBots(db: Database): Promise<Map<string, string[]>> {
+  const homes = new Map<string, string[]>();
+  for (const { botId, installationId } of await db
+    .select({ botId: botBinding.botId, installationId: botBinding.installationId })
+    .from(botBinding))
+    homes.set(botId, [...(homes.get(botId) ?? []), installationId]);
+  return homes;
+}
+
+type CardIdOf = (row: Row) => string | null;
+
+/** The company's id of a row's card, wherever it lay then; null for one no board has listed yet. */
+async function cardIds(db: Database): Promise<CardIdOf> {
+  const [homes, cards] = await Promise.all([homesOfBots(db), cardsByPlace({ db })]);
+  return ({ botId, workId }) => {
+    for (const home of homes.get(botId) ?? []) {
+      const id = cards.get(`${home}/${workId}`);
+      if (id) return id;
+    }
+    return null;
+  };
+}
+
+/** A group or a card is one piece of work whichever Bots did it; all other work is one Bot's. */
+function keyOf(row: Row, cardId: CardIdOf): string {
+  if (row.kind === "group") return JSON.stringify([row.kind, row.workId]);
+  const card = row.kind === "card" ? cardId(row) : null;
+  return JSON.stringify(card ? [row.kind, card] : [row.kind, row.botId, row.workId]);
+}
 
 type Named = Pick<CostlyWork, "id" | "name" | "review" | "state">;
 const closed = (state: "private" | "gone"): Named => ({
@@ -123,12 +157,16 @@ class Names {
   private readonly topics = new Map<string, Promise<ReadonlyMap<string, Topic>>>();
   private sole: Promise<boolean> | undefined;
 
-  constructor(private readonly source: Reader) {}
+  constructor(
+    private readonly source: Reader,
+    private readonly cardId: CardIdOf,
+  ) {}
 
   async of(row: Row): Promise<Named> {
     // Hermes keeps nothing of a Bot that was removed, so there is nothing left to open.
     const here = await activeBinding(this.source.db, row.botId).catch(() => null);
-    if (!here && row.kind !== "group") return closed("gone");
+    const lasting = row.kind === "group" || (row.kind === "card" && this.cardId(row) !== null);
+    if (!here && !lasting) return closed("gone");
     if (row.kind === "routine") return this.routine(row);
     if (row.kind === "card") return this.card(row);
     if (row.kind === "group") return this.group(row.workId);
@@ -154,19 +192,27 @@ class Names {
     return { ...open(workId, name), review: namedReview(found.value.job, name) };
   }
 
-  private async card({ botId, workId }: Row): Promise<Named> {
-    const { access, db } = this.source;
-    if (!access.may(botId, "assign")) return closed("private");
+  /** The right follows whoever holds the card now, as on the board. */
+  private async card(row: Row): Promise<Named> {
+    const { access } = this.source;
+    const id = this.cardId(row) ?? (await this.unlisted(row));
+    if (!id) return closed("gone");
+    try {
+      const card = await companyCard(this.source, id);
+      return seesCard(access, card) ? open(id, card.title) : closed("private");
+    } catch (error) {
+      if (error instanceof CardGone) return closed("gone");
+      // Out of reach: its page says so and reads it again.
+      return access.may(row.botId, "assign") ? open(id, null) : closed("private");
+    }
+  }
+
+  /** The id of a card no board has listed yet, on the computer its Bot is on. */
+  private async unlisted({ botId, workId }: Row): Promise<string | null> {
+    const { db } = this.source;
     const { installationId } = await activeBinding(db, botId);
     const home = (await companyHomes(db)).find((each) => each.id === installationId);
-    if (!home) return closed("gone");
-    const { id } = await registerCard(this.source, home, workId);
-    try {
-      return open(id, (await cardFor(this.source, id)).title);
-    } catch (error) {
-      // Out of reach: its page says so and reads it again.
-      return error instanceof CardGone ? closed("gone") : open(id, null);
-    }
+    return home ? (await registerCard(this.source, home, workId)).id : null;
   }
 
   private async group(id: string): Promise<Named> {
@@ -175,8 +221,10 @@ class Names {
     try {
       const { room } = await roomFor(this.source, await this.source.hermes(), id);
       return open(id, room.name);
-    } catch {
-      return closed((await this.alone()) ? "gone" : "private");
+    } catch (error) {
+      if (!(await this.alone())) return closed("private");
+      const gone = error instanceof ORPCError && error.code === "NOT_FOUND";
+      return gone ? closed("gone") : open(id, null);
     }
   }
 
@@ -187,11 +235,16 @@ class Names {
     const alone = await this.alone();
     if (kind === "chat") {
       const { main } = await readConversationsWith(db, person.id, botId);
-      const own = main === workId || (workId === BOT_CHAT && alone);
-      return own ? open(null, null) : closed(alone ? "gone" : "private");
+      if (main === workId || (workId === BOT_CHAT && alone)) return open(null, null);
+    } else {
+      const topic = (await this.topicsOf(botId)).get(workId);
+      if (topic) return open(workId, topic.title);
     }
-    const topic = (await this.topicsOf(botId)).get(workId);
-    return topic ? open(workId, topic.title) : closed(alone ? "gone" : "private");
+    // A conversation in a messaging app stands in Hermes and is no topic, so ask before saying it is gone.
+    if (!alone) return closed("private");
+    return closed(
+      (await stands(this.source, botId, workId).catch(() => true)) ? "private" : "gone",
+    );
   }
 
   /** The Bot's topics the caller reads, as their list shows them. */
@@ -254,9 +307,10 @@ export async function usageByWork(
   unnamed(history.memory, empty());
   unnamed(history.apps, empty());
 
+  const cardId = await cardIds(db);
   const works = grouped(
     rows.filter((row) => row.kind !== "other"),
-    keyOf,
+    (row) => keyOf(row, cardId),
   );
   const top = [...works.entries()]
     .map(([key, parts]) => ({ key, line: sumOf(parts) }))
@@ -273,7 +327,7 @@ export async function usageByWork(
     return first && first.line.cost >= cost * CAUSE_SHARE ? [{ day, ...first }] : [];
   });
 
-  const names = new Names(source);
+  const names = new Names(source, cardId);
   const named = new Map<string, Promise<Omit<CostlyWork, keyof WorkLine>>>();
   const describe = (key: string) => {
     const parts = works.get(key);
@@ -375,13 +429,7 @@ const rowsOf = (db: Database, where: SQL | undefined) => db.select().from(record
 /** The rows of the cards at `places`; a card's id is only its own on the board of its computer. */
 async function cardRows(db: Database, places: readonly CardLocation[]): Promise<Row[]> {
   if (places.length === 0) return [];
-  const bots = await db
-    .select({ botId: botBinding.botId, installationId: botBinding.installationId })
-    .from(botBinding)
-    .where(inArray(botBinding.installationId, [...new Set(places.map((at) => at.installationId))]));
-  const homes = new Map<string, string[]>();
-  for (const { botId, installationId } of bots)
-    homes.set(botId, [...(homes.get(botId) ?? []), installationId]);
+  const homes = await homesOfBots(db);
   const wanted = new Set(places.map((at) => `${at.installationId}/${at.cardId}`));
   const cards = [...new Set(places.map((at) => at.cardId))];
   const rows: Row[] = [];

@@ -93,7 +93,7 @@ const shows = (title: string | null, own: string): boolean =>
   title !== null && title.startsWith(`${own} #`) && /^ #\d+$/.test(title.slice(own.length));
 
 /** Whether the profile still holds the session, whatever title it has now. */
-async function stands(source: Source, botId: string, session: string): Promise<boolean> {
+export async function stands(source: Source, botId: string, session: string): Promise<boolean> {
   const found = await runMemoryAction(source, botId, { op: "sessionSource", session });
   if (found.op !== "sessionSource") throw new BindingError("mismatch");
   return found.source !== null;
