@@ -87,7 +87,13 @@ import { CarryCard } from "./carry-card";
 import { ChatBar } from "./chat-bar";
 import { Composer, type ComposerHandle } from "./composer";
 import { shortName } from "./composer-parts";
-import { AskFirstChip, AskFirstItems, ConnectionsItem, useConnectionsNote } from "./composer-tools";
+import {
+  AskFirstChip,
+  AskFirstItems,
+  ConnectionsItem,
+  TeachItem,
+  useConnectionsNote,
+} from "./composer-tools";
 import { ContextMeter } from "./context-meter";
 import { FindBar } from "./find-bar";
 import { ChatHeader } from "./header";
@@ -129,6 +135,9 @@ const ChatDrawer = lazy(() =>
 );
 const PictureLightbox = lazy(() =>
   import("./panel-reader").then((module) => ({ default: module.PictureLightbox })),
+);
+const TeachSheet = lazy(() =>
+  import("@/components/lessons/teach-sheet").then((module) => ({ default: module.TeachSheet })),
 );
 const ExportSheet = lazy(() =>
   import("./export").then((module) => ({ default: module.ExportSheet })),
@@ -312,6 +321,7 @@ export function ChatScreen({
   }, [modelOpen]);
   // Null until the export sheet first opens.
   const [exporting, setExporting] = useState<boolean | null>(null);
+  const [teaching, setTeaching] = useState<boolean | null>(null);
   const [dragging, setDragging] = useState(false);
   const composer = useRef<ComposerHandle>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -994,6 +1004,7 @@ export function ChatScreen({
               onStop={() => void chat.stop()}
               addItems={
                 <>
+                  <TeachItem onOpen={() => setTeaching(true)} />
                   {connections ? <ConnectionsItem botId={botId} label={connections.label} /> : null}
                   <AskFirstItems state={askFirstShown} name={name} onChange={setAskFirst} />
                 </>
@@ -1066,6 +1077,24 @@ export function ChatScreen({
       {picture?.chat === draftKey ? (
         <Suspense fallback={null}>
           <PictureLightbox botId={botId} file={picture.file} onClose={() => setPicture(null)} />
+        </Suspense>
+      ) : null}
+      {teaching !== null ? (
+        <Suspense fallback={null}>
+          <TeachSheet
+            // What was typed for one chat is never sent into another.
+            key={draftKey}
+            open={teaching}
+            onOpenChange={setTeaching}
+            botId={botId}
+            chat={{
+              botId,
+              topic,
+              upload: chat.upload,
+              // It waits for the reply being written rather than changing its course.
+              send: (text, files) => chat.send(text, files, { how: "queue" }),
+            }}
+          />
         </Suspense>
       ) : null}
       {exporting !== null ? (

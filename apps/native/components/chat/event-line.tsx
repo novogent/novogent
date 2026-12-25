@@ -6,6 +6,7 @@ import { Text } from "@novogent/ui-native/components/text";
 import {
   AlarmClock,
   Bot,
+  GraduationCap,
   KeyRound,
   ListChecks,
   ListTodo,
@@ -53,6 +54,7 @@ const ICONS: Record<StepEvent["event"], LucideIcon> = {
   rule: NotebookPen,
   budget: Wallet,
   organization: Network,
+  lesson: GraduationCap,
 };
 
 /**

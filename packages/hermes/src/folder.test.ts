@@ -8,6 +8,7 @@ import { z } from "zod";
 
 import { HermesApiError } from "./api";
 import {
+  erase,
   FolderRefused,
   FolderUnavailable,
   list,
@@ -71,6 +72,17 @@ test("an open file's version is read from the disk, and a missing one is told ap
     versionOnDisk(api, "none.md"),
     (error) => error instanceof FolderRefused && error.reason === "missing",
   );
+});
+
+test("a recording is erased past the trash, and a folder is never erased", async (t) => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), "novogent-erase-")));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(join(root, "uploads"));
+  await writeFile(join(root, "uploads", "job.mp4"), "frames");
+  const api = { filesRoot: root };
+  await assert.rejects(erase(api, "uploads"), FolderRefused);
+  await erase(api, "uploads/job.mp4");
+  assert.deepEqual(await readdir(root, { recursive: true }), ["uploads"]);
 });
 
 test("a folder lists from Hermes, as paths inside the working folder without broken links", async () => {

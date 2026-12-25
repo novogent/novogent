@@ -52,6 +52,7 @@ import { readiness } from "./readiness";
 import { views } from "./views";
 import { data } from "./data";
 import { bringOver } from "./bring-over";
+import { lessons } from "./lessons";
 import { rules } from "./rules";
 import { phone } from "./phone";
 import { phonePermissions } from "./phone-permissions";
@@ -109,6 +110,7 @@ export const en = {
   readiness,
   views,
   bringOver,
+  lessons,
   rules,
   data,
   phone,

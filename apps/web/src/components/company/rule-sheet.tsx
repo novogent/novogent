@@ -17,6 +17,7 @@ import { useId } from "react";
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { useRulePlace, useTeamName } from "@/components/company/rule-change";
+import { TaughtNote } from "@/components/lessons/taught-note";
 import { useRosterWords } from "@/components/roster/words";
 import { ListSkeleton, LoadError, Notice } from "@/components/states";
 import { useBotNames } from "@/lib/use-bot-names";
@@ -51,12 +52,15 @@ export function RuleSheet({
       {rule === null ? (
         <RuleForm rule={null} rules={rules} bot={bot} onDone={() => onOpenChange(false)} />
       ) : whole.data ? (
-        <RuleForm
-          key={whole.data.id}
-          rule={whole.data}
-          rules={rules}
-          onDone={() => onOpenChange(false)}
-        />
+        <div className="space-y-4.5">
+          <RuleForm
+            key={whole.data.id}
+            rule={whole.data}
+            rules={rules}
+            onDone={() => onOpenChange(false)}
+          />
+          <TaughtNote of={{ rule: whole.data.id }} />
+        </div>
       ) : whole.isError ? (
         <LoadError message={t("rules.loadError")} onRetry={() => void whole.refetch()} />
       ) : (

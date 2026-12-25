@@ -5,9 +5,10 @@ import { useTranslation } from "@novogent/i18n";
 import { Input } from "@novogent/ui/components/field";
 import { Switch } from "@novogent/ui/components/switch";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, PenLine, Plus, Search } from "lucide-react";
+import { ChevronRight, GraduationCap, PenLine, Plus, Search } from "lucide-react";
 import { useState } from "react";
 
+import { TeachSheet } from "@/components/lessons/teach-sheet";
 import { failureOf, LoadProblem } from "@/components/memory/load-state";
 import { ButtonRow, ListGroup, Tile } from "@/components/settings/list";
 import { ListSkeleton } from "@/components/states";
@@ -25,6 +26,7 @@ export function SkillList({ botId, name }: { botId: string; name: string }) {
   const [query, setQuery] = useState("");
   const [hubOpen, setHubOpen] = useState(false);
   const [writing, setWriting] = useState(false);
+  const [teaching, setTeaching] = useState(false);
   const { skills, pending, setUse } = useBotSkills(botId);
 
   return (
@@ -90,6 +92,18 @@ export function SkillList({ botId, name }: { botId: string; name: string }) {
       {skills.isError ? null : (
         <ListGroup>
           <ButtonRow
+            id="skill-teach"
+            icon={
+              <Tile>
+                <GraduationCap />
+              </Tile>
+            }
+            title={t("lessons.title")}
+            subtitle={t("lessons.entryHint")}
+            wrap
+            onClick={() => setTeaching(true)}
+          />
+          <ButtonRow
             id="skill-write"
             icon={
               <Tile>
@@ -110,6 +124,7 @@ export function SkillList({ botId, name }: { botId: string; name: string }) {
           />
         </ListGroup>
       )}
+      <TeachSheet botId={botId} open={teaching} onOpenChange={setTeaching} />
       <SkillFormSheet
         botId={botId}
         name={name}

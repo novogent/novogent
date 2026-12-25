@@ -38,6 +38,16 @@ test("a Novogent action that changed a company page shows as a line opening that
       page: { path: "/routines", kind: "routines", botId: null },
     },
   );
+  const lesson = "lesson-0123456789abcdef";
+  assert.deepEqual(
+    stepEvent({
+      tool: "run_novogent_action",
+      status: "done",
+      args: { action: "lessons.finish", lesson },
+    }),
+    { event: "lesson", title: null, lesson },
+  );
+  assert.equal(action("lessons.finish"), null, "a lesson nobody named has no card");
   assert.equal(action("goals.save", "error"), null, "a failed change shows no line");
   assert.equal(action("goals.state"), null, "a read changes nothing");
 });

@@ -626,6 +626,18 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     undo: account,
     leave: account,
   },
+  // Each piece asks the rights of the procedure that owns it: skills, rules and memory.
+  lessons: {
+    start: chat,
+    open: filtered(OWN_RECORD),
+    keep: filtered(OWN_RECORD),
+    finish: filtered(OWN_RECORD),
+    get: filtered(OWN_RECORD),
+    difference: filtered("the person's own lessons, for a Bot they manage"),
+    undo: filtered(OWN_RECORD),
+    acceptRules: filtered(OWN_RECORD),
+    taught: filtered("whoever manages the Bot of the skill, or reads the rule"),
+  },
   rules: {
     list: filtered(RULES),
     get: filtered(RULES),

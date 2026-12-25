@@ -264,6 +264,7 @@ export interface StepEvent {
     | "secret"
     | "scan"
     | "settings"
+    | "lesson"
     | ActionPageEvent;
   /** The routine's or the task's name, or the name a Bot gave itself, when the step named one. */
   title: string | null;
@@ -276,14 +277,23 @@ export interface StepEvent {
   call?: string;
   /** The page that shows what a Novogent action changed, which the line opens. */
   page?: AppPage;
+  /** The lesson a Bot ended, whose card shows what it kept. */
+  lesson?: string;
 }
 
 const actionPages: Readonly<Record<string, { event: ActionPageEvent; path: string }>> =
   ACTION_PAGES;
 
-/** The line a Novogent action's step shows; of the input the step keeps a new routine's name alone. */
+/**
+ * The line or the card a Novogent action's step shows; of the input the step keeps a new routine's
+ * name and an ended lesson's id alone.
+ */
 function actionEvent(args: Args): StepEvent | null {
   const action = args?.action;
+  if (action === "lessons.finish")
+    return typeof args?.lesson === "string"
+      ? { event: "lesson", title: null, lesson: args.lesson }
+      : null;
   const known = typeof action === "string" && Object.hasOwn(actionPages, action);
   const entry = known ? actionPages[action] : undefined;
   const page = entry ? appPage(entry.path) : null;

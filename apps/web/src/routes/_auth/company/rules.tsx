@@ -3,14 +3,16 @@ import { useRuleGroups, useRulesPage } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton, MainAction } from "@novogent/ui/components/button";
 import { createFileRoute } from "@tanstack/react-router";
-import { NotebookPen, Plus } from "lucide-react";
+import { GraduationCap, NotebookPen, Plus } from "lucide-react";
+import { useState } from "react";
 
 import { useRulePlace } from "@/components/company/rule-change";
 import { RuleSheet } from "@/components/company/rule-sheet";
 import { IconDisc } from "@/components/icon-disc";
 import { Page } from "@/components/page";
 import { RuleRow } from "@/components/company/rules-row";
-import { ListGroup } from "@/components/settings/list";
+import { TeachSheet } from "@/components/lessons/teach-sheet";
+import { ButtonRow, ListGroup, Tile } from "@/components/settings/list";
 import { useWide } from "@/components/shell/browser";
 import { EmptyState, Loaded } from "@/components/states";
 
@@ -24,6 +26,7 @@ function RulesScreen() {
   const { t } = useTranslation();
   const wide = useWide();
   const { list, none, some, rule, open, setOpen, show, add } = useRulesPage();
+  const [teaching, setTeaching] = useState(false);
   return (
     <Page
       title={t("rules.title")}
@@ -68,6 +71,21 @@ function RulesScreen() {
             ) : (
               <RuleGroups data={data} onOpen={show} />
             )}
+            <ListGroup>
+              <ButtonRow
+                id="rules-teach"
+                icon={
+                  <Tile>
+                    <GraduationCap />
+                  </Tile>
+                }
+                title={t("lessons.title")}
+                subtitle={t("lessons.entryHint")}
+                wrap
+                onClick={() => setTeaching(true)}
+              />
+            </ListGroup>
+            <TeachSheet open={teaching} onOpenChange={setTeaching} />
             <RuleSheet rule={rule} rules={data} open={open} onOpenChange={setOpen} />
           </>
         )}

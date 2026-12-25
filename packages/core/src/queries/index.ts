@@ -113,6 +113,7 @@ export * from "./routines-calendar.ts";
 export * from "./routines-forms.ts";
 export * from "./routine-starts.ts";
 export * from "./rules.ts";
+export * from "./lessons.ts";
 export * from "./routine-calls.ts";
 export * from "./run-words.ts";
 export * from "./data.ts";

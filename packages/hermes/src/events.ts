@@ -244,11 +244,15 @@ const madeRoutine = z.object({
   action: z.literal("routines.create"),
   input: z.object({ name: z.string() }),
 });
+const endedLesson = z.object({
+  action: z.literal("lessons.finish"),
+  input: z.object({ lesson: z.string() }),
+});
 
 /**
  * Keeps a call's scalar arguments, cut to a readable length; nested values are left out. The input
- * of a Novogent action is nested, and of it only the name of a routine the Bot made stays, for the
- * line the chat shows.
+ * of a Novogent action is nested, and of it only the name of a routine the Bot made and the id of a
+ * lesson it ended stay, for what the chat shows.
  */
 export function shortArgs(tool: string, args: unknown): ToolArgs | undefined {
   if (!args || typeof args !== "object" || Array.isArray(args)) return undefined;
@@ -270,6 +274,8 @@ export function shortArgs(tool: string, args: unknown): ToolArgs | undefined {
   }
   const routine = tool === "run_novogent_action" ? madeRoutine.safeParse(args) : null;
   if (routine?.success) out.name = routine.data.input.name.slice(0, MAX_ARG_TEXT);
+  const lesson = tool === "run_novogent_action" ? endedLesson.safeParse(args) : null;
+  if (lesson?.success) out.lesson = lesson.data.input.lesson.slice(0, MAX_ARG_TEXT);
   return count > 0 ? out : undefined;
 }
 

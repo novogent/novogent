@@ -411,6 +411,7 @@ export const chat: Catalog["chat"] = {
     rule: "Çalışma kuralları güncellendi",
     budget: "Bütçe güncellendi",
     organization: "Organizasyon güncellendi",
+    lesson: "Verdiklerinden öğrendi",
   },
   repeated_one: "{{name}} aynı adımı {{count}} kez denedi, yaklaşımını değiştiriyor",
   repeated_other: "{{name}} aynı adımı {{count}} kez denedi, yaklaşımını değiştiriyor",

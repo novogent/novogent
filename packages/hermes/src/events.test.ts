@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { normalizeEvent } from "./events";
+import { normalizeEvent, shortArgs } from "./events";
+
+test("an ended lesson's step names the lesson, and another action's input stays out", () => {
+  const lesson = "lesson-0123456789abcdef";
+  const args = (action: string) => shortArgs("run_novogent_action", { action, input: { lesson } });
+  assert.deepEqual(args("lessons.finish"), { action: "lessons.finish", lesson });
+  assert.deepEqual(args("lessons.keep"), { action: "lessons.keep" });
+});
 
 // The control snapshot as Hermes 0.23.6's gateway publishes it after `/loop` (tui_gateway's
 // `_snapshot_control`); a self-paced loop stores an interval of 0 and paces itself by `current_delay`.

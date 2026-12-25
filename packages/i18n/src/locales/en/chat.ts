@@ -413,6 +413,7 @@ export const chat = {
     rule: "Working rules updated",
     budget: "Budget updated",
     organization: "Organization updated",
+    lesson: "Learned from what you handed over",
   },
   repeated_one: "{{name}} tried the same step {{count}} time and is changing approach",
   repeated_other: "{{name}} tried the same step {{count}} times and is changing approach",

@@ -2,7 +2,7 @@ import type { AskFirstState } from "@novogent/api/schemas/chat";
 import { useConnectionsSummary } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { useNavigate } from "@tanstack/react-router";
-import { LayoutGrid, ShieldOff } from "lucide-react";
+import { GraduationCap, LayoutGrid, ShieldOff } from "lucide-react";
 
 import { useBotRights } from "@/components/bot-page/rights";
 import {
@@ -98,6 +98,16 @@ export function AskFirstChip({
  */
 export function useConnectionsNote(botId: string): { label: string; waiting: boolean } | null {
   return useConnectionsSummary(botId, useBotRights(botId).may("manage"));
+}
+
+/** The "+" menu's way to have the Bot learn from a file, a page or this chat's work. */
+export function TeachItem({ onOpen }: { onOpen: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <MenuItem data-composer="teach" icon={<GraduationCap aria-hidden />} onClick={onOpen}>
+      {t("lessons.title")}
+    </MenuItem>
+  );
 }
 
 /** The "+" menu's way to the Bot's connections, saying how many are on or that a sign-in waits. */

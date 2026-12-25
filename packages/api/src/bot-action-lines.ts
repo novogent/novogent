@@ -1014,6 +1014,22 @@ export const ACTION_LINES: {
       leave: "Drop the sorted lines without keeping any.",
     },
   },
+  lessons: {
+    about:
+      "Teach something: what a person handed over to learn from, such as a manual, a page, a recording or the work just done, and the skills, facts and proposed rules taken from it.",
+    actions: {
+      start: "Hand a Bot something to learn from.",
+      open: "Read what the person handed you to learn from: its sources, what matters in it, and the skills you made from the same source before.",
+      keep: "Keep what you learned from a lesson, each thing with its source: skills and facts at once, rules as proposals the person ticks.",
+      finish:
+        "End a lesson: show the person the card with what you kept, what you left out and at most three questions.",
+      get: "Read what came of one lesson.",
+      difference: "Read what a lesson changed in a skill.",
+      undo: "Take back one thing a lesson kept.",
+      acceptRules: "Accept rules a lesson proposed.",
+      taught: "Read which lesson a skill or a rule comes from, and whether its file changed since.",
+    },
+  },
   rules: {
     about:
       "Working rules: how people want Bots to work (house style, steps, checks, formats, policies), for everyone, a team, one Bot or one person. List them, read a guide's text, save, propose or remove one.",
@@ -1087,6 +1103,9 @@ export const READ_FIRST: Readonly<Record<string, string>> = {
   "abilities.createSkill": "references/skills.md",
   "abilities.saveSkill": "references/skills.md",
   "abilities.shareSkill": "references/skills.md",
+  "lessons.open": "references/skills.md",
+  "lessons.keep": "references/skills.md",
+  "lessons.finish": "references/skills.md",
   "abilities.hubInstall": "references/skills.md",
   "abilities.pluginInstall": "references/extend.md",
   "connections.connect": "references/extend.md",

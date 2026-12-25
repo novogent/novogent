@@ -7,6 +7,7 @@ import {
   AlarmClock,
   Bot,
   ChevronRight,
+  GraduationCap,
   KeyRound,
   ListChecks,
   ListTodo,
@@ -41,6 +42,10 @@ const TakeoverCard = lazy(() =>
   })),
 );
 
+const LessonCard = lazy(() =>
+  import("@/components/lessons/lesson-card").then((module) => ({ default: module.LessonCard })),
+);
+
 const ICONS = {
   routine: AlarmClock,
   task: ListTodo,
@@ -58,6 +63,7 @@ const ICONS = {
   rule: NotebookPen,
   budget: Wallet,
   organization: Network,
+  lesson: GraduationCap,
 } as const satisfies Record<StepEvent["event"], unknown>;
 
 /**
@@ -65,10 +71,9 @@ const ICONS = {
  * changed through a Novogent action (opening the page that shows it), as one quiet line in the
  * reply where it happened; a decision it brought to a person, options it asked them to review,
  * its request to have its computer taken over, its request for a secret or for a code to scan, or
- * the settings it offers, is a card to answer.
+ * the settings it offers, is a card to answer, and what it learned is a card with an undo.
  */
 export function EventLine({ event, botId }: { event: StepEvent; botId: string }) {
-  const { t } = useTranslation();
   // The chat a request for a secret or a scan was made in names it to the server; a group has none.
   const chat = useContext(SnapshotsContext);
   if (event.event === "secret" && event.call && chat)
@@ -87,6 +92,18 @@ export function EventLine({ event, botId }: { event: StepEvent; botId: string })
         <TakeoverCard decisionId={event.decision} title={event.title} />
       </Suspense>
     );
+  const line = <PlainLine event={event} botId={botId} />;
+  if (event.event === "lesson" && event.lesson)
+    return (
+      <Suspense fallback={<div aria-hidden className="h-32 max-w-full rounded-xl bg-fill-1" />}>
+        <LessonCard id={event.lesson} botId={botId} fallback={line} />
+      </Suspense>
+    );
+  return line;
+}
+
+function PlainLine({ event, botId }: { event: StepEvent; botId: string }) {
+  const { t } = useTranslation();
   const Icon = ICONS[event.event];
   return (
     <div

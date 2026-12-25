@@ -15,6 +15,7 @@ import { PenLine, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import { BotSubpage, useBotOf } from "@/components/connections/bot-subpage";
+import { TaughtNote } from "@/components/lessons/taught-note";
 import { failureOf, LoadProblem } from "@/components/memory/load-state";
 import { ButtonRow, ListGroup, Tile } from "@/components/settings/list";
 import { ListSkeleton } from "@/components/states";
@@ -78,6 +79,7 @@ export function SkillDetail({ botId, skillName }: { botId: string; skillName: st
             </p>
           </section>
           <SkillText botId={botId} skill={skill} name={name} text={text} writable={writable} />
+          <TaughtNote of={{ botId, skill: skill.name }} />
           {text.data ? (
             <>
               <SkillFiles botId={botId} detail={text.data} />

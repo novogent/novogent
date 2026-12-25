@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { open as openFile, readdir, readFile, realpath, stat } from "node:fs/promises";
+import { open as openFile, readdir, readFile, realpath, rm, stat } from "node:fs/promises";
 import { dirname, extname, join, resolve, sep } from "node:path";
 
 import { z } from "zod";
@@ -360,6 +360,16 @@ export async function versionOnDisk(
   const info = await stat(await locate(api, path));
   if (!info.isFile()) throw new FolderRefused("missing");
   return { at: Math.round(info.mtimeMs), size: info.size };
+}
+
+/**
+ * Deletes a file of the working folder for good, past the trash: a recording can show what nobody
+ * should find in it for another 30 days.
+ */
+export async function erase(api: Pick<HermesApi, "filesRoot">, path: string): Promise<void> {
+  const real = await locate(api, path);
+  if (!(await stat(real)).isFile()) throw new FolderRefused("missing");
+  await rm(real);
 }
 
 /** How much one read of a folder's files may take, so a stray build cannot fill the database. */
