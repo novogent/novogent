@@ -27,6 +27,7 @@ import { VoicePlayer } from "../voice/voice-player.ts";
 import { VoiceWire } from "../voice/voice-wire.ts";
 import { useApi } from "./api.ts";
 import { cardTarget } from "./board.ts";
+import { useTopic } from "./topic-actions.ts";
 
 /** A live voice hears the turn itself: there is nothing for the call to hear live. */
 const NO_HEARING: LiveHearing = {
@@ -129,7 +130,10 @@ export function useBotCall({
 
   const [talking, setTalking] = useState(false);
   // In a shared topic the others read what the Bot says, so it is told nothing only this person sees.
-  const work = useOpenWork(botId, talking && chat.audience === null);
+  // `chat.audience` is null too before the topics are read, so the topic itself has to say so.
+  const listed = useTopic(botId, topic);
+  const alone = topic === null || (listed !== null && !listed.audience);
+  const work = useOpenWork(botId, talking && alone);
 
   const call = useCall({
     client,

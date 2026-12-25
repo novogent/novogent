@@ -19,13 +19,14 @@ import { type CallNotes, liveVoiceContext, type SpokenLine, voiceContext } from 
 import {
   callJobs,
   inBrief,
+  resultText,
   startedByWork,
   tellsResult,
   workStanding,
   type LastRequest,
 } from "./jobs.ts";
 import { voiceProblem } from "./problems.ts";
-import { SilenceClock } from "./silence.ts";
+import { onlyAnswers, SilenceClock } from "./silence.ts";
 import { hangsUp, languageMark, SentenceCutter, sentencesOf } from "./spoken.ts";
 import type { ListenMode } from "./turns.ts";
 
@@ -210,7 +211,7 @@ export function useCall(options: UseCallOptions): Call {
   const asked = useRef(false);
   /** What the mouth is saying is the call's own line, not the Bot's reply. */
   const aside = useRef(false);
-  /** The turn being said answers that question while the Bot still works, so it stops nothing. */
+  /** The turn being said follows that question while the Bot still works: an answer stops nothing. */
   const answering = useRef(false);
   /** What the person asked for last, as a live voice is told. */
   const last = useRef<LastRequest>(null);
@@ -387,8 +388,8 @@ export function useCall(options: UseCallOptions): Call {
       dispatch({ type: "transcribed", text });
       const answers = answering.current && following.current?.done === false;
       answering.current = false;
-      if (answers) {
-        if (!text) return back();
+      if (answers && !text) return back();
+      if (answers && onlyAnswers(text)) {
         asked.current = false;
         const { chat, lines } = opts.current;
         saysItself(chat.state === "waiting" ? lines.stillWaiting : lines.stillWorking);
@@ -695,9 +696,8 @@ export function useCall(options: UseCallOptions): Call {
     // One the person's words stopped is told again by the turn those words started.
     if (turn ? !startedByWork(turn) : ended?.status !== "complete") return;
     const whole = settled?.startedAt === over.startedAt ? settled : over;
-    const words = whole.parts.findLast((part) => part.kind === "text");
     const { linkWord, lines } = opts.current;
-    const { said, more } = inBrief(sentencesOf(words?.text ?? "", linkWord));
+    const { said, more } = inBrief(sentencesOf(resultText(whole), linkWord));
     if (said.length > 0) results.current.push(more ? [...said, lines.restInChat] : said);
   }, [running, since, turn, settled, ended]);
   useEffect(() => {

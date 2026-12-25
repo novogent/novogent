@@ -8,6 +8,15 @@ export const WORK_MS = 600_000;
 /** What is being said waits for its words this long, so nobody is asked or cut off mid-sentence. */
 export const HEARING_MS = 60_000;
 
+/** "Yes, I'm still here." is this long; in a language that writes less, more fits. */
+const ANSWER_CHARS = 20;
+
+/**
+ * Whether words said after the question only answer it, so the Bot's work goes on untouched. Longer
+ * ones may ask for something, and the Bot has to get them.
+ */
+export const onlyAnswers = (words: string): boolean => words.trim().length <= ANSWER_CHARS;
+
 /**
  * How long nobody has spoken on a call, so one left on the table ends by itself instead of running
  * to the voice service's own limit. Only words count: music and noise are silence.

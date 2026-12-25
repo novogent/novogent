@@ -39,6 +39,12 @@ export const tellsResult = (turn: Pick<LiveTurn, "origin" | "helpers">): boolean
   startedByWork(turn) &&
   !(turn.helpers?.length && turn.helpers.every((helper) => helper.status === "stopped"));
 
+/** What such a turn says in the end: its last words, past the lines it wrote between its steps. */
+export const resultText = (turn: Pick<LiveTurn, "parts">): string =>
+  turn.parts
+    .flatMap((part) => (part.kind === "text" && part.text.trim() ? [part.text] : []))
+    .at(-1) ?? "";
+
 /** The first sentences of a result, and whether the chat holds more than is said. */
 export function inBrief(sentences: readonly string[]): { said: string[]; more: boolean } {
   const said: string[] = [];

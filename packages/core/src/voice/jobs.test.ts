@@ -2,7 +2,15 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { Helper } from "../chat.ts";
-import { callJobs, inBrief, jobName, openWork, tellsResult, workStanding } from "./jobs.ts";
+import {
+  callJobs,
+  inBrief,
+  jobName,
+  openWork,
+  resultText,
+  tellsResult,
+  workStanding,
+} from "./jobs.ts";
 
 const helper = (id: string, status: Helper["status"], rest: Partial<Helper> = {}): Helper => ({
   id,
@@ -37,6 +45,13 @@ test("a result is told unless every job in it was stopped", () => {
   assert.equal(tellsResult(back("done", "stopped")), true);
   assert.equal(tellsResult(back("stopped")), false);
   assert.equal(tellsResult({}), false, "a person's own turn is followed as its reply");
+});
+
+test("a result is the last words of its turn, whatever follows them", () => {
+  const text = (words: string) => ({ kind: "text" as const, text: words });
+  const step = { kind: "step" as const, id: "s1" };
+  assert.equal(resultText({ parts: [text("Checking."), step, text("Done."), text("")] }), "Done.");
+  assert.equal(resultText({ parts: [step] }), "");
 });
 
 test("a long result is told in its first sentences", () => {

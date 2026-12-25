@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { ANSWER_MS, HEARING_MS, SILENCE_MS, SilenceClock, WORK_MS } from "./silence.ts";
+import {
+  ANSWER_MS,
+  HEARING_MS,
+  onlyAnswers,
+  SILENCE_MS,
+  SilenceClock,
+  WORK_MS,
+} from "./silence.ts";
 
 const SECOND = 1000;
 const quiet = { speaking: false, working: false, hearing: false };
@@ -34,6 +41,12 @@ test("an answer keeps the call; the question itself does not", () => {
   clock.renew(SILENCE_MS + 3 * SECOND);
   assert.equal(clock.asked, false);
   assert.deepEqual(pass(clock, SILENCE_MS + 3 * SECOND, SILENCE_MS - SECOND), []);
+});
+
+test("a short answer is only an answer; words that may ask for something are not", () => {
+  assert.equal(onlyAnswers("Yes, I'm still here."), true);
+  assert.equal(onlyAnswers("Evet, buradayım"), true);
+  assert.equal(onlyAnswers("Yes, and book a table for two as well"), false);
 });
 
 test("the clock stands still while the Bot works, for ten minutes", () => {
