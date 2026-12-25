@@ -103,6 +103,39 @@ test("the chat's cost so far comes from Hermes's session store, and a failed rea
   assert.equal(fresh.shown()?.costUsd, undefined);
 });
 
+test("the chat knows what its model costs to read, and drops the price of another model", async () => {
+  let model = "priced";
+  const source: BotLiveSource = {
+    subscribe: () => () => undefined,
+    belongsTo: () => true,
+    open: () => Promise.reject(new Error("not opened in this test")),
+    openAsks: () => [],
+    chatInfo: async () => null,
+    queueState: async () => ({ running: false, queued: [], started: [], lost: [] }),
+    readControl: async () => ({ goal: null, loop: null }),
+    resolveLost: async () => undefined,
+    runningHelpers: async () => [],
+  };
+  const live = new BotLive(
+    source,
+    null,
+    async () => model,
+    undefined,
+    undefined,
+    undefined,
+    async (asked) => (asked === "priced" ? { input: 5, cached: 0.5 } : null),
+  );
+  const price = () =>
+    live.snapshot().find((event): event is InfoEvent => event.type === "info")?.readPrice;
+  await live.refreshInfo();
+  await settle();
+  assert.deepEqual(price(), { input: 5, cached: 0.5 });
+  model = "unpriced";
+  await live.refreshInfo();
+  await settle();
+  assert.equal(price(), null);
+});
+
 test("without a profile model the chat keeps the one Hermes names", async () => {
   const { live, shown } = setup({ model: "hermes-model" }, null);
   await live.refreshInfo();

@@ -79,13 +79,19 @@ import { useBotMachines } from "@/components/roster/machines";
 import { useShell } from "@/components/shell/shell-context";
 import { TopicAudience } from "@/components/group/audience";
 import { OwnTopicReaders } from "@/components/group/readers-choice";
-import { useBranchTopic, useStartTopic, useTopic } from "@/components/topics/use-topics";
+import {
+  useBranchTopic,
+  useMoveToTopic,
+  useStartTopic,
+  useTopic,
+} from "@/components/topics/use-topics";
 import { authClient } from "@/lib/auth-client";
 import { useSentFrom } from "@/lib/sent-from";
-import { useDraft } from "@/lib/use-draft";
+import { moveDraft, movedFiles, useDraft } from "@/lib/use-draft";
 import { orpc } from "@/utils/orpc";
 
 import "./chat.css";
+import { AboveBox, useCostLine } from "./above-box";
 import { AskCard } from "./ask-card";
 import { HeldNote } from "./ask-owner";
 import { BranchContext } from "./branch";
@@ -358,6 +364,28 @@ export function ChatScreen({
     composer,
     activity,
     wide,
+  });
+
+  // What stands unsent goes along to a topic started from here, its files too.
+  const continueInTopic = useMoveToTopic(
+    botId,
+    useCallback(
+      (opened: string) =>
+        moveDraft(draftKey, `${botId}/${opened}`, composer.current?.takeFiles() ?? []),
+      [botId, draftKey],
+    ),
+  );
+  useEffect(() => {
+    const files = movedFiles(draftKey);
+    if (files.length) composer.current?.addFiles(files);
+  }, [draftKey]);
+  const costLine = useCostLine({
+    chat: draftKey,
+    botId,
+    topic,
+    info: chat.info,
+    busy,
+    onNewTopic: continueInTopic,
   });
 
   const editableRow = useMemo(() => lastUserRow(entries), [entries]);
@@ -994,56 +1022,71 @@ export function ChatScreen({
           />
           <div id={dockId} className="relative mx-auto flex max-w-(--ng-chat-w) flex-col gap-2">
             {!atEnd ? <LatestButton onClick={() => toEnd(true)} /> : null}
-            {(!chat.connected && chat.loaded) || !online ? (
-              <ConnectionLine online={online} />
-            ) : null}
-            {processes.length ? (
-              <RunningCommands processes={processes} onStop={stopProcess} />
-            ) : null}
-            <ChatTray
-              key={botId}
-              botId={botId}
-              main={bot?.isDefault === true}
-              lookout={{
-                note: lookoutChoice.on ? chat.lookout : null,
-                carrying: compose.carrying,
-                botName: name,
-                open: chat.openNote,
-                explain: chat.explainNote,
-                answer: (answer) => void chat.answerNote(answer),
-                ask: () => {
-                  const note = chat.lookout;
-                  if (!note || draft.trim()) return false;
-                  composer.current?.setText(
-                    noteQuote(note, {
-                      intro: t("chat.lookout.quoteIntro"),
-                      tag: t(`chat.lookout.${note.tag}`),
-                    }),
-                  );
-                  compose.carry(note.id);
-                  return true;
-                },
-                turnOff: () => {
-                  void chat.answerNote("dismissed");
-                  lookoutChoice.set(false);
-                },
-              }}
-            />
-            {topic && audience ? (
-              <TopicAudience
-                botId={botId}
-                topic={topic}
-                audience={audience}
-                onChanged={refreshAudience}
-              />
-            ) : topic && empty ? (
-              <OwnTopicReaders botId={botId} topic={topic} keep={draft.trim() !== ""} />
-            ) : null}
-            {takeBar}
-            <LaterStrip
-              key={`later-${draftKey}`}
-              chat={draftKey}
-              {...(audience?.revision === undefined ? {} : { audience: audience.revision })}
+            <AboveBox
+              connection={
+                (!chat.connected && chat.loaded) || !online ? (
+                  <ConnectionLine online={online} />
+                ) : null
+              }
+              running={
+                processes.length ? (
+                  <RunningCommands processes={processes} onStop={stopProcess} />
+                ) : null
+              }
+              lines={talks ? [costLine] : []}
+              tray={
+                <ChatTray
+                  key={botId}
+                  botId={botId}
+                  main={bot?.isDefault === true}
+                  lookout={{
+                    note: lookoutChoice.on ? chat.lookout : null,
+                    carrying: compose.carrying,
+                    botName: name,
+                    open: chat.openNote,
+                    explain: chat.explainNote,
+                    answer: (answer) => void chat.answerNote(answer),
+                    ask: () => {
+                      const note = chat.lookout;
+                      if (!note || draft.trim()) return false;
+                      composer.current?.setText(
+                        noteQuote(note, {
+                          intro: t("chat.lookout.quoteIntro"),
+                          tag: t(`chat.lookout.${note.tag}`),
+                        }),
+                      );
+                      compose.carry(note.id);
+                      return true;
+                    },
+                    turnOff: () => {
+                      void chat.answerNote("dismissed");
+                      lookoutChoice.set(false);
+                    },
+                  }}
+                />
+              }
+              readers={
+                topic && audience ? (
+                  <TopicAudience
+                    botId={botId}
+                    topic={topic}
+                    audience={audience}
+                    onChanged={refreshAudience}
+                  />
+                ) : topic && empty ? (
+                  <OwnTopicReaders botId={botId} topic={topic} keep={draft.trim() !== ""} />
+                ) : null
+              }
+              later={
+                <>
+                  {takeBar}
+                  <LaterStrip
+                    key={`later-${draftKey}`}
+                    chat={draftKey}
+                    {...(audience?.revision === undefined ? {} : { audience: audience.revision })}
+                  />
+                </>
+              }
             />
             <Composer
               ref={composer}

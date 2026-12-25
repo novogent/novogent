@@ -1076,6 +1076,14 @@ export const chat = {
     gone: "This folder isn't there any more.",
     onFilesPage: "Open on the Files page",
   },
+  above: {
+    close: "Close this line",
+    cost: {
+      line: "This chat is long. The next reply costs about {{cost}} to begin.",
+      topic: "Continue in a new topic",
+      summarize: "Summarize first",
+    },
+  },
   info: {
     title: "Chat info",
     model: "Model",

@@ -33,6 +33,8 @@ const optionsSchema = z.object({
           z.object({
             input: z.string().nullish(),
             output: z.string().nullish(),
+            /** Reading words again that the service kept from the request before. */
+            cache: z.string().nullish(),
             free: z.boolean().nullish(),
           }),
         )
@@ -61,6 +63,21 @@ export function modelPrice(row: ModelRow, model: string): { input: number; outpu
   const input = dollars(entry.input);
   const output = dollars(entry.output);
   return input === null || output === null ? null : { input, output };
+}
+
+/** What a model costs in US dollars per million tokens it reads, new or kept from the last request. */
+export interface ReadPrice {
+  input: number;
+  cached: number;
+}
+
+/** What the Bot's own model costs to read a chat again; null when its service lists no price. */
+export async function readPrice(hub: HermesHub, profile: string): Promise<ReadPrice | null> {
+  const { provider, model, providers } = await botModelOptions(hub, profile);
+  const entry = model ? providers.find(({ slug }) => slug === provider)?.pricing?.[model] : null;
+  const input = dollars(entry?.input);
+  const cached = dollars(entry?.cache);
+  return input === null || cached === null ? null : { input, cached };
 }
 
 /** A model that turns text into numbers for a search; Hermes lists a service's with the rest. */

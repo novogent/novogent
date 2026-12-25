@@ -97,6 +97,8 @@ export interface ComposerHandle {
   addFiles: (files: File[]) => void;
   /** Puts text in the field (a draft brought back, a command's prefill, a starter). */
   setText: (text: string) => void;
+  /** Takes the picked files out of the box, to go into another chat's. */
+  takeFiles: () => File[];
 }
 
 export interface ComposerProps {
@@ -277,7 +279,17 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     requestAnimationFrame(() => ref.current?.focus(text.length));
   };
 
-  useImperativeHandle(handle, () => ({ focus: () => ref.current?.focus(), addFiles, setText }));
+  const takeFiles = () => {
+    for (const { key } of files) remove(key);
+    return files.map(({ file }) => file);
+  };
+
+  useImperativeHandle(handle, () => ({
+    focus: () => ref.current?.focus(),
+    addFiles,
+    setText,
+    takeFiles,
+  }));
 
   const submit = (how?: SendWay) => {
     if (empty || preparing) return;

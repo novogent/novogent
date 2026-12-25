@@ -226,6 +226,14 @@ export const chatInfoSchema = z.object({
   cacheHitPercent: z.number().min(0).max(100).optional(),
   /** When the cached prompt goes cold, epoch milliseconds; a past moment means it is cold now. */
   cacheWarmUntil: z.number().nonnegative().optional(),
+  /**
+   * What the Bot's model costs to read the chat, in US dollars per million tokens: at the full price,
+   * and while its cache is warm. Null when its service lists none.
+   */
+  readPrice: z
+    .object({ input: z.number().nonnegative(), cached: z.number().nonnegative() })
+    .nullable()
+    .optional(),
   /** The Bot's choice for a message sent while it writes a reply; the composer's Enter does this. */
   busyInput: busyInputSchema.optional(),
 });

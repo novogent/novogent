@@ -1075,6 +1075,14 @@ export const chat: Catalog["chat"] = {
     gone: "Bu klasör artık yok.",
     onFilesPage: "Dosyalar sayfasında aç",
   },
+  above: {
+    close: "Bu satırı kapat",
+    cost: {
+      line: "Bu sohbet uzun. Bir sonraki yanıtın yalnızca başlaması yaklaşık {{cost}} tutar.",
+      topic: "Yeni bir konuda sürdür",
+      summarize: "Önce özetle",
+    },
+  },
   info: {
     title: "Sohbet bilgisi",
     model: "Model",

@@ -129,6 +129,10 @@ export class BotLive {
     private readonly chatCost: () => Promise<botModels.SessionCost | null> = async () => null,
     /** The chat's helpers Hermes continues later. */
     private readonly waitingHelpers: () => Promise<hermesHelpers.WaitingHelper[]> = async () => [],
+    /** What the profile's model, by its name, costs to read the chat again. */
+    private readonly readPrice: (
+      model: string | null,
+    ) => Promise<botModels.ReadPrice | null> = async () => null,
   ) {
     bot.subscribe((event) => {
       // Hermes writes some things into the chat with no turn (a routine's result as a note) and
@@ -437,6 +441,7 @@ export class BotLive {
       this.chatCost().catch(() => null),
     ]);
     if (configured) this.usual = configured;
+    void this.refreshPrice(configured);
     if (!info && !configured && !busyInput && cost === null) return;
     const model = (this.running ? null : configured) ?? info?.model;
     const usage = info?.usage;
@@ -455,6 +460,14 @@ export class BotLive {
       ...cacheOf(usage),
       ...(busyInput ? { busyInput } : {}),
     });
+  }
+
+  /** Follows the info on its own, because a service's price list can take a while to load. */
+  private async refreshPrice(model: string | null): Promise<void> {
+    const readPrice = await this.readPrice(model).catch(() => null);
+    const held = this.info.readPrice ?? null;
+    if (readPrice?.input === held?.input && readPrice?.cached === held?.cached) return;
+    this.apply({ type: "info", readPrice });
   }
 
   /** The state a new subscriber starts from. */
@@ -666,6 +679,33 @@ export class BotLive {
   }
 }
 
+/** A model's price is read again after this long. */
+const PRICE_KEPT_MS = 60 * 60_000;
+const prices = new WeakMap<
+  HermesHub,
+  Map<string, { at: number; price: Promise<botModels.ReadPrice | null> }>
+>();
+
+/** The read price of a profile's model, kept for an hour: every reply asks for it. */
+function keptReadPrice(
+  hub: HermesHub,
+  profile: string,
+  model: string | null,
+): Promise<botModels.ReadPrice | null> {
+  let known = prices.get(hub);
+  if (!known) {
+    known = new Map();
+    prices.set(hub, known);
+  }
+  const key = `${profile}\n${model ?? ""}`;
+  const held = known.get(key);
+  if (held && Date.now() - held.at < PRICE_KEPT_MS) return held.price;
+  const price = botModels.readPrice(hub, profile);
+  known.set(key, { at: Date.now(), price });
+  price.catch(() => known.delete(key));
+  return price;
+}
+
 const registries = new WeakMap<BotConnection, Map<string | null, BotLive>>();
 
 /**
@@ -723,6 +763,7 @@ export function connectionLive(
           chat.storedSessionId ?? chat.sessionId,
         );
       },
+      (model) => keptReadPrice(hub, bot.profile, model),
     );
     lives.set(topic, live);
   }

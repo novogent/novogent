@@ -29,6 +29,19 @@ export function useStartTopic(botId: string, open?: (topic: string) => void): ()
   return useNewTopic(botId, open ?? go);
 }
 
+/** As `useStartTopic`, with `before` called with the new topic just before it opens. */
+export function useMoveToTopic(botId: string, before: (topic: string) => void): () => void {
+  const go = useGoToTopic(botId);
+  const open = useCallback(
+    (topic: string) => {
+      before(topic);
+      go(topic);
+    },
+    [before, go],
+  );
+  return useNewTopic(botId, open);
+}
+
 /** Continues a chat of the Bot in a new topic from a message, and opens it. See `useTopicBranch`. */
 export function useBranchTopic(
   botId: string,
