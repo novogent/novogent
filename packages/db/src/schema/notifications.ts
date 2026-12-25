@@ -166,6 +166,17 @@ export const notificationDeviceBot = sqliteTable(
 );
 
 /**
+ * A phone that shows the progress of long work on its lock screen. The app says so itself, because
+ * only a build that can draw it may be sent it; its row goes with the device.
+ */
+export const notificationProgress = sqliteTable("notification_progress", {
+  deviceId: text("device_id")
+    .primaryKey()
+    .references(() => notificationDevice.id, { onDelete: "cascade" }),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).default(now).notNull(),
+});
+
+/**
  * A routine a person muted: its results stop reaching their devices, while a run that fails still
  * does. `routineId` is the Hermes cron job's id under the Bot's profile.
  */
