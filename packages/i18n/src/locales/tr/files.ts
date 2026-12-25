@@ -466,7 +466,7 @@ export const files = {
     loadError: "Bu dosyanın sürümleri okunamadı.",
     confirm: {
       title: "{{name}} dosyasının sürümleri silinsin mi?",
-      text: "Novogent’in sakladığı bütün sürümler kalıcı olarak silinir. Dosyanın kendisi Bot’un kaydettiği yerde kalır. Bugünden önce alınan yedeklerde sürümler durur.",
+      text: "Novogent’in sakladığı bütün sürümler kalıcı olarak silinir. Dosyanın kendisi Bot’un kaydettiği yerde kalır. Daha önce alınan yedeklerde sürümler durur.",
       cancel: "Kalsın",
       confirm: "Sürümleri sil",
     },

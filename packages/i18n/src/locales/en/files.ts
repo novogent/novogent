@@ -464,7 +464,7 @@ export const files = {
     loadError: "Couldn't read this file's versions.",
     confirm: {
       title: "Delete the versions of {{name}}?",
-      text: "Every version Novogent kept is deleted for good. The file itself stays where the Bot saved it. Backups made before today still have the versions.",
+      text: "Every version Novogent kept is deleted for good. The file itself stays where the Bot saved it. Backups made earlier still have the versions.",
       cancel: "Keep them",
       confirm: "Delete versions",
     },
