@@ -57,6 +57,8 @@ class NeverTest(unittest.TestCase):
         self.assertTrue(self.refused("connectors__gmail__GMAIL_DELETE_MESSAGE", {"id": "1"}))
         self.assertTrue(self.refused("mcp__gmail__modify", {"add": ["TRASH"]}))
         self.assertFalse(self.refused("mcp__gmail__list_trash", {}))
+        self.assertFalse(self.refused("connectors__gmail__GMAIL_LIST_TRASH", {}))
+        self.assertFalse(self.refused("connectors__gmail__GMAIL_FETCH_EMAILS", {"label_ids": ["TRASH"]}))
         self.assertFalse(self.refused("mcp__notion__delete_page", {"id": "1"}))
 
     def test_a_rule_holds_only_the_bots_it_names(self):

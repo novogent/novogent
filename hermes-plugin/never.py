@@ -60,7 +60,10 @@ def removes(tool_name: str, args: dict) -> bool:
     if not tool_name.startswith(sends.CONNECTED):
         return False
     words = sends.words_of(tool_name)
-    if words and words[0] in LOOKS:
+    # An app's tools start with the app's own name: "GMAIL_LIST_TRASH" of `gmail` only looks.
+    app = re.sub(r"[^a-z0-9]", "", tool_name.split("__")[1].lower())
+    own = next((at for at in range(1, len(words)) if "".join(words[:at]) == app), 0)
+    if words and (words[0] in LOOKS or words[own] in LOOKS):
         return False
     if any(word in REMOVES for word in words):
         return True
