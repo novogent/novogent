@@ -14,15 +14,38 @@ const HOUR_MS = 60 * 60_000;
 const NEWEST = 50;
 
 /** The conversations a Bot writes in now, by session; empty for its Bot Chat. */
-export const atWork = ({
-  live,
-  people,
-  elsewhere,
-}: Pick<SharedRosterBot, "live" | "people" | "elsewhere">): Set<string> =>
+export const atWork = ({ live, people, elsewhere }: Followed): Set<string> =>
   new Set([
     ...(live.running ? [""] : []),
     ...people.filter((each) => each.live.running).map(({ session }) => session),
     ...elsewhere.flatMap((work) => (work.kind === "chat" && work.session ? [work.session] : [])),
+  ]);
+
+type Followed = Pick<SharedRosterBot, "live" | "people" | "elsewhere">;
+/** What a look at the roster saw of a Bot: the conversations at work, and each one's last ending. */
+export interface Look {
+  now: Set<string>;
+  endings: Map<string, number>;
+}
+
+export const lookAt = (entry: Followed): Look => ({
+  now: atWork(entry),
+  endings: new Map([
+    ["", entry.live.ended?.seq ?? 0],
+    ...entry.people.map((each) => [each.session, each.live.ended?.seq ?? 0] as const),
+  ]),
+});
+
+/**
+ * The conversations a reply ended in between two looks. The roster is sent at most ten times a
+ * second, so a short reply, or one the next message follows at once, shows in its ending alone.
+ */
+export const endedSince = (before: Look, after: Look): Set<string> =>
+  new Set([
+    ...[...before.now].filter((session) => !after.now.has(session)),
+    ...[...after.endings].flatMap(([session, seq]) =>
+      seq !== 0 && seq !== before.endings.get(session) ? [session] : [],
+    ),
   ]);
 
 /** Copies what the newest reply of a conversation handed over; a chat of another app has no reader. */
@@ -45,7 +68,7 @@ export async function keepNewest(source: CompanySource, place: HandOverPlace): P
  * Bot writes them again. Once an hour what is past its time or space goes. Returns the stop.
  */
 export function followHandedOver(source: CompanySource, log: (line: string) => void): () => void {
-  const working = new Map<string, Set<string>>();
+  const looks = new Map<string, Look>();
   const settling = new Set<ReturnType<typeof setTimeout>>();
   const failed = (what: string) => (error: unknown) => log(`files: ${what} (${String(error)})`);
   const release = companyRoster(source).subscribe((roster) => {
@@ -54,9 +77,11 @@ export function followHandedOver(source: CompanySource, log: (line: string) => v
       // A Bot out of reach reads as at rest, though its reply may go on.
       if (!entry.reachable) continue;
       const botId = entry.bot.id;
-      const now = atWork(entry);
-      for (const session of working.get(botId) ?? []) {
-        if (now.has(session)) continue;
+      const before = looks.get(botId);
+      const after = lookAt(entry);
+      looks.set(botId, after);
+      if (!before) continue;
+      for (const session of endedSince(before, after)) {
         const timer = setTimeout(() => {
           settling.delete(timer);
           void keepNewest(source, { botId, topic: session || null }).catch(
@@ -66,7 +91,6 @@ export function followHandedOver(source: CompanySource, log: (line: string) => v
         timer.unref();
         settling.add(timer);
       }
-      working.set(botId, now);
     }
   });
   const sweep = () => void sweepVersions(source.db).catch(failed("old versions were not removed"));

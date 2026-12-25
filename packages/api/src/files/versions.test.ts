@@ -18,7 +18,7 @@ import { forgetTopic } from "../company/topic-removal";
 import { appRouter } from "../routers";
 import type { HistoryItem } from "../schemas/chat";
 import { RESTING } from "../schemas/roster";
-import { atWork } from "./follow-versions";
+import { atWork, endedSince, lookAt } from "./follow-versions";
 import {
   heldVersions,
   keepHandedOver,
@@ -244,4 +244,23 @@ test("the conversations at work are the Bot Chat, people's own chats and topics"
     ],
     ["", "ada-chat", "topic"],
   );
+});
+
+test("a reply that ends between two looks, or that another follows at once, is still seen", () => {
+  const at = (running: boolean, seq: number) =>
+    lookAt({
+      live: RESTING,
+      people: [
+        {
+          session: "ada-chat",
+          live: { ...RESTING, running, ended: seq ? { status: "complete", seq } : null },
+          last: null,
+          followed: true,
+        },
+      ],
+      elsewhere: [],
+    });
+  assert.deepEqual([...endedSince(at(false, 0), at(false, 1))], ["ada-chat"]);
+  assert.deepEqual([...endedSince(at(true, 1), at(true, 2))], ["ada-chat"]);
+  assert.deepEqual([...endedSince(at(false, 2), at(true, 2))], []);
 });
