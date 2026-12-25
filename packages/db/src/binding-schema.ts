@@ -32,6 +32,7 @@ export const UNBOUND_BOT = `
     UNION ALL SELECT bot_id FROM notification_routine
     UNION ALL SELECT bot_id FROM report
     UNION ALL SELECT bot_id FROM routine_setting
+    UNION ALL SELECT bot_id FROM saved_message
     UNION ALL SELECT bot_id FROM template_share
     UNION ALL SELECT bot FROM app_version
     UNION ALL SELECT assignee FROM work_link
