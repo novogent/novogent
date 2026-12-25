@@ -54,6 +54,7 @@ import {
   installIdSchema,
   profiles,
   setup,
+  workUsage,
   type HermesHub,
 } from "@novogent/hermes";
 import { captureCompanion, captureRequestSchema, companionMark } from "@novogent/installer/backup";
@@ -103,6 +104,12 @@ const sessionId = z.string().min(1).max(200);
 const cardQuery = cardPage.extend({ kind: z.literal("cardRows"), target });
 const spend = z.strictObject({ kind: z.literal("spend"), target });
 const usage = z.strictObject({ kind: z.literal("usage"), target, days: usageWindowSchema });
+const work = z.strictObject({
+  kind: z.literal("work"),
+  target,
+  since: z.int().nonnegative(),
+  offset: z.int().nonnegative(),
+});
 const payload = fileSummary.pick({ size: true, hash: true });
 const header = payload.extend({ op: z.literal("open") });
 const abilityPart = transferCommand(header);
@@ -136,6 +143,7 @@ export const peerRequest = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("attach"), target, part: attachmentCommand }),
   spend,
   usage,
+  work,
   z.strictObject({ kind: z.literal("budget"), target, action: budgetAction }),
   publication,
   cardQuery,
@@ -230,6 +238,7 @@ const outcome = z.discriminatedUnion("kind", [
       routes: z.array(usageLineSchema.extend({ model: z.string(), service: z.string() })),
     }),
   }),
+  work.extend({ page: workUsage.workPageSchema }),
   z.strictObject({
     kind: z.literal("counts"),
     total: z.int().nonnegative(),
@@ -685,6 +694,7 @@ export class PeerHost {
         command.kind === "attach" ||
         command.kind === "spend" ||
         command.kind === "usage" ||
+        command.kind === "work" ||
         command.kind === "budget"
       ) {
         const result =
@@ -698,10 +708,15 @@ export class PeerHost {
                 }
               : command.kind === "spend"
                 ? { ...command, value: await botModels.botUsage(this.hub, bot.name) }
-                : {
-                    ...command,
-                    value: await botModels.usageHistory(this.hub, bot.name, command.days),
-                  };
+                : command.kind === "work"
+                  ? {
+                      ...command,
+                      page: await workUsage.readWorkPage(this.hub, bot.name, command),
+                    }
+                  : {
+                      ...command,
+                      value: await botModels.usageHistory(this.hub, bot.name, command.days),
+                    };
         await verify();
         yield result;
         return;

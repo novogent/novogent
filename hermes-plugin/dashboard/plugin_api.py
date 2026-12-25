@@ -34,6 +34,7 @@ router.include_router(_load("audio_routes").router)
 router.include_router(_load("skills_routes").router)
 router.include_router(_load("board_routes").router)
 router.include_router(_load("routine_routes").router)
+router.include_router(_load("usage_routes").router)
 router.include_router(_load("work_place_routes").router)
 
 

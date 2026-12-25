@@ -351,6 +351,8 @@ export const cardDetailSchema = z.object({
   links: z.object({ parents: z.array(z.string()), children: z.array(z.string()) }),
   link_tasks: z.array(z.object({ id: z.string(), title: z.string(), status: z.string() })),
   attachments: z.array(cardFileSchema).default([]),
+  /** Every time a Bot worked on it, in seconds; a run still going has no end. */
+  runs: z.array(z.object({ started_at: z.number(), ended_at: z.number().nullish() })).optional(),
 });
 export type CardDetail = z.infer<typeof cardDetailSchema>;
 

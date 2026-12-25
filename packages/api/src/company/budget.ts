@@ -30,6 +30,7 @@ import {
 } from "./meter";
 import { latestPause, recordPause, rootPauses, type PauseTarget, type RootState } from "./pause";
 import { companySpend } from "./usage";
+import { refreshWorkUsage } from "./work-usage";
 import { notifierFor } from "../push/notifier";
 import {
   budgetValuesSchema,
@@ -325,6 +326,8 @@ export class BudgetDesk extends CompanyDesk {
       now?: () => number;
       /** Where notes go; the installation's notifier when left out. */
       tell?: (fact: Extract<NoteFact, { kind: "budget" }>) => Promise<void>;
+      /** Brings the record of what each piece of work cost up to date; it never rejects. */
+      recordWork?: () => Promise<void>;
     } = {},
   ) {
     super(options.now);
@@ -390,6 +393,8 @@ export class BudgetDesk extends CompanyDesk {
       await this.notePause(hermes);
       await this.read(hermes);
       await this.apply(hermes);
+      // A budget never waits for the record, whose first reading goes back over a year.
+      void this.options.recordWork?.();
     } catch (error) {
       this.options.log?.(`budget: spend was not read (${String(error)})`);
     } finally {
@@ -1213,7 +1218,10 @@ export function budgetDesk(
   const { db } = context;
   let desk = desks.get(db);
   if (!desk) {
-    desk = new BudgetDesk(db, async () => budgetHermes(context), options);
+    desk = new BudgetDesk(db, async () => budgetHermes(context), {
+      ...options,
+      recordWork: () => refreshWorkUsage(context, undefined, { fresh: IDLE_MS }),
+    });
     desks.set(db, desk);
   }
   return desk;

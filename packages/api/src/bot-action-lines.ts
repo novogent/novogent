@@ -759,6 +759,9 @@ export const ACTION_LINES: {
     actions: {
       state: "Read this month's spending per Bot and model, the budgets and who is stopped.",
       usage: "Read the cost, tokens and usage over the last 7, 30 or 90 days.",
+      workUsage: "Read which routines, cards, chats and groups cost the most in a period.",
+      workCost:
+        "Read why a routine, card, project, group or chat cost so much: runs, models, helpers.",
       set: "Set or remove a monthly budget (spending limit) of the company, a team or a Bot.",
       pauseAll: "Pause the whole company: stop every Bot's work.",
       resumeAll: "End the company-wide pause.",

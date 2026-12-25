@@ -232,7 +232,7 @@ const modelUsageSchema = z.object({
 });
 
 /** A provider's reported cost wins over Hermes's estimate from list prices. */
-const costOf = (row: { estimated_cost?: number | null; actual_cost?: number | null }) =>
+export const costOf = (row: { estimated_cost?: number | null; actual_cost?: number | null }) =>
   (row.actual_cost ?? 0) > 0 ? (row.actual_cost ?? 0) : (row.estimated_cost ?? 0);
 
 export async function botDailyCosts(

@@ -11,9 +11,11 @@ type Line = UsageLine;
 
 // Hermes reports cumulative snapshots. Replace each Bot's reading on every pass, never append
 // a second charge when a connection repeats a response. An offline Bot is present with no reading.
-async function measurements<T>(
+export async function measurements<T>(
   context: CompanySource,
   read: (home: HermesHub | RemoteHome, bot: BoundProfile) => Promise<T>,
+  /** The one Bot to read, in place of all of them. */
+  only?: string,
 ) {
   const parts = await directoryParts(context);
   const rows = await Promise.all(
@@ -22,10 +24,12 @@ async function measurements<T>(
       const values = new Map<string, T | null>(bots.map((bot) => [bot.id, null]));
       if (!source) return values;
       const { home } = source;
+      const wanted = source.bots.filter((bot) => only === undefined || bot.botId === only);
+      if (wanted.length === 0) return values;
       // Leave room on the companion channel for approvals and policy updates while reading usage.
-      for (let i = 0; i < source.bots.length; i += 4) {
+      for (let i = 0; i < wanted.length; i += 4) {
         await Promise.all(
-          source.bots.slice(i, i + 4).map(async (bot) => {
+          wanted.slice(i, i + 4).map(async (bot) => {
             const value = await read(home, bot).catch(() => null);
             values.set(bot.botId, value);
           }),
@@ -36,8 +40,7 @@ async function measurements<T>(
       } else {
         const current = await verifyTargets(home).catch(() => []);
         const verified = new Set(current.map((bot) => bot.bindingId));
-        for (const bot of source.bots)
-          if (!verified.has(bot.bindingId)) values.set(bot.botId, null);
+        for (const bot of wanted) if (!verified.has(bot.bindingId)) values.set(bot.botId, null);
       }
       return values;
     }),

@@ -32,7 +32,7 @@ The owner's setup after the welcome has its steps in `setup.onboarding`. When th
 
 ## Cost
 
-`budget.state` reads this month, `budget.usage` the last 7, 30 or 90 days. `budget.set` limits the company, a team or a Bot. For a first limit, take a normal month from the usage and leave room; with no history, start with a small one and look after a week. To save, in this order: fewer runs, a check before the run, a script for the steps that never change, a cheaper model. `budget.pauseAll` stops every Bot at once, and `budget.resumeAll` ends it.
+`budget.state` reads this month, `budget.usage` the last 7, 30 or 90 days, and `budget.workUsage` the routines, cards, chats and groups that cost the most in them. Asked why something cost so much, read `budget.workCost` for it and answer from its runs, models, tokens and helpers. An `unpriced` sum is "at least", an `included` one ran on a plan. `budget.set` limits the company, a team or a Bot. For a first limit, take a normal month from the usage and leave room; with no history, start with a small one and look after a week. To save, in this order: fewer runs, a check before the run, a script for the steps that never change, a cheaper model. `budget.pauseAll` stops every Bot at once, and `budget.resumeAll` ends it.
 
 ## Messaging apps
 

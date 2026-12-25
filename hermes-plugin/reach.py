@@ -93,7 +93,7 @@ FREE_ACTIONS = frozenset(f"{area}.{name}" for area, names in {
     "botAdmin": "get update setInstructions setAnswerStyle setStarters reviewCopy reviewFile delete week",
     "bots": "list starters history export stop summarize stopHelper processes stopProcess commands control "
             "askFirst setBusyInput",
-    "budget": "state usage set pauseAll resumeAll resume",
+    "budget": "state usage workUsage workCost set pauseAll resumeAll resume",
     "capabilities": "read",
     "cards": "list rate postpone done restore",
     "company": "appearance setAppearance setLogo setName policy setPolicy workPlace audit decisions "

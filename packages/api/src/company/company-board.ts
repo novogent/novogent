@@ -189,6 +189,43 @@ export async function companyCard(source: CompanySource, id: string): Promise<Ca
   return current;
 }
 
+/** The boards a card lies and lay on, with its own id on each. */
+export async function cardPlaces(source: CompanySource, id: string): Promise<CardLocation[]> {
+  const { installationId, cardId, previous } = await findRoute(source, id);
+  return [{ installationId, cardId }, ...previous];
+}
+
+/**
+ * How long Bots worked on a card and how long it stood without one so far, in ms. A board out of
+ * reach throws, because a part of the time would read as all of it.
+ */
+export async function cardTime(
+  source: CompanySource,
+  places: readonly CardLocation[],
+  now = Date.now(),
+): Promise<{ worked: number; waited: number }> {
+  const details = await Promise.all(places.map((place) => detailAt(source, place)));
+  const [here] = details;
+  if (!here) return { worked: 0, waited: 0 };
+  const { task, events } = here.detail;
+  // An archived card stopped waiting at the last thing that happened to it.
+  const over =
+    task.completed_at ??
+    (task.status === "archived" ? Math.max(0, ...events.map((event) => event.created_at)) : null);
+  const until = over ? over * 1000 : now;
+  const since = Math.min(
+    ...details.map(({ detail }) => (detail.task.created_at ?? 0) * 1000 || until),
+  );
+  const worked = details
+    .flatMap(({ detail }) => detail.runs ?? [])
+    .reduce(
+      (sum, run) =>
+        sum + Math.max(0, (run.ended_at ? run.ended_at * 1000 : until) - run.started_at * 1000),
+      0,
+    );
+  return { worked, waited: Math.max(0, until - since - worked) };
+}
+
 type Reader = CompanySource & { access: Access };
 
 /** A card without its links to cards the caller may not see; one that cannot be read is left out. */

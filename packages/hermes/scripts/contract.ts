@@ -4,7 +4,7 @@
 // once, finds a new one after Hermes deletes it, and writes its approval mode, writes it a skill with
 // a script that a copy of the Bot then reads from the company's folder, changed, removed and brought back, then reads the API
 // host and Novogent's Hermes plugin on it, has the gateway load the plugin again, and parks, comments on and releases a Kanban card the way the decision desk does, works the working
-// folder the way the Files screen does, reads what the turns cost, and puts a budget stop on the
+// folder the way the Files screen does, reads what the turns cost and for which work, and puts a budget stop on the
 // Bot and lifts it. A topic of the Bot is started, answered apart from the Bot Chat, renamed,
 // pinned, archived and brought back, a topic continues the Bot Chat from one of its replies, and a
 // topic's file snapshot is read and restored. The session search finds a Bot Chat message by its
@@ -66,6 +66,7 @@ import {
   TopicTitleTaken,
   voiceLive,
   voiceStream,
+  workUsage,
   type BotEvent,
   type TranscriptRow,
 } from "../src/index";
@@ -1501,8 +1502,14 @@ const chatCost = (
   fail("session cost: Hermes keeps no cost for the Bot Chat")
 ).usd;
 if (chatCost <= 0) fail(`session cost: the Bot Chat reads $${chatCost}`);
+// The same cost by the work it was for, as the record of each routine, card and conversation reads it.
+const { sessions: worked } = await workUsage
+  .readWorkPage(hub, profile, { since: 0, offset: 0 })
+  .catch((error: unknown) => fail(`work usage: ${String(error)}`));
+if (!worked.some(({ kind, cost }) => kind === "chat" && cost > 0))
+  fail("work usage: no session of the Bot Chat carries its cost");
 console.log(
-  `cost: ${profile} $${spent.toFixed(2)} in a year, its Bot Chat $${chatCost.toFixed(2)}`,
+  `cost: ${profile} $${spent.toFixed(2)} in a year, its Bot Chat $${chatCost.toFixed(2)}, ${worked.length} sessions named by their work`,
 );
 
 // What the plan reserve reads: the service each Bot's own model runs on.

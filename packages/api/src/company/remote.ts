@@ -30,7 +30,12 @@ import type { ReplyFiles } from "./replies";
 import { unavailable, type Invocation, type PluginAnswer } from "./callbacks";
 import { randomUUID } from "node:crypto";
 
-import { authoredSubmission, type Author, type DiscoveredHome } from "@novogent/hermes";
+import {
+  authoredSubmission,
+  type Author,
+  type DiscoveredHome,
+  type workUsage,
+} from "@novogent/hermes";
 import { HERMES_MIN_VERSION } from "@novogent/hermes/install";
 import { compareVersions } from "@novogent/installer";
 import { captureRequestSchema, type CaptureRequest } from "@novogent/installer/backup";
@@ -922,6 +927,16 @@ export class RemoteHome {
     );
     if (reply.kind !== "usage" || reply.days !== days) throw new BindingError("mismatch");
     return reply.value;
+  }
+
+  async work(bot: BoundProfile, query: workUsage.WorkPageQuery) {
+    const reply = await this.request(
+      { kind: "work", target: destination(bot), since: query.since, offset: query.offset },
+      randomUUID(),
+    );
+    if (reply.kind !== "work" || reply.since !== query.since || reply.offset !== query.offset)
+      throw new BindingError("mismatch");
+    return reply.page;
   }
 
   async reconcilePause(desired: boolean | null) {

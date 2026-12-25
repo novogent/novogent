@@ -149,6 +149,7 @@ export * as profiles from "./profiles";
 export * as provision from "./provision";
 export * as templates from "./templates";
 export * as botModels from "./models";
+export * as workUsage from "./work-usage";
 export * as setup from "./setup";
 export * as channelRules from "./channel-rules";
 export * as messaging from "./messaging";

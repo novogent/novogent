@@ -7,6 +7,8 @@ import { companyDirectory, type CompanySource } from "../company/installations";
 import { budgetDesk } from "../company/budget";
 import { parseMember } from "../company/organization";
 import { companyUsage } from "../company/usage";
+import { usageByWork, workCost } from "../company/work-cost";
+import { refreshWorkUsage } from "../company/work-usage";
 import { memoryUsageOver } from "../memory/model";
 import { noSuchBot, type Access } from "../access/access";
 import { personProcedure, protectedProcedure, superadminProcedure } from "../index";
@@ -16,7 +18,15 @@ import {
   setBudgetInputSchema,
   usageHistorySchema,
   usageInputSchema,
+  type UsageHistory,
+  type UsageWindow,
 } from "../schemas/budget";
+import {
+  workCostInputSchema,
+  workCostSchema,
+  workUsageInputSchema,
+  workUsageSchema,
+} from "../schemas/work-cost";
 
 async function requireMember(context: CompanySource, id: string) {
   const { bots, complete } = await companyDirectory(context);
@@ -27,6 +37,18 @@ async function requireMember(context: CompanySource, id: string) {
 /** Whoever sets budgets sets them for the Bots they see; one whose Bot is gone stays an owner's. */
 function requireSeen(access: Access, botId: string | null) {
   if (botId !== null && !access.owner && !access.sees(botId)) throw noSuchBot();
+}
+
+/** The period's usage as the caller reads it: a member without the Bots they do not see. */
+async function usageOver(
+  context: CompanySource & { access: Access },
+  days: UsageWindow,
+): Promise<UsageHistory> {
+  const { access, db } = context;
+  const metered = access.owner
+    ? { memory: await memoryUsageOver(db, days), apps: await appUsageOver(db, days) }
+    : undefined;
+  return companyUsage(context, days, Date.now(), metered, (id) => access.sees(id));
 }
 
 export const budgetRouter = {
@@ -50,16 +72,29 @@ export const budgetRouter = {
   usage: protectedProcedure
     .input(usageInputSchema)
     .output(usageHistorySchema)
+    .handler(({ context, input }) => usageOver(context, input.days)),
+
+  /**
+   * The same period's usage by the work it was for: per kind, the ten costliest pieces of work and
+   * what made the costliest day. Work the caller may not read has its Bot and its sum, no name.
+   */
+  workUsage: protectedProcedure
+    .input(workUsageInputSchema)
+    .output(workUsageSchema)
     .handler(async ({ context, input }) => {
-      const { access, db } = context;
-      const metered = access.owner
-        ? {
-            memory: await memoryUsageOver(db, input.days),
-            apps: await appUsageOver(db, input.days),
-          }
-        : undefined;
-      return companyUsage(context, input.days, Date.now(), metered, (id) => access.sees(id));
+      // The record first, so Hermes's total never lags behind the parts named in it.
+      await refreshWorkUsage(context);
+      return usageByWork(context, await usageOver(context, input.days));
     }),
+
+  /**
+   * What one routine, card, project, group or conversation cost: its runs, its helpers' share, and
+   * the models, tokens and calls behind the sum.
+   */
+  workCost: protectedProcedure
+    .input(workCostInputSchema)
+    .output(workCostSchema)
+    .handler(({ context, input }) => workCost(context, input)),
 
   /**
    * Sets the company's budget, a Bot's or a team's, or removes it with `limitCents` null. The
