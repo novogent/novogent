@@ -397,6 +397,12 @@ async function cardRows(db: Database, places: readonly CardLocation[]): Promise<
   );
 }
 
+/** The person's main chat with the Bot as the record names it; reading a cost opens none. */
+async function mainChat(db: Database, botId: string, userId: string): Promise<string | null> {
+  const { main } = await readConversationsWith(db, userId, botId);
+  return main ?? ((await solePerson(db)) === userId ? BOT_CHAT : null);
+}
+
 /** Where the cards handed over for a project lie, those of Bots the caller may give work alone. */
 async function projectPlaces({ access, db }: Reader, project: string): Promise<CardLocation[]> {
   const links = (await db.select().from(workLink).where(eq(workLink.projectId, project))).filter(
@@ -473,14 +479,17 @@ export async function workCost(
       if (!shared) access.require(input.botId, "message");
       const session = shared
         ? input.topic
-        : await conversationFor(source, input.botId, id, input.topic);
+        : input.topic === null
+          ? await mainChat(db, input.botId, id)
+          : await conversationFor(source, input.botId, id, input.topic);
+      if (session === null) return costOf(access, []);
       await refreshWorkUsage(source, input.botId);
       const rows = await rowsOf(
         db,
         and(
           eq(record.botId, input.botId),
           inArray(record.kind, ["chat", "topic"]),
-          eq(record.workId, session ?? BOT_CHAT),
+          eq(record.workId, session),
         ),
       );
       return costOf(access, rows);

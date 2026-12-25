@@ -241,6 +241,12 @@ test("the kinds add up to Hermes's total, and another person's chat has a sum wi
   );
   assert.equal(usage.causes[0]?.work.cost, 4, "half of the day's cost names its cause");
 
+  const mine = await workCost(
+    { ...source, access: testAccess([ada]) },
+    { kind: "chat", botId: ada, topic: null },
+  );
+  assert.equal(mine.total.cost, 2, "a chat's cost is its own person's alone");
+
   const small = await usageByWork(
     { ...source, access: testAccess([ada]) },
     history(ada, line(20, 9)),
