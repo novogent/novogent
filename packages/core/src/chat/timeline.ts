@@ -15,6 +15,7 @@ import { personId } from "@novogent/api/schemas/person";
 import type { ListedRun } from "@novogent/api/schemas/routines";
 import type { ScanEnd } from "@novogent/api/schemas/scan-requests";
 import type { OfferAnswer } from "@novogent/api/schemas/settings-offers";
+import type { PlanEnd } from "@novogent/api/schemas/plan-end";
 import type { WaitEnd } from "@novogent/api/schemas/wait-end";
 import type { TurnFailure } from "@novogent/api/schemas/turn-failure";
 
@@ -126,7 +127,7 @@ export type TimelineEntry =
    * (`secret`: what it asked for and whether the action took the value), or the link a person
    * (`by`) started on its scan card ended (`scan`: how, and what it linked), or they answered the
    * settings it offered (`settings`, with what they chose as `offer`), or it goes on with a reply
-   * that stopped halfway (`carry`) or after something it waited for (`wait`). `helpers` are the ones that came back, with what each brought.
+   * that stopped halfway (`carry`) or after something it waited for (`wait`), or it reads how a plan it handed over ended (`plan`). `helpers` are the ones that came back, with what each brought.
    */
   | {
       kind: "wake";
@@ -143,7 +144,8 @@ export type TimelineEntry =
         | "scan"
         | "settings"
         | "carry"
-        | "wait";
+        | "wait"
+        | "plan";
       at: number | null;
       helpers?: Helper[];
       routine?: string;
@@ -153,6 +155,7 @@ export type TimelineEntry =
       scan?: ScanEnd;
       offer?: OfferAnswer;
       wait?: WaitEnd;
+      plan?: PlanEnd;
       by?: Author;
     }
   | {
@@ -365,6 +368,12 @@ function fromHistory(items: HistoryItem[]): TimelineEntry[] {
           flush();
           const { wait } = item;
           out.push({ kind: "wake", id: `wake-${item.id}`, origin: "wait", at: ms(item.at), wait });
+          break;
+        }
+        if (item.role === "user" && item.via === "plan" && item.plan) {
+          flush();
+          const { plan } = item;
+          out.push({ kind: "wake", id: `wake-${item.id}`, origin: "plan", at: ms(item.at), plan });
           break;
         }
         // A person answered the Bot's request for a secret: the Bot reads how it went, the chat

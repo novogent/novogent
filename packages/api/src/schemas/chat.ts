@@ -11,6 +11,7 @@ import { thinkingSchema } from "./models";
 import { scanEndSchema } from "./scan-requests";
 import { offerAnswerSchema } from "./settings-offers";
 import { waitEndSchema } from "./wait-end";
+import { planEndSchema } from "./plan-end";
 import { turnFailureSchema } from "./turn-failure";
 
 /** A tool call's arguments as the step shows them: scalar values only, cut to a readable length. */
@@ -542,7 +543,8 @@ export const historyItemSchema = z.discriminatedUnion("kind", [
      * how the link a person started on its scan card ended (`scan`, the same way), or what they did
      * with the settings it offered (`settings`, the same way), or the server having the Bot go on
      * with a reply that stopped halfway (`carry`, with no `text`) or after something it waited for
-     * (`wait`, the same way). `failed` closes a turn that did not finish and `stopped` one that was stopped before it said anything, both with no `text`.
+     * (`wait`, the same way), or telling it how the parts of a plan it handed over ended (`plan`,
+     * the same way). `failed` closes a turn that did not finish and `stopped` one that was stopped before it said anything, both with no `text`.
      */
     via: z
       .enum([
@@ -561,6 +563,7 @@ export const historyItemSchema = z.discriminatedUnion("kind", [
         "settings",
         "carry",
         "wait",
+        "plan",
       ])
       .optional(),
     /** The routine a `routine` message came from, by its name. */
@@ -590,6 +593,8 @@ export const historyItemSchema = z.discriminatedUnion("kind", [
     offer: offerAnswerSchema.optional(),
     /** What a `wait` message reports. */
     wait: waitEndSchema.optional(),
+    /** What a `plan` message reports. */
+    plan: planEndSchema.optional(),
     /** The lookout note the message opened with, quoted (Markdown); `text` holds their words. */
     note: z.string().optional(),
   }),

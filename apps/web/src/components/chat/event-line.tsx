@@ -11,6 +11,7 @@ import {
   KeyRound,
   ListChecks,
   ListTodo,
+  ListTree,
   Monitor,
   Network,
   NotebookPen,
@@ -46,9 +47,14 @@ const LessonCard = lazy(() =>
   import("@/components/lessons/lesson-card").then((module) => ({ default: module.LessonCard })),
 );
 
+const StepPlan = lazy(() =>
+  import("@/components/plans/plan-line").then((module) => ({ default: module.StepPlan })),
+);
+
 const ICONS = {
   routine: AlarmClock,
   task: ListTodo,
+  plan: ListTree,
   setup: Sparkles,
   escalation: Scale,
   draft: Send,
@@ -93,6 +99,13 @@ export function EventLine({ event, botId }: { event: StepEvent; botId: string })
       </Suspense>
     );
   const line = <PlainLine event={event} botId={botId} />;
+  // A group has no chat of its own Bot, and its line names the work alone.
+  if (event.event === "plan" && chat)
+    return (
+      <Suspense fallback={line}>
+        <StepPlan botId={chat.botId} title={event.title} fallback={line} />
+      </Suspense>
+    );
   if (event.event === "lesson" && event.lesson)
     return (
       <Suspense fallback={<div aria-hidden className="h-32 max-w-full rounded-xl bg-fill-1" />}>

@@ -115,7 +115,7 @@ A Bot's reply can carry more than text:
 ### Bots work together
 
 - **Groups.** Two to six Bots work a question out in one conversation. An @mention asks one Bot by name; it shows that Bot's face in its colour and opens what the Bot is doing now.
-- **Handing work on.** Bots assign each other tasks, ask a teammate and settle obstacles among themselves.
+- **Handing work on.** Bots assign each other tasks, ask a teammate and settle obstacles among themselves. Work for several Bots goes over as one plan, whose line shows who does what and how much is done, and which you stop and resume as a whole.
 - **One organization.** People and Bots share one chart with teams, so every Bot knows whom to ask.
 
 <table>

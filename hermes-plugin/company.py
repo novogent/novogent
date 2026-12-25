@@ -466,11 +466,54 @@ ASSIGN_WORK = {
         "the card then says why the work matters. The card runs in goal mode, so its Bot keeps at it "
         "until the work is done, unless you turn goal mode off for a quick task. The Bot writes its "
         "result in the card, and the board tells this chat when the card is done or blocked: do not "
-        "ask the Bot to message you the result."
+        "ask the Bot to message you the result. For work that several Bots do, give title and parts "
+        "in one call instead of assignee and body: the parts become one plan, those with nothing to "
+        "wait for start side by side, and you are told once, when every part has stopped."
     ),
     "parameters": {
         "type": "object",
         "properties": {
+            "parts": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 10,
+                "description": (
+                    "The parts of the work, in order, each on another Bot than you. A part's card is "
+                    "given the results of the parts it starts after."
+                ),
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "assignee": {
+                            "type": "string",
+                            "description": "The profile name of the Bot that does this part.",
+                        },
+                        "title": {"type": "string", "maxLength": 200},
+                        "body": {
+                            "type": "string",
+                            "description": "What this part does, and what done looks like.",
+                            "maxLength": 8000,
+                        },
+                        "after": {
+                            "type": "array",
+                            "items": {"type": "integer", "minimum": 1},
+                            "description": (
+                                "The numbers of the earlier parts it starts after, counted from 1. "
+                                "Leave it out for a part that can start now."
+                            ),
+                        },
+                        "goal_mode": {"type": "boolean"},
+                        "done_when": {
+                            "type": "array",
+                            "items": {"type": "string", "maxLength": 300},
+                            "maxItems": 5,
+                        },
+                        "checked_by": {"type": "string"},
+                    },
+                    "required": ["assignee", "title", "body"],
+                    "additionalProperties": False,
+                },
+            },
             "assignee": {
                 "type": "string",
                 "description": "The profile name of the Bot that should do the work.",
@@ -512,7 +555,7 @@ ASSIGN_WORK = {
                 ),
             },
         },
-        "required": ["assignee", "title", "body"],
+        "required": ["title"],
         "additionalProperties": False,
     },
 }

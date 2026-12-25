@@ -63,6 +63,7 @@ export function useBoardLive(): void {
   const onChange = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: orpc.board.key() });
     void queryClient.invalidateQueries({ queryKey: orpc.hub.board.key() });
+    void queryClient.invalidateQueries({ queryKey: orpc.workPlans.key() });
   }, [orpc, queryClient]);
   useBoardTicks({ client, onChange });
 }

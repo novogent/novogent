@@ -29,6 +29,7 @@ import {
   useEditCard,
   useHistoryLine,
   useMoveCard,
+  usePlanOfCard,
   useSentLine,
   useSettledAnswers,
   useWaits,
@@ -73,6 +74,7 @@ import { CardCost } from "@/components/company/work-cost";
 import { KeptAnswers } from "@/components/for-you/kept-answers";
 import { ShowInChat, usePlaceName } from "@/components/for-you/reminders";
 import { Page } from "@/components/page";
+import { PlanLine } from "@/components/plans/plan-line";
 import { PersonMark } from "@/components/person-mark";
 import { Menu, MenuContent, MenuTrigger } from "@/components/shell/menu";
 import { EmptyState, HermesSays, ListSkeleton, LoadError, Notice } from "@/components/states";
@@ -811,6 +813,7 @@ function CardBody({ card, bots, place }: { card: CardView; bots: Bot[]; place: P
   const { t } = useTranslation();
   const bot = bots.find((each) => each.id === cardTarget(card));
   const note = useCardNote();
+  const plan = usePlanOfCard(card.id).data;
   const held = heldBy(card);
   const { verdicts, left, unchecked } = checkStory(card);
   const { body, source } = splitSource(card.body);
@@ -820,6 +823,11 @@ function CardBody({ card, bots, place }: { card: CardView; bots: Bot[]; place: P
       <Actions card={card} bots={bots} place={place} />
       <CardCost card={card} />
       <Settled card={card} />
+      {plan ? (
+        <div className="mt-4">
+          <PlanLine plan={plan} cardId={card.id} />
+        </div>
+      ) : null}
       {!card.transferTo && card.waiting ? (
         <Waiting
           key={cardAnswerKey(card.id, card.waiting.since)}

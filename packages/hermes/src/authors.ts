@@ -23,7 +23,7 @@ const LABEL = /^\[([^[\]|\r\n]{1,200})\](?: |$)/;
 const NAMELESS = "Member";
 const SHOWN = /[^\s\p{DI}\p{M}]/u;
 const MARK_NAME =
-  /^(?:Novogent (?:decision|answer|secret|scan|settings|carry|wait|note)\b|User message$|User sent audio|The user sent|Internal notification)/i;
+  /^(?:Novogent (?:decision|answer|secret|scan|settings|carry|wait|plan|note)\b|User message$|User sent audio|The user sent|Internal notification)/i;
 
 /**
  * A name made safe to sit inside a `[name]` label: one line, without control characters or the

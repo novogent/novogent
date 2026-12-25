@@ -269,6 +269,8 @@ export const chat = {
     answer: "An answer was taken back",
     carry: "Carrying on with the reply that stopped",
     wait: "A wait in this chat ended",
+    plan: "Every part of a plan has stopped",
+    planNamed: "“{{title}}” has stopped, {{done}} of {{total}} done",
     secret: {
       done: "{{name}} gave {{labels}}: saved",
       refused: "{{name}} gave {{labels}}: not accepted",
@@ -436,6 +438,7 @@ export const chat = {
   events: {
     routine: "Routine created",
     task: "Task opened",
+    plan: "Work handed over in parts",
     seeRoutines: "See routines",
     setup: "Set itself up",
     setupNamed: "Set up as {{name}}",

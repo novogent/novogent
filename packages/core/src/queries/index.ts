@@ -111,6 +111,7 @@ export * from "./repairs.ts";
 export * from "./repeats.ts";
 export * from "./waits.ts";
 export * from "./work-limits.ts";
+export * from "./work-plans.ts";
 export * from "./reply-notes.ts";
 export * from "./reports.ts";
 export * from "./routines.ts";

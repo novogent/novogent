@@ -81,7 +81,8 @@ import { cardDesk, raiseCardArgs } from "./cards";
 import { ToolRefusal } from "./desk";
 import { lastingPermissions, requirePermission, standingAccess } from "./standing-permissions";
 import { tiePromptFiles } from "./files";
-import { assignArgs, goalDesk, reportArgs } from "./goals";
+import { goalDesk, reportArgs } from "./goals";
+import { assignCall, assignParts } from "./work-plans";
 import { directoryArgs, organizationDesk } from "./organization";
 import { pageProofs } from "./page-proofs";
 import { autonomyOf } from "./autonomy";
@@ -161,7 +162,7 @@ const toolCall = z.discriminatedUnion("name", [
   z.object({ name: z.literal("escalate"), args: escalationArgs }),
   z.object({ name: z.literal("find_precedent"), args: precedentArgs }),
   z.object({ name: z.literal("report_metric"), args: reportArgs }),
-  z.object({ name: z.literal("assign_work"), args: assignArgs }),
+  z.object({ name: z.literal("assign_work"), args: assignCall }),
   z.object({ name: z.literal("hold_send"), args: heldSendArgs }),
   z.object({ name: z.literal("publish_report"), args: publishArgs }),
   z.object({ name: z.literal("ask_to_take_over"), args: takeoverArgs }),
@@ -761,15 +762,16 @@ async function runTool(
       return goalDesk(options).report(profile, call.args);
     case "assign_work": {
       const asking = await caller();
-      if (call.args.assignee !== profile)
-        await requireHandover(options, asking, call.args.assignee);
-      if (call.args.checked_by) await requireHandover(options, asking, call.args.checked_by);
-      return goalDesk(options).assign(
-        profile,
-        call.args,
-        standingOf({ session: null, bot: asking }),
-        input.turn && `${input.session ?? ""}:${input.turn}`,
-      );
+      const { args } = call;
+      for (const { assignee, checked_by: checker } of "parts" in args ? args.parts : [args]) {
+        if (assignee !== profile) await requireHandover(options, asking, assignee);
+        if (checker) await requireHandover(options, asking, checker);
+      }
+      const standing = standingOf({ session: null, bot: asking });
+      const turn = input.turn ? `${input.session ?? ""}:${input.turn}` : null;
+      if (!("parts" in args)) return goalDesk(options).assign(profile, args, standing, turn);
+      const { topic } = await origin();
+      return assignParts(options, profile, args, standing, { turn, topic });
     }
     case "hold_send": {
       const { turn } = input;

@@ -34,6 +34,7 @@ import { messaging } from "./messaging";
 import { computer } from "./computer";
 import { palette } from "./palette";
 import { voice } from "./voice";
+import { work } from "./work";
 import { call } from "./call";
 import { desktop } from "./desktop";
 import { notifications } from "./notifications";
@@ -117,6 +118,7 @@ export const en = {
   data,
   phone,
   phonePermissions,
+  work,
 } as const;
 
 /** The shape of a catalog that has every key. */

@@ -40,7 +40,7 @@ import { entryMoment, recordChange, type Actor, type Tx } from "@novogent/db/aud
 // prompt lists the goals and projects by id, so the tools can name them.
 
 /** Why a Bot named in `checked_by` cannot check the work, as the Bot that named it reads it. */
-const CHECK_REFUSALS: Readonly<Record<CheckRefused["reason"], string>> = {
+export const CHECK_REFUSALS: Readonly<Record<CheckRefused["reason"], string>> = {
   self: "The Bot that does the work cannot check it. Name another Bot in checked_by, or leave it out.",
   elsewhere:
     "The Bot in checked_by is on another computer than the one that does the work, so Hermes cannot give it the check. Name one on the same computer, or leave it out.",
@@ -227,7 +227,7 @@ const plain = (value: number) => value.toLocaleString("en-US", { maximumFraction
  * What a person typed about a goal, as a Bot reads it: one line in quotes nothing in it can close,
  * so no title starts a section of its own in every Bot's prompt.
  */
-const typed = (text: string) =>
+export const typed = (text: string) =>
   JSON.stringify(text.replace(/[\s\p{Cc}\p{Zl}\p{Zp}]+/gu, " ").trim());
 
 /** A goal's target and where its value is read, as a Bot reads them. */
@@ -287,6 +287,13 @@ export const assignArgs = z.object({
   checked_by: botIdSchema.optional(),
 });
 export type AssignArgs = z.infer<typeof assignArgs>;
+
+/** The goal and project handed-over work is for, and what its cards say about them. */
+export interface WorkServed {
+  goal: { id: string; title: string } | null;
+  project: { id: string; title: string } | null;
+  why: string;
+}
 
 /** The week's values of one goal: the latest this week and the latest the week before. */
 interface Weeks {
@@ -439,7 +446,7 @@ export class GoalDesk extends CompanyDesk {
       cardId: row.cardId,
       title: row.title,
       assignee: row.assignee,
-      assignedBy: row.assignedBy,
+      assignedBy: row.assignedBy || null,
       status: statuses?.get(row.cardId) ?? null,
       at: row.createdAt.getTime(),
     });
@@ -645,23 +652,8 @@ export class GoalDesk extends CompanyDesk {
     };
   }
 
-  /**
-   * `assign_work`: puts a card for another Bot on Hermes's board, in goal mode unless the Bot turns
-   * it off, with the goal and project the work serves written into its body, and links it to them.
-   * `turn` names the calling turn: the same call repeated in it, after a lost reply, answers with
-   * the card the first one opened.
-   */
-  async assign(
-    botId: string,
-    args: AssignArgs,
-    askedBy: Asker,
-    turn?: string | null,
-  ): Promise<Record<string, unknown>> {
-    if (!botIdSchema.safeParse(botId).success) throw new ToolRefusal("Unknown assigning Bot.");
-    if (args.assignee === botId)
-      throw new ToolRefusal(
-        "assign_work hands work to another Bot. Do your own part yourself, or name the Bot that owns the work.",
-      );
+  /** What handed-over work serves, and the words its cards say it in; refuses an unknown name. */
+  async workFor(args: Pick<AssignArgs, "goal" | "project">): Promise<WorkServed> {
     const named = args.project ?? args.goal;
     const [item] = args.project
       ? await this.db
@@ -685,6 +677,64 @@ export class GoalDesk extends CompanyDesk {
           .limit(1)
       : [];
     if (goalId && !target) throw new ToolRefusal(`No goal \`${named}\`. ${await this.goalList()}`);
+    const weeks = target
+      ? await this.weeks(target.id, this.now(), await companyZone(this.db))
+      : null;
+    const why = target
+      ? [
+          `This work serves the company goal ${typed(target.title)}: target ${aim(target)}${weeks?.thisWeek ? `, ${plain(weeks.thisWeek.value)} this week` : ""}.`,
+          ...(item ? [`It is part of the project ${typed(item.title)} (${item.id}).`] : []),
+          `Use ${target.id} for report_metric. Read shared files through files.readText in run_novogent_action.`,
+        ].join(" ")
+      : "This work is not linked to a company goal.";
+    return {
+      goal: target ? { id: target.id, title: target.title } : null,
+      project: item ? { id: item.id, title: item.title } : null,
+      why,
+    };
+  }
+
+  /** Links handed-over cards to what they serve; `assignedBy` is empty for a person. */
+  async linkWork(
+    { goal: target, project: item }: WorkServed,
+    assignedBy: string | null,
+    cards: readonly { id: string; title: string; assignee: string }[],
+  ): Promise<void> {
+    await this.db
+      .insert(workLink)
+      .values(
+        cards.map(({ id, title, assignee }) => ({
+          cardId: id,
+          goalId: target?.id ?? null,
+          projectId: item?.id ?? null,
+          title,
+          assignee,
+          assignedBy: assignedBy ?? "",
+          createdAt: new Date(this.now()),
+        })),
+      )
+      .onConflictDoNothing();
+    this.changed();
+  }
+
+  /**
+   * `assign_work`: puts a card for another Bot on Hermes's board, in goal mode unless the Bot turns
+   * it off, with the goal and project the work serves written into its body, and links it to them.
+   * `turn` names the calling turn: the same call repeated in it, after a lost reply, answers with
+   * the card the first one opened.
+   */
+  async assign(
+    botId: string,
+    args: AssignArgs,
+    askedBy: Asker,
+    turn?: string | null,
+  ): Promise<Record<string, unknown>> {
+    if (!botIdSchema.safeParse(botId).success) throw new ToolRefusal("Unknown assigning Bot.");
+    if (args.assignee === botId)
+      throw new ToolRefusal(
+        "assign_work hands work to another Bot. Do your own part yourself, or name the Bot that owns the work.",
+      );
+    const serves = await this.workFor(args);
 
     const hermes = await this.hermes().catch(() => null);
     const bots = await hermes?.bots().catch(() => null);
@@ -698,18 +748,8 @@ export class GoalDesk extends CompanyDesk {
       );
 
     const from = (await hermes.botName(botId).catch(() => null)) ?? botId;
-    const weeks = target
-      ? await this.weeks(target.id, this.now(), await companyZone(this.db))
-      : null;
-    const why = target
-      ? [
-          `This work serves the company goal ${typed(target.title)}: target ${aim(target)}${weeks?.thisWeek ? `, ${plain(weeks.thisWeek.value)} this week` : ""}.`,
-          ...(item ? [`It is part of the project ${typed(item.title)} (${item.id}).`] : []),
-          `Use ${target.id} for report_metric. Read shared files through files.readText in run_novogent_action.`,
-        ].join(" ")
-      : "This work is not linked to a company goal.";
     const body =
-      `${args.body}\n\n---\n${why}\nHanded over by ${from} (${botId}) through Novogent. ` +
+      `${args.body}\n\n---\n${serves.why}\nHanded over by ${from} (${botId}) through Novogent. ` +
       "Put the result in the card's completion summary when you finish: the board tells " +
       `${from} when the card is done or blocked, so it needs no separate message.`;
     const card = await hermes
@@ -732,26 +772,15 @@ export class GoalDesk extends CompanyDesk {
         }
         throw new ToolRefusal("Hermes refused the card. Check the board before asking again.");
       });
-    await this.db
-      .insert(workLink)
-      .values({
-        cardId: card.id,
-        goalId: target?.id ?? null,
-        projectId: item?.id ?? null,
-        title: args.title,
-        assignee: args.assignee,
-        assignedBy: botId,
-        createdAt: new Date(this.now()),
-      })
-      .onConflictDoNothing();
-    this.changed();
+    const { title, assignee } = args;
+    await this.linkWork(serves, botId, [{ id: card.id, title, assignee }]);
     return {
       card_id: card.id,
       assignee: args.assignee,
       status: card.status,
       goal_mode: args.goal_mode,
-      goal: target?.title ?? null,
-      project: item?.title ?? null,
+      goal: serves.goal?.title ?? null,
+      project: serves.project?.title ?? null,
       message: [
         `The card is on the board for ${args.assignee}. Its current status is ${card.status}.`,
         args.checked_by

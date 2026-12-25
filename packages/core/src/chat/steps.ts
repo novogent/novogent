@@ -256,6 +256,7 @@ export interface StepEvent {
   event:
     | "routine"
     | "task"
+    | "plan"
     | "setup"
     | "escalation"
     | "draft"
@@ -303,7 +304,7 @@ function actionEvent(args: Args): StepEvent | null {
 const named = (value: unknown) => (typeof value === "string" && value.trim() ? clip(value) : null);
 
 /**
- * A finished step that created a routine, opened a task, set a Bot made by chat up as the Bot it
+ * A finished step that created a routine, opened a task, handed work over in parts, set a Bot made by chat up as the Bot it
  * proposed (Novogent's plugin tool `set_up_bot`), brought a decision to a person (its `escalate`
  * tool), asked a person to take its computer over (`ask_to_take_over`), was held as a draft for
  * a person to send, asked a person for a secret (`request_secret`) or to scan a code with their
@@ -338,6 +339,9 @@ export function stepEvent(step: {
   if (step.tool === "cronjob_manage" && step.args?.action === "create")
     return { event: "routine", title: named(step.args.name) ?? named(step.args.prompt) };
   if (step.tool === "kanban_create") return { event: "task", title: named(step.args?.title) };
+  // Work handed over in parts names its Bots in the parts, which a step does not keep.
+  if (step.tool === "assign_work" && typeof step.args?.title === "string" && !step.args.assignee)
+    return { event: "plan", title: step.args.title.trim() };
   if (step.tool === "run_novogent_action") return actionEvent(step.args);
   return null;
 }

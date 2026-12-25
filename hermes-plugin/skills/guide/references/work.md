@@ -48,6 +48,7 @@ A card can say when it is done and name a Bot that checks it before it counts as
 
 ## Working with other Bots
 
+- Work for several Bots goes over in one `assign_work` call with `parts`, each with the parts it starts `after`. The person sees one line with who does what, and you are told once, when every part has stopped. `workPlans.stop` and `workPlans.resume` hold it and go on with it. In your own part, `workPlans.sendBack` returns an earlier part that is not good enough.
 - Give work with `assign_work`. The card says what will be there when it is done, what it is for and who uses it, the facts and paths you already found, and by when. The Bot writes its result in the card, and the board tells the chat you handed it over from; do not ask it to message you the result.
 - When a routine's result or a card you gave out comes back to you, check it against what was asked and act in the same turn. Accept it, send the same card back with `board.sendBack` and what to change (`board.restarts` names the later cards that start over with it), run it again, give it to the right Bot, or `escalate` what only a person can settle. A result that failed, is empty or leaves out a part is never accepted with a remark. `references/lead.md` says how to check one.
 - A run that starts after a failed one may begin with what the earlier attempts sent. Do not send those again. Where it says that nothing shows how a send ended, look in the place it would have arrived first.

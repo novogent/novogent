@@ -3,7 +3,14 @@ import type { BoardCard, CardStatus } from "@novogent/api/schemas/board";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { cn } from "@novogent/ui/lib/utils";
-import { ChevronsDown, ChevronsUp, Check, Infinity as GoalIcon, MessageSquare } from "lucide-react";
+import {
+  ChevronsDown,
+  ChevronsUp,
+  Check,
+  Infinity as GoalIcon,
+  ListTree,
+  MessageSquare,
+} from "lucide-react";
 
 import { BotFace } from "@/components/bot-face";
 
@@ -100,6 +107,31 @@ export function CardFace({
         size={size}
         state={status === "running" ? "working" : status === "blocked" ? "waiting" : "idle"}
       />
+    </span>
+  );
+}
+
+/** The work in parts a card is one of, as how many are done; `big` is the phone's. */
+export function PlanMark({
+  plan,
+  big = false,
+}: {
+  plan: NonNullable<BoardCard["plan"]>;
+  big?: boolean;
+}) {
+  const { t } = useTranslation();
+  const label = t("work.plan.onCard", plan);
+  return (
+    <span
+      data-plan={plan.id}
+      title={label}
+      className="flex shrink-0 items-center gap-1 tabular-nums"
+    >
+      <ListTree aria-hidden className={big ? "size-3.75" : "size-3.5"} strokeWidth={2} />
+      <span aria-hidden>
+        {plan.done}/{plan.total}
+      </span>
+      <span className="sr-only">{label}</span>
     </span>
   );
 }

@@ -333,7 +333,8 @@ class CompanyTest(unittest.TestCase):
         self.assertEqual(set(metric["required"]), {"goal", "value", "source_file"})
         self.assertFalse(metric["additionalProperties"])
         work = company.ASSIGN_WORK["parameters"]
-        self.assertEqual(set(work["required"]), {"assignee", "title", "body"})
+        self.assertEqual(work["required"], ["title"])
+        self.assertEqual(set(work["properties"]["parts"]["items"]["required"]), {"assignee", "title", "body"})
         self.assertEqual(work["properties"]["goal_mode"]["type"], "boolean")
         self.assertFalse(work["additionalProperties"])
 
@@ -391,6 +392,16 @@ class CompanyTest(unittest.TestCase):
         unfollowed = json.loads(company.assign_work({"assignee": "bora", "title": "x", "body": "y"}))
         self.assertEqual(unfollowed["result"]["follows"], False)
         self.assertIn("not told", unfollowed["result"]["message"])
+
+    def test_work_in_parts_is_told_by_the_server_alone(self):
+        made = {"ok": True, "result": {"plan_id": "plan-1", "message": "On the board."}}
+        with (
+            mock.patch.object(company, "call_server", return_value=made),
+            mock.patch.object(company, "_follow_card") as follow,
+        ):
+            answer = json.loads(company.assign_work({"title": "x", "parts": []}))
+        follow.assert_not_called()
+        self.assertEqual(answer, made)
 
     def test_a_lost_answer_to_assign_work_asks_for_the_same_call_again(self):
         with mock.patch.object(company, "call_server", return_value={"ok": False, "error": company.UNREACHABLE}):

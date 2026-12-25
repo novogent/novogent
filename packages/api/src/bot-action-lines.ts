@@ -383,7 +383,8 @@ export const ACTION_LINES: {
       runNow: "Run a routine now.",
       startTrial:
         "Try a routine once: it reads as usual, and every message and change is held and listed.",
-      trial: "Read how a routine's trial went: what it would have sent and changed, and its result.",
+      trial:
+        "Read how a routine's trial went: what it would have sent and changed, and its result.",
       endTrial: "Stop a routine's trial, or put its result away.",
       stop: "Stop a routine's run in progress; its schedule stays.",
       remove: "Delete a routine.",
@@ -552,6 +553,18 @@ export const ACTION_LINES: {
     actions: {
       goOn: "Have a Bot go on with a reply that stopped halfway.",
       end: "Keep a Bot from going on by itself with a reply that stopped halfway.",
+    },
+  },
+  workPlans: {
+    about: "Work handed over in several parts at once (assign_work with parts), kept as one plan.",
+    actions: {
+      get: "Read a plan: who does which part, where each one stands and what came of it.",
+      ofCard: "Read the plan a card (task) is a part of.",
+      ofStep: "Read the newest plan a Bot handed over under a title.",
+      stop: "Hold every open part of a plan. Finished parts stay.",
+      resume: "Go on with the stopped and failed parts of a plan. Finished parts stay.",
+      sendBack:
+        "From your part of a plan, send an earlier part back with what is wrong; it is done again, then yours.",
     },
   },
   waits: {

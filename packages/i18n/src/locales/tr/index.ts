@@ -33,6 +33,7 @@ import { messaging } from "./messaging";
 import { computer } from "./computer";
 import { palette } from "./palette";
 import { voice } from "./voice";
+import { work } from "./work";
 import { call } from "./call";
 import { desktop } from "./desktop";
 import { notifications } from "./notifications";
@@ -116,4 +117,5 @@ export const tr: Catalog = {
   data,
   phone,
   phonePermissions,
+  work,
 };

@@ -10,6 +10,7 @@ import {
   KeyRound,
   ListChecks,
   ListTodo,
+  ListTree,
   type LucideIcon,
   Monitor,
   Network,
@@ -40,6 +41,7 @@ import { SecretCard } from "./secret-card";
 const ICONS: Record<StepEvent["event"], LucideIcon> = {
   routine: AlarmClock,
   task: ListTodo,
+  plan: ListTree,
   setup: Sparkles,
   escalation: Scale,
   draft: Send,

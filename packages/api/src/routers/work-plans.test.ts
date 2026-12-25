@@ -1,0 +1,143 @@
+import assert from "node:assert/strict";
+import { test, type TestContext } from "node:test";
+
+import { call, ORPCError } from "@orpc/server";
+
+import { ToolRefusal } from "../company/desk";
+import {
+  assignCall,
+  assignParts,
+  hasStopped,
+  partState,
+  planArgs,
+  planNote,
+} from "../company/work-plans";
+import { planBoard } from "../company/plan-board.fixtures";
+import { readPlanMark } from "../company/decision-mark";
+import { appRouter } from "./index";
+
+const PART = { title: "Collect", body: "The numbers." };
+
+async function handedOver(t: TestContext) {
+  const board = await planBoard(t);
+  const { bot, source } = board;
+  const mert = await board.person("mert", ["default", "ada", "bora", "can"]);
+  const giver = mert.context.session?.user.id ?? null;
+  const args = planArgs.parse({
+    title: "Friday report",
+    parts: [
+      { ...PART, assignee: bot("ada") },
+      { ...PART, title: "Draw", assignee: bot("bora") },
+      { ...PART, title: "Send", assignee: bot("can"), after: [1, 2] },
+    ],
+  });
+  const place = { turn: "s:1", topic: null };
+  const made = await assignParts(source, bot("default"), args, giver, place);
+  assert.equal(
+    (await assignParts(source, bot("default"), args, giver, place)).plan_id,
+    made.plan_id,
+  );
+  assert.equal(board.rows.length, 3);
+  const cardId = (made.cards as { card_id: string }[])[0]!.card_id;
+  return { ...board, mert, cardId };
+}
+
+test("a failed part holds up only those after it, and Resume runs that one alone", async (t) => {
+  const { cardId, rows, mert, finish, fail } = await handedOver(t);
+  assert.deepEqual(
+    rows.map(({ status }) => status),
+    ["ready", "ready", "todo"],
+  );
+  finish("t-1", "42 boxes");
+  fail("t-2", "No file");
+  const plan = await call(appRouter.workPlans.ofCard, { cardId }, mert);
+  assert.deepEqual(
+    plan?.parts.map(({ number, state, after, result }) => [number, state, after, result]),
+    [
+      [1, "done", [], "42 boxes"],
+      [2, "failed", [], "No file"],
+      [3, "later", [1, 2], null],
+    ],
+  );
+  const { changed, left } = await call(appRouter.workPlans.resume, { id: plan!.id }, mert);
+  assert.deepEqual([changed, left], [1, 0]);
+  assert.deepEqual(
+    rows.map(({ status }) => status),
+    ["done", "ready", "todo"],
+  );
+});
+
+test("Stop holds the open parts, and a person who sees none of them is refused", async (t) => {
+  const { cardId, rows, mert, person, finish } = await handedOver(t);
+  const olga = await person("olga", []);
+  finish("t-1", "42 boxes");
+  const plan = await call(appRouter.workPlans.ofCard, { cardId }, mert);
+  await assert.rejects(
+    call(appRouter.workPlans.stop, { id: plan!.id }, olga),
+    (error: unknown) => error instanceof ORPCError && error.code === "NOT_FOUND",
+  );
+  const stopped = await call(appRouter.workPlans.stop, { id: plan!.id }, mert);
+  assert.deepEqual(
+    stopped.plan.parts.map(({ state }) => state),
+    ["done", "held", "held"],
+  );
+  await call(appRouter.workPlans.resume, { id: plan!.id }, mert);
+  assert.deepEqual(
+    rows.map(({ status }) => status),
+    ["done", "ready", "todo"],
+  );
+});
+
+test("a part on the Bot that hands over, or after a later part, is refused", async (t) => {
+  const { bot, source, rows } = await planBoard(t);
+  const parts = [
+    { ...PART, assignee: bot("ada") },
+    { ...PART, assignee: bot("bora"), after: [1] },
+  ];
+  await assert.rejects(
+    assignParts(source, bot("ada"), planArgs.parse({ title: "x", parts }), null, {
+      turn: null,
+      topic: null,
+    }),
+    ToolRefusal,
+  );
+  assert.equal(rows.length, 0);
+  const wrong = assignCall.safeParse({ title: "x", parts: parts.toReversed() });
+  assert.deepEqual(wrong.error?.issues[0]?.path, ["parts", 0, "after"]);
+});
+
+test("the end is one message with a line for each part, once nothing moves", () => {
+  const at = (
+    number: number,
+    state: Parameters<typeof hasStopped>[0][number]["state"],
+    after: number[] = [],
+  ) => ({
+    number,
+    state,
+    after,
+    until: null,
+    waitsOutside: false,
+  });
+  assert.equal(hasStopped([at(1, "done"), at(2, "failed"), at(3, "later", [1, 2])]), true);
+  assert.equal(hasStopped([at(1, "failed"), at(2, "running"), at(3, "later", [1])]), false);
+  // Its earlier part is done, so the dispatcher takes it next.
+  assert.equal(hasStopped([at(1, "done"), at(2, "later", [1])]), false);
+  const note = planNote({ id: "plan-1", title: "Friday report" }, [
+    { number: 1, title: "Collect", bot: "Ada", card: "c1", state: "done", result: "42" },
+    { number: 2, title: "Draw", bot: "Bora", card: "c2", state: "failed", result: "No file" },
+    { number: 3, title: "Send", bot: "Can", card: "c3", state: "later", result: null },
+  ]);
+  assert.deepEqual(readPlanMark(note), {
+    id: "plan-1",
+    title: "Friday report",
+    done: 1,
+    total: 3,
+  });
+  assert.equal(note.match(/^\d\. /gm)?.length, 3);
+});
+
+test("a date a person gave a held part takes it out of the hold", () => {
+  const card = { status: "scheduled", completedAt: null, waiting: null } as const;
+  assert.equal(partState({ ...card, until: null }, { until: null }), "held");
+  assert.equal(partState({ ...card, until: 5 }, { until: null }), "putOff");
+});

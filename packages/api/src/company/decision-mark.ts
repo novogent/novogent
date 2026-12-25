@@ -4,11 +4,12 @@ import { z } from "zod";
 import { scanEndSchema, type ScanEnd } from "../schemas/scan-requests";
 import { offerAnswerSchema, type OfferAnswer } from "../schemas/settings-offers";
 import { waitEndSchema, type WaitEnd } from "../schemas/wait-end";
+import { planEndSchema, type PlanEnd } from "../schemas/plan-end";
 
 // The first line of every turn that brings a decision to a Bot (an answer, a silence default or a
 // reversal), a person's taking back of an answer to its ask, or how a person's answer to its
 // request for a secret or a scan, or to the settings it offered, went, or has it go on with a reply
-// that stopped halfway or after something it waited for. The chat shows such a turn as an event instead of a person's message.
+// that stopped halfway or after something it waited for, or tells it how a plan it handed over ended. The chat shows such a turn as an event instead of a person's message.
 
 /** The mark a delivered decision's turn starts with. */
 export const decisionMark = (id: string) => `[Novogent decision ${id}]`;
@@ -40,8 +41,8 @@ export const isCarryMark = (text: string): boolean => /^\[Novogent carry [a-z]+\
 
 // Hermes runs the server's turns that queue while a Bot works as one turn and stores them as one
 // row, joined by a blank line (`_join` in its `gateway/session_queue_batch.py`).
-const FIRST_MARK = /^\[Novogent (?:decision|answer|secret|scan|settings|carry|wait) /;
-const LATER_MARK = /\n\n(?=\[Novogent (?:decision|answer|secret|scan|settings|carry|wait) )/;
+const FIRST_MARK = /^\[Novogent (?:decision|answer|secret|scan|settings|carry|wait|plan) /;
+const LATER_MARK = /\n\n(?=\[Novogent (?:decision|answer|secret|scan|settings|carry|wait|plan) )/;
 
 /**
  * The server's turns a stored row holds, in order: one per mark when the row opens with a mark,
@@ -56,13 +57,13 @@ export function markedTurns(text: string): string[] {
 // kind, the request by its tool call's id, the outcome), then the detail as one line of JSON, so
 // neither a name nor a label can end the line early.
 
-type RequestKind = "secret" | "scan" | "settings" | "wait";
+type RequestKind = "secret" | "scan" | "settings" | "wait" | "plan";
 
 const requestMark = (kind: RequestKind, call: string, outcome: string, detail: object) =>
   `[Novogent ${kind} ${call} ${outcome}]\n${JSON.stringify(detail)}`;
 
 const REQUEST_MARK =
-  /^\[Novogent (secret|scan|settings|wait) ([^\s[\]]{1,200}) ([a-z]{1,16})\]\n([^\n]*)\n?/;
+  /^\[Novogent (secret|scan|settings|wait|plan) ([^\s[\]]{1,200}) ([a-z]{1,16})\]\n([^\n]*)\n?/;
 
 /** The answer a turn of `kind` reports, read with `detail` (which checks the outcome too). */
 function readRequestMark<T extends z.ZodType<object>>(
@@ -146,4 +147,14 @@ export const waitMark = ({ id, outcome, label }: WaitEnd) =>
 export function readWaitMark(text: string): WaitEnd | null {
   const read = readRequestMark(text, "wait", waitEndSchema.omit({ id: true }));
   return read && { id: read.call, outcome: read.outcome, label: read.label };
+}
+
+const markedPlan = planEndSchema.omit({ id: true }).extend({ outcome: z.literal("ended") });
+
+/** The two lines a turn starts with that tells a Bot how the parts of a plan it handed over ended. */
+export const planMark = ({ id, ...detail }: PlanEnd) => requestMark("plan", id, "ended", detail);
+
+export function readPlanMark(text: string): PlanEnd | null {
+  const read = readRequestMark(text, "plan", markedPlan);
+  return read && { id: read.call, title: read.title, done: read.done, total: read.total };
 }

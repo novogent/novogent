@@ -48,6 +48,7 @@ import { joinBody, splitBody } from "./done-when";
 import { countSends } from "./earlier-sends";
 import { directoryOf, historicalOwners } from "./identity";
 import { companyHomes, type CompanySource } from "./installations";
+import { planMarks } from "./plan-marks";
 import { locateProfile } from "./profile-dispatch";
 
 type Route = typeof boardRoute.$inferSelect;
@@ -1076,6 +1077,11 @@ export async function companyArchive(source: CompanySource): Promise<BoardCard[]
 export async function companyBoard(source: CompanySource): Promise<Board> {
   const { cards, offline } = await boards(source, false);
   await withUntouched(source, cards, Date.now());
+  const plans = await planMarks(source, cards);
+  for (const card of cards) {
+    const plan = plans.get(card.id);
+    if (plan) card.plan = plan;
+  }
   return {
     offline,
     columns: BOARD_COLUMNS.map((status) => ({

@@ -610,6 +610,14 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     handOver: owner,
   },
   hub: { board: filtered(WORK), answerCard: filtered(WORK) },
+  workPlans: {
+    get: filtered(WORK),
+    ofCard: filtered(WORK),
+    ofStep: filtered(WORK),
+    stop: filtered(WORK),
+    resume: filtered(WORK),
+    sendBack: filtered(WORK),
+  },
   board: {
     list: filtered(WORK),
     card: filtered(WORK),

@@ -267,6 +267,8 @@ export const chat: Catalog["chat"] = {
     answer: "Bir cevap geri alındı",
     carry: "Yarım kalan cevaba devam ediyor",
     wait: "Bu sohbetteki bir bekleme bitti",
+    plan: "Bir planın bütün parçaları durdu",
+    planNamed: "“{{title}}” durdu, {{total}} parçadan {{done}} tanesi bitti",
     secret: {
       done: "{{name}} şunu verdi: {{labels}}. Kaydedildi.",
       refused: "{{name}} şunu verdi: {{labels}}. Kabul edilmedi.",
@@ -433,6 +435,7 @@ export const chat: Catalog["chat"] = {
   events: {
     routine: "Rutin kuruldu",
     task: "Görev açıldı",
+    plan: "İş parçalar hâlinde verildi",
     seeRoutines: "Rutinlere bak",
     setup: "Kendini kurdu",
     setupNamed: "{{name}} olarak kuruldu",
