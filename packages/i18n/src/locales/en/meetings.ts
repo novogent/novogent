@@ -118,7 +118,6 @@ export const meetings = {
     title: "Tasks",
     footer:
       "A card on the board is seen by everybody who works there. It says who took the task on.",
-    whoWhen: "{{who}}, {{when}}",
     nobody: "Nobody was named",
     outside: "{{who}}, not in this workspace",
     add: "Add a card",

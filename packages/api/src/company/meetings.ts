@@ -31,6 +31,7 @@ import {
 import { START_APPS } from "../schemas/routine-starts";
 import { runMeetingAction } from "./ability-dispatch";
 import { readAppearance } from "./appearance";
+import { BindingError } from "./bindings";
 import { budgetDesk } from "./budget";
 import { createCompanyCard } from "./company-board";
 import type { CompanySource } from "./installations";
@@ -188,13 +189,15 @@ export async function upcomingMeetings(
       runMeetingAction(context, botId, { op: "upcoming", alias: name }, signal),
     ),
   );
+  const connected = calendars.length > 0;
+  if (connected && !read.some(({ value }) => value.read)) throw new BindingError("unreachable");
   const found = new Map<string, UpcomingMeeting>();
   for (const { value } of read)
     for (const { title, link, startsAt } of value.meetings)
       // A person in two calendars has the same call twice; each day of a series has the same link.
       found.set(`${link} ${startsAt}`, { title, link, startsAt: startsAt * 1000 });
   return {
-    connected: calendars.length > 0 && read.some(({ value }) => value.read),
+    connected,
     meetings: [...found.values()].toSorted((a, b) => a.startsAt - b.startsAt),
   };
 }
@@ -323,7 +326,15 @@ async function finish(
     async (tx) => {
       const [ended] = await tx
         .update(meetingNote)
-        .set({ ...facts, state: "ended", running: null, reason, endedAt: now })
+        .set({
+          ...facts,
+          state: "ended",
+          running: null,
+          reason,
+          endedAt: now,
+          // Until the writing begins, so a server that stops in between leaves a way to write them.
+          ...(words.length > 0 ? { notes: "failed" as const, trouble: "interrupted" } : {}),
+        })
         .where(running(row.id))
         .returning();
       if (ended && words.length > 0)
@@ -477,11 +488,10 @@ async function writeNotes(source: Company, row: Row): Promise<void> {
   if (begins?.started === false) await failNotes(db, { id: row.id, job }, "interrupted");
 }
 
-/** Writes the notes that failed or were never begun, while the words are still there. */
+/** Writes the notes that failed, while the words are still there. */
 export async function writeAgain(context: Asker, userId: string, id: string): Promise<void> {
   const row = await ownRow(context.db, userId, id);
-  const waits = row.state === "ended" && (row.notes === "failed" || row.notes === "none");
-  if (!waits || !(await wordsOf(context.db, id))) throw new MeetingNotFound(id);
+  if (row.notes !== "failed" || !(await wordsOf(context.db, id))) throw new MeetingNotFound(id);
   context.access.require(row.botId, "assign");
   await writeNotes(context, row);
   follow(context, row);

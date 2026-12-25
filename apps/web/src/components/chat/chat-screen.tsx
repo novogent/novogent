@@ -79,6 +79,7 @@ import { useBotMachines } from "@/components/roster/machines";
 import { useShell } from "@/components/shell/shell-context";
 import { TopicAudience } from "@/components/group/audience";
 import { OwnTopicReaders } from "@/components/group/readers-choice";
+import { ChatCall } from "@/components/meetings/call-card";
 import {
   useBranchTopic,
   useMoveToTopic,
@@ -1097,6 +1098,7 @@ export function ChatScreen({
               }
               later={
                 <>
+                  {topic ? null : <ChatCall botId={botId} name={name} />}
                   {takeBar}
                   <LaterStrip
                     key={`later-${draftKey}`}

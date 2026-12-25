@@ -6,6 +6,7 @@ export * from "./live-feed.ts";
 export * from "./live-socket.ts";
 export * from "./bots";
 export * from "./roster";
+export * from "./meetings.ts";
 export * from "./menu-pages.ts";
 export * from "./roster-words.ts";
 export * from "./person-storage.ts";

@@ -15,6 +15,7 @@ Send the person to a page with a Markdown link to its path, such as [Model setti
 - `/bots/<id>/computer`: its computer.
 - `/bots/<id>/following`: the tasks, watches and waits it looks after between chats.
 - `/bots/<id>/mail`: its own mail address, and mail to it that started nothing.
+- `/bots/<id>/meetings`: its notes of Google Meet calls. A person starts each one there, and only they read it.
 - `/bots/<id>/memory`: what it remembers.
 - `/bots/<id>/messaging`: Telegram, WhatsApp and its other messaging apps.
 - `/bots/<id>/passwords`: the logins and keys it uses.

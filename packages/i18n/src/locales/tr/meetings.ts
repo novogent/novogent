@@ -116,7 +116,6 @@ export const meetings: Catalog["meetings"] = {
   tasks: {
     title: "Görevler",
     footer: "Panodaki bir kartı orada çalışan herkes görür. Kartta görevi kimin üstlendiği yazar.",
-    whoWhen: "{{who}}, {{when}}",
     nobody: "Kimsenin adı geçmedi",
     outside: "{{who}}, bu çalışma alanında değil",
     add: "Kart ekle",
