@@ -22,11 +22,16 @@ import { cn } from "@novogent/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 
 import { BotFace } from "@/components/bot-face";
+import { useBotRights } from "@/components/bot-page/rights";
 import { LinkRow, ListGroup, Row } from "@/components/settings/list";
+import { useShell } from "@/components/shell/shell-context";
 import { ListSkeleton, LoadError } from "@/components/states";
 import { useBotNames } from "@/lib/use-bot-names";
 
-/** Opens the Bot's chat with the question why this cost so much in the composer, unsent. */
+/**
+ * Opens the Bot's chat with the question why this cost so much in the composer, unsent; nothing for
+ * a person who has no chat of their own with the Bot.
+ */
 function AskWhy({
   kind,
   name,
@@ -43,7 +48,8 @@ function AskWhy({
   const { t } = useTranslation();
   const question = useAskWhy();
   const botName = useBotNames();
-  if (!costSomething(cost)) return null;
+  const { may } = useBotRights(botId);
+  if (!costSomething(cost) || !may("message")) return null;
   return (
     <Link
       to="/bots/$botId"
@@ -138,10 +144,13 @@ export function ProjectCost({ id }: { id: string }) {
 /** What a group cost, one bar per Bot; nothing before a Bot answered in it. */
 export function GroupCost({ id, name }: { id: string; name: string }) {
   const { t } = useTranslation();
+  const { rows } = useShell().roster;
   const cost = useWorkCost({ kind: "group", id });
   if (!cost.data || !costSomething(cost.data.total)) return null;
   const { total, byBot } = cost.data;
-  const asked = byBot.find((line) => line.botId !== null)?.botId;
+  const asked = byBot.find(({ botId }) =>
+    rows.some((row) => row.id === botId && row.can.message),
+  )?.botId;
   return (
     <div id="group-cost" className="flex flex-col gap-3">
       <BotBars cost={cost.data} title={t("company.usage.work.groupCost")} />
