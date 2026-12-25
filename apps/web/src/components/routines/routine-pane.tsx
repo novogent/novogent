@@ -25,7 +25,12 @@ import { useNotificationChoices } from "@/components/notifications/use-choices";
 import { useRoutineToggle } from "./actions";
 import { EditRoutineSheet } from "./edit-routine-sheet";
 import { CheckerChoice, FailingNote, ReportNote } from "./parts";
-import { IfMissedChoice, RemembersRow, StartsFromChoice } from "./routine-choices";
+import {
+  AfterChangesChoice,
+  IfMissedChoice,
+  RemembersRow,
+  StartsFromChoice,
+} from "./routine-choices";
 import { RoutineHookSection } from "./routine-hook";
 import { RunHistory, RunStrip, Tile } from "./run-history";
 import { NotifyChoice, ResultChoice } from "./when-fields";
@@ -299,6 +304,13 @@ export function RoutinePane({
           </Detail>
         </dl>
         <div className="space-y-4 pb-4">
+          {/* A check or a watched page already decides whether the Bot is woken. */}
+          {routine.check || routine.watch || routine.schedule.kind === "once" ? null : (
+            <AfterChangesChoice
+              value={act.onlyAfterChanges}
+              onChange={(onlyAfterChanges) => act.change({ onlyAfterChanges })}
+            />
+          )}
           <StartsFromChoice
             routine={routine}
             value={act.startsFrom}

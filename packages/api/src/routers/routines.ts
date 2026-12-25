@@ -169,11 +169,11 @@ const LAST_OUTCOME: Record<string, LastOutcome> = {
   cancelled: "stopped",
 };
 
-/** A Hermes job as the routine every client shows. */
+/** A Hermes job as the routine every client shows, with what runs before its Bot. */
 export function toRoutine(
   botId: string,
   job: CronJob,
-  check: Routine["check"] = null,
+  { check, waits }: { check: Routine["check"]; waits?: true } = { check: null },
   stored: StoredResults = new Map(),
 ): Routine {
   const status: Routine["status"] =
@@ -230,6 +230,7 @@ export function toRoutine(
       (job.catch_up ?? (job.schedule?.kind !== "once" && job.grace_minutes == null))
         ? "run"
         : "skip",
+    onlyAfterChanges: waits ?? false,
     remembers: reads.own,
     startsFrom: reads.others[0] ?? null,
     createdAt: ms(job.created_at),
@@ -488,7 +489,7 @@ export async function listRoutines(
   });
   const stored = await readResults(context.db);
   const routines = coverage.parts.flatMap(({ botId: id, jobs }) =>
-    jobs.map(({ job, check }) => toRoutine(id, job, check, stored)),
+    jobs.map((item) => toRoutine(id, item.job, item, stored)),
   );
   return {
     owners,
@@ -535,7 +536,6 @@ async function change(
       standing,
     );
   const { value } = await request(context, botId, action, signal);
-  const { check } = value;
   let { job } = value;
   if (action.op !== "create" && action.routineId !== job.id) throw new BindingError("mismatch");
   if (action.op === "create")
@@ -549,7 +549,7 @@ async function change(
   const mode = action.op === "setOn" ? undefined : action.result;
   if (mode !== undefined && (action.op === "update" || mode === "list"))
     await saveResult(context.db, botId, job.id, mode);
-  return toRoutine(botId, job, check, await readResults(context.db));
+  return toRoutine(botId, job, value, await readResults(context.db));
 }
 
 const botInput = z.object({ botId: botIdSchema });
@@ -640,9 +640,10 @@ export const routinesRouter = {
       const stored = await readResults(context.db);
       const out: ListedRun[] = [];
       for (const { botId, jobs } of parts) {
-        for (const { job, check, runs } of jobs) {
-          const routine = toRoutine(botId, job, check, stored);
-          for (const run of runs) {
+        for (const item of jobs) {
+          const { job } = item;
+          const routine = toRoutine(botId, job, item, stored);
+          for (const run of item.runs) {
             out.push({
               ...toRun(run),
               botId,
@@ -728,7 +729,7 @@ export const routinesRouter = {
         { op: "update", routineId, check: { ...file } },
         signal,
       );
-      return toRoutine(botId, value.job, value.check, await readResults(context.db));
+      return toRoutine(botId, value.job, value, await readResults(context.db));
     }),
 
   /**
@@ -750,7 +751,7 @@ export const routinesRouter = {
         });
       const { value } = await request(context, botId, { op: "get", routineId }, signal);
       await saveReportsTo(context.db, botId, routineId, to === botId ? null : to);
-      return toRoutine(botId, value.job, value.check, await readResults(context.db));
+      return toRoutine(botId, value.job, value, await readResults(context.db));
     }),
 
   /** What the Bot that checked a run decided. The server watches whether the next run bears it out. */

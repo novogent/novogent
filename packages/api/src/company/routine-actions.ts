@@ -2,6 +2,7 @@ import {
   HermesApiError,
   PROFILE_NAME,
   hermesStatus,
+  routineChanges,
   routineCheck,
   routineHooks,
   routines as hermesRoutines,
@@ -115,6 +116,8 @@ const listedJob = hermesRoutines.cronJobSchema.omit({ script: true, workdir: tru
 const checkedJob = z.strictObject({
   job: listedJob.strict(),
   check: routineSchema.shape.check.unwrap().strict().nullable(),
+  /** The run waits for changes here, by Novogent's own script. */
+  waits: z.literal(true).optional(),
 });
 const blueprint = hermesRoutines.blueprintSchema.strict().extend({
   fields: z.array(hermesRoutines.blueprintSchema.shape.fields.element.strict()),
@@ -295,6 +298,27 @@ async function checkFields(
   return routineCheck.writeCheck(hub, profile, check);
 }
 
+/** The fields that make a routine wait for changes here or stop waiting; a new one has no `before`. */
+async function waitFields(
+  hub: HermesHub,
+  profile: string,
+  input: Pick<UpdateRoutineInput, "onlyAfterChanges" | "watch" | "when">,
+  before: CronJob | null,
+): Promise<CronJobFields> {
+  const waits = routineChanges.isChangesScript(before?.script);
+  const once = (input.when?.kind ?? before?.schedule?.kind) === "once";
+  if (input.onlyAfterChanges) {
+    if (once) throw new routineCheck.CheckRefused("A routine that runs once has no last run.");
+    if (input.watch === undefined ? before?.monitor_url : input.watch)
+      throw new routineCheck.CheckRefused("It watches a page. Take that away first.");
+    if (before?.script && !waits)
+      throw new routineCheck.CheckRefused("It runs a check first. Take that away first.");
+    return waits ? {} : routineChanges.writeChanges(hub, profile);
+  }
+  // A reminder must come whether or not something changed, and a watched page is its own reason to run.
+  return waits && (input.onlyAfterChanges === false || once || input.watch) ? { script: "" } : {};
+}
+
 async function connectedChannels(routines: hermesRoutines.HermesRoutines, profile: string) {
   const targets = await routines.deliveryTargets(profile);
   return targets
@@ -322,7 +346,11 @@ async function checkChannels(
 async function jobsWithChecks(hub: HermesHub, profile: string, jobs: CronJob[]) {
   if (jobs.some((job) => job.profile !== profile)) throw new RoutineNotFoundError();
   const checks = await routineCheck.checksOf(hub, jobs);
-  return jobs.map((job) => ({ job: listedJob.parse(job), check: checks.get(job) ?? null }));
+  return jobs.map((job) => {
+    const check = checks.get(job) ?? null;
+    const waits = check === null && routineChanges.isChangesScript(job.script);
+    return { job: listedJob.parse(job), check, ...(waits ? { waits: true as const } : {}) };
+  });
 }
 
 async function applyRoutine(
@@ -416,7 +444,14 @@ async function applyRoutine(
       await checkChannels(routines, profile, input.channels);
       const deliver = deliverTo(profile, input.channels, input.result);
       const { from } = input;
+      const template =
+        from.kind === "preset"
+          ? (await routines.blueprints(profile)).find((candidate) => candidate.key === from.key)
+          : null;
+      if (template === undefined) throw new RoutineNotFoundError();
+      const waiting = await waitFields(hub, profile, input, null);
       const fields = {
+        ...waiting,
         name: taggedName(profile, input.name),
         schedule: toHermesSchedule(input.when),
         deliver,
@@ -428,22 +463,27 @@ async function applyRoutine(
           ...(input.startsFrom ? [input.startsFrom] : []),
         ],
       };
-      if (from.kind === "own") {
-        const job = await routines.create(
-          profile,
-          { ...fields, prompt: from.instruction },
-          watchField(input.watch),
-        );
-        return { op, value: await one(job) };
-      }
-      const template = (await routines.blueprints(profile)).find(
-        (candidate) => candidate.key === from.key,
-      );
-      if (!template) throw new RoutineNotFoundError();
-      const values = blueprintValues(template, { values: from.values, when: input.when, deliver });
-      const job = await routines.createFromBlueprint(profile, from.key, values, {
-        ...fields,
-        ...watchField(input.watch),
+      const make = async () => {
+        if (from.kind === "own")
+          return routines.create(
+            profile,
+            { ...fields, prompt: from.instruction },
+            watchField(input.watch),
+          );
+        if (!template) throw new RoutineNotFoundError();
+        const values = blueprintValues(template, {
+          values: from.values,
+          when: input.when,
+          deliver,
+        });
+        return routines.createFromBlueprint(profile, from.key, values, {
+          ...fields,
+          ...watchField(input.watch),
+        });
+      };
+      const job = await make().catch(async (error: unknown) => {
+        await dropCheck(waiting.script);
+        throw error;
       });
       return { op, value: await one(job) };
     }
@@ -464,10 +504,19 @@ async function applyRoutine(
       const delivering = input.channels !== undefined || input.result !== undefined;
       const once = input.when?.kind === "once" && input.ifMissed === undefined;
       const reading = input.remembers !== undefined || input.startsFrom !== undefined;
+      const gated =
+        input.check !== undefined || input.onlyAfterChanges !== undefined || Boolean(input.watch);
       const before =
-        input.check === undefined && !delivering && !once && !reading
+        !gated && !delivering && !reading && input.when?.kind !== "once"
           ? null
           : await routines.get(profile, input.routineId);
+      const waiting = await waitFields(
+        hub,
+        profile,
+        input,
+        // A check that goes in the same change is no longer in the way.
+        before && input.check === null ? { ...before, script: null } : before,
+      );
       let deliver: string | undefined;
       let quietFailures = false;
       if (before && delivering) {
@@ -492,10 +541,16 @@ async function applyRoutine(
         ...pinFields(input),
         ...watchField(input.watch),
         ...(await checkFields(hub, profile, input.check)),
+        ...waiting,
       };
-      const job = await routines.update(profile, input.routineId, fields);
+      const job = await routines
+        .update(profile, input.routineId, fields)
+        .catch(async (error: unknown) => {
+          await dropCheck(waiting.script);
+          throw error;
+        });
       const value = await one(job, input.routineId);
-      if (before?.script !== job.script) await dropCheck(before?.script);
+      if (before && before.script !== job.script) await dropCheck(before.script);
       return { op, value };
     }
   }

@@ -290,6 +290,12 @@ export const routines = {
     runsFirstOutside: "{{file}} (set outside Novogent)",
     runsFirstChanged:
       "The file, or one beside it, changed after it was set, so it doesn’t run until an owner saves it again.",
+    afterChanges: {
+      label: "When its time comes",
+      always: "Run every time",
+      changes: "Run only when something changed",
+      note: "A change on the board, in files or in goals counts. What the routine did itself does not. For a review or a summary of the work done here.",
+    },
     remembers: {
       label: "Knows its last report",
       on: "Each run reads what the last one said, so it can tell only what is new.",

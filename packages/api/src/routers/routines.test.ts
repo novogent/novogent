@@ -212,7 +212,7 @@ test("results reach the chat through the Bot's own Bot Chat, and connected platf
     toRoutine(
       botId,
       job({ deliver: "local" }),
-      null,
+      undefined,
       new Map([[`${botId}\n${job().id}`, { result: "list", reportsTo: null, report: null }]]),
     ).result,
     "list",

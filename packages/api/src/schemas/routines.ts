@@ -227,6 +227,11 @@ export const routineSchema = z.object({
     .nullable(),
   /** The page read before each run, whose Bot is woken only when it changed. */
   watch: z.string().nullable(),
+  /**
+   * Whether the Bot is woken only when something changed on the board, in files of the working folder
+   * or in goals since its last completed run. What the routine's own runs did does not count.
+   */
+  onlyAfterChanges: z.boolean().default(false),
   ifMissed: routineIfMissedSchema.default("run"),
   /** Whether each run reads what the last one that said something brought. */
   remembers: z.boolean().default(false),
@@ -370,6 +375,12 @@ export const createRoutineInputSchema = z.object({
   result: routineResultSchema.default("card"),
   /** Read this page first, and wake the Bot only when it changed since the last run. */
   watch: routineWatchSchema.optional(),
+  /**
+   * Wake the Bot only when something changed on the board, in files or in goals since the last
+   * completed run: for a review or a summary of the company's own work. Its own work does not count.
+   * It takes the place of a check and goes with no `watch`, nor with a routine that runs once.
+   */
+  onlyAfterChanges: z.boolean().optional(),
   /** `run` without one, so that a reminder comes late rather than never. */
   ifMissed: routineIfMissedSchema.optional(),
   /**
@@ -404,6 +415,8 @@ export const updateRoutineInputSchema = routineRefSchema.extend({
   thinking: thinkingSchema.optional(),
   /** The page whose change wakes the Bot; null watches none, so every run wakes it. */
   watch: routineWatchSchema.nullable().optional(),
+  /** Wake the Bot only when something changed here since the last completed run, as in `create`. */
+  onlyAfterChanges: z.boolean().optional(),
   ifMissed: routineIfMissedSchema.optional(),
   /** Whether each run reads the last report, so it can say only what is new. */
   remembers: z.boolean().optional(),

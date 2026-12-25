@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import type { HermesHub } from "./hub";
 import { assertProfileName } from "./profile-name";
+import { isChangesScript, isUntouched, removeChanges, scriptsFolders } from "./routine-changes";
 import type { CronJob } from "./routines";
 
 // A routine's check is Hermes's pre-run script (user-guide/features/cron.md): a file under the
@@ -50,9 +51,6 @@ const markSchema = z.object({
   file: z.string().min(1),
   args: z.array(z.string()),
   sha256: z.string().regex(/^[0-9a-f]{64}$/),
-});
-const profilesSchema = z.object({
-  profiles: z.array(z.object({ name: z.string(), path: z.string().nullish() })),
 });
 
 const quote = (text: string) => `'${text.replaceAll("'", `'\\''`)}'`;
@@ -130,13 +128,6 @@ async function heldWith(root: string, target: string): Promise<Held | null> {
   return files && { files, absent };
 }
 
-async function scriptsFolders(hub: HermesHub): Promise<Map<string, string>> {
-  const { profiles } = await hub.api.request("GET", "/api/profiles", { schema: profilesSchema });
-  return new Map(
-    profiles.flatMap((row) => (row.path ? [[row.name, join(row.path, "scripts")] as const] : [])),
-  );
-}
-
 /**
  * Writes the wrapper for `check` into the Bot's scripts folder and returns its file name and the
  * folder it runs from. `CheckRefused` when there is no working folder or the file is not a file
@@ -204,7 +195,10 @@ export async function writeCheck(
   return { script, workdir: root };
 }
 
-/** The jobs in a combined listing may share an id across profiles. */
+/**
+ * What each job runs before its Bot. Novogent's own script that waits for changes is none of these.
+ * The jobs in a combined listing may share an id across profiles.
+ */
 export async function checksOf(
   hub: HermesHub,
   jobs: readonly CronJob[],
@@ -219,6 +213,7 @@ export async function checksOf(
       const script = job.script ?? "";
       const foreign = { file: script, args: [], managed: false, changed: false };
       const folder = folders.get(job.profile);
+      if (folder && isChangesScript(script) && (await isUntouched(folder, script))) return;
       if (!folder || !NAME.test(script)) return void found.set(job, foreign);
       const text = await readFile(join(folder, script), "utf8").catch(() => "");
       // The name is made from the content, so a file somebody else wrote under it is not Novogent's.
@@ -241,14 +236,16 @@ export async function checksOf(
   return found;
 }
 
-/** Removes a wrapper Novogent wrote once no job of the Bot runs it any more. */
+/** Removes a script Novogent wrote once no job of the Bot runs it any more. */
 export async function dropUnusedCheck(
   hub: HermesHub,
   profile: string,
   script: string | null | undefined,
   jobs: readonly CronJob[],
 ): Promise<void> {
-  if (!script || !NAME.test(script) || jobs.some((job) => job.script === script)) return;
+  const waits = isChangesScript(script);
+  if (!script || !(waits || NAME.test(script)) || jobs.some((job) => job.script === script)) return;
   const folder = (await scriptsFolders(hub)).get(profile);
-  if (folder) await rm(join(folder, script), { force: true });
+  if (!folder) return;
+  await (waits ? removeChanges(folder, script) : rm(join(folder, script), { force: true }));
 }

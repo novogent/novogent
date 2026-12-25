@@ -158,6 +158,8 @@ export function useRoutineActions(
     },
     /** What becomes of a time that passed while nothing ran, the picked choice while it is saved. */
     ifMissed: setting.ifMissed ?? routine.ifMissed,
+    /** Whether a run waits for something to change on the board, in files or in goals. */
+    onlyAfterChanges: setting.onlyAfterChanges ?? routine.onlyAfterChanges,
     /** Whether each run reads the last report. */
     remembers: setting.remembers ?? routine.remembers,
     /** The Bot's other routine whose newest result each run reads first. */

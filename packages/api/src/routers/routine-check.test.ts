@@ -198,6 +198,36 @@ test("a Bot in an owner's turn sets a check only while its own commands run on t
   );
 });
 
+test("a routine that waits for changes has a script of its own, and gives it up with the choice", async () => {
+  const written = () => readdir(join(root, "ada", "scripts"));
+  const wait = (fields: object) =>
+    call(routinesRouter.update, { ...routine(), ...fields }, as(member));
+  const made = await call(
+    routinesRouter.create,
+    { ...fields(), onlyAfterChanges: true },
+    as(member),
+  );
+  assert.equal(made.onlyAfterChanges, true);
+  assert.equal(made.check, null);
+  assert.deepEqual(await written(), [job?.script]);
+
+  assert.equal((await wait({ onlyAfterChanges: false })).onlyAfterChanges, false);
+  assert.deepEqual(await written(), []);
+  await wait({ onlyAfterChanges: true });
+  assert.equal((await wait({ watch: "https://shop.test/prices" })).onlyAfterChanges, false);
+  assert.deepEqual(await written(), []);
+});
+
+test("a routine with a check does not wait for changes besides", async () => {
+  await call(routinesRouter.create, fields(), as(owner));
+  await call(routinesRouter.setCheck, { ...routine(), check }, as(owner));
+  const wait = { ...routine(), onlyAfterChanges: true };
+  assert.equal(await code(call(routinesRouter.update, wait, as(member))), "ROUTINE_REFUSED");
+  const swapped = await call(routinesRouter.update, { ...wait, check: null }, as(member));
+  assert.equal(swapped.onlyAfterChanges, true);
+  assert.equal((await readdir(join(root, "ada", "scripts"))).length, 1);
+});
+
 test("a routine watches a web page from its first save, and null watches none", async () => {
   const page = "https://shop.test/prices";
   const made = await call(routinesRouter.create, { ...fields(), watch: page }, as(member));

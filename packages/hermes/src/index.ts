@@ -139,6 +139,7 @@ export * as toolsets from "./toolsets";
 export * as terminalBackends from "./terminal-backends";
 export * as routines from "./routines";
 export * as routineHooks from "./routine-hooks";
+export * as routineChanges from "./routine-changes";
 export * as routineCheck from "./routine-check";
 export { ImageRefused, MAX_IMAGE_BYTES, readImage } from "./files";
 export * as deliverables from "./deliverables";

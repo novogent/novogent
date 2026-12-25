@@ -456,6 +456,25 @@ test("a routine's page runs it now and shows what it found, then edits it and de
       readdirSync(scripts).filter((name) => name.startsWith("novogent-check-")),
       "a removed check leaves no script behind",
     ).toEqual([]);
+    // Without a check the routine can wait for changes, by a script of Novogent's own.
+    await openDetail(page);
+    await page.locator("main details > summary").last().click();
+    const after = selectNamed(page, "routine-after-changes");
+    await expect(after).toHaveAttribute("data-value", "always");
+    const waiting = page.waitForResponse(/\/rpc\/routines\/update/);
+    await choose(page, after, "changes");
+    expect((await waiting).ok()).toBe(true);
+    await expect(after).toHaveAttribute("data-value", "changes");
+    const loaders = () =>
+      readdirSync(scripts).filter((name) => /^novogent-changes-.*\.py$/.test(name));
+    expect(loaders()).toHaveLength(1);
+    await rpc(
+      stack,
+      "routines/update",
+      { botId: fixtures.bora, routineId: made.id, onlyAfterChanges: false },
+      cookies,
+    );
+    expect(loaders()).toEqual([]);
     await rpc(
       stack,
       "routines/setCheck",

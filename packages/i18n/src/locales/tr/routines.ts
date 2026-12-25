@@ -291,6 +291,12 @@ export const routines: Catalog["routines"] = {
     runsFirstOutside: "{{file}} (Novogent dışında ayarlandı)",
     runsFirstChanged:
       "Dosya ya da yanındaki bir dosya ayarlandıktan sonra değişti. Çalışma alanının bir sahibi yeniden kaydedene kadar çalışmaz.",
+    afterChanges: {
+      label: "Zamanı geldiğinde",
+      always: "Her seferinde çalıştır",
+      changes: "Yalnız bir şey değiştiyse çalıştır",
+      note: "Panodaki, dosyalardaki ya da hedeflerdeki değişiklik sayılır, rutinin kendi yaptığı sayılmaz. Burada yapılan işin değerlendirmesi ya da özeti için.",
+    },
     remembers: {
       label: "Son raporunu bilir",
       on: "Her çalışma bir öncekinin ne dediğini okur, böylece yalnız yeni olanı anlatabilir.",

@@ -68,7 +68,7 @@ async function routinesOf(source: CompanySource, botId: string): Promise<Routine
   const listed = await runRoutineAction(source, botId, { op: "list" });
   if (listed.op !== "list") throw new Error("The Bot's routines could not be read.");
   const stored = await readResults(source.db);
-  return listed.value.jobs.map(({ job, check }) => toRoutine(botId, job, check, stored));
+  return listed.value.jobs.map((item) => toRoutine(botId, item.job, item, stored));
 }
 
 /**
@@ -194,6 +194,7 @@ async function remake(source: CompanySource, to: string, { routine, asker }: Kep
     ...(watch ? { watch } : {}),
     ifMissed: routine.ifMissed,
     remembers: routine.remembers,
+    onlyAfterChanges: routine.onlyAfterChanges,
     channels: [],
     result: routine.result === "review" && !reviews ? "card" : routine.result,
   });

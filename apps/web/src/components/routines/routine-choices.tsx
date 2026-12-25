@@ -82,6 +82,37 @@ export function StartsFromChoice({
   );
 }
 
+/** Whether a run waits for something to change here, for a review of the work done here. */
+export function AfterChangesChoice({
+  value,
+  onChange,
+}: {
+  value: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Field
+      label={t("routines.detail.afterChanges.label")}
+      hint={t("routines.detail.afterChanges.note")}
+    >
+      {({ id, describedBy }) => (
+        <Select
+          id={id}
+          name="routine-after-changes"
+          value={value ? "changes" : "always"}
+          onValueChange={(next) => onChange(next === "changes")}
+          options={[
+            { value: "always", label: t("routines.detail.afterChanges.always") },
+            { value: "changes", label: t("routines.detail.afterChanges.changes") },
+          ]}
+          aria-describedby={describedBy}
+        />
+      )}
+    </Field>
+  );
+}
+
 /** What becomes of a time that passed while the routine could not run. */
 export function IfMissedChoice({
   value,
