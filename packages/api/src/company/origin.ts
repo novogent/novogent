@@ -80,12 +80,18 @@ async function routinePerson(
 /**
  * Whether a webhook may start the routine, now that its run is on its way. Such a run reads what the
  * sender put in the call, and Hermes does not say which run was started by one, so all of them count,
- * and so does a routine whose webhook cannot be read now.
+ * and so does a routine whose webhook cannot be read now. `kept`: an earlier result is read, which
+ * a call may have started before its webhook was turned off.
  */
-async function startedFromOutside(source: ServerContext, botId: string, routineId: string) {
+async function startedFromOutside(
+  source: ServerContext,
+  botId: string,
+  routineId: string,
+  kept: boolean,
+) {
   const read = await runHookAction(source, botId, { op: "read", routineId }).catch(() => null);
   if (read?.op !== "read" || read.result.status !== "ok") return true;
-  return read.result.hook?.on === true;
+  return kept ? read.result.hook !== null : read.result.hook?.on === true;
 }
 
 /**
@@ -105,8 +111,9 @@ async function readsOutsideWords(
   if (found?.op !== "get") return true;
   const recorded = await standingBehind(source.db, { kind: "routine", botId, routineId });
   if (recorded !== null && typeof recorded === "object") return true;
-  if (await startedFromOutside(source, botId, routineId)) return true;
-  for (const from of routines.readsFirst(found.value.job).others)
+  const reads = routines.readsFirst(found.value.job);
+  if (await startedFromOutside(source, botId, routineId, reads.own || seen.size > 1)) return true;
+  for (const from of reads.others)
     if (await readsOutsideWords(source, botId, from, seen)) return true;
   return false;
 }

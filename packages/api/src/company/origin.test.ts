@@ -9,7 +9,7 @@ import { botBinding } from "@novogent/db/schema/installations";
 import { userAppearance } from "@novogent/db/schema/appearance";
 import { memoryService } from "@novogent/db/schema/memory";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
-import { HermesHub } from "@novogent/hermes";
+import { HermesHub, routineHooks } from "@novogent/hermes";
 import { z } from "zod";
 
 import { writeLinkIn } from "@novogent/auth/bot-access";
@@ -598,6 +598,16 @@ test("a skill every Bot reads changes only for an owner and in Novogent's own re
   await recordAuthority(store.db, feed, { userId: "olga", outside: true });
   assert.match(await teach(true, review), /only an owner/);
   answers["/api/cron/jobs"] = [job];
+  // A webhook that is off starts nothing, but the last report may still hold what a call sent.
+  const name = routineHooks.hookName("ada", ROUTINE.id);
+  const description = `Starts routine ${ROUTINE.id} of ada (Novogent)`;
+  const hook = { name, description, secret_set: true, signature: "github", enabled: false };
+  answers["/api/webhooks"] = { subscriptions: [hook] };
+  assert.equal(await teach(true, review), "");
+  answers["/api/cron/jobs"] = [{ ...job, context_from: ["self"] }];
+  assert.match(await teach(true, review), /only an owner/);
+  answers["/api/webhooks"] = { subscriptions: [] };
+  assert.equal(await teach(true, review), "");
   await recordAuthority(store.db, routine, { userId: "olga", outside: true });
   assert.match(await teach(true, review), /only an owner/);
 });
