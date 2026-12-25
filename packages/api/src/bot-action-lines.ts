@@ -825,6 +825,7 @@ export const ACTION_LINES: {
       remove: "Remove one of the person's devices from notifications.",
       test: "Send a test notification to one of the person's devices.",
       setDevice: "Turn notifications on or off for one of the person's devices.",
+      setProgress: "Say whether the phone the person uses shows progress on its lock screen.",
       update: "Set the person's quiet hours, or hide what notifications say.",
       setBot: "Set how much the person hears from one Bot: mute it or turn it up.",
       setBotDefault: "Set how much the person hears from every other Bot.",

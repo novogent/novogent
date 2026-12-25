@@ -20,6 +20,7 @@ import {
   setBotDefaultInputSchema,
   setBotNotifyInputSchema,
   setDeviceInputSchema,
+  setProgressInputSchema,
   setRoutineNotifyInputSchema,
   testNoteSchema,
   updateNotificationsInputSchema,
@@ -131,6 +132,24 @@ export const notificationsRouter = {
     .handler(({ context, input, errors }) =>
       onDevice(
         () => notifierFor(context.db).setDevice(context.person.id, input.device, input),
+        () => errors.NOT_FOUND(),
+      ),
+    ),
+
+  /** The asking phone says whether it shows the progress of long replies on its lock screen. */
+  setProgress: signedInProcedure
+    .input(setProgressInputSchema)
+    .output(okSchema)
+    .errors({ NOT_FOUND: {} })
+    .handler(({ context, input, errors }) =>
+      onDevice(
+        () =>
+          notifierFor(context.db).setProgress(
+            context.session.user.id,
+            context.session.session.id,
+            input.device,
+            input.shows,
+          ),
         () => errors.NOT_FOUND(),
       ),
     ),

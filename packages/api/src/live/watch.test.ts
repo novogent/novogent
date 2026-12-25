@@ -6,7 +6,13 @@ import type { Ask, ChatEvent } from "../schemas/chat";
 import type { GroupItem, GroupsEvent } from "../schemas/groups";
 import type { SharedRoster } from "../schemas/roster";
 import type { Routine, RoutineRun } from "../schemas/routines";
-import { BotWatch, type Moment, type TurnSource, type WatchSources } from "./watch";
+import {
+  BotWatch,
+  type Moment,
+  type ReplyMoment,
+  type TurnSource,
+  type WatchSources,
+} from "./watch";
 
 // The watcher fed by stand-ins for the roster, each Bot Chat's live view and the routines, the
 // same views the screens read; each test says what Hermes reported and reads what was told.
@@ -154,10 +160,17 @@ function setup(initial: { snapshot?: Record<string, ChatEvent[]> } = {}) {
     },
     isTopic: async (botId, session) => topics.has(`${botId}/${session}`),
   };
-  const watch = new BotWatch(sources, (moment) => told.push(moment), 60 * 60_000);
+  const replies: ReplyMoment[] = [];
+  const watch = new BotWatch(
+    sources,
+    (moment) => told.push(moment),
+    60 * 60_000,
+    (moment) => replies.push(moment),
+  );
   watch.start();
   return {
     told,
+    replies,
     watch,
     liveListeners,
     topics,
@@ -234,6 +247,30 @@ test("a reply that finishes is told under the Bot's name with what it wrote", ()
       fact: { kind: "reply", botId: "ada", botName: "Ada", text: "Done." },
     },
   ]);
+  w.watch.stop();
+});
+
+test("a running reply is followed to its end, and is lost while its Bot cannot be reached", () => {
+  const w = setup();
+  w.roster([{ id: "ada", name: "Ada" }]);
+  w.event("ada", start);
+  w.event("ada", {
+    type: "plan",
+    revision: 1,
+    items: [{ id: "a", text: "Read", status: "in_progress" }],
+  });
+  w.roster([{ id: "ada", name: "Ada", home: "studio", offline: true }]);
+  w.roster([{ id: "ada", name: "Ada", home: "studio" }]);
+  w.event("ada", { type: "sync", running: false });
+  assert.deepEqual(
+    w.replies.map(({ reply, lost }) => [reply?.step ?? null, reply !== null, lost ?? false]),
+    [
+      [null, true, false],
+      ["Read", true, false],
+      ["Read", true, true],
+      [null, false, false],
+    ],
+  );
   w.watch.stop();
 });
 

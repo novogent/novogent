@@ -6,6 +6,7 @@ import { openSharedIn } from "@novogent/auth/shared-conversations";
 import { userAppearance } from "@novogent/db/schema/appearance";
 import { session, user } from "@novogent/db/schema/auth";
 import { botBinding, hermesInstallation } from "@novogent/db/schema/installations";
+import { notificationProgress } from "@novogent/db/schema/notifications";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import { eq } from "drizzle-orm";
 
@@ -1026,6 +1027,26 @@ test("a person changes only their own devices", async () => {
     known: false,
     enabled: false,
   });
+});
+
+test("a phone says that it shows progress only for the sign-in it signed up with", async () => {
+  const s = setup();
+  const me = await s.person("Me");
+  const phone = await s.device(me);
+  const shown = () => s.store.db.select().from(notificationProgress);
+  await assert.rejects(
+    s.notifier.setProgress(me, await s.signIn(me), phone, true),
+    (error) => error instanceof NotificationsError && error.code === "NOT_FOUND",
+  );
+  assert.equal((await shown()).length, 0);
+  await s.notifier.setProgress(me, s.sessionFor(phone), phone, true);
+  await s.notifier.setProgress(me, s.sessionFor(phone), phone, true);
+  assert.deepEqual(
+    (await shown()).map(({ deviceId }) => deviceId),
+    [phone],
+  );
+  await s.notifier.setProgress(me, s.sessionFor(phone), phone, false);
+  assert.equal((await shown()).length, 0);
 });
 
 test("a note about a rule names no Bot and reaches only whoever it is for", async () => {

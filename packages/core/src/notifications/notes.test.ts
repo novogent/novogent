@@ -22,6 +22,11 @@ const ENGLISH: Record<NoteKey, string> = {
   "notifications.note.replyFailed": "Couldn’t finish its reply",
   "notifications.note.replyFailedWhy": "Couldn’t finish its reply: {{reason}}",
   "notifications.note.inGroup": "{{bot}} in {{group}}",
+  "notifications.note.working.now": "{{done}} of {{total}} done. {{now}}",
+  "notifications.note.working.count": "{{done}} of {{total}} steps done",
+  "notifications.note.working.busy": "Working on it",
+  "notifications.note.working.waits": "Waiting for you",
+  "notifications.note.working.stop": "Stop",
   "notifications.note.testTitle": "Notifications work here",
   "notifications.note.test": "What your Bots have to tell you arrives like this.",
   "notifications.note.wantsToRun": "Wants to run “{{command}}”",
@@ -220,6 +225,31 @@ test("a failed reply says why, and only that it failed where content is hidden",
   };
   assert.equal(noteText(failed, t, shown)?.body, "Couldn’t finish its reply: Out of credit");
   assert.equal(noteText(failed, t, hidden)?.body, "Couldn’t finish its reply");
+});
+
+test("a long reply says how far its plan is, and only the counts where content is hidden", () => {
+  const working: NoteFact = {
+    kind: "working",
+    botId: "ada",
+    botName: "Ada",
+    done: 3,
+    total: 5,
+    step: "Writing the summary",
+    waiting: false,
+  };
+  const bodies = (fact: NoteFact) => [
+    noteText(fact, t, shown)?.body,
+    noteText(fact, t, hidden)?.body,
+  ];
+  assert.deepEqual(bodies(working), ["3 of 5 done. Writing the summary", "3 of 5 steps done"]);
+  assert.deepEqual(bodies({ ...working, waiting: true }), [
+    "3 of 5 done. Waiting for you",
+    "3 of 5 done. Waiting for you",
+  ]);
+  assert.deepEqual(bodies({ ...working, done: 0, total: 0, step: null }), [
+    "Working on it",
+    "Working on it",
+  ]);
 });
 
 test("a reply in a group names the Bot and the group", () => {

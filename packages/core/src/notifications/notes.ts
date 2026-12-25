@@ -27,6 +27,11 @@ export type NoteKey =
   | "notifications.note.replyFailed"
   | "notifications.note.replyFailedWhy"
   | "notifications.note.inGroup"
+  | "notifications.note.working.now"
+  | "notifications.note.working.count"
+  | "notifications.note.working.busy"
+  | "notifications.note.working.waits"
+  | "notifications.note.working.stop"
   | "notifications.note.testTitle"
   | "notifications.note.test"
   | "notifications.note.wantsToRun"
@@ -208,6 +213,21 @@ export function noteText(
           reason && !hideContent
             ? clip(t("notifications.note.replyFailedWhy", { reason }))
             : t("notifications.note.replyFailed"),
+      };
+    }
+    case "working": {
+      const { done, total, waiting } = fact;
+      const step = hideContent ? "" : oneLine(fact.step ?? "");
+      const now = waiting ? t("notifications.note.working.waits") : step;
+      return {
+        title: clip(oneLine(fact.botName), NOTE_TITLE_MAX),
+        body:
+          total === 0
+            ? now || t("notifications.note.working.busy")
+            : now
+              ? clip(t("notifications.note.working.now", { done, total, now }))
+              : t("notifications.note.working.count", { done, total }),
+        actions: [{ id: "stop", label: t("notifications.note.working.stop") }],
       };
     }
     case "groupReply":

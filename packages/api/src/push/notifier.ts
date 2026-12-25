@@ -10,6 +10,7 @@ import {
   notificationCallBot,
   notificationDevice,
   notificationDeviceBot,
+  notificationProgress,
   notificationRoutine,
   notificationSetting,
   pushKey,
@@ -22,7 +23,7 @@ import { hearsOf } from "../access/filters";
 import { activeBinding, BindingError } from "../company/bindings";
 import { personZone, serverZone } from "../company/clock";
 import { openRooms } from "../company/rooms";
-import { watchHermes, type Moment } from "../live/watch";
+import { watchHermes, type Moment, type ReplyMoment } from "../live/watch";
 import { conversationPlace } from "../schemas/conversation";
 import { groupView } from "../schemas/group-id";
 import {
@@ -41,6 +42,7 @@ import { CALL_WAITS, type CallChoices } from "../schemas/calls";
 import { topicView } from "../schemas/topic-id";
 import { Calls, ownersOnly, type PersonSetting } from "./calls";
 import { PresenceBoard } from "./presence";
+import { Progress } from "./progress";
 import {
   generateVapidKeys,
   isPublicHost,
@@ -94,10 +96,13 @@ export interface NotifierOptions {
   now?: () => number;
   /** Replaces the Web Push transport (tests deliver to a local push service through the real one). */
   deliver?: Deliver;
-  /** Replaces the timer of a call that rings later or stops ringing; returns how to call it off. */
+  /** Replaces the timer of calls and of progress; returns how to call it off. */
   later?: (run: () => void, ms: number) => () => void;
   /** Replaces the watcher on the company's Hermes. */
-  watch?: (tell: (moment: Moment) => void) => Promise<{ stop(): void }>;
+  watch?: (
+    tell: (moment: Moment) => void,
+    tellReply: (moment: ReplyMoment) => void,
+  ) => Promise<{ stop(): void }>;
 }
 
 /** A refusal the API turns into its own error code. */
@@ -205,6 +210,10 @@ const tagOf = (fact: NoteFact) => {
       return fact.topic === undefined
         ? `novogent-bot-${fact.botId}`
         : `novogent-topic-${fact.botId}-${fact.topic}`;
+    case "working":
+      return fact.topic === undefined
+        ? `novogent-working-${fact.botId}`
+        : `novogent-working-${fact.botId}-${fact.topic}`;
     case "groupReply":
       return `novogent-group-${fact.room.id}`;
     case "test":
@@ -299,6 +308,7 @@ const hrefOf = (fact: NoteFact) => {
     case "replyFailed":
     case "ask":
     case "call":
+    case "working":
       return chatHref(fact.botId, fact.topic, "rowId" in fact ? fact.rowId : null);
     case "groupReply":
       return `/groups/${encodeURIComponent(fact.room.id)}`;
@@ -351,6 +361,7 @@ const hrefOf = (fact: NoteFact) => {
 export class Notifier {
   /** The calls Bots make to people, on the same facts, access and presence as the notes. */
   readonly calls: Calls;
+  private readonly progress: Progress;
   private readonly presence: PresenceBoard;
   private readonly now: () => number;
   private readonly deliver: Deliver;
@@ -393,6 +404,24 @@ export class Notifier {
         };
         return sendWebPush(subscription, payload, await this.vapid(), options.subject, pushOptions);
       });
+    this.progress = new Progress({
+      db: options.db,
+      now: this.now,
+      later: options.later ?? realLater,
+      listenersOf: (fact) => this.listenersOf(fact),
+      hears: (userId, fact) => this.hears(userId, fact),
+      settingOf: (userId) => this.settingOf(userId),
+      compose: options.compose,
+      placeOf: (fact) => ({ tag: tagOf(fact), href: hrefOf(fact) }),
+      send: async (device, payload, pushOptions) => {
+        const result = await this.deliver(device, payload, pushOptions).catch(() => ({
+          status: 0,
+          gone: false,
+        }));
+        await this.afterSend(device, result);
+      },
+      failed: () => options.log?.("notifications: could not send the progress of a reply"),
+    });
     this.sweep = setInterval(() => {
       void this.settle();
       void this.reconcile();
@@ -409,6 +438,7 @@ export class Notifier {
     this.stopped = true;
     clearInterval(this.sweep);
     this.calls.stop();
+    this.progress.stop();
     this.watcher?.stop();
     this.watcher = null;
   }
@@ -648,6 +678,32 @@ export class Notifier {
         await tx.delete(notificationDeviceBot).where(eq(notificationDeviceBot.deviceId, deviceId));
     });
     if (change.enabled !== undefined) void this.reconcile();
+  }
+
+  /**
+   * Whether this phone shows the progress of long replies, as its app says for the sign-in it calls
+   * with. A build that cannot draw it never says so, and gets none.
+   */
+  async setProgress(
+    userId: string,
+    sessionId: string,
+    deviceId: string,
+    shows: boolean,
+  ): Promise<void> {
+    const { db } = this.options;
+    const [device] = await db
+      .select({ id: notificationDevice.id })
+      .from(notificationDevice)
+      .where(
+        and(
+          eq(notificationDevice.id, deviceId),
+          eq(notificationDevice.userId, userId),
+          eq(notificationDevice.sessionId, sessionId),
+        ),
+      );
+    if (!device) throw new NotificationsError("NOT_FOUND");
+    if (shows) await db.insert(notificationProgress).values({ deviceId }).onConflictDoNothing();
+    else await db.delete(notificationProgress).where(eq(notificationProgress.deviceId, deviceId));
   }
 
   /** Gives the device its own Bot choices, copied from the person's, unless it has them already. */
@@ -1350,16 +1406,18 @@ export class Notifier {
       this.held.clear();
       this.hidden.clear();
       this.calls.forgetWaiting();
+      this.progress.forget();
     }
   }
 
   private async startWatcher(): Promise<void> {
     const tell = (moment: Moment) => void this.hear(moment);
+    const tellReply = (moment: ReplyMoment) => this.progress.follow(moment);
     this.watchingSince = this.now();
     try {
       const watcher = this.options.watch
-        ? await this.options.watch(tell)
-        : watchHermes(this.options, tell);
+        ? await this.options.watch(tell, tellReply)
+        : watchHermes(this.options, tell, tellReply);
       if (this.stopped) watcher.stop();
       else this.watcher = watcher;
     } catch {

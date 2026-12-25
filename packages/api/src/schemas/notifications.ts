@@ -172,6 +172,9 @@ export const setRoutineNotifyInputSchema = z.object({
   muted: z.boolean(),
 });
 
+/** Whether the asking phone shows the progress of long replies on its lock screen. */
+export const setProgressInputSchema = z.object({ device: deviceIdSchema, shows: z.boolean() });
+
 /** What the push service said about a test note: taken for the device, or not. */
 export const testNoteSchema = z.object({ sent: z.boolean() });
 
@@ -248,6 +251,21 @@ export type NoteFact =
     })
   /** The Bot waits on the person in their conversation. */
   | (InChat & { kind: "ask"; botId: string; botName: string; ask: Ask })
+  /**
+   * A reply that takes long, as it stands. It is no news, so only a phone that keeps one quiet line
+   * for it gets it. `done` and `total` count the steps of the Bot's plan, both 0 without one.
+   * `forUser` is the person whose message it answers, when that is known.
+   */
+  | (InChat & {
+      kind: "working";
+      botId: string;
+      botName: string;
+      forUser?: string;
+      done: number;
+      total: number;
+      step: string | null;
+      waiting: boolean;
+    })
   /** The Bot wrote in a group. `room` is what decides who takes part in it. */
   | {
       kind: "groupReply";

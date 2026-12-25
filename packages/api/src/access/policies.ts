@@ -504,6 +504,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     remove: account,
     test: account,
     setDevice: account,
+    setProgress: account,
     update: account,
     setBot: see,
     setBotDefault: account,

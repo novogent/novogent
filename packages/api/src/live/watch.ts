@@ -5,6 +5,21 @@ import type { NoteFact } from "../schemas/notifications";
 import type { RosterLive, RosterWork, SharedRoster } from "../schemas/roster";
 import type { Routine, RoutineList, RoutineRun } from "../schemas/routines";
 import { companyWatch } from "./company-watch";
+import { followReply, type RunningReply } from "./running-reply";
+
+/**
+ * A reply in a chat the watcher follows, as it stands after each change, and null once none is
+ * written. `lost`: the chat cannot be read for now, so nobody knows whether it goes on.
+ */
+export interface ReplyMoment {
+  botId: string;
+  botName: string;
+  /** The person's own conversation or the topic it is in; neither for the Bot Chat. */
+  session?: string;
+  topic?: string;
+  reply: RunningReply | null;
+  lost?: true;
+}
 
 /** Something to tell the person. An ask stays open under `key` until it is answered. */
 export type Moment =
@@ -78,6 +93,8 @@ interface Chat {
   session: string | null;
   topic: boolean;
   startedAt?: number;
+  /** The reply being written, kept while the chat cannot be read. */
+  reply: RunningReply | null;
   lastReply?: string;
   asks: Set<string>;
   release?: () => void;
@@ -135,6 +152,7 @@ export class BotWatch {
     private readonly sources: WatchSources,
     private readonly tell: (moment: Moment) => void,
     private readonly routinesEveryMs = ROUTINES_EVERY_MS,
+    private readonly tellReply: (moment: ReplyMoment) => void = () => undefined,
   ) {}
 
   start(): void {
@@ -147,7 +165,7 @@ export class BotWatch {
     this.lifetime.abort();
     this.releaseRoster?.();
     this.releaseGroups?.();
-    for (const bot of this.followed.values()) this.disconnect(bot);
+    for (const [id, bot] of this.followed) this.disconnect(id, bot);
     this.followed.clear();
     if (this.routineTimer) clearTimeout(this.routineTimer);
   }
@@ -171,7 +189,7 @@ export class BotWatch {
     if (this.lifetime.signal.aborted) return;
     if (roster.status !== "ready") {
       // A roster that is not available is not a roster without Bots.
-      for (const bot of this.followed.values()) this.disconnect(bot);
+      for (const [id, bot] of this.followed) this.disconnect(id, bot);
       return;
     }
     const listed = new Set<string>();
@@ -193,12 +211,12 @@ export class BotWatch {
       }
       bot.name = name;
       if (bot.home !== home || bot.profile !== profileName) {
-        this.disconnect(bot);
+        this.disconnect(id, bot);
         bot.home = home;
         bot.profile = profileName;
       }
       if (!entry.reachable || (machine && machine.state !== "online")) {
-        this.disconnect(bot);
+        this.disconnect(id, bot);
         continue;
       }
       const active = entry.elsewhere.some((work) => work.kind === "routine");
@@ -246,7 +264,7 @@ export class BotWatch {
         (topic) => {
           const wanted = topic && bot.passed.has(session) && this.followed.get(botId) === bot;
           if (!wanted || bot.chats.has(session) || this.lifetime.signal.aborted) return;
-          const chat: Chat = { session, topic: true, asks: new Set() };
+          const chat: Chat = { session, topic: true, reply: null, asks: new Set() };
           bot.chats.set(session, chat);
           this.follow(botId, bot, chat);
         },
@@ -266,7 +284,7 @@ export class BotWatch {
 
   /** Follows a chat that is not followed yet, or no longer. */
   private look(botId: string, bot: Followed, session: string | null, live: RosterLive): void {
-    const chat = bot.chats.get(session) ?? { session, topic: false, asks: new Set() };
+    const chat = bot.chats.get(session) ?? { session, topic: false, reply: null, asks: new Set() };
     bot.chats.set(session, chat);
     if (chat.release) return;
     // An open ask survives a disconnect, but can be answered while this machine is away.
@@ -280,19 +298,22 @@ export class BotWatch {
 
   /** Forgets a chat that is gone, with the questions it had open. */
   private drop(botId: string, bot: Followed, chat: Chat): void {
-    this.leave(chat);
+    this.leave(botId, bot, chat);
     for (const ask of chat.asks) this.tell({ kind: "answered", key: askKey(botId, ask) });
     bot.chats.delete(chat.session);
+    if (chat.reply) this.tellReply({ botId, botName: bot.name, ...inChat(chat), reply: null });
   }
 
-  private leave(chat: Chat): void {
+  private leave(botId: string, bot: Followed, chat: Chat): void {
     chat.release?.();
     chat.release = undefined;
     chat.startedAt = undefined;
+    const { reply } = chat;
+    if (reply) this.tellReply({ botId, botName: bot.name, ...inChat(chat), reply, lost: true });
   }
 
-  private disconnect(bot: Followed): void {
-    for (const chat of bot.chats.values()) this.leave(chat);
+  private disconnect(botId: string, bot: Followed): void {
+    for (const chat of bot.chats.values()) this.leave(botId, bot, chat);
   }
 
   private follow(botId: string, bot: Followed, chat: Chat): void {
@@ -300,14 +321,20 @@ export class BotWatch {
     const { signal } = controller;
     chat.release = () => controller.abort();
     const receive = (event: ChatEvent) => {
-      if (!signal.aborted) this.onEvent(botId, bot, chat, event);
+      if (signal.aborted) return;
+      const reply = followReply(chat.reply, event);
+      if (reply !== chat.reply) {
+        chat.reply = reply;
+        this.tellReply({ botId, botName: bot.name, ...inChat(chat), reply });
+      }
+      this.onEvent(botId, bot, chat, event);
     };
     const changed = () => {
       if (!signal.aborted) this.routinesSoon(ROUTINES_SOON_MS);
     };
     const reconnect = () => {
       if (signal.aborted) return;
-      this.leave(chat);
+      this.leave(botId, bot, chat);
       // A chat stream can end independently of the installation's roster connection.
       const timer = setTimeout(() => this.follow(botId, bot, chat), 5_000);
       timer.unref();
@@ -587,8 +614,12 @@ const inChat = ({ session, topic }: Chat) =>
 const askKey = (botId: string, askId: string) => `${botId}\n${askId}`;
 
 /** Follow every installation in this company, even when its primary is offline. */
-export function watchHermes(source: CompanySource, tell: (moment: Moment) => void): BotWatch {
-  const watch = new BotWatch(companyWatch(source), tell);
+export function watchHermes(
+  source: CompanySource,
+  tell: (moment: Moment) => void,
+  tellReply?: (moment: ReplyMoment) => void,
+): BotWatch {
+  const watch = new BotWatch(companyWatch(source), tell, undefined, tellReply);
   watch.start();
   return watch;
 }

@@ -323,6 +323,7 @@ export function hearsOf(
     case "reply":
     case "replyFailed":
     case "ask":
+    case "working":
       if (fact.topic === undefined)
         return access.may(fact.botId, "message") && own.main === (fact.session ?? BOT_CHAT);
       if (own.shared.has(fact.topic)) return access.may(fact.botId, "share");
