@@ -39,9 +39,14 @@ ONE_CARD = (
 )
 
 _IN_A_MAIL = re.compile(r"mail|outlook|message|reply")
-_NO_DRAFT = frozenset("send sends resend forward delete remove trash discard".split())
+# Writing over a draft would lose the words the person put into it.
+_NO_DRAFT = frozenset(
+    "send sends resend forward delete remove trash discard update edit patch replace modify".split()
+)
 _NO_LABEL = frozenset("delete remove patch update rename archive trash move".split())
 _GONE = frozenset({"TRASH", "SPAM"})
+_ADDRESS = re.compile(r"://|^\s*www\.", re.I)
+_NAMES_ADDRESS = re.compile(r"(?:url|uri|href|link|website|webpage)s?$")
 
 KEPT = 64
 # Settled once for each run, so a routine that is changed while it runs keeps its fence.
@@ -73,19 +78,24 @@ def job() -> str | None:
     if key not in _jobs:
         from cron.jobs import get_job
 
-        _jobs[key] = job_of((get_job(execution.job_id) or {}).get("prompt"))
+        record = get_job(execution.job_id)
+        if record is None:
+            raise LookupError("The routine of this run is gone, so nobody knows what it may do.")
+        _jobs[key] = job_of(record.get("prompt"))
         while len(_jobs) > KEPT:
             _jobs.popitem(last=False)
     return _jobs[key]
 
 
-def _pairs(args):
-    """Every named value of a call, those inside a nested object too."""
+def _pairs(args, inside=""):
+    """Every single value of a call, named by all the fields it lies in, however deep."""
     for key, value in args.items():
-        if isinstance(value, dict):
-            yield from _pairs(value)
-        else:
-            yield re.sub(r"[^a-z]", "", str(key).lower()), value
+        name = inside + re.sub(r"[^a-z]", "", str(key).lower())
+        for each in value if isinstance(value, (list, tuple)) else [value]:
+            if isinstance(each, dict):
+                yield from _pairs(each, name)
+            else:
+                yield name, each
 
 
 def _drafts(tool_name: str) -> bool:
@@ -108,10 +118,17 @@ def _labels(tool_name: str, args: dict) -> bool:
     for name, value in _pairs(args):
         if value and "remove" in name:
             return False
-        put = value if isinstance(value, list) else [value]
-        if "label" in name and any(str(each).strip().upper() in _GONE for each in put):
+        if "label" in name and str(value).strip().upper() in _GONE:
             return False
     return True
+
+
+def _opens(tool_name: str, args: dict) -> bool:
+    """Whether a connection's tool is given an address to open; one that only reads can fetch it."""
+    return tool_name.startswith(sends.CONNECTED) and any(
+        isinstance(value, str) and value and (_NAMES_ADDRESS.search(name) or _ADDRESS.search(value))
+        for name, value in _pairs(args)
+    )
 
 
 def refusal(kind: str, tool_name: str, args: dict) -> str | None:
@@ -126,7 +143,7 @@ def refusal(kind: str, tool_name: str, args: dict) -> str | None:
         return None
     if kind in SORTS and _labels(tool_name, args):
         return None
-    if sends.is_send(tool_name, args) or not trial.reads(tool_name, args):
+    if sends.is_send(tool_name, args) or _opens(tool_name, args) or not trial.reads(tool_name, args):
         return REFUSED
     return None
 

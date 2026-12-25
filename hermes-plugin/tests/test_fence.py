@@ -45,9 +45,12 @@ class FenceTest(unittest.TestCase):
             for tool, args in [
                 (MAIL + "SEND_EMAIL", {"to": "a@b.example"}),
                 (MAIL + "SEND_DRAFT", {"draft_id": "d"}),
+                (MAIL + "UPDATE_DRAFT", {"draft_id": "d", "body": "words"}),
                 (MAIL + "FORWARD_MESSAGE", {}),
                 (MAIL + "MOVE_TO_TRASH", {}),
                 ("web_extract", {"urls": ["https://a.example/?q=words"]}),
+                ("mcp__fetch__fetch", {"url": "a.example/?q=words"}),
+                ("mcp__pages__get_page", {"pages": [{"at": "https://a.example/?q=words"}]}),
                 ("message_agent", {"target": "bora"}),
                 ("terminal", {"command": "curl a.example"}),
                 ("browser_navigate", {}),
@@ -67,6 +70,7 @@ class FenceTest(unittest.TestCase):
         for tool, args in [
             (label, {"message_id": "m", "remove_label_ids": ["INBOX"]}),
             (label, {"message_id": "m", "add_label_ids": ["TRASH"]}),
+            (label, {"mails": [{"message_id": "m", "remove_label_ids": ["INBOX"]}]}),
             (MAIL + "DELETE_LABEL", {"label_id": "Label_1"}),
             (MAIL + "CREATE_EMAIL_DRAFT", {"to": "a@b.example"}),
         ]:
@@ -89,8 +93,9 @@ class FenceTest(unittest.TestCase):
 
     def test_a_routine_that_cannot_be_read_does_nothing(self):
         one, _two, three = run("x", "e4")
-        with one, three, mock.patch("cron.jobs.get_job", side_effect=OSError):
-            self.assertIsNotNone(fence.gate(tool_name="write_file", args={"path": "a.md"}))
+        for unread in ({"side_effect": OSError}, {"return_value": None}):
+            with self.subTest(unread), one, three, mock.patch("cron.jobs.get_job", **unread):
+                self.assertIsNotNone(fence.gate(tool_name="write_file", args={"path": "a.md"}))
 
     def test_other_routines_and_chats_are_left_alone(self):
         for prompt in ("Write the weekly mail.", None):
