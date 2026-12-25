@@ -34,7 +34,13 @@ import {
   UnknownTemplate,
   type Draft,
 } from "../templates/draft";
-import { applyInstall, currentPlan, recordInstall, type Install } from "../templates/installs";
+import {
+  applyInstall,
+  companyIsSetUp,
+  currentPlan,
+  recordInstall,
+  type Install,
+} from "../templates/installs";
 import { startingPlan, type Plan } from "../templates/plan";
 import { partName, planTexts, planView } from "../templates/view";
 
@@ -191,7 +197,7 @@ export const plansRouter = {
         issues,
         changes,
         cost: plan && { start: planCost(startingPlan(plan)), all: planCost(plan) },
-        next: afterCheck(ready),
+        next: afterCheck(ready, await companyIsSetUp(context.db)),
       };
     }),
 

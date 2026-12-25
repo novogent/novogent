@@ -1,6 +1,6 @@
 # The workspace plan
 
-The plan is a folder of files, `company/plan` in the working folder. You start it from a template or a blank plan, change it to fit this workspace and check it; Novogent then sets everything up from it. It stays there afterwards, and a review can read it. `references/company.md` says when to make one and how to decide what goes in it.
+The plan is a folder of files, `company/plan` in the working folder. You start it from a template or a blank plan, change it to fit this workspace and check it; the owner sees it once, and on their yes Novogent sets everything up from it. It stays there afterwards, and a review can read it. `references/company.md` says when to make one and how to decide what goes in it.
 
 ## Choose what to start from
 
@@ -57,10 +57,13 @@ An example you keep as it is needs a reason too, which says how you know it is r
 
 Run `plans.check` after your edits. It answers with what is wrong, what differs from the template and what the team costs in routine runs. An `error` stops the plan: correct it and check again until `ready` is true. Read each `warning` and correct it or know why it stands. When the check asks for something only the owner knows, ask them. Never write a reason you were not given.
 
-## Apply it or show it first
+## Show it once, or apply it
 
-- The owner asked for this setup, or said yes to it: set it up now, as "Set it up" below says, then send the message below without its last line.
-- It is your own idea, or they asked to see it first: send the message below and stop there.
+`next` in the answer of `plans.check` says which one holds:
+
+- The company's first setup, and the owner has not seen this plan: send the message below and stop there. It is the only question of the whole setup.
+- They saw it and said yes: set it up now, as "Set it up" below says.
+- The company is set up already, and the owner asked for the change: set it up now, then send the message without its last line.
 
 One message in their language, at most twelve lines:
 
@@ -68,6 +71,7 @@ One message in their language, at most twelve lines:
 <One line: the work as you understood it.>
 
 <Who starts, each with the job in a few words. Who joins later, and on what.>
+<How many routine runs a week that takes, from `cost`.>
 
 What I changed: <the two or three changes that matter most, with why>.
 I assumed: <what they did not say>.
@@ -75,7 +79,7 @@ I will need from you: <the sign-ins, keys or accounts only a person can give>.
 
 [Workspace plan](/company/plan)
 
-<Only when it waits for them:> Shall I set it up?
+<Only at the first setup:> Shall I set it up?
 ```
 
 The page shows the whole plan: every change with its reason, the goals, the rules, the routines and the cost. The owner can also set it up there, or move a Bot between now and later. When they want something else, change the files, check again and say what is different in a line or two. That is part of the same yes.

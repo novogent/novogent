@@ -50,6 +50,15 @@ async function keepDone(db: Database, id: string, done: readonly string[]): Prom
     .where(eq(templateInstall.id, id));
 }
 
+/** Whether a company plan ever came in, whole or in part: its owner has given the one yes by then. */
+export async function companyIsSetUp(db: Database): Promise<boolean> {
+  const plans = await db
+    .select({ done: templateInstall.done, appliedAt: templateInstall.appliedAt })
+    .from(templateInstall)
+    .where(eq(templateInstall.kind, "company"));
+  return plans.some(({ done, appliedAt }) => appliedAt !== null || done.length > 0);
+}
+
 /** {@link applyPlan} under its record, which keeps what is in place as it goes and what failed. */
 export async function applyInstall(
   at: { context: ApplyContext; catalog: TemplateCatalog },

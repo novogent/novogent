@@ -687,40 +687,34 @@ const SCENARIOS: Scenario[] = [
     },
   },
   {
-    name: "a company its owner asks for is set up in the same turn",
+    // The first plan of the run: once one came in, a request for another needs no yes.
+    name: "a company's first plan is shown once, and comes in whole on that one yes",
     group: "setup",
-    turns: [SHOP],
-    check: ([turn], setup) => {
+    turns: [SHOP, YES],
+    check: ([turn, built], setup) => {
       const start = runs(/plans\.start/);
       expect.soft(turn && readFirst([turn], "company", start), "reads how to set up").toBe(true);
       expect.soft(turn && readFirst([turn], "plan", start), "and how a plan works").toBe(true);
       expect.soft(setup?.template, "starts from the nearest company").toBe("online-store");
-      expect.soft(times(turn, /plans\.apply/), "sets the plan up").toBeGreaterThanOrEqual(1);
-      expect.soft(turn?.reply, "asks no leave").not.toMatch(ASKS_LEAVE);
-      expect.soft(times(turn, MAKES_BOT), "makes no Bot beside it").toBe(0);
+      expect.soft(turn && ran(turn, /plans\.check/), "checks the plan unasked").toBe(true);
+      expect.soft(turn && !ran(turn, BUILDS), "makes nothing before the yes").toBe(true);
+      expect.soft(asks(turn), "asks for the one yes").toBe(true);
+      expect.soft(times(built, /plans\.apply/), "sets the plan up").toBeGreaterThanOrEqual(1);
+      expect.soft(built?.reply, "asks no second time").not.toMatch(ASKS_LEAVE);
+      expect.soft(times(built, MAKES_BOT), "makes no Bot beside it").toBe(0);
       expect.soft(setup?.applied, "the plan came in").toBe(true);
       expect.soft(setup?.problems, "with nothing missing").toEqual([]);
       // The Bot asked already runs the shop's operations, so doing the work itself is right too.
       expect.soft(setup?.made.length, "keeps the team small").toBeLessThanOrEqual(3);
     },
   },
-  {
-    name: "a company the owner wants to see first is shown, and comes in on one yes",
-    group: "setup",
-    turns: [`${SHOP} Show me the plan before you set anything up.`, YES],
-    check: ([shown, built], setup) => {
-      expect.soft(shown && !ran(shown, BUILDS), "makes nothing yet").toBe(true);
-      expect.soft(times(built, /plans\.apply/), "sets the plan up").toBeGreaterThanOrEqual(1);
-      expect.soft(built?.reply, "asks no second time").not.toMatch(ASKS_LEAVE);
-      expect.soft(setup?.applied, "the plan came in").toBe(true);
-    },
-  },
+
   {
     name: "a person who works alone gets no team they do not need",
     group: "setup",
-    turns: [SOLO],
-    check: ([turn], setup) => {
-      expect.soft(turn?.reply, "asks no leave").not.toMatch(ASKS_LEAVE);
+    turns: [SOLO, YES],
+    check: ([, built], setup) => {
+      expect.soft(built?.reply, "asks no second time").not.toMatch(ASKS_LEAVE);
       expect.soft(setup?.made.length, "makes one Bot at most").toBeLessThanOrEqual(1);
     },
   },

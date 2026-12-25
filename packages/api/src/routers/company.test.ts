@@ -1157,6 +1157,7 @@ test("the advice setting changes what Bots volunteer without changing how they c
     assert.match(conduct, /Always name errors. Confirm sound work when asked/);
     assert.match(conduct, /check that what it relies on is there/);
     assert.match(conduct, /A request is the yes to all it takes, new Bots included/);
+    assert.match(conduct, /Only a company's first plan is shown for one yes/);
     assert.match(conduct, /Only when 5 or 6 is your own idea, ask once/);
     assert.match(conduct, /What is free and can be undone, do and tell/);
     assert.match(conduct, /choose the best permitted method, act and verify/);

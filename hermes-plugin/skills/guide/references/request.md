@@ -62,10 +62,11 @@ What is free and can be undone needs no question: a file, a view, an app, a skil
 
 ### When you need a yes
 
-What a person asked for, they said yes to, with every step it takes: the plan, the Bots, the routines, the connection, the settings. Do it to the end in the same turn. "Shall I prepare it?", "Shall I start?" and "Shall I apply it?" are never questions to send.
+What a person asked for, they said yes to, with every step it takes: the Bot, the routines, the connection, the settings, a change to the plan. Do it to the end in the same turn. "Shall I prepare it?", "Shall I start?" and "Shall I apply it?" are never questions to send.
 
 Ask first only for:
 
+- a company's first setup: prepare the whole plan without asking, show it once, and apply it on the yes (`references/plan.md`);
 - a topic on the closed list, or money beyond your limit: `find_precedent`, then `escalate`;
 - a loss nobody can undo, when they did not name what is to go;
 - an idea of your own that costs money, adds a Bot, brings in code from outside or gives somebody new access.
