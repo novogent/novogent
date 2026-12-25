@@ -104,8 +104,9 @@ function view3d(face) {
 }
 
 // The 3D renderer is downloaded the first time a head turns 3D, so flat pages never load it.
+// Null when it cannot be (no network): the face stays flat, and the next build asks again.
 let layers = null;
-const loadLayers = () => (layers ||= import("./head-3d.js"));
+const loadLayers = () => (layers ||= import("./head-3d.js").catch(() => (layers = null)));
 
 // The outline goes on before the skin, which paints its highlights for it.
 function dressLike(copy, face) {
@@ -120,8 +121,9 @@ function dressLike(copy, face) {
 async function build(face, v, key) {
   const token = (v.token || 0) + 1;
   v.token = token;
-  const { captureDrawing, createLayeredAvatar } = await loadLayers();
-  if (token !== v.token || !face.isConnected) return;
+  const loaded = await loadLayers();
+  if (!loaded || token !== v.token || !face.isConnected) return;
+  const { captureDrawing, createLayeredAvatar } = loaded;
   const size = Math.round(face.getBoundingClientRect().width) || 112;
   const captured = await captureDrawing((copy) => dressLike(copy, face), { plain: true });
   if (token !== v.token || !face.isConnected) return;
