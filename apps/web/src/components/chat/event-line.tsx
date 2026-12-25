@@ -103,7 +103,12 @@ export function EventLine({ event, botId }: { event: StepEvent; botId: string })
   if (event.event === "plan" && chat)
     return (
       <Suspense fallback={line}>
-        <StepPlan botId={chat.botId} title={event.title} fallback={line} />
+        <StepPlan
+          botId={chat.botId}
+          title={event.title}
+          {...(event.at === undefined ? {} : { at: event.at })}
+          fallback={line}
+        />
       </Suspense>
     );
   if (event.event === "lesson" && event.lesson)

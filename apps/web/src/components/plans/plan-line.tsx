@@ -204,12 +204,14 @@ export function PlanLine({ plan, cardId }: { plan: WorkPlan; cardId?: string }) 
 export function StepPlan({
   botId,
   title,
+  at,
   fallback,
 }: {
   botId: string;
-  title: string | undefined;
+  title: string | null;
+  at?: number;
   fallback: ReactNode;
 }) {
-  const { data } = usePlanOfStep(botId, title);
+  const { data } = usePlanOfStep(botId, title, at);
   return data ? <PlanLine plan={data} /> : fallback;
 }

@@ -1,15 +1,20 @@
+import { boardRoute } from "@novogent/db/schema/goals";
 import { planPart, workPlan } from "@novogent/db/schema/work-plans";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 
 import type { BoardCard } from "../schemas/board";
 import type { CompanySource } from "./installations";
 
 const OVER: ReadonlySet<string> = new Set(["done", "archived"]);
 
-/** Each card's place in the plan it is a part of, counted from the cards the board shows. */
+/**
+ * Each card's place in the plan it is a part of, counted from the cards the board shows; `offline`
+ * names the computers whose cards are not among them.
+ */
 export async function planMarks(
   { db }: Pick<CompanySource, "db">,
   cards: readonly BoardCard[],
+  offline: readonly string[],
 ): Promise<Map<string, NonNullable<BoardCard["plan"]>>> {
   const marks = new Map<string, NonNullable<BoardCard["plan"]>>();
   const rows = await db
@@ -18,9 +23,21 @@ export async function planMarks(
     .innerJoin(workPlan, eq(workPlan.id, planPart.planId));
   if (rows.length === 0) return marks;
   const byId = new Map(cards.map((card) => [card.id, card]));
+  const away = new Set(
+    offline.length === 0
+      ? []
+      : (
+          await db
+            .select({ id: boardRoute.id })
+            .from(boardRoute)
+            .where(inArray(boardRoute.installationId, [...offline]))
+        ).map(({ id }) => id),
+  );
   for (const [id, parts] of Map.groupBy(rows, ({ part }) => part.planId)) {
-    // A finished card leaves the board after a while, so one that is missing is over.
-    const done = parts.filter(({ part }) => OVER.has(byId.get(part.cardId)?.status ?? "done"));
+    // A finished card leaves the board after a while, so one missing from a board that answered is over.
+    const done = parts.filter(({ part: { cardId } }) =>
+      OVER.has(byId.get(cardId)?.status ?? (away.has(cardId) ? "" : "done")),
+    );
     for (const { part, title } of parts)
       if (byId.has(part.cardId))
         marks.set(part.cardId, {

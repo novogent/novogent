@@ -280,6 +280,8 @@ export interface StepEvent {
   page?: AppPage;
   /** The lesson a Bot ended, whose card shows what it kept. */
   lesson?: string;
+  /** When work in parts was handed over (ms), which tells one plan from a later one of its name. */
+  at?: number;
 }
 
 const actionPages: Readonly<Record<string, { event: ActionPageEvent; path: string }>> =
@@ -315,6 +317,7 @@ export function stepEvent(step: {
   id?: string;
   tool: string;
   status: string;
+  at?: number;
   args?: Args;
   decision?: string;
 }): StepEvent | null {
@@ -341,7 +344,11 @@ export function stepEvent(step: {
   if (step.tool === "kanban_create") return { event: "task", title: named(step.args?.title) };
   // Work handed over in parts names its Bots in the parts, which a step does not keep.
   if (step.tool === "assign_work" && typeof step.args?.title === "string" && !step.args.assignee)
-    return { event: "plan", title: step.args.title.trim() };
+    return {
+      event: "plan",
+      title: step.args.title.trim(),
+      ...(step.at ? { at: step.at } : {}),
+    };
   if (step.tool === "run_novogent_action") return actionEvent(step.args);
   return null;
 }

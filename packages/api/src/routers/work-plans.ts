@@ -61,9 +61,18 @@ export const workPlansRouter = {
         .catch(refused),
     ),
 
-  /** The newest plan a Bot handed over under a title, for the step that did it in a chat. */
+  /**
+   * The plan a Bot handed over under a title, for the step that did it in a chat: the one made
+   * nearest to `at` (ms), or the newest.
+   */
   ofStep: protectedProcedure
-    .input(z.object({ botId: botIdSchema, title: z.string().min(1).max(400) }))
+    .input(
+      z.object({
+        botId: botIdSchema,
+        title: z.string().min(1).max(400),
+        at: z.number().int().positive().optional(),
+      }),
+    )
     .output(workPlanSchema.nullable())
     .handler(({ context, input }) => planOfStep(context, input)),
 

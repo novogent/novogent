@@ -52,6 +52,16 @@ test("a Novogent action that changed a company page shows as a line opening that
   assert.equal(action("goals.state"), null, "a read changes nothing");
 });
 
+test("work handed over in parts shows as a plan of its moment, and one card as no line", () => {
+  const step = { tool: "assign_work", status: "done", at: 1000 };
+  assert.deepEqual(stepEvent({ ...step, args: { title: " Friday report " } }), {
+    event: "plan",
+    title: "Friday report",
+    at: 1000,
+  });
+  assert.equal(stepEvent({ ...step, args: { title: "Friday report", assignee: "ada" } }), null);
+});
+
 test("tools map to families the person reads, never to the tool's own name", () => {
   assert.equal(stepFamily("terminal"), "command");
   assert.equal(stepFamily("read_file"), "read");

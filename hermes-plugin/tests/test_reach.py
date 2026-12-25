@@ -145,6 +145,9 @@ class ReachTest(unittest.TestCase):
             action("board.edit", id="c1", body="Read the plan"),
             action("board.move", id="c1", to="ready"),
             action("company.answer", id="d1", choice="1"),
+            action("workPlans.resume", id="p1"),
+            action("workKinds.start", kindId="k1", title="Post"),
+            action("cardChoices.offer", id="c1", text="Close it?"),
         ):
             refused = self.call(tool, args, computer=False)
             self.assertIn("make none, change none and add no words", refused["message"], args)
@@ -156,6 +159,7 @@ class ReachTest(unittest.TestCase):
             ("ask_teammate", {"teammate": "bora", "message": "Is it done?"}),
             action("board.list"),
             action("board.move", id="c1", to="blocked"),
+            action("workPlans.stop", id="p1"),
             action("routines.setOn", botId="b1", on=False),
         ):
             self.assertIsNone(self.call(tool, args, computer=False))

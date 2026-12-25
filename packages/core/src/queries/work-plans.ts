@@ -14,11 +14,13 @@ export function usePlanOfCard(cardId: string) {
   });
 }
 
-/** The plan a Bot's step in a chat handed over, found by the title it gave it. */
-export function usePlanOfStep(botId: string, title: string | undefined) {
+/** The plan a Bot's step in a chat handed over, found by the title it gave it and its moment (ms). */
+export function usePlanOfStep(botId: string, title: string | null, at?: number) {
   const { orpc } = useApi();
   return useQuery({
-    ...orpc.workPlans.ofStep.queryOptions({ input: { botId, title: title ?? "" } }),
+    ...orpc.workPlans.ofStep.queryOptions({
+      input: { botId, title: title ?? "", ...(at === undefined ? {} : { at: Math.round(at) }) },
+    }),
     enabled: Boolean(title),
     meta: { ownErrorState: true },
   });

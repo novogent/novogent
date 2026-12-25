@@ -1077,7 +1077,7 @@ export async function companyArchive(source: CompanySource): Promise<BoardCard[]
 export async function companyBoard(source: CompanySource): Promise<Board> {
   const { cards, offline } = await boards(source, false);
   await withUntouched(source, cards, Date.now());
-  const plans = await planMarks(source, cards);
+  const plans = await planMarks(source, cards, offline);
   for (const card of cards) {
     const plan = plans.get(card.id);
     if (plan) card.plan = plan;

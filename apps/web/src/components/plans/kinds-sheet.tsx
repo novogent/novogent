@@ -15,6 +15,7 @@ import { useId, useRef, useState, type FormEvent } from "react";
 import { BotFace } from "@/components/bot-face";
 import { useBotOptions } from "@/components/bot-options";
 import { Sheet } from "@/components/bot-page/sheet";
+import { useShell } from "@/components/shell/shell-context";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
 import { orpc } from "@/utils/orpc";
 
@@ -407,6 +408,11 @@ export function KindsSheet({ bots, onClose }: { bots: Bot[]; onClose: () => void
   const { t } = useTranslation();
   const navigate = useNavigate();
   const formId = useId();
+  const given = new Set(
+    useShell()
+      .roster.rows.filter((row) => row.can.assign)
+      .map((row) => row.id),
+  );
   const [view, setView] = useState<View>({ at: "list" });
   const { save, remove, start } = useKindChanges({
     onStarted: ({ parts }) => {
@@ -454,7 +460,7 @@ export function KindsSheet({ bots, onClose }: { bots: Bot[]; onClose: () => void
         <KindForm
           id={formId}
           kind={view.kind}
-          bots={bots}
+          bots={bots.filter(({ id }) => given.has(id))}
           onSave={(input) => save.mutate(input, { onSuccess: () => setView({ at: "list" }) })}
         />
       ) : (

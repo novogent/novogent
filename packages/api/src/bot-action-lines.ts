@@ -560,7 +560,8 @@ export const ACTION_LINES: {
     actions: {
       get: "Read a plan: who does which part, where each one stands and what came of it.",
       ofCard: "Read the plan a card (task) is a part of.",
-      ofStep: "Read the newest plan a Bot handed over under a title.",
+      ofStep:
+        "Read the plan a Bot handed over under a title: the newest, or the one nearest to `at`.",
       stop: "Hold every open part of a plan. Finished parts stay.",
       resume: "Go on with the stopped and failed parts of a plan. Finished parts stay.",
       sendBack:

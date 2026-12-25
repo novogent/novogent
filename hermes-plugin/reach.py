@@ -73,6 +73,7 @@ ACTIONS = {
     # A person's answer goes to the card it is about, as words its Bot works on.
     "company.answer": "work", "company.answerReview": "work",
     "routines": "work", "waits": "work", "board": "work", "templates.addBot": "work",
+    "workPlans": "work", "workKinds": "work", "cardChoices": "work",
 }
 # The actions that need none. Any other needs all three: it installs or runs a program, makes a Bot,
 # changes what this Bot may reach, or is one nobody has placed yet.
@@ -133,6 +134,9 @@ FREE_ACTIONS = frozenset(f"{area}.{name}" for area, names in {
     "updates": "state check postpone",
     "views": "list history version save remove",
     "waits": "list cancel",
+    "workPlans": "get ofCard ofStep stop",
+    "workKinds": "list remove",
+    "cardChoices": "list",
     "voice": "status choose warm live.status live.choose",
 }.items() for name in names.split()) | {"healthCheck"}
 # What only takes work away: a switch turned off, a card put aside, Hermes's own words for a routine.

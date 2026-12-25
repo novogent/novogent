@@ -3,7 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { planPart, workKind, workPlan } from "@novogent/db/schema/work-plans";
 import { kanban } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
-import { and, asc, desc, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { askerId, type Asker } from "../access/authority";
@@ -422,16 +422,19 @@ export async function planOfCard(source: Reader, cardId: string): Promise<WorkPl
   return part ? planView(source, part.planId) : null;
 }
 
-/** The newest plan a Bot handed over under this title, which is how a chat's step names it. */
+/**
+ * The plan a Bot handed over under this title, which is how a chat's step names it. Work that comes
+ * back every week keeps its title, so the step's moment picks the plan; without one it is the newest.
+ */
 export async function planOfStep(
   source: Reader,
-  { botId, title }: { botId: string; title: string },
+  { botId, title, at }: { botId: string; title: string; at?: number | undefined },
 ): Promise<WorkPlan | null> {
   const [plan] = await source.db
     .select({ id: workPlan.id })
     .from(workPlan)
     .where(and(eq(workPlan.botId, botId), eq(workPlan.title, title)))
-    .orderBy(desc(workPlan.createdAt))
+    .orderBy(at === undefined ? desc(workPlan.createdAt) : sql`abs(${workPlan.createdAt} - ${at})`)
     .limit(1);
   return plan ? planView(source, plan.id) : null;
 }
@@ -484,9 +487,21 @@ export function stopPlan(source: Reader, id: string, by: string) {
   );
 }
 
+/** A plan that moves again is told again when it stops, also when it ends up as it stood before. */
+const untold = ({ db }: CompanySource, id: string) =>
+  db
+    .update(workPlan)
+    .set({ told: null })
+    .where(and(eq(workPlan.id, id), isNotNull(workPlan.told)));
+
 /** Goes on with the parts that were held or failed. Finished parts stay, and so do blocked ones. */
-export function resumePlan(source: Reader, id: string, person: Person | null, askedBy: Asker) {
-  return changePlan(
+export async function resumePlan(
+  source: Reader,
+  id: string,
+  person: Person | null,
+  askedBy: Asker,
+) {
+  const resumed = await changePlan(
     source,
     id,
     ({ state }) => state === "held" || state === "failed",
@@ -516,6 +531,8 @@ export function resumePlan(source: Reader, id: string, person: Person | null, as
       });
     },
   );
+  if (resumed.changed > 0) await untold(source, id);
+  return resumed;
 }
 
 /** Why a part cannot be sent back by the Bot of a later one, as that Bot reads it. */
@@ -548,7 +565,12 @@ export async function returnPart(
   collect(mine.after);
   const wanted = part ?? Math.max(...mine.after);
   const target = parts.find(({ row }) => row.number === wanted);
-  if (!target || !earlier.has(wanted) || target.state !== "done")
+  if (
+    !target ||
+    !earlier.has(wanted) ||
+    target.state !== "done" ||
+    !seesCard(source.access, target.card)
+  )
     throw new ReturnRefused("Name a finished part that yours starts after, by its number.");
   const returned = (await verdictsOf(source.db, target.card.id)).filter(
     ({ round, byKind, byId }) => round === 0 && byKind === "bot" && byId === actor.id,
@@ -698,8 +720,13 @@ export function followPlans(source: CompanySource, log: (line: string) => void) 
             status === "review" ||
             (status === "scheduled" && until !== null),
         );
+        if (moves) {
+          // Hermes keeps a card's first start, so a second failure looks just like the one told.
+          if (plan.told) await untold(source, plan.id);
+          continue;
+        }
         const stands = on.map(standing);
-        if (moves || !stands.some((each) => !plan.told?.includes(each))) continue;
+        if (stands.every((each) => plan.told?.includes(each))) continue;
         await tell(source, plan, stands).catch((error: unknown) =>
           log(`company: a plan's end was not told (${String(error)})`),
         );

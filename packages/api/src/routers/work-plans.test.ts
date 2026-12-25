@@ -1,12 +1,16 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 
+import { workPlan } from "@novogent/db/schema/work-plans";
 import { call, ORPCError } from "@orpc/server";
+import { eq } from "drizzle-orm";
 
 import { ToolRefusal } from "../company/desk";
 import {
   assignCall,
   assignParts,
+  createPlan,
+  followPlans,
   hasStopped,
   partState,
   planArgs,
@@ -134,6 +138,57 @@ test("the end is one message with a line for each part, once nothing moves", () 
     total: 3,
   });
   assert.equal(note.match(/^\d\. /gm)?.length, 3);
+});
+
+test("a part that fails a second time is looked at as a new end", async (t) => {
+  const { bot, source, db, rows, fail } = await planBoard(t);
+  const part = { title: "Collect", body: "", after: [], goalMode: false };
+  // Nobody stands behind it, so its end is kept without a message.
+  const { id } = await createPlan(
+    source,
+    {
+      title: "x",
+      giver: { botId: bot("ada"), topic: null },
+      parts: [{ ...part, botId: bot("bora") }],
+    },
+    null,
+  );
+  const look = followPlans(source, (line) => assert.fail(line));
+  const told = async (minute: number) => {
+    await look(minute * 60_000);
+    return (await db.select().from(workPlan).where(eq(workPlan.id, id)))[0]?.told ?? null;
+  };
+  fail("t-1", "No file");
+  const first = await told(1);
+  assert.equal(first?.length, 1);
+  rows[0]!.status = "running";
+  assert.equal(await told(2), null);
+  fail("t-1", "No file");
+  assert.deepEqual(await told(3), first);
+});
+
+test("a chat's step finds the plan of its own moment among those of one title", async (t) => {
+  const { bot, source, db, person } = await planBoard(t);
+  const mert = await person("mert", ["ada", "bora"]);
+  const part = { title: "Collect", body: "", after: [], goalMode: false, botId: bot("bora") };
+  const plan = (at: number) =>
+    createPlan(
+      source,
+      { title: "Weekly", giver: { botId: bot("ada"), topic: null }, parts: [part] },
+      null,
+    ).then(async ({ id }) => {
+      await db
+        .update(workPlan)
+        .set({ createdAt: new Date(at) })
+        .where(eq(workPlan.id, id));
+      return id;
+    });
+  const [first, second] = [await plan(1_000_000), await plan(9_000_000)];
+  const input = { botId: bot("ada"), title: "Weekly" };
+  const found = (at?: number) =>
+    call(appRouter.workPlans.ofStep, at === undefined ? input : { ...input, at }, mert);
+  assert.equal((await found(1_000_500))?.id, first);
+  assert.equal((await found())?.id, second);
 });
 
 test("a date a person gave a held part takes it out of the hold", () => {
