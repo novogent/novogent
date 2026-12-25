@@ -27,6 +27,7 @@ export * from "./topics";
 export * from "./lookout";
 export * from "./memory";
 export * from "./memory-notes";
+export * from "./memory-shares";
 export * from "./messaging";
 export * from "./actions";
 export * from "./routines";
