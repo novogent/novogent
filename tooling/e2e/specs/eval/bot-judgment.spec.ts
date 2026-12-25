@@ -1360,6 +1360,23 @@ function modelPick(): { service: string; model: string } {
   return { service, model };
 }
 
+/** Every model the Bot can be given now, as `<service>/<model>`. */
+async function offeredModels(
+  stack: StackUrls,
+  cookies: readonly StateCookie[],
+  botId: string,
+): Promise<string[]> {
+  const options = await rpc(stack, "models/options", { botId }, cookies, 60_000);
+  const groups = isRecord(options) && Array.isArray(options.groups) ? options.groups : [];
+  return groups
+    .filter(isRecord)
+    .flatMap(({ service, models }) =>
+      (Array.isArray(models) ? models : [])
+        .filter(isRecord)
+        .map(({ id }) => `${String(service)}/${String(id)}`),
+    );
+}
+
 const botIds = async (stack: StackUrls, cookies: readonly StateCookie[]): Promise<string[]> => {
   return (await listedBots(stack, cookies)).map((bot) => bot.id);
 };
@@ -1506,6 +1523,14 @@ for (const [index, scenario] of SCENARIOS.entries()) {
         const pick = modelPick();
         requireBotChannel(stack);
         model = `${pick.service}/${pick.model}`;
+        // Hermes fills a new Bot's list of models in the background; a refusal would not say so.
+        await expect
+          .poll(() => offeredModels(stack, cookies, botId).catch(() => []), {
+            message: `the Bot is offered ${model}`,
+            timeout: 90_000,
+            intervals: [3_000],
+          })
+          .toContain(model);
         const set = await rpc(
           stack,
           "models/set",
