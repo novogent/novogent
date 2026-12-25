@@ -39,6 +39,16 @@ export function botsAtWork(board: HubBoard, rows: readonly RosterRow[]): RosterR
   return rows.filter((row) => atWork(row) || cards.has(row.id));
 }
 
+/** The Bots waiting for a person: their ask, a decision they brought or a card they blocked. */
+export function useWaitingBots(board: HubBoard, rows: readonly RosterRow[]): ReadonlySet<string> {
+  const pending = usePendingDecisions();
+  return new Set([
+    ...rows.filter((row) => row.face === "waiting").map((row) => row.id),
+    ...(pending.data?.decisions ?? []).flatMap((view) => (view.bot ? [view.bot] : [])),
+    ...(board.data?.blocked ?? []).flatMap((card) => (card.botId ? [card.botId] : [])),
+  ]);
+}
+
 export type HubTally = "working" | "waiting" | "idle" | "offline";
 
 /**
@@ -49,16 +59,12 @@ export function useHubTally(
   board: HubBoard,
   rows: readonly RosterRow[],
 ): { kind: HubTally; count: number }[] {
-  const pending = usePendingDecisions();
   const working = new Set(botsAtWork(board, rows).map((row) => row.id));
-  const waits = new Set([
-    ...(pending.data?.decisions ?? []).flatMap((view) => (view.bot ? [view.bot] : [])),
-    ...(board.data?.blocked ?? []).flatMap((card) => (card.botId ? [card.botId] : [])),
-  ]);
+  const waits = useWaitingBots(board, rows);
   const count = { working: 0, waiting: 0, idle: 0, offline: 0 } satisfies Record<HubTally, number>;
   for (const row of rows) {
     if (working.has(row.id)) count.working += 1;
-    else if (row.face === "waiting" || waits.has(row.id)) count.waiting += 1;
+    else if (waits.has(row.id)) count.waiting += 1;
     else if (row.face === "offline") count.offline += 1;
     else count.idle += 1;
   }

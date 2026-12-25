@@ -167,3 +167,34 @@ export async function readWorkPage(
   });
   return { sessions: page.sessions.map(toSessionWork), more: page.more };
 }
+
+/** How many conversations one reading of reply times covers, the limit of the plugin's route. */
+export const TIMED_SESSIONS = 100;
+
+/** When the Bot answered in one conversation: from each message to the end of its reply. */
+export const sessionTimesSchema = z.strictObject({
+  session: id,
+  spans: z.array(z.tuple([whole, whole])),
+});
+export type SessionTimes = z.infer<typeof sessionTimesSchema>;
+
+const milliseconds = (seconds: number) => Math.max(0, Math.round(seconds * 1000));
+
+/** The replies since `since` in these conversations, their times alone; in milliseconds. */
+export async function readReplyTimes(
+  hub: { api: Pick<HermesApi, "request"> },
+  profile: string,
+  { sessions, since }: { sessions: readonly string[]; since: number },
+): Promise<SessionTimes[]> {
+  assertProfileName(profile);
+  const { times } = await hub.api.request("POST", "/api/plugins/novogent/usage/times", {
+    body: { profile, sessions, since: since / 1000 },
+    schema: z.object({
+      times: z.array(z.object({ session: id, spans: z.array(z.tuple([z.number(), z.number()])) })),
+    }),
+  });
+  return times.map(({ session, spans }) => ({
+    session,
+    spans: spans.map(([from, to]) => [milliseconds(from), milliseconds(to)]),
+  }));
+}

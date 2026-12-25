@@ -69,7 +69,7 @@ export function useCostWords() {
     line.cost === 0 && costSomething(line) ? `${cost(line)} · ${tokens(line)}` : cost(line);
   const nameOf = (work: Pick<CostlyWork, "name" | "review">) =>
     work.review ? t(`company.reports.kind.${work.review}`) : work.name;
-  const title = (work: CostlyWork): string => {
+  const title = (work: Pick<CostlyWork, "kind" | "name" | "review" | "state">): string => {
     const talk = work.kind === "chat" || work.kind === "topic" || work.kind === "group";
     if (work.state === "private" && talk) return t("company.usage.work.private");
     if (work.state === "gone") return t(`company.usage.work.gone.${work.kind}`);

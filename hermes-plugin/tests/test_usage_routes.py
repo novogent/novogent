@@ -74,6 +74,25 @@ class UsageRoutesTest(unittest.TestCase):
         self.assertTrue(self.ask(limit=1).json()["more"])
         self.assertEqual(self.ask(since=time.time() + 60).json(), {"sessions": [], "more": False})
 
+    def test_replies_are_timed_from_each_message_to_the_end_of_its_answer(self):
+        from persistence.conversation.messages import NewMessage
+        from persistence.conversation.sessions import NewSession
+        from persistence_assembly import open_persistence, profile_scope
+
+        store = open_persistence(profile_scope(home=self.home))
+        try:
+            store.sessions.create(NewSession(session_id="chat1", source="tui", model="big"))
+            for at, role in ((10, "user"), (12, "assistant"), (100, "user"), (101, "assistant"), (130, "assistant"),
+                             (200, "user")):
+                store.messages.append("chat1", NewMessage(role=role, content="Hello", timestamp=float(at)))
+        finally:
+            store.close()
+        body = {"profile": "default", "sessions": ["chat1", "deleted"], "since": 50}
+        self.assertEqual(
+            self.client.post("/usage/times", json=body).json(),
+            {"times": [{"session": "chat1", "spans": [[100, 130]]}]},
+        )
+
     def test_a_card_is_read_from_the_dispatchers_request_and_nothing_else(self):
         card = lambda request: self.routes._card(SimpleNamespace(request_id=request))
         self.assertEqual(card('kanban:["default","t_0a1b2c3d",4]'), "t_0a1b2c3d")

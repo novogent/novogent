@@ -5,7 +5,7 @@ import { expect, test, useDevelopmentBots } from "../../src/test.ts";
 
 const fixtures = useDevelopmentBots();
 
-// The Activity page, for looking back. A task whose Bot asks another one shows the question and its
+// The Activity page, for looking back. A Bot's line shows when it worked on a task. A task whose Bot asks another one shows the question and its
 // answer on the task's page, and the company's list has one line for it with the answer folded.
 // Elements are found by id and data attributes, never by translated text.
 
@@ -46,6 +46,22 @@ test("a question between two Bots shows on its task and in the company's list", 
     await page.goto("/company");
     await page.locator("a#company-activity").click();
     await expect(page).toHaveURL(/\/company\/activity/);
+    // The task's run is on its Bot's line, which opens to the task with its time.
+    const worked = page.locator(`#who-worked li[data-worked="${from}"]`);
+    await expect(worked.locator('[data-bar="card"]').first()).toBeAttached({ timeout: 60_000 });
+    await worked.locator("summary").focus();
+    await page.keyboard.press("Enter");
+    await expect(worked.locator(`a[href="/board/${id}"]`).first()).toBeVisible();
+    await page.locator('#who-worked input[value="week"]').check({ force: true });
+    await expect(page).toHaveURL(/days=7/);
+    await expect(worked.locator('[data-bar="card"]').first()).toBeAttached();
+    await capture("activity-worked", async (each) => {
+      await each.goto("/company/activity");
+      await expect(each.locator('#who-worked [data-work="card"]').first()).toBeAttached({
+        timeout: 60_000,
+      });
+    });
+    await page.locator('input[value="between"]').check({ force: true });
     const line = page.locator("#between-bots li[data-talk]").filter({ hasText: WORDS }).first();
     await expect(line).toBeVisible({ timeout: 60_000 });
     await expect(line.locator("[data-answer]")).toBeHidden();

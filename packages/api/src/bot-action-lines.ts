@@ -76,6 +76,7 @@ export const ACTION_LINES: {
       obstacles:
         "Read what stopped the Bots in the last days: every refused or failed call by its reason, and how often it came up.",
       betweenBots: "Read what Bots asked each other and what came back, on a card or lately.",
+      worked: "Read who worked when in the last day or week, and on what.",
       repeats: "List the Bots that keep making the same call without getting further.",
       stopRepeat: "Stop the reply, the routine's run or the task a Bot keeps repeating itself in.",
       closeRepeat: "Take a repeating Bot off For you and let it go on.",

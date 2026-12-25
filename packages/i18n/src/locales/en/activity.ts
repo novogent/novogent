@@ -1,6 +1,23 @@
 export const activity = {
   title: "Activity",
   intro: "What your Bots did, and when.",
+  views: "What to show",
+  worked: {
+    title: "Who worked when",
+    period: "Period",
+    day: "24 hours",
+    week: "7 days",
+    waits: "Waits for you",
+    waiting: "Waiting for you",
+    busy: "Busy",
+    busyNote: "“Busy” is work you can’t open, such as someone else’s chat.",
+    runs: "{{name}}, {{count}} times",
+    several_one: "One piece of work",
+    several_other: "{{count}} pieces of work",
+    kinds: { cards: "Tasks", routines: "Routines", chats: "Chats", busy: "Busy" },
+    empty: "No Bot worked in this time.",
+    loadFailed: "Can’t load who worked when right now.",
+  },
   between: {
     title: "Between Bots",
     intro_one: "What your Bots asked each other in the last day.",

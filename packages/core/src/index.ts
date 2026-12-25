@@ -46,6 +46,7 @@ export * from "./company/repair-words.ts";
 export * from "./company/repairs.ts";
 export * from "./company/work-limits.ts";
 export * from "./company/rules.ts";
+export * from "./company/worked.ts";
 export * from "./apps/bridge.ts";
 export * from "./apps/capture.ts";
 export * from "./apps/carrier.ts";

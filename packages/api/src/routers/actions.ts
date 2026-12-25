@@ -10,11 +10,13 @@ import { BindingError } from "../company/bindings";
 import { companyCard, moveCard } from "../company/company-board";
 import { conversationFor, ownSessions } from "../company/conversations";
 import { runMessage } from "../company/chat-dispatch";
+import { whoWorked } from "../company/who-worked";
 import { repeatDesk } from "../company/repeats";
 import { namesOfWork } from "../company/work-cost";
 import type { ServerContext } from "../context";
 import { protectedProcedure, signature } from "../index";
 import { betweenBotsInputSchema, betweenBotsSchema } from "../schemas/between-bots";
+import { whoWorkedSchema, workedInputSchema } from "../schemas/worked";
 import {
   actionsInputSchema,
   actionsPageSchema,
@@ -110,6 +112,15 @@ export const actionsRouter = {
     .input(betweenBotsInputSchema)
     .output(betweenBotsSchema)
     .handler(({ context, input }) => betweenBots(context, input)),
+
+  /**
+   * When each Bot the caller sees worked in the last day or week, and on what: work they may not
+   * open is "busy" without a name.
+   */
+  worked: protectedProcedure
+    .input(workedInputSchema)
+    .output(whoWorkedSchema)
+    .handler(({ context, input }) => whoWorked(context, input.days)),
 
   /**
    * The Bots that went on making the same call within the last day: in the caller's own chats, and in

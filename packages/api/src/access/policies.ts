@@ -93,6 +93,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     list: manage,
     obstacles: filtered("the Bots the caller manages"),
     betweenBots: filtered("the cards, routines and own chats the caller may open"),
+    worked: filtered("the Bots the caller sees, with names of the work they may open alone"),
     repeats: REPEATS,
     stopRepeat: REPEATS,
     closeRepeat: REPEATS,

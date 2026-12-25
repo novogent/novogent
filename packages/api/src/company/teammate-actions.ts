@@ -1,5 +1,5 @@
 import { topicIdSchema } from "../schemas/topics";
-import { teammates, type HermesHub } from "@novogent/hermes";
+import { teammates, workUsage, type HermesHub } from "@novogent/hermes";
 import { z } from "zod";
 import { COMPANY_BOT_ID, PROFILE_NAME_PATTERN } from "../schemas/bot-id";
 
@@ -20,12 +20,18 @@ export const teammateAction = z.discriminatedUnion("op", [
     op: z.literal("asked"),
     sessions: z.array(teammates.askedSessionSchema).max(teammates.ASKED_SESSIONS),
   }),
+  z.strictObject({
+    op: z.literal("times"),
+    sessions: z.array(z.string().min(1).max(512)).max(workUsage.TIMED_SESSIONS),
+    since: z.int().nonnegative(),
+  }),
 ]);
 export const teammateResult = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("origin"), topic: topicIdSchema.nullable() }),
   z.strictObject({ op: z.literal("canonical"), main: z.boolean() }),
   z.strictObject({ op: z.literal("relay"), receipt: teammates.relayReceiptSchema.strict() }),
   z.strictObject({ op: z.literal("asked"), asked: z.array(teammates.askedSchema.strict()) }),
+  z.strictObject({ op: z.literal("times"), times: z.array(workUsage.sessionTimesSchema) }),
 ]);
 export type TeammateAction = z.infer<typeof teammateAction>;
 export type TeammateResult = z.infer<typeof teammateResult>;
@@ -49,6 +55,9 @@ export async function executeTeammate(
   }
   if (op === "asked") {
     return { op, asked: await teammates.askedIn(hub, profile, action.sessions) };
+  }
+  if (op === "times") {
+    return { op, times: await workUsage.readReplyTimes(hub, profile, action) };
   }
   const receipt = action.topic
     ? await bot.relayTo(action.topic, action.delivery)

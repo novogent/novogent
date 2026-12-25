@@ -3,6 +3,23 @@ import type { Catalog } from "../en";
 export const activity: Catalog["activity"] = {
   title: "Etkinlik",
   intro: "Botların ne yaptı ve ne zaman yaptı.",
+  views: "Ne gösterilsin",
+  worked: {
+    title: "Kim ne zaman çalıştı",
+    period: "Süre",
+    day: "24 saat",
+    week: "7 gün",
+    waits: "Seni bekliyor",
+    waiting: "Seni bekleyenler",
+    busy: "Meşgul",
+    busyNote: "“Meşgul”, senin açamadığın bir iş demek. Başka birinin sohbeti gibi.",
+    runs: "{{name}}, {{count}} kez",
+    several_one: "Bir iş",
+    several_other: "{{count}} iş",
+    kinds: { cards: "Görevler", routines: "Rutinler", chats: "Sohbetler", busy: "Meşgul" },
+    empty: "Bu sürede hiçbir Bot çalışmadı.",
+    loadFailed: "Kimin ne zaman çalıştığı şu an yüklenemiyor.",
+  },
   between: {
     title: "Botlar arasında",
     intro_one: "Botların son bir günde birbirine sordukları.",

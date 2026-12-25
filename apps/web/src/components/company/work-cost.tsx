@@ -195,7 +195,7 @@ function BotBars({ cost, title }: { cost: Parameters<typeof useBotCosts>[0]; tit
 }
 
 /** Where a piece of work opens. */
-function placeOf({ kind, botId, id }: NonNullable<WorkRow["opens"]>) {
+export function placeOf({ kind, botId, id }: NonNullable<WorkRow["opens"]>) {
   if (kind === "card" && id) return { to: "/board/$cardId", params: { cardId: id } } as const;
   if (kind === "group" && id) return { to: "/groups/$groupId", params: { groupId: id } } as const;
   if (kind === "routine" && id)

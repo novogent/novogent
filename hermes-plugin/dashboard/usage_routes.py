@@ -30,6 +30,15 @@ COUNTERS = {
     "status": "cost_status",
 }
 
+# The newest rows of a conversation that are read for its times.
+TIMED_ROWS = 2_000
+
+
+class Times(BaseModel):
+    profile: str = Field(max_length=200)
+    sessions: list[str] = Field(max_length=100)
+    since: float = Field(ge=0)
+
 
 class Work(BaseModel):
     # In the body: a `?profile=` would send the request to that profile's own plugin host.
@@ -181,3 +190,45 @@ def _page(asked: Work) -> dict:
 @router.post("/usage/work")
 async def work(asked: Work) -> dict:
     return await asyncio.to_thread(_page, asked)
+
+
+def _replies(rows, since: float) -> list[list[float]]:
+    """From each message to the last row before the next one; a message without a reply is none."""
+    spans, began, last = [], None, None
+    for row in rows:
+        if row.role != "user":
+            began, last = row.timestamp if began is None else began, row.timestamp
+            continue
+        if last is not None:
+            spans.append([began, last])
+        began, last = row.timestamp, None
+    if last is not None:
+        spans.append([began, last])
+    return [[begin, max(begin, end)] for begin, end in spans if end > since]
+
+
+def _times(asked: Times) -> list[dict]:
+    from hermes_cli.web_server_sessions import _open_session_db_for_profile
+    from persistence.conversation.messages import TranscriptRead, TranscriptView
+
+    store = _open_session_db_for_profile(asked.profile, read_only=True)
+    try:
+        found = []
+        for session in asked.sessions:
+            # A person may have deleted the conversation since.
+            if store.sessions.get(session) is None:
+                continue
+            rows = store.messages.read_transcript(
+                session,
+                TranscriptRead(view=TranscriptView.DISPLAY, latest=True, limit=TIMED_ROWS, tool_preview_chars=1),
+            )
+            found.append({"session": session, "spans": _replies(rows, asked.since)})
+        return found
+    finally:
+        store.close()
+
+
+@router.post("/usage/times")
+async def times(asked: Times) -> dict:
+    """When the Bot answered in each conversation, without a word of what was said."""
+    return {"times": await asyncio.to_thread(_times, asked)}
