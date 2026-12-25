@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { runFailure } from "./routines";
 import {
   isFailureNotice,
   isRestartNotice,
@@ -30,6 +31,14 @@ test("a failed turn's cause is read from Hermes's descriptor, and its end of a l
     turnFailure({ layer: "auth", code: "auth", retryable: false, auth_kind: "api_key" })?.signsIn,
     false,
   );
+});
+
+test("a routine's failed run also names the account and the model it was sent to", () => {
+  assert.deepEqual(
+    runFailure({ layer: "provider", code: "billing", provider: "openrouter", model: "m" }),
+    { layer: "provider", code: "billing", provider: "openrouter", model: "m" },
+  );
+  assert.equal(runFailure("HTTP 402"), null);
 });
 
 test("a turn without the descriptor, or with one of another shape, names no cause", () => {

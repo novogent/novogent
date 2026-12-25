@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { HermesApiError, type HermesApi } from "./api";
 import { assertProfileName } from "./profile-name";
+import { turnFailure } from "./turn-failure";
 
 // A Bot's routines are Hermes cron jobs in the Bot's own profile store, read and changed through
 // the HTTP API host's `/api/cron/*` routes (Hermes 0.23.4). Field names stay inside this package.
@@ -16,6 +17,12 @@ const cronScheduleSchema = z.object({
   run_at: text,
   display: text,
 });
+
+/** The string Hermes parses back into this schedule; null for one that runs once or is unreadable. */
+function repeating(schedule: z.infer<typeof cronScheduleSchema> | null | undefined): string | null {
+  if (schedule?.kind === "cron") return schedule.expr ?? null;
+  return schedule?.kind === "interval" && schedule.minutes ? `every ${schedule.minutes}m` : null;
+}
 
 /** One job as `/api/cron/jobs` answers it, with the fields Novogent reads. */
 export const cronJobSchema = z.object({
@@ -130,10 +137,39 @@ const runMessagesSchema = z.object({
       role: z.string(),
       content: z.string().nullish(),
       display_kind: text,
-      display_metadata: z.object({ error: z.unknown() }).partial().nullish(),
+      display_metadata: z
+        .object({ error: z.unknown(), error_surface: z.unknown() })
+        .partial()
+        .nullish(),
     }),
   ),
 });
+
+/** The service and model a failed run was sent to, which the same report names beside the cause. */
+const failedRouteSchema = z.object({ provider: text, model: text }).catch({});
+
+const runFailureSchema = z.strictObject({
+  layer: z.string(),
+  code: z.string(),
+  service: z.string().optional(),
+  signsIn: z.boolean().optional(),
+  resetsAt: z.number().optional(),
+  /** The service as Hermes names it, and the model. */
+  provider: z.string().optional(),
+  model: z.string().optional(),
+});
+export type RunFailure = z.infer<typeof runFailureSchema>;
+
+/** The cause Hermes stored with a failed run; null when it stored none. */
+export function runFailure(surface: unknown): RunFailure | null {
+  const failure = turnFailure(surface);
+  if (!failure) return null;
+  const { provider, model } = failedRouteSchema.parse(surface);
+  return { ...failure, ...(provider ? { provider } : {}), ...(model ? { model } : {}) };
+}
+
+/** Messages read of each run: enough for its reply, its failure and whether it used a tool. */
+const RUN_MESSAGES = 12;
 
 /** One run of a job: when it ran, how it ended and the reply that was its result. */
 export const cronRunSchema = z.strictObject({
@@ -146,6 +182,10 @@ export const cronRunSchema = z.strictObject({
   output: z.string().nullable(),
   /** Hermes's reason when the run's own turn failed. */
   turnError: z.string().nullable(),
+  /** The cause Hermes stored with that failure. */
+  failure: runFailureSchema.nullable(),
+  /** Whether the Bot used a tool in the run; null for a run that is not a chat. */
+  usedTools: z.boolean().nullable(),
   /** Hermes's one-line title or preview, for runs that are not chats (script-only jobs). */
   summary: z.string().nullable(),
   /** Hermes's verdict once the run ended (`completed`, `failed`, `cancelled`), and its delivery's. */
@@ -369,12 +409,24 @@ export class HermesRoutines {
     });
   }
 
-  async setEnabled(profile: string, id: string, enabled: boolean): Promise<CronJob> {
+  /**
+   * Turns a job on or off. Hermes runs a job once when it is turned on after a time that passed
+   * meanwhile; `skipMissed` leaves that run out by giving the job its own schedule again, from which
+   * Hermes works out the next time.
+   */
+  async setEnabled(
+    profile: string,
+    id: string,
+    enabled: boolean,
+    skipMissed = false,
+  ): Promise<CronJob> {
     await this.get(profile, id);
-    return this.api.request("POST", jobPath(id, enabled ? "resume" : "pause"), {
+    const job = await this.api.request("POST", jobPath(id, enabled ? "resume" : "pause"), {
       profile,
       schema: cronJobSchema,
     });
+    const schedule = enabled && skipMissed ? repeating(job.schedule) : null;
+    return schedule ? this.update(profile, id, { schedule }) : job;
   }
 
   /**
@@ -556,13 +608,15 @@ export class HermesRoutines {
         ...base,
         output: row.preview ?? null,
         turnError: null,
+        failure: null,
+        usedTools: null,
         summary: row.title ?? row.preview ?? null,
       };
     }
     const { messages } = await this.api.request(
       "GET",
       `/api/sessions/${encodeURIComponent(row.id)}/messages`,
-      { profile, query: { order: "latest", limit: 12 }, schema: runMessagesSchema },
+      { profile, query: { order: "latest", limit: RUN_MESSAGES }, schema: runMessagesSchema },
     );
     const reply = messages.find(
       (message) => message.role === "assistant" && (message.content ?? "").trim().length > 0,
@@ -575,6 +629,10 @@ export class HermesRoutines {
       ...base,
       output: reply?.content?.trim() ?? null,
       turnError: failed ? (typeof error === "string" && error.trim()) || "" : null,
+      failure: runFailure(failed?.display_metadata?.error_surface),
+      // A run longer than what is read holds steps between its prompt and its reply.
+      usedTools:
+        messages.length >= RUN_MESSAGES || messages.some((message) => message.role === "tool"),
       summary: null,
     };
   }

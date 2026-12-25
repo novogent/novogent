@@ -165,6 +165,35 @@ export async function botProvider(
   return providers.find((row) => row.is_current) ?? null;
 }
 
+/** What a Bot's own turns run on, and the services that step in when that one fails. */
+export interface BotAccount {
+  service: string;
+  name: string;
+  model: string | null;
+  signInExpired: boolean;
+  backups: string[];
+}
+
+/** The account behind a Bot's own model; null when Hermes names none, which is not proof of a fault. */
+export async function botAccount(hub: HermesHub, profile: string): Promise<BotAccount | null> {
+  assertProfileName(profile);
+  const { model, providers } = await hub.api.request("GET", "/api/model/options", {
+    profile,
+    query: CONNECTED_ONLY,
+    schema: modelOptionsSchema,
+  });
+  const row = providers.find((each) => each.is_current);
+  if (!row) return null;
+  const { entries } = await readBackups(hub, profile);
+  return {
+    service: row.slug,
+    name: serviceName(row.slug, row.name),
+    model: model || null,
+    signInExpired: signInExpired(row),
+    backups: entries.map((entry) => entry.provider).filter((service) => service !== row.slug),
+  };
+}
+
 /** Hermes's own runtime for models on this machine, as `/api/model/options` names it. */
 export const LOCAL_RUNTIME_PROVIDER = "llamacpp";
 

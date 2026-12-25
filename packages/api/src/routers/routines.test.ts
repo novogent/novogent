@@ -235,6 +235,8 @@ const run = (fields: Partial<hermesRoutines.CronRun>): hermesRoutines.CronRun =>
   endReason: "cron_complete",
   output: "Rain after 3 pm.",
   turnError: null,
+  failure: null,
+  usedTools: true,
   summary: null,
   outcome: null,
   delivery: null,

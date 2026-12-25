@@ -146,6 +146,7 @@ export const HERMES_CALLS = {
     "connectors.connect",
     "connectors.operation.status",
     "connectors.tools",
+    "mcp.servers.status",
     "reload.mcp",
     "GET /api/mcp/oauth/callback/{}",
     "GET /api/mcp/oauth/flows/{}",

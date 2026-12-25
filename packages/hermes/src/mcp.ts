@@ -223,6 +223,41 @@ export async function testServer(
   return { health: server.auth === "oauth" && signIn ? "signin" : "down", tools: [] };
 }
 
+const statusSchema = z.object({
+  servers: z.array(
+    z.object({
+      name: z.string(),
+      status: z.string(),
+      needs_auth: z.boolean().nullish(),
+    }),
+  ),
+});
+
+/** `unknown`: Hermes has not used it since it started, so it cannot say. */
+export type ServerState = "ok" | "signIn" | "down" | "off" | "unknown";
+
+/**
+ * How each of the Bot's servers stands, from what Hermes last saw: it connects to none for this, so
+ * it can be asked on a timer. A server Hermes stopped using over its sign-in needs a person.
+ */
+export async function serverStates(
+  bot: Pick<BotConnection, "call">,
+): Promise<{ name: string; state: ServerState }[]> {
+  const { servers } = await bot.call("mcp.servers.status", {}, statusSchema);
+  return servers.map(({ name, status, needs_auth: needsAuth }) => ({
+    name,
+    state: needsAuth
+      ? "signIn"
+      : status === "connected"
+        ? "ok"
+        : status === "failed"
+          ? "down"
+          : status === "disabled"
+            ? "off"
+            : "unknown",
+  }));
+}
+
 // Discovery can block on an unreachable server. Only a pass that starts after a save
 // can see that change, so concurrent edits share the next pass on this binding.
 const reloads = new WeakMap<BotConnection, { running: Promise<void>; next?: Promise<void> }>();

@@ -2,7 +2,25 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { HermesHub } from "./hub";
-import { serverSignIns } from "./mcp";
+import { serverSignIns, serverStates } from "./mcp";
+
+test("a server that needs a sign-in is told from one that is down or was not used yet", async () => {
+  const states = await serverStates({
+    call: async (_method, _params, schema) =>
+      schema.parse({
+        servers: [
+          { name: "gmail", status: "failed", needs_auth: true },
+          { name: "shop", status: "failed" },
+          { name: "wiki", status: "connected" },
+          { name: "notes", status: "lazy" },
+        ],
+      }),
+  });
+  assert.deepEqual(
+    states.map(({ state }) => state),
+    ["signIn", "down", "ok", "unknown"],
+  );
+});
 
 test("a server sign-in belongs to its owner and the same live Bot in the same home", async (t) => {
   const home = new HermesHub({ install: { bin: "unused", agentDir: "unused", home: "first" } });
