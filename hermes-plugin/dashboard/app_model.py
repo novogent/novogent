@@ -92,4 +92,4 @@ async def ask(question: Question) -> dict:
     except HTTPException:
         raise
     except (FileNotFoundError, ValueError) as error:
-        raise client_error(error) from error
+        raise HTTPException(status_code=400, detail=client_error(error)) from error

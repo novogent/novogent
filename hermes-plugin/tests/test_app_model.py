@@ -56,6 +56,12 @@ class AppModelTest(unittest.TestCase):
         answer, _ = self.ask(Failing(), prompt="Hi")
         self.assertEqual(answer.status_code, 429)
 
+    def test_a_bot_that_is_gone_is_an_answer_and_no_crash(self):
+        gone = mock.AsyncMock(side_effect=FileNotFoundError("no such profile"))
+        with mock.patch("hermes_cli.web_routers._common.config_scoped_to_thread", gone):
+            answer = self.client.post(f"{PREFIX}/app-model/ask", json={"title": "Notes", "prompt": "Hi"})
+        self.assertEqual(answer.status_code, 400)
+
 
 if __name__ == "__main__":
     unittest.main()
