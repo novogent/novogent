@@ -534,6 +534,21 @@ export const ACTION_LINES: {
       done: "Close a reminder, or open it again.",
     },
   },
+  colleagues: {
+    about:
+      "Asking several colleagues for something by a date: each has their own Bot do it and sends back what they choose.",
+    actions: {
+      people: "List the colleagues a person can ask, with their ids.",
+      ask: "Ask several colleagues for something by a date, with what each one's own Bot would do for it.",
+      sent: "List the person's requests to colleagues and who accepted, answered or declined. The answers' words stand on the Ask colleagues page, never here.",
+      withdraw: "Withdraw a request to colleagues, or bring it back.",
+      received: "List what colleagues asked of the person. People only.",
+      accept: "Accept a colleague's request with a Bot of one's own. People only.",
+      share: "Send a colleague the answer to their request. People only.",
+      decline: "Decline a colleague's request. People only.",
+      takeBack: "Take back an answer to a colleague's request. People only.",
+    },
+  },
   later: {
     about: "Messages a person wrote to be sent later; only their own devices reach them.",
     actions: {

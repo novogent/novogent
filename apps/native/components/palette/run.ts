@@ -46,7 +46,12 @@ import { speak } from "@/lib/preferences";
 import { useSession } from "@/lib/session";
 
 /** Pages the phone app does not have yet. */
-export const LACKS: readonly PalettePage[] = ["section.deleted", "bringOver", "activity"];
+export const LACKS: readonly PalettePage[] = [
+  "section.deleted",
+  "bringOver",
+  "activity",
+  "colleagues",
+];
 
 const PAGE_ICONS = new Map<string, LucideIcon>([
   ...RAIL_PAGES.map(({ id }) => [`menu.${id}`, MENU_ICONS[id]] as const),

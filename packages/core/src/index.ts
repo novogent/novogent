@@ -48,6 +48,7 @@ export * from "./company/work-limits.ts";
 export * from "./company/rules.ts";
 export * from "./company/worked.ts";
 export * from "./company/following.ts";
+export * from "./company/colleagues.ts";
 export * from "./apps/bridge.ts";
 export * from "./apps/capture.ts";
 export * from "./apps/carrier.ts";

@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import {
   BudgetNews,
   DecisionNews,
+  ColleagueNews,
   type DesktopNote,
   type NoteChoices,
   LaterNews,
@@ -90,6 +91,27 @@ export function useLaterNews(choices: NoteChoices | undefined, notify: Notify): 
     const say: NoteTranslate = (key, values) => t(key, values ?? {});
     for (const note of news.current.hear(list.data.messages, choices, say)) notify(note);
   }, [list.data, choices, t, notify]);
+}
+
+/** A note when a colleague asks for something or the person's own request to them is over. */
+export function useColleagueNews(choices: NoteChoices | undefined, notify: Notify): void {
+  const { orpc } = useApi();
+  const { t } = useTranslation();
+  const options = { enabled: notify !== undefined, meta: { ownErrorState: true } };
+  const received = useQuery({ ...orpc.colleagues.received.queryOptions(), ...options });
+  const sent = useQuery({ ...orpc.colleagues.sent.queryOptions(), ...options });
+  const news = useRef<ColleagueNews | null>(null);
+  // The same answer read again is news once a time in it came.
+  const [readReceived, readSent] = [received.dataUpdatedAt, sent.dataUpdatedAt];
+
+  useEffect(() => {
+    if (!notify) news.current = null;
+    if (!notify || !choices || !received.data || !sent.data) return;
+    news.current ??= new ColleagueNews();
+    const say: NoteTranslate = (key, values) => t(key, values ?? {});
+    const { requests } = received.data;
+    for (const note of news.current.hear(requests, sent.data.requests, choices, say)) notify(note);
+  }, [received.data, sent.data, readReceived, readSent, choices, t, notify]);
 }
 
 /** A note for each decision that starts waiting while the app runs. */

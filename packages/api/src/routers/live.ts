@@ -6,6 +6,7 @@ import { eventIterator } from "@orpc/server";
 import { boardDesk } from "../company/board";
 import { budgetDesk } from "../company/budget";
 import { cardDesk } from "../company/cards";
+import { colleagueDesk } from "../company/colleagues";
 import { decisionDesk } from "../company/decisions";
 import { goalDesk } from "../company/goals";
 import { lookDesk } from "../company/looks";
@@ -61,6 +62,9 @@ function followCompany(context: Context, emit: Emit): () => void {
     }),
     reminderDesk(db).subscribe((userId) => {
       if (userId === context.session?.user.id) emit({ type: "company", topic: "reminders" });
+    }),
+    colleagueDesk(db).subscribe((userId) => {
+      if (userId === context.session?.user.id) emit({ type: "company", topic: "colleagues" });
     }),
     laterDesk(context).subscribe((userId) => {
       if (userId === context.session?.user.id) emit({ type: "company", topic: "later" });

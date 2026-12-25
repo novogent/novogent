@@ -27,6 +27,7 @@ import { followQuietTopics } from "./quiet-topics";
 import { organizationDesk, type OrganizationFile } from "./organization";
 import { checkSendsFile, heldSendsFile, readPolicy, renderConduct, renderPolicy } from "./policy";
 import { rewordReviews } from "./review-prompts";
+import { colleagueDesk } from "./colleagues";
 import { reminderDesk } from "./reminders";
 import { waitDesk } from "../waits/start";
 import { followGroupPosts } from "../routines/group-posts";
@@ -108,7 +109,8 @@ export interface CompanyLayer {
  * the look at the data the company relies on, whose keeper gets what is out of date or new, and at
  * goals and cards that went quiet;
  * the card desk, which shows postponed cards again when their time comes; the reminder desk, which
- * tells each person of the messages they asked to be reminded of; the wait desk, which goes on with
+ * tells each person of the messages they asked to be reminded of; the colleague desk, which reminds
+ * whoever still owes a colleague an answer and tells the author when all are in; the wait desk, which goes on with
  * a chat once what its Bot waits for happened; and the watch that stops
  * work whose person may no longer give it. A Hermes that cannot be
  * reached leaves the channel closed; the plugin's tools then tell the Bot the server cannot be
@@ -157,6 +159,10 @@ export function startCompany(
   const reminders = reminderDesk(options.db);
   const startingReminders = reminders.start().catch((error: unknown) => {
     options.log(`company: reminders did not start (${String(error)})`);
+  });
+  const colleagues = colleagueDesk(options.db);
+  const startingColleagues = colleagues.start().catch((error: unknown) => {
+    options.log(`company: requests to colleagues did not start (${String(error)})`);
   });
   const waits = waitDesk(options);
   waits.start();
@@ -324,6 +330,7 @@ export function startCompany(
         startingBudgets,
         startingCards,
         startingReminders,
+        startingColleagues,
       ]);
       stopNames();
       await stopStanding();
@@ -333,6 +340,7 @@ export function startCompany(
       budgets.stop();
       cards.stop();
       reminders.stop();
+      colleagues.stop();
       await waits.stop();
       await channel?.close();
     },

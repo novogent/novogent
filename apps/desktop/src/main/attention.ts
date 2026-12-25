@@ -94,6 +94,14 @@ export const noteSchema = z.union([
   z.strictObject({ ...noteBase, budget: budgetScopeSchema }),
   /** A message of a group the person asked to be reminded of. */
   z.strictObject({ ...noteBase, groupId: z.string().regex(GROUP_ID_PATTERN) }),
+  /** What a colleague asks (null, in For you) or the person's own request, by its id. */
+  z.strictObject({
+    ...noteBase,
+    colleagues: z
+      .string()
+      .regex(/^[\w-]{1,64}$/)
+      .nullable(),
+  }),
 ]);
 export type Note = z.infer<typeof noteSchema>;
 
@@ -126,6 +134,8 @@ export type Rest = z.infer<typeof restSchema>;
 /** The page is constructed from validated fields, never a renderer-supplied URL. */
 export function notePath(note: Note): string {
   if ("budget" in note) return "/company/budget";
+  if ("colleagues" in note)
+    return note.colleagues === null ? "/waiting" : `/colleagues?open=${note.colleagues}`;
   if ("groupId" in note) return `/groups/${encodeURIComponent(note.groupId)}`;
   if (note.decision) return `/company/decisions/${encodeURIComponent(note.decision.id)}`;
   return botChatPath(note.botId, note.topic);

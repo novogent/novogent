@@ -59,6 +59,7 @@ Send the person to a page with a Markdown link to its path, such as [Model setti
 - `/settings/changes`: the change log, where people undo a change.
 - `/settings/deleted`: Bots and topics deleted in the last 30 days, to restore or delete for good.
 - `/settings/about`: versions.
+- `/colleagues`: ask several people for something by a day, and their answers.
 - `/bring-over`: what another assistant knows about the person, brought over with one message to copy.
 - `/people`: everyone with an account, their role, permissions and Bots, closing an account, and invitations.
 

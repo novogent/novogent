@@ -242,6 +242,8 @@ const tagOf = (fact: NoteFact) => {
       return `novogent-reminder-${fact.id}`;
     case "unsent":
       return `novogent-unsent-${fact.id}`;
+    case "colleagues":
+      return `novogent-colleagues-${fact.id}`;
     case "budget":
       if (fact.limit)
         return `novogent-limit-${fact.limit.of}-${fact.team || fact.botId || "company"}`;
@@ -280,7 +282,8 @@ const shownIn = (fact: NoteFact) => {
 
 /**
  * What a note may tell without a Bot: a test, a budget, working rules, a person's own reminder,
- * their message that could not go, a wish to end the workspace's pause and a group that names them.
+ * their message that could not go, what colleagues ask of each other, a wish to end the workspace's
+ * pause and a group that names them.
  */
 const OF_NO_BOT: ReadonlySet<NoteFact["kind"]> = new Set([
   "test",
@@ -292,6 +295,7 @@ const OF_NO_BOT: ReadonlySet<NoteFact["kind"]> = new Set([
   "repair",
   "reminder",
   "unsent",
+  "colleagues",
   "plea",
   "named",
 ]);
@@ -331,6 +335,10 @@ const hrefOf = (fact: NoteFact) => {
     case "unsent":
     case "plea":
       return "/waiting";
+    case "colleagues":
+      return fact.event === "closed"
+        ? `/colleagues?open=${encodeURIComponent(fact.id)}`
+        : "/waiting";
     case "rulesWaiting":
       return "/company/decisions";
     case "ruleSettled":

@@ -62,6 +62,7 @@ export const palette = {
     people: "invite invitation member team link",
     handedOver: "delivered files results from bots",
     bringOver: "import export switch move chats memories",
+    colleagues: "everybody team request figures collect answers people",
     transfer: "export import file another computer",
     localModels: "download offline local hardware",
     logs: "errors log lines server",

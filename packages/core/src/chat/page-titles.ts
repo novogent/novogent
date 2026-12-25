@@ -59,6 +59,7 @@ export const PAGE_TITLES = {
   "bot-about": "chat.pages.botAbout",
   "bot-abilities": "abilities.title",
   "bring-over": "bringOver.title",
+  colleagues: "colleagues.title",
   "bot-actions": "actions.title",
   "bot-computer": "computer.title",
   "bot-connections": "connections.title",

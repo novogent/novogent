@@ -57,6 +57,9 @@ import { authClient } from "@/lib/auth-client";
 
 import { ASK_BUTTON } from "./ask-card";
 import { SettledWaits } from "./kept-answers";
+import { AskedOfMe } from "@/components/colleagues/asked-of-me";
+import { AskLink } from "@/components/colleagues/ask-link";
+
 import { BringBack, ItemLater, PutOffList } from "./put-off";
 import { DueReminders, RemindersAhead } from "./reminders";
 import { ReachedLimits } from "./reached-limits";
@@ -80,9 +83,9 @@ type Opened = Waits | { type: "decision"; key: string; id: string; view?: Decisi
  * a question, permission); on a phone each item opens as a page of its own with Back to the list.
  * `open` names the open item: `decision:<id>`, `ask:<bot>:<ask>`, `card:<id>` or
  * `request:<bot>:<platform>:<id>`.
- * What an owner has to put right before work goes on stands over the list, then the messages the
- * person asked to be reminded of and those that could not go at their time; reminders still to come
- * fold under it.
+ * What an owner has to put right before work goes on stands over the list, then what colleagues ask
+ * of the person, the messages they asked to be reminded of and those that could not go at their
+ * time; reminders still to come fold under it.
  * Later puts an open item off for this person alone, and what they put off folds under the list.
  * A warning follows while the company's spending nears its budget; when nothing waits the Bots
  * look back happy.
@@ -108,6 +111,7 @@ export function ForYouScreen({ open }: { open?: string }) {
     offers,
     reminders,
     unsent,
+    asked,
   } = waiting;
   const { repairsUnread, rereadRepairs } = waiting;
   const [filter, setFilter] = useState<Filter>("all");
@@ -184,6 +188,7 @@ export function ForYouScreen({ open }: { open?: string }) {
         <Repeats repeats={repeats} />
         <SendSuggestions suggestions={suggestions} />
         <RoutineOffers offers={offers} />
+        <AskedOfMe requests={asked} />
         <DueReminders reminders={reminders.due} />
         <UnsentMessages messages={unsent} />
         {decisions.isError || repairsUnread ? (
@@ -213,7 +218,8 @@ export function ForYouScreen({ open }: { open?: string }) {
           repeats.length > 0 ||
           suggestions.length > 0 ||
           reminders.due.length > 0 ||
-          unsent.length > 0 ? null : (
+          unsent.length > 0 ||
+          asked.length > 0 ? null : (
             <NothingWaits />
           )
         ) : wide ? (
@@ -247,6 +253,7 @@ export function ForYouScreen({ open }: { open?: string }) {
         {nothing || !wide ? <PutOffItems later={later} /> : null}
         {nothing || !wide ? <RemindersAhead reminders={reminders.ahead} /> : null}
         {nothing || !wide ? <BudgetWarning /> : null}
+        <AskLink />
       </div>
     </Page>
   );

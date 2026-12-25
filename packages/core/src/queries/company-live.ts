@@ -109,6 +109,10 @@ export function useCompanyLive(): void {
     void queryClient.invalidateQueries({ queryKey: orpc.later.key() });
   }, [orpc, queryClient]);
   useCompanyTicks({ client, topic: "later", onChange: later });
+  const colleagues = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: orpc.colleagues.key() });
+  }, [orpc, queryClient]);
+  useCompanyTicks({ client, topic: "colleagues", onChange: colleagues });
   const repeats = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: orpc.actions.repeats.key() });
   }, [orpc, queryClient]);

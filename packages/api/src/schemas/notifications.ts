@@ -383,6 +383,21 @@ export type NoteFact =
       rowId: number | null;
       text: string;
     }
+  /**
+   * What `who` asks of the person and several colleagues, new or still open a day before its time,
+   * or, `closed`, the person's own request: everybody settled it, or its time came.
+   */
+  | ({
+      kind: "colleagues";
+      botId: "";
+      botName: "";
+      forUser: string;
+      id: string;
+      title: string;
+    } & (
+      | { event: "asked" | "remind"; who: string }
+      | { event: "closed"; people: number; answered: number }
+    ))
   /** A message the person wrote for later could not go. */
   | {
       kind: "unsent";
@@ -505,6 +520,7 @@ const NEEDS: ReadonlySet<NoteFact["kind"]> = new Set([
   "budget",
   "routineFailed",
   "cardQuiet",
+  "colleagues",
   "repair",
   "plea",
   "call",

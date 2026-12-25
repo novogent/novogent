@@ -50,6 +50,7 @@ import { goalsRouter } from "./goals";
 import { organizationRouter } from "./organization";
 import { hubRouter } from "./hub";
 import { boardRouter } from "./board";
+import { colleaguesRouter } from "./colleagues";
 import { remindersRouter } from "./reminders";
 import { waitsRouter } from "./waits";
 import { followingRouter } from "./following";
@@ -105,6 +106,7 @@ const company = {
   cards: cardsRouter,
   putOff: putOffRouter,
   reminders: remindersRouter,
+  colleagues: colleaguesRouter,
   later: laterRouter,
   saved: savedRouter,
   carryOn: carryOnRouter,

@@ -314,6 +314,7 @@ export function hearsOf(
       return access.owner;
     case "ruleSettled":
     case "unsent":
+    case "colleagues":
     case "test":
       return true;
     case "reminder": {

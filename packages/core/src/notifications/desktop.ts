@@ -6,6 +6,7 @@
 import type { Bot } from "@novogent/api/schemas/bots";
 import type { BotSpend, BudgetScope, BudgetState } from "@novogent/api/schemas/budget";
 import type { DecisionView } from "@novogent/api/schemas/company";
+import type { ReceivedRequest, SentRequest } from "@novogent/api/schemas/colleagues";
 import type { LaterMessage } from "@novogent/api/schemas/later";
 import { conversationPlace } from "@novogent/api/schemas/conversation";
 import {
@@ -17,6 +18,7 @@ import {
 import type { Reminder } from "@novogent/api/schemas/reminders";
 
 import { budgetStanding, COMPANY_SCOPE } from "../company/budget.ts";
+import { reminderPassed, requestOver, toAnswer } from "../company/colleagues.ts";
 import { homeRosterRow, type RosterRow, type RosterSubtitle } from "../roster.ts";
 import type { RosterWords } from "../roster-words.ts";
 import { noteText, type NoteTranslate } from "./notes.ts";
@@ -46,11 +48,17 @@ export type DesktopNote = { title: string; body: string; silent?: boolean; event
     }
   | { budget: BudgetScope }
   | { groupId: string }
+  /** What a colleague asks, in For you with null, or the person's own request by its id. */
+  | { colleagues: string | null }
 );
 
 /** The page a note opens. */
 export function desktopNotePath(note: DesktopNote): string {
   if ("budget" in note) return "/company/budget";
+  if ("colleagues" in note)
+    return note.colleagues === null
+      ? "/waiting"
+      : `/colleagues?${new URLSearchParams({ open: note.colleagues })}`;
   if ("groupId" in note) return `/groups/${encodeURIComponent(note.groupId)}`;
   if (note.decision) return `/company/decisions/${encodeURIComponent(note.decision.id)}`;
   const chat = `/bots/${encodeURIComponent(note.botId)}`;
@@ -332,6 +340,61 @@ export class LaterNews {
     });
   }
 }
+
+/**
+ * A note when a colleague asks the person for something, a day before its time while it is open,
+ * and when the person's own request is over.
+ */
+export class ColleagueNews {
+  private told: Set<string> | null = null;
+
+  hear(
+    received: readonly ReceivedRequest[],
+    sent: readonly SentRequest[],
+    choices: NoteChoices,
+    t: NoteTranslate,
+  ): DesktopNote[] {
+    const now = Date.now() + CLOCK_SLACK_MS;
+    const known = this.told;
+    const next = new Set<string>();
+    const silent = inQuietHours(choices.quietHours, now);
+    const notes: DesktopNote[] = [];
+    const say = (key: string, open: string | null, given: ColleagueFact) => {
+      next.add(key);
+      if (!known || known.has(key)) return;
+      const fact = { kind: "colleagues", botId: "", botName: "", forUser: "", ...given } as const;
+      const said = noteText(fact, t, { hideContent: choices.hideContent });
+      if (!said) return;
+      const body = said.body.slice(0, LINE_MAX);
+      notes.push({ colleagues: open, eventId: key, title: said.title, body, silent });
+    };
+    for (const request of received) {
+      const { id, title, from } = request;
+      const about = { id, title, who: from.name };
+      if (!toAnswer(request, now)) {
+        next.add(`colleagues:asked:${id}`);
+        continue;
+      }
+      say(`colleagues:asked:${id}`, null, { ...about, event: "asked" });
+      if (request.due > now && reminderPassed(request, now))
+        say(`colleagues:remind:${id}`, null, { ...about, event: "remind" });
+    }
+    for (const request of sent) {
+      if (request.withdrawn || !requestOver(request, now)) continue;
+      const { id, title, answers } = request;
+      const answered = answers.filter(({ state }) => state === "answered").length;
+      const people = answers.length;
+      say(`colleagues:closed:${id}`, id, { id, title, people, answered, event: "closed" });
+    }
+    this.told = new Set([...(known ?? []), ...next]);
+    return notes;
+  }
+}
+
+type ColleagueFact = { id: string; title: string } & (
+  | { event: "asked" | "remind"; who: string }
+  | { event: "closed"; people: number; answered: number }
+);
 
 /**
  * A note when a budget starts telling people or stops Bots, as Web Push tells the browsers: a

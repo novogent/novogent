@@ -17,6 +17,7 @@ import {
   isRefused,
   machineLabels,
   putOffsOf,
+  ColleagueNews,
   LaterNews,
   ReminderNews,
   restartLive,
@@ -107,6 +108,7 @@ export class CompanyFollower {
   private readonly budgetNews = new BudgetNews();
   private readonly reminderNews = new ReminderNews();
   private readonly laterNews = new LaterNews();
+  private readonly colleagueNews = new ColleagueNews();
   private roster: CallerRoster | null = null;
   /** What the person put off, which the tray does not count until it is back. */
   private putOffs: PutOffs = new Map();
@@ -121,7 +123,9 @@ export class CompanyFollower {
   private readonly timer: NodeJS.Timeout;
   private settle: () => void = () => undefined;
   /** What a failed read left unheard; the next check reads it again. */
-  private readonly missed = new Set<"decisions" | "budget" | "reminders" | "later">();
+  private readonly missed = new Set<
+    "decisions" | "budget" | "reminders" | "later" | "colleagues"
+  >();
   private readonly first = { roster: false, decisions: false, budget: false };
 
   private readonly options: FollowerOptions;
@@ -214,6 +218,7 @@ export class CompanyFollower {
     if (this.missed.delete("budget")) void this.readBudget();
     if (this.missed.delete("reminders")) void this.readReminders();
     if (this.missed.delete("later")) void this.readLater();
+    if (this.missed.delete("colleagues")) void this.readColleagues();
   }
 
   /** Null when the server gave no answer. */
@@ -240,6 +245,7 @@ export class CompanyFollower {
           void this.readPutOffs();
           void this.readReminders();
           void this.readLater();
+          void this.readColleagues();
           break;
         case "drop":
           this.connected = false;
@@ -262,6 +268,7 @@ export class CompanyFollower {
           if (signal.topic === "cards") void this.readPutOffs();
           if (signal.topic === "reminders") void this.readReminders();
           if (signal.topic === "later") void this.readLater();
+          if (signal.topic === "colleagues") void this.readColleagues();
           break;
         case "call": {
           // No page is loaded to play a tone, so the note makes its own sound.
@@ -325,6 +332,20 @@ export class CompanyFollower {
     } catch (error) {
       // The first answer only says what was due before, so a lost one would swallow the next note.
       if (!isRefused(error)) this.missed.add("reminders");
+    }
+  }
+
+  private async readColleagues(): Promise<void> {
+    try {
+      const [received, sent] = await Promise.all([
+        this.client.colleagues.received(),
+        this.client.colleagues.sent(),
+      ]);
+      if (!this.words || this.stopped) return;
+      const { t } = this.words;
+      this.say(this.colleagueNews.hear(received.requests, sent.requests, this.choices, t));
+    } catch (error) {
+      if (!isRefused(error)) this.missed.add("colleagues");
     }
   }
 

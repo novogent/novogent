@@ -68,6 +68,12 @@ export type NoteKey =
   | "notifications.note.reminder"
   | "notifications.note.reminderHidden"
   | "notifications.note.unsent"
+  | "notifications.note.colleagues.asked"
+  | "notifications.note.colleagues.remind"
+  | "notifications.note.colleagues.closed"
+  | "notifications.note.colleagues.closedBody"
+  | "notifications.note.colleagues.hidden"
+  | "notifications.note.colleagues.closedHidden"
   | "notifications.note.plea.title"
   | "notifications.note.plea.everyBotTitle"
   | "notifications.note.plea.body"
@@ -404,6 +410,29 @@ export function noteText(
       return {
         title: t("notifications.note.unsent"),
         body: hideContent ? why : clip(oneLine(`${why} ${readableText(fact.text)}`)),
+      };
+    }
+    case "colleagues": {
+      const title = oneLine(fact.title);
+      if (fact.event === "closed")
+        return {
+          title: t("notifications.note.colleagues.closed"),
+          body: hideContent
+            ? t("notifications.note.colleagues.closedHidden")
+            : clip(
+                t("notifications.note.colleagues.closedBody", {
+                  answered: fact.answered,
+                  people: fact.people,
+                  title,
+                }),
+              ),
+        };
+      return {
+        title: clip(
+          t(`notifications.note.colleagues.${fact.event}`, { name: oneLine(fact.who) }),
+          NOTE_TITLE_MAX,
+        ),
+        body: hideContent ? t("notifications.note.colleagues.hidden") : clip(title),
       };
     }
     case "plea": {

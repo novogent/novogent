@@ -64,6 +64,7 @@ export const palette: Catalog["palette"] = {
     people: "davet davetiye üye ekip bağlantı",
     handedOver: "teslim dosyalar sonuçlar",
     bringOver: "içe aktar dışa aktar geçiş sohbetler anılar",
+    colleagues: "herkes ekip istek rakam topla yanıtlar kişiler",
     transfer: "dışa aktar içe aktar dosya başka bilgisayar",
     localModels: "indir çevrimdışı yerel donanım",
     logs: "hatalar günlük satırlar sunucu",

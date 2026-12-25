@@ -60,6 +60,12 @@ const ENGLISH: Record<NoteKey, string> = {
   "notifications.note.reminder": "You asked to be reminded",
   "notifications.note.reminderHidden": "A message you wanted to come back to",
   "notifications.note.unsent": "Your message didn’t go out",
+  "notifications.note.colleagues.asked": "{{name}} asks you for something",
+  "notifications.note.colleagues.remind": "{{name}} still waits for your answer",
+  "notifications.note.colleagues.closed": "Your colleagues’ answers are in",
+  "notifications.note.colleagues.closedBody": "{{answered}} of {{people}} answered: {{title}}",
+  "notifications.note.colleagues.hidden": "A colleague asks you for something",
+  "notifications.note.colleagues.closedHidden": "See who answered",
   "chat.later.problem.gone": "You can no longer write in that chat.",
   "chat.later.problem.readers": "Other people read that chat now.",
   "chat.later.problem.paused": "The workspace was paused.",
@@ -147,6 +153,28 @@ test("a reply's note is the Bot's name and the first line it wrote, as plain wor
   assert.equal(firstLine("# Weekly numbers\n\nSales went up."), "Weekly numbers");
   assert.equal(firstLine("- [x] Booked the room\n- Sent invites"), "Booked the room");
   assert.equal(firstLine("> Quoted `code` here"), "Quoted code here");
+});
+
+test("a colleague's request names who asks and for what, unless content is hidden", () => {
+  const fact: NoteFact = {
+    kind: "colleagues",
+    botId: "",
+    botName: "",
+    forUser: "mert",
+    id: "r1",
+    title: "Sales figures for November",
+    event: "asked",
+    who: "Deniz",
+  };
+  assert.deepEqual(noteText(fact, t, shown), {
+    title: "Deniz asks you for something",
+    body: "Sales figures for November",
+  });
+  assert.equal(noteText(fact, t, hidden)?.body, "A colleague asks you for something");
+  assert.equal(
+    noteText({ ...fact, event: "closed", people: 3, answered: 2 }, t, shown)?.body,
+    "2 of 3 answered: Sales figures for November",
+  );
 });
 
 test("a lost sign-in names what waits for it, and hidden content leaves the names out", () => {

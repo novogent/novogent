@@ -40,6 +40,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   refreshDecisionLists,
   useBudgetNews,
+  useColleagueNews,
   useLaterNews,
   useReminderNews,
   useDecisionNews,
@@ -459,6 +460,7 @@ export function useDesktopShell(roster: RosterState): void {
   useBudgetNews(choices, botName, notify);
   useReminderNews(choices, notify);
   useLaterNews(choices, notify);
+  useColleagueNews(choices, notify);
 
   // The same query as the rail's colour, so a new name, colour or logo reaches the switchers at once.
   const appearance = useQuery({

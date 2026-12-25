@@ -51,6 +51,7 @@ import { installer } from "./installer";
 import { actions } from "./actions";
 import { activity } from "./activity";
 import { following } from "./following";
+import { colleagues } from "./colleagues";
 import { readiness } from "./readiness";
 import { views } from "./views";
 import { data } from "./data";
@@ -114,6 +115,7 @@ export const tr: Catalog = {
   actions,
   activity,
   following,
+  colleagues,
   readiness,
   views,
   bringOver,

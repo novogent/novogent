@@ -77,6 +77,14 @@ export const notifications = {
     reminder: "You asked to be reminded",
     reminderHidden: "A message you wanted to come back to",
     unsent: "Your message didn’t go out",
+    colleagues: {
+      asked: "{{name}} asks you for something",
+      remind: "{{name}} still waits for your answer",
+      closed: "Your colleagues’ answers are in",
+      closedBody: "{{answered}} of {{people}} answered: {{title}}",
+      hidden: "A colleague asks you for something",
+      closedHidden: "See who answered",
+    },
     ruleTitle: "Working rules",
     ruleHidden: "A rule changed",
     rule: {
