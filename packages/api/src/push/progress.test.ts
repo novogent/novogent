@@ -186,6 +186,18 @@ test("a chat that cannot be read says nothing until it can, then says where it s
   assert.equal(s.sent.length, 3, "the present state goes out again");
 });
 
+test("a line whose end was missed moves on to the next reply without another minute", async () => {
+  const s = await setup();
+  s.tell(running(4));
+  await s.pass(LONG_MS);
+  s.tell(running(4), true);
+  await s.pass(CHANGE_MS);
+  s.tell({ ...running(0), startedAt: START + LONG_MS + CHANGE_MS });
+  await s.pass(1_000);
+  assert.equal(s.sent.length, 2);
+  assert.equal(s.sent.at(-1)?.progress.startedAt, START + LONG_MS + CHANGE_MS);
+});
+
 test("a person who stops hearing the Bot loses the line", async () => {
   const s = await setup();
   s.tell(running(1));

@@ -115,7 +115,8 @@ export class Progress {
         job,
         Math.max(
           this.host.now() + SETTLE_MS,
-          job.reply.startedAt + LONG_MS,
+          // A line that still tells of an earlier reply moves on to this one without the wait.
+          job.told.size > 0 ? 0 : job.reply.startedAt + LONG_MS,
           job.sentAt + CHANGE_MS,
         ),
       );

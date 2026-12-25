@@ -305,11 +305,13 @@ export class BotWatch {
   }
 
   private leave(botId: string, bot: Followed, chat: Chat): void {
-    chat.release?.();
+    const { release, reply } = chat;
+    release?.();
     chat.release = undefined;
     chat.startedAt = undefined;
-    const { reply } = chat;
-    if (reply) this.tellReply({ botId, botName: bot.name, ...inChat(chat), reply, lost: true });
+    // Told once: the roster comes again and again while a Bot cannot be reached.
+    if (release && reply)
+      this.tellReply({ botId, botName: bot.name, ...inChat(chat), reply, lost: true });
   }
 
   private disconnect(botId: string, bot: Followed): void {
