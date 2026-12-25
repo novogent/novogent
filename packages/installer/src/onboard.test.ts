@@ -9,7 +9,8 @@ import { GATEWAY_CLIENT_PATH } from "@novogent/hermes/install";
 import { holdRunning } from "./backup/running.ts";
 import { pairCompanion } from "./companion.ts";
 import { companionLayout } from "./companion-config.ts";
-import { settleHermes } from "./onboard.ts";
+import { layoutOf } from "./layout.ts";
+import { chooseHome, settleHermes } from "./onboard.ts";
 import { createTranslate } from "./strings.ts";
 import { Stop, type Ui } from "./ui.ts";
 
@@ -105,6 +106,71 @@ test("a named Hermes that does not run stops the install and changes no other He
     },
   );
   assert.deepEqual(attached, [], "no update and no installer ran");
+});
+
+/** A person who picks "It is in another folder" and types `folders` until one is accepted. */
+function inAnotherFolder(ui: Ui, folders: string[]) {
+  const refused: string[] = [];
+  ui.select = async (_message, choices) => {
+    const choice = choices.find(({ value }) => value === "folder");
+    if (!choice) throw new Error("no way to name a folder");
+    return choice.value;
+  };
+  ui.text = async (_message, options) => {
+    for (const folder of folders) {
+      const problem = options?.validate?.(folder);
+      if (problem === undefined) return folder;
+      refused.push(problem);
+    }
+    throw new Error("every folder was refused");
+  };
+  return refused;
+}
+
+test("a Hermes in a folder nothing leads to is used once the person names it", async (t) => {
+  const { home, bin } = machine(t, { runs: true });
+  const { ui, attached } = await unattendedUi();
+  const refused = inAnotherFolder(ui, [tmpdir(), home]);
+  const hermes = await settleHermes(ui, { skipBrowser: true });
+  assert.deepEqual(refused, [ui.t("hermes.folderEmpty")]);
+  assert.equal(hermes.bin, bin);
+  assert.equal(hermes.source, "folder");
+  assert.deepEqual(attached, [], "nothing was installed or updated");
+
+  const layout = layoutOf(join(home, "..", "novogent"));
+  const choice = await chooseHome(ui, { hermes: "existing" }, layout, hermes, undefined);
+  assert.equal(choice.mode, "existing");
+  assert.equal(choice.home, home);
+  const again = await chooseHome(
+    ui,
+    { hermes: "existing" },
+    layout,
+    { ...hermes, source: "saved" },
+    choice,
+  );
+  assert.equal(again.home, home, "running it again stays in that folder");
+});
+
+test("the company moves into the home the person names, never into another Novogent's", async (t) => {
+  const { home, bin } = machine(t, { runs: true });
+  const { ui } = await unattendedUi();
+  const hermes = await settleHermes(ui, { hermesBin: bin, skipBrowser: true });
+  const taken = join(home, "..", "other", "hermes");
+  mkdirSync(join(taken, "sessions"), { recursive: true });
+  writeFileSync(join(taken, "config.yaml"), "");
+  writeFileSync(join(taken, "..", "install.json"), "{}");
+  const refused = inAnotherFolder(ui, [taken, home]);
+  const layout = layoutOf(join(home, "..", "novogent"));
+  const choice = await chooseHome(ui, {}, layout, hermes, undefined);
+  assert.deepEqual(refused, [ui.t("hermes.folderTaken")]);
+  assert.deepEqual(choice, {
+    mode: "existing",
+    bin,
+    agentDir: join(home, "hermes-agent"),
+    home,
+    lockDir: null,
+    version: "1.1.0",
+  });
 });
 
 test("a competing pair stops before changing the home or requesting a code", async (t) => {

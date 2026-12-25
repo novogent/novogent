@@ -31,7 +31,7 @@ pnpm novogent:pack
 node apps/cli/dist/package/bin/novogent.mjs onboard
 ```
 
-`onboard` checks the machine, finds or installs Hermes, asks where the company's Bots live (a Hermes home of their own, or your existing Hermes, whose agents become Bots) and how people reach Novogent, installs a background service (systemd, launchd or Task Scheduler) and waits until the server answers. It ends with the owner link and its QR code. Run it again at any time to change an answer; the company's data stays.
+`onboard` checks the machine, finds or installs Hermes, asks where the company's Bots live (a Hermes home of their own, or your existing Hermes, whose agents become Bots, also when it is in another folder) and how people reach Novogent, installs a background service (systemd, launchd or Task Scheduler) and waits until the server answers. It ends with the owner link and its QR code. Run it again at any time to change an answer; the company's data stays.
 
 This selects the initial home. Running onboarding on another computer creates another company. To add Hermes to the same company, [pair a companion](#connect-another-hermes) with the original server.
 

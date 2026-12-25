@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, realpathSync } from "node:fs";
-import { isAbsolute, join, resolve } from "node:path";
+import { dirname, isAbsolute, join, resolve } from "node:path";
 
 import {
   applyAccess,
@@ -12,8 +12,12 @@ import {
 import {
   defaultHermesHome,
   detectHermes,
+  hermesHomeIn,
   hermesHomeRoot,
   inspectHome,
+  isHermesHome,
+  probe,
+  programIn,
   type HermesCandidate,
 } from "./detect/hermes";
 import {
@@ -108,7 +112,7 @@ export async function checkSystem(ui: Ui): Promise<SystemReport> {
   return system;
 }
 
-type HermesAction = "use" | "update" | "install" | "stop";
+type HermesAction = "use" | "update" | "install" | "folder" | "stop";
 
 const sameFile = (a: string, b: string) => {
   try {
@@ -117,6 +121,37 @@ const sameFile = (a: string, b: string) => {
     return resolve(a) === resolve(b);
   }
 };
+
+/** Whether `home` is the separate Hermes home of a Novogent installation, which nothing else may take. */
+function heldByNovogent(home: string): boolean {
+  if (existsSync(join(dirname(home), "install.json"))) return true;
+  try {
+    assertCompanyPath(home);
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+/** Asks for the folder of a Hermes no search found, until the answer holds one. */
+async function askHermesFolder(ui: Ui, options: { program: boolean }): Promise<string> {
+  const { t } = ui;
+  const answer = await ui.text(t("hermes.folderQuestion"), {
+    initial: "",
+    folder: true,
+    validate: (value) => {
+      const folder = value.trim();
+      if (!isAbsolute(folder)) return t("workspace.absolute");
+      const home = hermesHomeIn(folder);
+      if (!home) return t("hermes.folderEmpty");
+      if (heldByNovogent(home)) return t("hermes.folderTaken");
+      return options.program && !programIn(home) ? t("hermes.folderNoProgram") : undefined;
+    },
+  });
+  const home = hermesHomeIn(answer.trim());
+  if (!home) throw new Stop(t("hermes.folderEmpty"));
+  return home;
+}
 
 /** Hermes's installer, tried again as often as the person asks when its script is not the right one. */
 async function runInstaller(ui: Ui, skipBrowser: boolean): Promise<number> {
@@ -150,23 +185,31 @@ async function runInstaller(ui: Ui, skipBrowser: boolean): Promise<number> {
  * installer. A named Hermes (`hermesBin`, or the one an installation saved) is the only one updated:
  * an update restarts the gateway of every agent that runs on that Hermes, so one the person did not
  * name is updated or installed over only when they choose it, never as an unattended default.
+ * `saved` is the program an installation runs on now, looked at first but not treated as named.
  */
 export async function settleHermes(
   ui: Ui,
   flags: Pick<OnboardFlags, "hermes" | "hermesBin" | "skipBrowser">,
   sharedRuntime = false,
+  saved?: string,
 ): Promise<HermesCandidate> {
   const { t } = ui;
   let installedNow = false;
+  /** The home the person pointed at, whose program is the named Hermes from then on. */
+  let folder: string | null = null;
   for (let round = 0; round < 3; round += 1) {
-    const env = flags.hermesBin ? { ...process.env, HERMES_BIN: flags.hermesBin } : process.env;
+    const wanted = (folder && programIn(folder)) ?? flags.hermesBin;
+    const env = {
+      ...process.env,
+      ...(wanted ? { HERMES_BIN: wanted } : {}),
+      ...(folder ? { HERMES_HOME: folder } : {}),
+    };
     const report = await ui.task(
       t("hermes.looking"),
-      () => detectHermes(env),
+      () => detectHermes(env, saved),
       (found) => t("hermes.found", { count: found.candidates.length }),
     );
     ui.note(hermesLines(t, report).join("\n"), t("hermes.title"));
-    const wanted = flags.hermesBin;
     const named = wanted
       ? report.candidates.find((candidate) => sameFile(candidate.bin, wanted))
       : undefined;
@@ -181,6 +224,7 @@ export async function settleHermes(
     // With the named Hermes gone, another one is changed only when the person picks it.
     const otherHermes = Boolean(wanted) && !named;
 
+    const elsewhere = { value: "folder", label: t("hermes.folder") } as const;
     let action: HermesAction;
     if (usable) {
       action = flags.hermes === "install" && !installedNow ? "install" : "use";
@@ -190,6 +234,7 @@ export async function settleHermes(
         [
           { value: "update", label: t("hermes.update"), hint: `${best.bin} update` },
           { value: "install", label: t("hermes.install"), hint: installerUrl() },
+          ...(named ? [] : [elsewhere]),
           { value: "stop", label: t("hermes.stop") },
         ],
         otherHermes ? "stop" : "update",
@@ -199,14 +244,20 @@ export async function settleHermes(
         t("hermes.missingQuestion"),
         [
           { value: "install", label: t("hermes.install"), hint: installerUrl() },
+          elsewhere,
           { value: "stop", label: t("hermes.stop"), hint: t("hermes.stopHint") },
         ],
         otherHermes ? "stop" : "install",
       );
     }
 
-    if (action === "use" && usable) return usable;
+    if (action === "use" && usable)
+      return folder ? { ...usable, source: "folder", home: folder } : usable;
     if (action === "stop") throw new Stop(t("hermes.stopped", { url: installerUrl() }));
+    if (action === "folder") {
+      folder = await askHermesFolder(ui, { program: true });
+      continue;
+    }
     if (action === "update" && best) {
       ui.step(t("hermes.updating"));
       const code = await updateHermes(ui.attach, { bin: best.bin, home: best.home, lockDir: null });
@@ -223,8 +274,22 @@ export async function settleHermes(
 }
 
 /**
- * Which Hermes home the company lives in. An existing home brings its agents along as Bots; a
- * separate home keeps the person's own Hermes untouched and gets its own machine registry.
+ * The home that "your Hermes" means, null for Hermes's own default: the folder the person just named,
+ * `HERMES_HOME`, the one this installation already lives in, or where the only Hermes keeps its own.
+ */
+function ownHome(hermes: HermesCandidate, previous: HermesChoice | undefined): string | null {
+  if (hermes.source === "folder") return hermes.home;
+  const envRoot = hermesHomeRoot();
+  if (envRoot) return envRoot;
+  if (previous?.mode === "existing") return previous.home;
+  if (isHermesHome(defaultHermesHome()) || !hermes.home || heldByNovogent(hermes.home)) return null;
+  return hermes.home;
+}
+
+/**
+ * Which Hermes home the company lives in, and the Hermes that runs it. An existing home brings its
+ * agents along as Bots; a separate home keeps the person's own Hermes untouched and gets its own
+ * machine registry.
  */
 export async function chooseHome(
   ui: Ui,
@@ -234,8 +299,8 @@ export async function chooseHome(
   previous: HermesChoice | undefined,
 ): Promise<HermesChoice> {
   const { t } = ui;
-  const envRoot = hermesHomeRoot();
-  const existingPath = envRoot ?? defaultHermesHome();
+  const own = ownHome(hermes, previous);
+  const existingPath = own ?? defaultHermesHome();
   const existing = inspectHome(existingPath);
   const separate = inspectHome(layout.hermesHome);
   ui.note(
@@ -245,11 +310,14 @@ export async function chooseHome(
 
   const busy =
     existing.profiles.length > 1 || existing.gateway.alive || existing.model.name !== null;
-  const initial = previous?.mode ?? (existing.exists && busy ? "separate" : "existing");
-  const mode =
+  const initial =
+    hermes.source === "folder"
+      ? "existing"
+      : (previous?.mode ?? (existing.exists && busy ? "separate" : "existing"));
+  const answer =
     flags.hermes === "existing" || flags.hermes === "separate"
       ? flags.hermes
-      : await ui.select<HermesChoice["mode"]>(
+      : await ui.select<HermesChoice["mode"] | "folder">(
           t("home.question"),
           [
             {
@@ -264,9 +332,29 @@ export async function chooseHome(
                 ? t("home.existingHint", { path: existingPath, count: existing.profiles.length })
                 : t("home.existingNew", { path: existingPath }),
             },
+            { value: "folder", label: t("home.folder") },
           ],
           initial,
         );
+  if (answer === "folder") {
+    const home = await askHermesFolder(ui, { program: false });
+    const found = inspectHome(home);
+    ui.note(homeLines(t, found).join("\n"), t("home.title"));
+    if (found.gateway.alive) ui.info(t("home.sharedGateway"));
+    // A home with a Hermes of its own keeps running on it, whichever one the search settled on.
+    const bin = programIn(home);
+    const its = bin ? await probe({ bin, source: "folder" }, home) : null;
+    const runs = its?.compatible && its.gatewayClient ? its : hermes;
+    return {
+      mode: "existing",
+      bin: runs.bin,
+      agentDir: runs.agentDir ?? "",
+      home: sameFile(home, defaultHermesHome()) ? null : home,
+      lockDir: null,
+      version: runs.version,
+    };
+  }
+  const mode = answer;
   if (mode === "existing") {
     assertCompanyPath(existingPath);
     if (existing.gateway.alive) ui.info(t("home.sharedGateway"));
@@ -275,7 +363,7 @@ export async function chooseHome(
     mode,
     bin: hermes.bin,
     agentDir: hermes.agentDir ?? "",
-    home: mode === "separate" ? layout.hermesHome : envRoot,
+    home: mode === "separate" ? layout.hermesHome : own,
     lockDir: mode === "separate" ? layout.hermesLocks : null,
     version: hermes.version,
   };
@@ -406,11 +494,11 @@ export async function onboard(ui: Ui, flags: OnboardFlags): Promise<OnboardResul
     if (previous) ui.info(t("onboard.again", { version: previous.version, home: layout.home }));
 
     const system = await checkSystem(ui);
-    const hermes = await settleHermes(ui, flags);
+    const hermes = await settleHermes(ui, flags, false, previous?.hermes.bin);
+    const choice = await chooseHome(ui, flags, layout, hermes, previous?.hermes);
     // Before the first file goes in: it can hold a key.
     securePrivate(layout);
-    const node = await settleNode(ui, layout, hermes.bin);
-    const choice = await chooseHome(ui, flags, layout, hermes, previous?.hermes);
+    const node = await settleNode(ui, layout, choice.bin);
     const workspace = await chooseWorkspace(ui, flags, previous?.workspace);
     const port = await choosePort(ui, flags, layout, system.service.manager, previous?.port);
     if (!previous && !(await portFree(port))) ui.warn(t("port.busy", { port }));

@@ -30,7 +30,11 @@ export function systemLines(t: Translate, system: SystemReport): string[] {
 }
 
 export function hermesLines(t: Translate, hermes: HermesReport): string[] {
-  if (hermes.candidates.length === 0) return [`✗ ${t("report.hermesNone")}`];
+  if (hermes.candidates.length === 0)
+    return [
+      `✗ ${t("report.hermesNone")}`,
+      ...(hermes.wsl ? [t("report.hermesWsl", { path: hermes.wsl })] : []),
+    ];
   const lines: string[] = [];
   for (const candidate of hermes.candidates) {
     const usable = candidate.compatible && candidate.gatewayClient;

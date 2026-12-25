@@ -51,11 +51,14 @@ export function installed(ui: Ui, home: string): { layout: Layout; state: Instal
 export async function doctor(ui: Ui, home: string): Promise<number> {
   const { t } = ui;
   ui.intro(t("doctor.title"));
-  const [system, hermes] = await Promise.all([detectSystem(), detectHermes()]);
-  ui.note(systemLines(t, system).join("\n"), t("system.title"));
-  ui.note(hermesLines(t, hermes).join("\n"), t("hermes.title"));
   const layout = layoutOf(home);
   const state = readInstallation(layout);
+  const [system, hermes] = await Promise.all([
+    detectSystem(),
+    detectHermes(process.env, state?.hermes.bin),
+  ]);
+  ui.note(systemLines(t, system).join("\n"), t("system.title"));
+  ui.note(hermesLines(t, hermes).join("\n"), t("hermes.title"));
   const homes = new Set([hermesHomeRoot() ?? defaultHermesHome()]);
   if (state?.hermes.home) homes.add(state.hermes.home);
   ui.note(

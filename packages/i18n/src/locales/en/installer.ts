@@ -121,6 +121,8 @@ export const installer = {
     root: "Running as root. A normal user account is safer for Bots.",
     tools: "Found: {{tools}}",
     hermesNone: "No Hermes on this machine",
+    hermesWsl:
+      "A Hermes is installed inside Linux on this computer (WSL): {{path}}. Novogent needs one on Windows itself. To bring its agents over, run hermes backup in Linux, and once Hermes is installed on Windows, run hermes import there with the file it made.",
     hermesBroken: "does not run: {{error}}",
     hermesMethod: "installed with {{method}} in {{dir}}",
     hermesOld: "older than {{min}}, the oldest Hermes Novogent works with",
@@ -150,6 +152,13 @@ export const installer = {
     oldQuestion: "Hermes {{version}} is older than {{min}}. What should happen?",
     update: "Update this Hermes",
     install: "Install a new Hermes with its official installer",
+    folder: "It is in another folder",
+    folderQuestion: "Which folder is your Hermes in?",
+    folderEmpty: "This folder holds no Hermes. Choose the one with Hermes's config.yaml in it.",
+    folderTaken:
+      "This folder belongs to a Novogent installed on this computer. Choose another folder.",
+    folderNoProgram:
+      "This folder holds a Hermes's agents, but not the program that runs them. Choose another folder, or go back and install Hermes.",
     stop: "Stop here",
     stopHint: "Install Hermes yourself, then run this again",
     missingQuestion: "This machine has no Hermes Novogent can use. Install it now?",
@@ -185,6 +194,7 @@ export const installer = {
     existingHint_one: "{{path}}; its {{count}} agent becomes a Bot",
     existingHint_other: "{{path}}; its {{count}} agents become Bots",
     existingNew: "{{path}}, created now",
+    folder: "In a Hermes in another folder",
     sharedGateway: "Your Hermes's gateway is running; Novogent uses it too.",
   },
   workspace: {

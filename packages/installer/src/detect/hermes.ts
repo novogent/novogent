@@ -17,8 +17,11 @@ import { compareVersions } from "./system";
 /** One `hermes` executable found on the machine. */
 export interface HermesCandidate {
   bin: string;
-  /** Where it was found: `HERMES_BIN`, `PATH`, the source installer's launcher, Windows's folder. */
-  source: "env" | "path" | "launcher" | "checkout" | "windows";
+  /**
+   * Where it was found: `HERMES_BIN`, an earlier installation's record, `PATH`, the source
+   * installer's launcher, Windows's folder, or the folder the person named.
+   */
+  source: "env" | "saved" | "path" | "launcher" | "checkout" | "windows" | "folder";
   version: string | null;
   channel: string | null;
   agentDir: string | null;
@@ -56,6 +59,8 @@ export interface HermesReport {
   desktopApp: string | null;
   /** A Hermes container running on this machine (the official image). */
   container: string | null;
+  /** A Hermes home inside a running Linux system on Windows (WSL), when Windows itself has no Hermes. */
+  wsl: string | null;
 }
 
 const defaultHermesHome = () =>
@@ -73,18 +78,53 @@ export function hermesHomeRoot(env: NodeJS.ProcessEnv = process.env): string | n
   return basename(dirname(home)) === "profiles" ? dirname(dirname(home)) : home;
 }
 
-function candidatePaths(env: NodeJS.ProcessEnv): Array<Pick<HermesCandidate, "bin" | "source">> {
+// `config.yaml` alone is a common name; Hermes keeps at least one of these beside it.
+const HOME_MARKS = ["state.db", "SOUL.md", "sessions", "hermes-agent"];
+
+/** Whether `path` is a folder Hermes keeps its agents in. */
+export const isHermesHome = (path: string): boolean =>
+  existsSync(join(path, "config.yaml")) && HOME_MARKS.some((mark) => existsSync(join(path, mark)));
+
+/**
+ * The Hermes home a person means by a folder: the folder itself, the home of the agent or of the
+ * program kept there, or the `.hermes` in it. Null when it holds no Hermes.
+ */
+export function hermesHomeIn(folder: string): string | null {
+  const picked = resolve(folder);
+  const homes = [hermesHomeRoot({ HERMES_HOME: picked }) ?? picked, join(picked, ".hermes")];
+  if (basename(picked) === "hermes-agent") homes.push(dirname(picked));
+  return homes.find(isHermesHome) ?? null;
+}
+
+/** The `hermes` that Hermes's installer put in `home`, or null when that home has none of its own. */
+export function programIn(home: string): string | null {
+  const agent = join(home, "hermes-agent");
+  const programs =
+    process.platform === "win32"
+      ? ["hermes.exe", "hermes.cmd"].flatMap((name) => [
+          join(agent, ".hermes", "bin", name),
+          join(home, "bin", name),
+        ])
+      : [join(agent, ".hermes", "bin", "hermes"), join(agent, "hermes")];
+  return programs.find((program) => existsSync(program)) ?? null;
+}
+
+function candidatePaths(
+  env: NodeJS.ProcessEnv,
+  saved: string | undefined,
+): Array<Pick<HermesCandidate, "bin" | "source">> {
   const found: Array<Pick<HermesCandidate, "bin" | "source">> = [];
   const add = (bin: string | null | undefined, source: HermesCandidate["source"]) => {
     if (bin && existsSync(bin)) found.push({ bin, source });
   };
   add(env.HERMES_BIN, "env");
+  add(saved, "saved");
   add(which("hermes"), "path");
   add(which("hermes-canary"), "path");
   add(join(homedir(), ".local", "bin", "hermes"), "launcher");
   // Hermes's installer puts its checkout in the home it installs for.
   const root = hermesHomeRoot(env);
-  if (root) add(join(root, "hermes-agent", "hermes"), "checkout");
+  if (root) add(programIn(root), "checkout");
   add(join(homedir(), ".hermes", "hermes-agent", "hermes"), "checkout");
   if (process.platform === "win32") {
     const base = join(env.LOCALAPPDATA ?? join(homedir(), "AppData", "Local"), "hermes", "bin");
@@ -124,7 +164,8 @@ export function installHome(bin: string): string | null {
   return existsSync(join(home, "config.yaml")) ? home : null;
 }
 
-async function probe(
+/** What the `hermes` at `path` can do, asked under the home it was installed for, else `envRoot`. */
+export async function probe(
   path: Pick<HermesCandidate, "bin" | "source">,
   envRoot: string | null,
 ): Promise<HermesCandidate> {
@@ -269,10 +310,43 @@ function desktopApp(): string | null {
   return paths.find((path) => existsSync(path)) ?? null;
 }
 
-/** Every Hermes on this machine, what each can do for Novogent, and the one to use. */
-export async function detectHermes(env: NodeJS.ProcessEnv = process.env): Promise<HermesReport> {
+const foldersIn = (path: string): string[] => {
+  try {
+    return readdirSync(path).map((name) => join(path, name));
+  } catch {
+    return [];
+  }
+};
+
+/** Looks only into Linux systems that already run: opening the files of a stopped one starts it. */
+async function hermesInWsl(): Promise<string | null> {
+  if (process.platform !== "win32") return null;
+  const result = await run("wsl.exe", ["--list", "--running", "--quiet"], {
+    env: { ...process.env, WSL_UTF8: "1" },
+    timeoutMs: 10_000,
+  });
+  if (!result.ok) return null;
+  // An older WSL ignores WSL_UTF8 and answers in UTF-16, which reads here as text with NULs.
+  const systems = result.stdout.replaceAll("\0", "").split(/\r?\n/);
+  for (const system of systems.map((name) => name.trim()).filter(Boolean)) {
+    const root = `\\\\wsl.localhost\\${system}`;
+    const people = [join(root, "root"), ...foldersIn(join(root, "home"))];
+    const home = people.map((person) => join(person, ".hermes")).find(isHermesHome);
+    if (home) return home;
+  }
+  return null;
+}
+
+/**
+ * Every Hermes on this machine, what each can do for Novogent, and the one to use. `saved` is the
+ * program an installation already runs on, which can sit in a folder nothing else leads to.
+ */
+export async function detectHermes(
+  env: NodeJS.ProcessEnv = process.env,
+  saved?: string,
+): Promise<HermesReport> {
   const probed = await Promise.all(
-    candidatePaths(env).map((path) => probe(path, hermesHomeRoot(env))),
+    candidatePaths(env, saved).map((path) => probe(path, hermesHomeRoot(env))),
   );
   // A launcher script and the checkout it starts are one install: the first found (PATH) stays.
   const installs = new Set<string>();
@@ -289,6 +363,7 @@ export async function detectHermes(env: NodeJS.ProcessEnv = process.env): Promis
     minVersion: HERMES_MIN_VERSION,
     desktopApp: desktopApp(),
     container: await runningContainer(),
+    wsl: candidates.length === 0 ? await hermesInWsl() : null,
   };
 }
 

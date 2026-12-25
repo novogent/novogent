@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
 
-import { hermesHomeRoot, installHome } from "./hermes.ts";
+import { hermesHomeIn, hermesHomeRoot, installHome, programIn } from "./hermes.ts";
 
 test("a Hermes installed under a home's hermes-agent runs under that home", (t) => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), "novogent-hermes-home-")));
@@ -20,6 +20,21 @@ test("a Hermes installed under a home's hermes-agent runs under that home", (t) 
   mkdirSync(join(elsewhere, ".."), { recursive: true });
   writeFileSync(elsewhere, "");
   assert.equal(installHome(elsewhere), null);
+});
+
+test("a picked folder leads to the Hermes home it belongs to, and an empty one to none", (t) => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "novogent-hermes-folder-")));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  assert.equal(hermesHomeIn(root), null);
+  writeFileSync(join(root, "config.yaml"), "");
+  assert.equal(hermesHomeIn(root), null, "another program's config.yaml is no Hermes");
+  const home = join(root, ".hermes");
+  mkdirSync(join(home, "profiles", "ada"), { recursive: true });
+  mkdirSync(join(home, "hermes-agent"));
+  writeFileSync(join(home, "config.yaml"), "");
+  for (const folder of [root, home, join(home, "profiles", "ada"), join(home, "hermes-agent")])
+    assert.equal(hermesHomeIn(folder), home);
+  assert.equal(programIn(home), null);
 });
 
 test("a named profile's HERMES_HOME names the root that holds every agent", () => {

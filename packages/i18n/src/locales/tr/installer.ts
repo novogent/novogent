@@ -120,6 +120,8 @@ export const installer: Catalog["installer"] = {
     root: "root olarak çalışıyor. Bot’lar için normal bir kullanıcı hesabı daha güvenlidir.",
     tools: "Bulunanlar: {{tools}}",
     hermesNone: "Bu makinede Hermes yok",
+    hermesWsl:
+      "Bu bilgisayardaki Linux’un (WSL) içinde bir Hermes kurulu: {{path}}. Novogent’e Windows’un kendisinde kurulu bir Hermes gerekir. Ajanlarını taşımak için Linux’ta hermes backup çalıştır, Windows’a Hermes kurulunca oluşan dosyayla orada hermes import çalıştır.",
     hermesBroken: "çalışmıyor: {{error}}",
     hermesMethod: "{{method}} ile {{dir}} klasörüne kurulmuş",
     hermesOld: "Novogent’in çalıştığı en eski Hermes olan {{min}} sürümünden eski",
@@ -149,6 +151,12 @@ export const installer: Catalog["installer"] = {
     oldQuestion: "Hermes {{version}}, {{min}} sürümünden eski. Ne yapılsın?",
     update: "Bu Hermes’i güncelle",
     install: "Resmi kurucusuyla yeni bir Hermes kur",
+    folder: "Başka bir klasörde",
+    folderQuestion: "Hermes’in hangi klasörde?",
+    folderEmpty: "Bu klasörde Hermes yok. İçinde Hermes’in config.yaml dosyası olan klasörü seç.",
+    folderTaken: "Bu klasör bu bilgisayarda kurulu bir Novogent’e ait. Başka bir klasör seç.",
+    folderNoProgram:
+      "Bu klasörde Hermes’in ajanları var ama onları çalıştıran program yok. Başka bir klasör seç ya da geri dönüp Hermes’i kur.",
     stop: "Burada dur",
     stopHint: "Hermes’i kendin kurup bunu yeniden çalıştır",
     missingQuestion: "Bu makinede Novogent’in kullanabileceği bir Hermes yok. Şimdi kurulsun mu?",
@@ -185,6 +193,7 @@ export const installer: Catalog["installer"] = {
     existingHint_one: "{{path}}; içindeki {{count}} ajan Bot olur",
     existingHint_other: "{{path}}; içindeki {{count}} ajan Bot olur",
     existingNew: "{{path}}, şimdi oluşturulur",
+    folder: "Başka bir klasördeki Hermes’te",
     sharedGateway: "Senin Hermes’inin gateway’i çalışıyor; Novogent de onu kullanır.",
   },
   workspace: {

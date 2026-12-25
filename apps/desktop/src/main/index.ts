@@ -2280,7 +2280,8 @@ function listen(): void {
       const sender = senderOf(event);
       if (sender.role !== "setup") return null;
       const picked = await dialog.showOpenDialog(sender.slot.window, {
-        properties: ["openDirectory", "createDirectory"],
+        // Hermes keeps its home in a hidden folder (`.hermes`).
+        properties: ["openDirectory", "createDirectory", "showHiddenFiles"],
         ...(typeof initial === "string" && initial ? { defaultPath: initial } : {}),
       });
       return picked.canceled ? null : (picked.filePaths[0] ?? null);
