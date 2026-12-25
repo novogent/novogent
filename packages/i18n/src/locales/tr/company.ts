@@ -414,6 +414,9 @@ export const company: Catalog["company"] = {
     recommended: "Önerilen",
     costOfWaiting: "Beklemenin bedeli",
     deadline: "{{when}} saatine kadar yanıt gelmezse “{{option}}” uygulanır.",
+    deadlineOpen:
+      "Lütfen {{when}} saatine kadar yanıtla. Yanıt gelmezse hiçbir seçenek uygulanmaz, soru açık kalır.",
+    deadlinePassed: "Yanıt süresi doldu ({{when}}). Hiçbir seçenek uygulanmadı, soru hâlâ açık.",
     answer: "Yanıtın",
     answerHint: "{{bot}} yanıtını alınca işe devam edebilir.",
     note: "{{bot}} için not (isteğe bağlı)",
@@ -461,6 +464,7 @@ export const company: Catalog["company"] = {
     },
     line: {
       until: "{{when}} saatine kadar",
+      overdue: "hâlâ açık, süresi doldu: {{when}}",
       youChose: "{{option}} seçeneğini seçtin",
       youWrote: "kendi cevabını yazdın",
       youReversed: "bir kararını geri aldın",

@@ -306,6 +306,9 @@ class CompanyTest(unittest.TestCase):
             {"title", "cost_of_waiting", "deadline_minutes"},
         )
         self.assertEqual(parameters["properties"]["options"]["minItems"], 2)
+        # Silence settles a question only where the Bot says it is about none of the others.
+        self.assertIn("none", parameters["properties"]["about"]["enum"])
+        self.assertIn("spending", parameters["properties"]["about"]["enum"])
         # The call an owner may allow reaches the server only through these two.
         self.assertEqual(parameters["properties"]["action"]["maxLength"], 100)
         self.assertEqual(parameters["properties"]["input"]["type"], "object")

@@ -107,3 +107,17 @@ test("an ordinary reply and a budget without one Bot are nothing to call about",
   assert.equal(callFor(budget({ event: "warned" })), null);
   assert.equal(callFor(budget({}))?.reason, "stopped");
 });
+
+test("a decision rings when it is asked, and its reminder never does", () => {
+  const decision: NoteFact = {
+    kind: "decision",
+    botId: "b",
+    botName: "Ada",
+    decisionId: "d1",
+    title: "Renew?",
+    recommendation: null,
+    actions: [],
+  };
+  assert.equal(callFor(decision)?.reason, "waiting");
+  assert.equal(callFor({ ...decision, reminder: { silence: null } }), null);
+});

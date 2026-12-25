@@ -117,7 +117,8 @@ ESCALATE = {
         "and do not wait for the answer in this turn. The people answer from a notification or in "
         "Novogent, and the answer arrives later as a message in your Bot Chat (and as a comment on "
         "the card, when the work is a Kanban card). If nobody answers by the deadline, your silence "
-        "default applies and you are told the same way. Check find_precedent first: a similar case "
+        "default applies and you are told the same way, but only for a decision about 'none'. Any "
+        "other stays open until a person answers, and until then you act on none of its options. Check find_precedent first: a similar case "
         "a person already decided is decided and recorded, not escalated."
     ),
     "parameters": {
@@ -149,11 +150,31 @@ ESCALATE = {
                 "description": "What waiting for the answer costs: money, time, a missed chance.",
                 "maxLength": 500,
             },
+            "about": {
+                "type": "string",
+                "enum": [
+                    "spending",
+                    "sending",
+                    "deleting",
+                    "access",
+                    "legal",
+                    "account-health",
+                    "goal-conflict",
+                    "other",
+                    "none",
+                ],
+                "description": (
+                    "What the decision is about: money, a message to somebody outside, something "
+                    "deleted, access given to anyone, a legal matter, the standing of an account, "
+                    "two goals that conflict, or other. Say 'none' only when no option does any of "
+                    "these and each can be taken back."
+                ),
+            },
             "silence_default": {
                 "type": "string",
                 "description": (
-                    "The option that applies if nobody answers by the deadline, written exactly as "
-                    "one of the options. When waiting is the safe course, make waiting one of the "
+                    "Only with about 'none', and needed there: the option that applies if nobody "
+                    "answers by the deadline, written exactly as one of the options. When waiting is the safe course, make waiting one of the "
                     "options and name it here."
                 ),
             },

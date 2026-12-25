@@ -97,12 +97,41 @@ import { answerRuleIn, ruleDesk, type RuleEffects } from "./rules";
 import type { Actor, Tx } from "@novogent/db/audit";
 
 // Decisions and escalations (ADR-024): a Bot's escalation waits for a person without a timeout,
-// an answer from a notification, the Decisions screen or the chat reaches the Bot's work, and an
-// escalation nobody answers takes its silence default at its deadline, also across a restart.
+// an answer from a notification, the Decisions screen or the chat reaches the Bot's work. One nobody
+// answers takes its silence default at its deadline, also across a restart, but only where that
+// option cannot spend, send, delete or give access; every other one stays open past its deadline.
 
 type Row = typeof decision.$inferSelect;
 /** What an answer writes on its decision. */
 type Settling = Pick<typeof decision.$inferInsert, "choice" | "note" | "data" | "deliveredAt">;
+
+/** What an escalation is about: the closed list's lines and what may not happen unanswered. */
+const ESCALATION_ABOUT = [
+  "spending",
+  "sending",
+  "deleting",
+  "access",
+  "legal",
+  "account-health",
+  "goal-conflict",
+  "other",
+  "none",
+] as const;
+
+const costs = (amount: { value: number } | null | undefined) => (amount?.value ?? 0) > 0;
+
+/**
+ * Whether nobody's answer may stand for one. It reads the facts recorded with the question and never
+ * the options' words, and a question that does not say what it is about stays open.
+ */
+const silenceMay = (facts: {
+  about?: string | undefined;
+  /** The sums the question and a permission it asks for name. */
+  sums: readonly ({ value: number } | null | undefined)[];
+  forOwner: boolean;
+  outside: boolean;
+}): boolean =>
+  facts.about === "none" && !facts.sums.some(costs) && !facts.forOwner && !facts.outside;
 
 /** The escalation a Bot sends with the `escalate` tool; options are named by their own words. */
 export const escalationArgs = z
@@ -113,6 +142,9 @@ export const escalationArgs = z
     options: z.array(z.string().trim().min(1).max(120)).min(2).max(6).optional(),
     recommendation: z.string().trim().min(1).max(120).optional(),
     cost_of_waiting: z.string().trim().min(1).max(500),
+    /** Left out, the question counts as one silence may not settle. */
+    about: z.enum(ESCALATION_ABOUT).optional(),
+    /** Needed where silence may settle the question, and applied nowhere else. */
     silence_default: z.string().trim().min(1).max(120).optional(),
     deadline_minutes: z
       .number()
@@ -144,8 +176,17 @@ export const escalationArgs = z
         ctx.addIssue({ code: "custom", path: ["options"], message: "name at least two options" });
       if (new Set(labels).size !== labels.length)
         ctx.addIssue({ code: "custom", path: ["options"], message: "two options say the same" });
+      const silence = silenceMay({
+        about: args.about,
+        sums: [args.amount, args.from_now_on?.each],
+        forOwner: Boolean(args.for_owner || args.from_now_on?.actions.length),
+        outside: false,
+      });
       for (const key of ["recommendation", "silence_default"] as const)
-        if (optionIndex(options, args[key] ?? "") < 0)
+        if (
+          (key === "recommendation" || silence || args[key]) &&
+          optionIndex(options, args[key] ?? "") < 0
+        )
           ctx.addIssue({ code: "custom", path: [key], message: "must be one of the options" });
     }
     if (args.input && !args.action)
@@ -327,6 +368,22 @@ export const forOwner = (row: { data?: unknown }): boolean =>
   typeof row.data === "object" && row.data !== null && "forOwner" in row.data
     ? row.data.forOwner === true
     : false;
+/**
+ * The option an unanswered escalation takes at its deadline; null where it stays open. An owner's
+ * action always has one, since Novogent's own default there is not to allow it.
+ */
+export function silenceOf(row: Pick<Row, "silenceDefault" | "amount" | "data">): string | null {
+  if (ownerActionOf(row)) return row.silenceDefault;
+  const about = row.data?.about;
+  return silenceMay({
+    about: typeof about === "string" ? about : undefined,
+    sums: [row.amount, lastingOf(row)?.each],
+    forOwner: forOwner(row),
+    outside: row.data?.outside === true,
+  })
+    ? row.silenceDefault
+    : null;
+}
 /** Only an answered escalation or a Bot's own decision can be reversed. */
 export class NotReversible extends Error {
   override name = "NotReversible";
@@ -532,7 +589,7 @@ async function viewsOf(db: Reader, rows: Row[]): Promise<DecisionView[]> {
     recommendation: row.recommendation,
     costOfWaiting: row.costOfWaiting,
     amount: row.amount ?? null,
-    silenceDefault: row.silenceDefault,
+    silenceDefault: silenceOf(row),
     deadline: row.deadline?.getTime() ?? null,
     data: row.data ?? null,
     choice: row.choice,
@@ -1121,7 +1178,13 @@ function cardText(
 
 // ── The desk ────────────────────────────────────────────────────────────────
 
-type Origin = { topic?: string | null; sourceEvent?: string; forUser?: string | null };
+type Origin = {
+  topic?: string | null;
+  sourceEvent?: string;
+  forUser?: string | null;
+  /** Somebody outside may have written the words this work follows, so silence decides nothing. */
+  outside?: boolean;
+};
 type CardCall = (action: BoardAction) => Promise<BoardResult>;
 
 export interface DeskHermes {
@@ -1319,6 +1382,12 @@ function endedSince(detail: kanban.CardDetail | null, since: Date): boolean {
 /** When a rule that waits is first brought up again, and how often after that. */
 const RULE_REMIND_MS = 24 * 60 * 60_000;
 const RULE_REMIND_AGAIN_MS = 3 * RULE_REMIND_MS;
+/** The most an escalation's one reminder comes before its deadline: a quarter of its time, or this. */
+const REMIND_BEFORE_MS = 24 * 60 * 60_000;
+/** When whoever answers an escalation is reminded; null for one without a deadline. */
+const remindAt = ({ deadline, createdAt }: Pick<Row, "deadline" | "createdAt">): number | null =>
+  deadline &&
+  deadline.getTime() - Math.min(REMIND_BEFORE_MS, (deadline.getTime() - createdAt.getTime()) / 4);
 /** Timers hold at most this long; a later deadline is looked at again when it fires. */
 const MAX_TIMER_MS = 2 ** 31 - 1;
 const SWEEP_MS = 60_000;
@@ -1377,6 +1446,7 @@ export class DecisionDesk extends CompanyDesk {
     await this.settleDue();
     this.closeLater();
     await this.remindOfRules();
+    await this.remindOfDeadlines();
     const owed = await this.db
       .select()
       .from(decision)
@@ -1463,20 +1533,22 @@ export class DecisionDesk extends CompanyDesk {
       recommendation: action ? null : pick(args.recommendation),
       costOfWaiting: args.cost_of_waiting,
       amount: args.amount ?? null,
-      silenceDefault: action ? DECLINE : pick(args.silence_default),
       deadline,
-      ...(ownersOnly || lasting
-        ? {
-            data: {
-              ...(ownersOnly ? { forOwner: true } : {}),
-              ...(action ? { action } : {}),
-              ...(lasting ? { lasting } : {}),
-            },
-          }
-        : {}),
+      data: {
+        ...(args.about ? { about: args.about } : {}),
+        ...(args.outside ? { outside: true } : {}),
+        ...(ownersOnly ? { forOwner: true } : {}),
+        ...(action ? { action } : {}),
+        ...(lasting ? { lasting } : {}),
+      },
       status: "pending",
       createdAt: new Date(now),
     };
+    row.silenceDefault = silenceOf({
+      silenceDefault: action ? DECLINE : pick(args.silence_default),
+      amount: row.amount ?? null,
+      data: row.data ?? null,
+    });
     const receipt = await this.saveEvent(row);
     if (!receipt.fresh) return { id: receipt.id, recorded: true };
     const parked = args.card_id
@@ -1485,7 +1557,7 @@ export class DecisionDesk extends CompanyDesk {
     this.changed();
     void this.schedule();
     void this.tell(row.id);
-    const fallback = labelOf(row as Row, row.silenceDefault ?? null);
+    const fallback = row.silenceDefault ? labelOf(row as Row, row.silenceDefault) : null;
     return {
       id: row.id,
       waiting: true,
@@ -1493,7 +1565,11 @@ export class DecisionDesk extends CompanyDesk {
       message: [
         action
           ? `Recorded for the owners. They read the call ${action.name} with its whole input and allow it or not, in Novogent's words instead of your options. If one allows it by ${deadline.toISOString()}, Novogent makes exactly that call once and tells you what it answered; do not make it yourself.${checked?.standing ? " An owner may also allow you this action from now on, and the answer then says so." : ""}`
-          : `Recorded as a decision for ${ownersOnly ? "an owner" : "a person"}. They answer by ${deadline.toISOString()}; if nobody does, "${fallback ?? ""}" applies.`,
+          : `Recorded as a decision for ${ownersOnly ? "an owner" : "a person"}. They are asked to answer by ${deadline.toISOString()}. ${
+              fallback
+                ? `If nobody does, "${fallback}" applies.`
+                : "If nobody does, no option applies and the question stays open until somebody answers: act on none of them before that."
+            }`,
         lasting
           ? "They may also leave this kind of decision to you from now on; the answer says so when they do. Until then, escalate each one."
           : "",
@@ -1952,7 +2028,10 @@ export class DecisionDesk extends CompanyDesk {
     return settled.flatMap(({ data }) => (typeof data?.site === "string" ? [data.site] : []));
   }
 
-  /** Parks the escalation's card until its answer; the deadline bounds the wait. */
+  /**
+   * Parks the escalation's card until its answer. The deadline bounds the wait only where silence may
+   * settle the question.
+   */
   private async park(
     botId: string,
     cardId: string,
@@ -2157,6 +2236,54 @@ export class DecisionDesk extends CompanyDesk {
     }
   }
 
+  /**
+   * Reminds whoever answers an escalation once, while there is still time before its deadline. The
+   * notifier sends it as any other note: without a sound in the person's quiet hours.
+   */
+  private async remindOfDeadlines(): Promise<void> {
+    let notifier;
+    try {
+      notifier = notifierFor(this.db);
+    } catch {
+      return;
+    }
+    const now = this.now();
+    const waiting = await this.db
+      .select()
+      .from(decision)
+      .where(
+        and(
+          eq(decision.status, "pending"),
+          eq(decision.kind, "escalation"),
+          isNull(decision.remindedAt),
+          gt(decision.deadline, new Date(now)),
+        ),
+      );
+    for (const row of waiting) {
+      const at = remindAt(row);
+      if (at === null || at > now) continue;
+      // Marked first: a reminder lost to a restart is better than one sent twice.
+      const marked = await this.db
+        .update(decision)
+        .set({ remindedAt: new Date(now) })
+        .where(
+          and(eq(decision.id, row.id), eq(decision.status, "pending"), isNull(decision.remindedAt)),
+        )
+        .returning({ id: decision.id });
+      const view = marked.length > 0 ? await readDecision(this.db, row.id) : null;
+      if (!view?.bot) continue;
+      await notifier.hear({
+        kind: "note",
+        eventId: `decision-reminder:${row.id}`,
+        fact: {
+          ...(await this.waitingFact(view, view.bot)),
+          // An owner's action has Novogent's own words, which read in the server's language only.
+          reminder: { silence: ownerActionOf(view) ? null : labelOf(view, view.silenceDefault) },
+        },
+      });
+    }
+  }
+
   /** Tells everyone whose change of a rule an owner or lead answered what became of it. */
   private async tellAskers(id: string): Promise<void> {
     let notifier;
@@ -2281,10 +2408,10 @@ export class DecisionDesk extends CompanyDesk {
     return view;
   }
 
-  /** Applies the silence default of every escalation whose deadline passed. */
+  /** Applies the silence default of every escalation whose deadline passed, where it has one. */
   private async settleDue(): Promise<void> {
     const due = await this.db
-      .select({ id: decision.id })
+      .select()
       .from(decision)
       .where(
         and(
@@ -2293,12 +2420,15 @@ export class DecisionDesk extends CompanyDesk {
           lte(decision.deadline, new Date(this.now())),
         ),
       );
-    for (const { id } of due) {
+    for (const row of due) {
+      const { id } = row;
+      const choice = silenceOf(row);
+      if (choice === null) continue;
       const changed = await this.db
         .update(decision)
         .set({
           status: "settled",
-          choice: sql`${decision.silenceDefault}`,
+          choice,
           settledByKind: "system",
           settledBy: null,
           settledAt: new Date(this.now()),
@@ -2381,27 +2511,71 @@ export class DecisionDesk extends CompanyDesk {
     this.deliverLater(id);
   }
 
-  /** Times the next deadline; a sweep each minute catches anything a timer missed. */
+  /** Times the next deadline or reminder; a sweep each minute catches anything a timer missed. */
   private async schedule(): Promise<void> {
     if (this.stopped) return;
-    const [next] = await this.db
-      .select({ deadline: decision.deadline })
+    const waiting = await this.db
+      .select()
       .from(decision)
-      .where(and(eq(decision.status, "pending"), eq(decision.kind, "escalation")))
-      .orderBy(asc(decision.deadline))
-      .limit(1);
+      .where(and(eq(decision.status, "pending"), eq(decision.kind, "escalation")));
+    const now = this.now();
+    const moments = waiting.flatMap((row) => {
+      const remind = row.remindedAt ? null : remindAt(row);
+      return [
+        // A question that stays open has nothing to time once its deadline passed.
+        ...(row.deadline && silenceOf(row) !== null ? [row.deadline.getTime()] : []),
+        ...(remind !== null && remind > now ? [remind] : []),
+      ];
+    });
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
-    if (!next?.deadline || this.stopped) return;
-    const wait = Math.min(Math.max(next.deadline.getTime() - this.now(), 0), MAX_TIMER_MS);
+    if (moments.length === 0 || this.stopped) return;
+    const next = moments.reduce((first, at) => Math.min(first, at));
+    const wait = Math.min(Math.max(next - now, 0), MAX_TIMER_MS);
     this.timer = setTimeout(() => {
       this.timer = null;
-      void this.settleDue().then(() => this.schedule());
+      void this.settleDue()
+        .then(() => this.remindOfDeadlines())
+        .then(() => this.schedule());
     }, wait);
     this.timer.unref?.();
   }
 
   // ── Telling people ────────────────────────────────────────────────────────
+
+  /** Whom a decision's note is about and for, whatever it says. */
+  private async noteAbout(view: OwnedDecision, bot: string) {
+    const hub = await this.hermes().catch(() => null);
+    return {
+      ...(view.forUser ? { forUser: view.forUser } : {}),
+      ...(view.cardId ? { onCard: true as const } : {}),
+      botId: bot,
+      botName: (await hub?.botName(bot).catch(() => null)) || bot,
+      decisionId: view.id,
+    };
+  }
+
+  /** The note of an escalation or a draft that waits, with the answers it offers. */
+  private async waitingFact(view: OwnedDecision, bot: string) {
+    // A permission that lasts is given only where the whole message shows.
+    const options = view.options.filter((option) => option.id !== FROM_NOW_ON);
+    const recommended = options.find((option) => option.id === view.recommendation);
+    const other = options.find((option) => option.id !== recommended?.id);
+    return {
+      kind: "decision" as const,
+      ...(await this.noteAbout(view, bot)),
+      title: view.title ?? "",
+      recommendation: recommended?.label ?? null,
+      // A draft has no recommendation: its notice offers Send and Cancel. An owner's action offers
+      // nothing there, since the notice does not show the call.
+      actions: ownerActionOf(view)
+        ? []
+        : recommended
+          ? [recommended, other].filter((option) => option !== undefined)
+          : options.slice(0, 2),
+      ...(forOwner(view) ? { forOwner: true as const } : {}),
+    };
+  }
 
   private async tell(id: string): Promise<void> {
     let notifier;
@@ -2445,22 +2619,13 @@ export class DecisionDesk extends CompanyDesk {
       return;
     }
     if (!view?.bot) return;
-    const about = {
-      ...(view.forUser ? { forUser: view.forUser } : {}),
-      ...(view.cardId ? { onCard: true as const } : {}),
-    };
-    const hub = await this.hermes().catch(() => null);
-    const name = (await hub?.botName(view.bot).catch(() => null)) || view.bot;
     if (view.kind === "review") {
       await notifier.hear({
         kind: "ask",
         key: `decision:${id}`,
         fact: {
           kind: "review",
-          ...about,
-          botId: view.bot,
-          botName: name,
-          decisionId: id,
+          ...(await this.noteAbout(view, view.bot)),
           title: view.title ?? "",
         },
       });
@@ -2472,39 +2637,16 @@ export class DecisionDesk extends CompanyDesk {
         key: `decision:${id}`,
         fact: {
           kind: "takeover",
-          ...about,
-          botId: view.bot,
-          botName: name,
-          decisionId: id,
+          ...(await this.noteAbout(view, view.bot)),
           step: view.title ?? "",
         },
       });
       return;
     }
-    // A permission that lasts is given only where the whole message shows.
-    const options = view.options.filter((option) => option.id !== FROM_NOW_ON);
-    const recommended = options.find((option) => option.id === view.recommendation);
-    const other = options.find((option) => option.id !== recommended?.id);
     await notifier.hear({
       kind: "ask",
       key: `decision:${id}`,
-      fact: {
-        kind: "decision",
-        ...about,
-        botId: view.bot,
-        botName: name,
-        decisionId: id,
-        title: view.title ?? "",
-        recommendation: recommended?.label ?? null,
-        // A draft has no recommendation: its notice offers Send and Cancel. An owner's action offers
-        // nothing there, since the notice does not show the call.
-        actions: ownerActionOf(view)
-          ? []
-          : recommended
-            ? [recommended, other].filter((option) => option !== undefined)
-            : options.slice(0, 2),
-        ...(forOwner(view) ? { forOwner: true as const } : {}),
-      },
+      fact: await this.waitingFact(view, view.bot),
     });
   }
 

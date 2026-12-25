@@ -106,6 +106,10 @@ export function callFor(fact: NoteFact): { reason: "waiting" | "stopped"; why: C
         },
       };
     case "decision":
+      // Its first note already rang, and a reminder is only a note.
+      return fact.reminder
+        ? null
+        : { reason: "waiting", why: { kind: "decision", title: fact.title } };
     case "review":
       return { reason: "waiting", why: { kind: fact.kind, title: fact.title } };
     case "takeover":

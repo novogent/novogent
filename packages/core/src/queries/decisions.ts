@@ -272,9 +272,11 @@ export function useDecisionText({ botName, me }: { botName: NameOfBot; me: strin
     const when = (at: number) => words.time(at, Date.now());
     /** When a waiting decision is due, or how long it has waited when it has no deadline. */
     const due = (view: Pick<DecisionView, "deadline" | "createdAt">): string =>
-      view.deadline !== null
-        ? t("company.decisions.line.until", { when: soon(view.deadline) })
-        : when(view.createdAt);
+      view.deadline === null
+        ? when(view.createdAt)
+        : view.deadline > Date.now()
+          ? t("company.decisions.line.until", { when: soon(view.deadline) })
+          : t("company.decisions.line.overdue", { when: when(view.deadline) });
     /**
      * A list row's line under the title: the Bot, then when a waiting decision is due or what
      * settled it and when, in the second person where the signed-in person did it.
@@ -401,18 +403,27 @@ export function useDecisionText({ botName, me }: { botName: NameOfBot; me: strin
         when: settled,
       });
     };
+    /** What follows from no answer by the deadline; null for a decision without one. */
+    const deadline = (view: DecisionView): string | null => {
+      if (view.deadline === null) return null;
+      const by = { when: at(view.deadline) };
+      const silence = option(view, view.silenceDefault);
+      if (silence !== null) return t("company.decisions.deadline", { ...by, option: silence });
+      return t(
+        view.deadline > Date.now()
+          ? "company.decisions.deadlineOpen"
+          : "company.decisions.deadlinePassed",
+        by,
+      );
+    };
     /** What follows from the answer, or from none by the deadline. */
     const hint = (view: DecisionView, bot: string): string =>
-      view.deadline !== null
-        ? t("company.decisions.deadline", {
-            when: at(view.deadline),
-            option: option(view, view.silenceDefault) ?? "",
+      deadline(view) ??
+      (view.kind === "rule"
+        ? t(ruleChange(view)?.proposed ? "rules.decision.proposedHint" : "rules.decision.hint", {
+            name: bot,
           })
-        : view.kind === "rule"
-          ? t(ruleChange(view)?.proposed ? "rules.decision.proposedHint" : "rules.decision.hint", {
-              name: bot,
-            })
-          : t("company.decisions.answerHint", { bot });
+        : t("company.decisions.answerHint", { bot }));
     /** What waiting costs, the work the decision belongs to and the person's note, as they exist. */
     const facts = (view: DecisionView): { key: string; label: string; text: string }[] =>
       [
@@ -482,6 +493,7 @@ export function useDecisionText({ botName, me }: { botName: NameOfBot; me: strin
       botName,
       when,
       due,
+      deadline,
       amount,
       by,
       pill,

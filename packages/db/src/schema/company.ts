@@ -172,7 +172,7 @@ export const decision = sqliteTable(
      * for a settled answer still to deliver, which the server delivers again after a restart.
      */
     deliveredAt: integer("delivered_at", { mode: "timestamp_ms" }),
-    /** When whoever answers was last reminded that it waits; only a `rule` has reminders. */
+    /** When whoever answers was last reminded that it waits; a `rule` and an `escalation`. */
     remindedAt: integer("reminded_at", { mode: "timestamp_ms" }),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).default(now).notNull(),
   },

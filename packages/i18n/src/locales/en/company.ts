@@ -415,6 +415,10 @@ export const company = {
     recommended: "Recommended",
     costOfWaiting: "What waiting costs",
     deadline: "If nobody answers by {{when}}, “{{option}}” applies.",
+    deadlineOpen:
+      "Please answer by {{when}}. Without an answer nothing is chosen, and the question stays open.",
+    deadlinePassed:
+      "The time to answer ended {{when}}. Nothing was chosen, and the question is still open.",
     answer: "Your answer",
     answerHint: "{{bot}} can continue after receiving your answer.",
     note: "Note for {{bot}} (optional)",
@@ -462,6 +466,7 @@ export const company = {
     },
     line: {
       until: "until {{when}}",
+      overdue: "still open, was due {{when}}",
       youChose: "you chose {{option}}",
       youWrote: "you wrote your own answer",
       youReversed: "you reversed its decision",

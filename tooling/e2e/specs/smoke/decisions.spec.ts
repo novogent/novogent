@@ -19,7 +19,8 @@ import { expect, test } from "../../src/test.ts";
 
 // Decisions and escalations (ADR-024) on the development Hermes with the fake model. A spec Bot
 // escalates through Novogent's Hermes plugin; the person answers in the chat, on the Decisions
-// screen and from a notification button, and nobody answers one so its silence default applies.
+// screen and from a notification button, and nobody answers one so its silence default applies, or
+// so it stays open where it would spend.
 // Each answer reaches the Bot's chat as a turn and a linked Kanban card as a comment and a move
 // back to ready. Cards are made unassigned on the development board, so no worker takes them.
 // Elements are found by id, name, value and data attributes, never by translated text.
@@ -584,6 +585,8 @@ test("an escalation nobody answers takes its silence default at its deadline and
   stack,
   capture,
 }, info) => {
+  // Two deadlines of a minute pass, and each is applied by a sweep.
+  test.setTimeout(600_000);
   const { cookies } = await owner.session();
   const title = `Wait it out ${tag}?`;
   await rpc(
@@ -609,6 +612,29 @@ test("an escalation nobody answers takes its silence default at its deadline and
   await capture("decision-silence", (each) => openDecision(each, id));
   await openChat(page);
   await expect(madeLine(page, id)).toBeVisible({ timeout: 60_000 });
+  // One that spends takes no default: past its deadline it still waits, and says so.
+  const paid = `Pay for it ${tag}?`;
+  await rpc(
+    stack,
+    "bots/send",
+    { botId: testBotId, text: `[[scenario: escalate ${paid}|1|||||4500 TRY]]` },
+    cookies,
+  );
+  const open = await decisionTitled(stack, cookies, paid);
+  await openDecision(page, open.id);
+  const line = page.locator('[data-note="deadline"]');
+  await expect(line).toContainText("the question stays open");
+  await expect
+    .poll(
+      async () => {
+        await openDecision(page, open.id);
+        return line.textContent();
+      },
+      { timeout: 150_000, message: "the deadline passes and nothing is chosen" },
+    )
+    .toContain("Nothing was chosen");
+  expect((await decisionNow(stack, cookies, open.id)).status).toBe("pending");
+  await capture("decision-still-open", (each) => openDecision(each, open.id));
   unreached(
     info,
     "silence-after-restart",

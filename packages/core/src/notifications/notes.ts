@@ -53,6 +53,10 @@ export type NoteKey =
   | "notifications.note.decisionTitle"
   | "notifications.note.decision"
   | "notifications.note.decisionHidden"
+  | "notifications.note.decisionReminderTitle"
+  | "notifications.note.decisionReminder"
+  | "notifications.note.decisionReminderSilence"
+  | "notifications.note.decisionReminderHidden"
   | "notifications.note.takeover"
   | "notifications.note.takeoverHidden"
   | "notifications.note.review"
@@ -272,19 +276,34 @@ export function noteText(
       return body ? { title: clip(oneLine(fact.routine), NOTE_TITLE_MAX), body } : null;
     }
     case "decision": {
+      const { reminder } = fact;
       const title = clip(
-        t("notifications.note.decisionTitle", { bot: oneLine(fact.botName) }),
+        t(`notifications.note.${reminder ? "decisionReminderTitle" : "decisionTitle"}`, {
+          bot: oneLine(fact.botName),
+        }),
         NOTE_TITLE_MAX,
       );
       // An option's words are the decision's content, so hidden content keeps them off the note too.
-      if (hideContent) return { title, body: t("notifications.note.decisionHidden") };
+      if (hideContent)
+        return {
+          title,
+          body: t(`notifications.note.${reminder ? "decisionReminderHidden" : "decisionHidden"}`),
+        };
+      const asked = oneLine(fact.title);
       return {
         title,
         body: clip(
-          t("notifications.note.decision", {
-            title: oneLine(fact.title),
-            option: oneLine(fact.recommendation ?? ""),
-          }),
+          !reminder
+            ? t("notifications.note.decision", {
+                title: asked,
+                option: oneLine(fact.recommendation ?? ""),
+              })
+            : reminder.silence === null
+              ? t("notifications.note.decisionReminder", { title: asked })
+              : t("notifications.note.decisionReminderSilence", {
+                  title: asked,
+                  option: oneLine(reminder.silence),
+                }),
         ),
         actions: fact.actions.map((action) => ({
           id: action.id,

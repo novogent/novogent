@@ -321,6 +321,8 @@ export type NoteFact =
       actions: { id: string; label: string }[];
       /** Only the installation's owner answers it, so only the owner is told. */
       forOwner?: true;
+      /** The one reminder before its deadline, with the option silence takes, or null for none. */
+      reminder?: { silence: string | null };
     })
   /** The Bot asks a person to approve, change or skip each option of a review titled `title`. */
   | (About & {

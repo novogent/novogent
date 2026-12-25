@@ -45,6 +45,10 @@ const ENGLISH: Record<NoteKey, string> = {
   "notifications.note.decisionTitle": "{{bot}} needs your decision",
   "notifications.note.decision": "{{title}} · Recommends: {{option}}",
   "notifications.note.decisionHidden": "Waiting for your answer",
+  "notifications.note.decisionReminderTitle": "{{bot}} still needs your decision",
+  "notifications.note.decisionReminder": "{{title}} · Nothing happens without your answer",
+  "notifications.note.decisionReminderSilence": "{{title}} · Without your answer soon: {{option}}",
+  "notifications.note.decisionReminderHidden": "The time to answer is nearly over",
   "notifications.note.takeover": "Needs you on its computer: {{step}}",
   "notifications.note.takeoverHidden": "Needs you on its computer",
   "notifications.note.review": "Wants your review: {{title}}",
@@ -474,6 +478,19 @@ test("a decision's note names the Bot, the question and its recommendation, with
   assert.deepEqual(noteText(fact, t, hidden), {
     title: "Ada needs your decision",
     body: "Waiting for your answer",
+  });
+  const reminded = (silence: string | null) => ({ ...fact, reminder: { silence } });
+  assert.equal(
+    noteText(reminded(null), t, shown)?.body,
+    "Renew the hosting plan? · Nothing happens without your answer",
+  );
+  assert.equal(
+    noteText(reminded("Move to a cheaper host"), t, shown)?.body,
+    "Renew the hosting plan? · Without your answer soon: Move to a cheaper host",
+  );
+  assert.deepEqual(noteText(reminded("Move to a cheaper host"), t, hidden), {
+    title: "Ada still needs your decision",
+    body: "The time to answer is nearly over",
   });
 });
 

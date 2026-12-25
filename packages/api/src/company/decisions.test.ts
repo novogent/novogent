@@ -134,6 +134,7 @@ const ESCALATION: EscalationArgs = {
   options: ["Renew for a year", "Move to a cheaper host"],
   recommendation: "Renew for a year",
   cost_of_waiting: "The site goes down when the plan ends.",
+  about: "none",
   silence_default: "2",
   deadline_minutes: 30,
 };
@@ -162,6 +163,13 @@ test("an escalation without options or a silence default is refused, naming the 
   ]);
   assert.deepEqual(missing({ ...ESCALATION, recommendation: "Something else" }), [
     "recommendation",
+  ]);
+  // Silence settles none of these, so they name no option for it; a wrong one is still refused.
+  assert.deepEqual(missing({ ...noSilence, about: "sending" }), []);
+  assert.deepEqual(missing({ ...noSilence, about: undefined }), []);
+  assert.deepEqual(missing({ ...noSilence, amount: { value: 1, currency: "EUR" } }), []);
+  assert.deepEqual(missing({ ...ESCALATION, about: "access", silence_default: "Wait" }), [
+    "silence_default",
   ]);
 });
 
@@ -446,6 +454,89 @@ test("an escalation nobody answers takes its silence default at the deadline, al
     /Nobody answered your escalation "Renew the hosting plan\?" by its deadline, so your silence default applies: "Move to a cheaper host"\./,
   );
   assert.ok((await rowOf(String(id))).deliveredAt);
+});
+
+test("silence chooses nothing where an option may spend, send, delete or give access", async () => {
+  const now = { at: Date.UTC(2026, 11, 1, 9) };
+  const { hermes, turns, cards } = fakeHermes();
+  const theDesk = desk(hermes, now);
+  const { about: _about, ...unsaid } = ESCALATION;
+  const amount = { value: 4500, currency: "TRY" };
+  const open = [
+    { ...ESCALATION, amount },
+    { ...ESCALATION, about: "sending" as const },
+    { ...ESCALATION, for_owner: true },
+    { ...ESCALATION, outside: true },
+    { ...unsaid, card_id: "card-7" },
+  ];
+  const ids: string[] = [];
+  for (const args of open) {
+    const answer = await theDesk.escalate("ada", args);
+    assert.match(String(answer.message), /the question stays open until somebody answers/);
+    ids.push(String(answer.id));
+  }
+  // A default written on the row without what the question is about is not applied either.
+  await store.db
+    .update(decision)
+    .set({ silenceDefault: "2" })
+    .where(eq(decision.id, ids[0] ?? ""));
+  now.at += 31 * 60_000;
+  await theDesk.catchUp();
+  await theDesk.idle();
+  for (const id of ids) {
+    const view = await readDecision(store.db, id);
+    assert.deepEqual([view?.status, view?.silenceDefault], ["pending", null]);
+  }
+  assert.equal(turns.length, 0);
+  assert.equal(cards.get("card-7"), "scheduled", "its work waits for the answer");
+
+  await theDesk.answer({ kind: "person", id: "u1" }, { id: ids[1] ?? "", choice: "1" });
+  await theDesk.idle();
+  theDesk.stop();
+  assert.equal((await rowOf(ids[1] ?? "")).choice, "1", "a late answer still counts");
+});
+
+test("whoever answers is reminded once before the deadline, also across a restart", async () => {
+  const now = { at: Date.UTC(2026, 11, 1, 9) };
+  const { hermes } = fakeHermes();
+  const heard: { eventId?: string; reminder?: { silence: string | null } }[] = [];
+  const notifier = startNotifications({
+    db: store.db,
+    compose: () => null,
+    log: () => undefined,
+  } as unknown as Parameters<typeof startNotifications>[0]);
+  notifier.hear = async (moment) => {
+    if (moment.kind === "note" && moment.fact.kind === "decision")
+      heard.push({ eventId: moment.eventId, reminder: moment.fact.reminder });
+  };
+  try {
+    const first = desk(hermes, now);
+    const open = await first.escalate("ada", { ...ESCALATION, about: "spending" });
+    const closing = await first.escalate("ada", ESCALATION);
+    const answered = await first.escalate("ada", ESCALATION);
+    await first.answer({ kind: "person", id: "u1" }, { id: String(answered.id), choice: "1" });
+    now.at += 20 * 60_000;
+    await first.catchUp();
+    assert.deepEqual(heard, [], "a quarter of the time is not left yet");
+    now.at += 5 * 60_000;
+    await first.catchUp();
+    await first.idle();
+    first.stop();
+    const again = desk(hermes, now);
+    await again.start();
+    await again.idle();
+    again.stop();
+    assert.equal(heard.length, 2, "one each, and none for the answered one");
+    assert.deepEqual(
+      new Map(heard.map(({ eventId, reminder }) => [eventId, reminder?.silence])),
+      new Map([
+        [`decision-reminder:${String(open.id)}`, null],
+        [`decision-reminder:${String(closing.id)}`, "Move to a cheaper host"],
+      ]),
+    );
+  } finally {
+    notifier.stop();
+  }
 });
 
 test("an escalation closes with its card, starts no turn and can still get an answer", async () => {
@@ -1483,7 +1574,7 @@ test("a silence default starts the Bot's turn in nobody's name", async () => {
   const now = { at: Date.UTC(2026, 11, 1, 9) };
   const { hermes, turns } = fakeHermes();
   const theDesk = desk(hermes, now);
-  await theDesk.escalate("ada", { ...ESCALATION, for_owner: true });
+  await theDesk.escalate("ada", ASKED);
   theDesk.stop();
   now.at += 31 * 60_000;
   const after = desk(hermes, now);

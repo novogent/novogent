@@ -757,6 +757,7 @@ async function runTool(
       return desk.escalate(profile, {
         ...call.args,
         ...(await origin(call.args.card_id, "steer")),
+        outside: Boolean((await caller()).work?.outside),
       });
     case "report_metric":
       await requireAsked(options, await caller());

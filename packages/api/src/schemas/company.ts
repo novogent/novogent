@@ -866,6 +866,7 @@ export const decisionViewSchema = z.object({
   costOfWaiting: z.string().nullable(),
   /** The money it spends or commits, when its Bot named any. */
   amount: decisionAmountSchema.nullable(),
+  /** What applies when nobody answers by the deadline; null when the question then stays open. */
   silenceDefault: z.string().nullable(),
   deadline: z.number().nullable(),
   /** What a kind needs beyond the shared fields, such as a policy change's values. */

@@ -1243,11 +1243,8 @@ export function EscalationCard({
             </p>
           ) : null}
           {view.deadline !== null ? (
-            <p className="text-footnote text-pretty text-ink-2">
-              {t("company.decisions.deadline", {
-                when: words.moment(view.deadline),
-                option: words.option(view, view.silenceDefault) ?? "",
-              })}
+            <p className="text-footnote text-pretty text-ink-2" data-note="deadline">
+              {words.deadline(view)}
             </p>
           ) : null}
         </div>

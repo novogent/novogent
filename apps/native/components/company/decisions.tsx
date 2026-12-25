@@ -1039,14 +1039,7 @@ export function EscalationCard({
           ) : offered.some((option) => option.id === FROM_NOW_ON) ? (
             <Small>{words.alwaysOnPage(view)}</Small>
           ) : null}
-          {view.deadline !== null ? (
-            <Small>
-              {t("company.decisions.deadline", {
-                when: words.moment(view.deadline),
-                option: words.option(view, view.silenceDefault) ?? "",
-              })}
-            </Small>
-          ) : null}
+          {view.deadline !== null ? <Small>{words.deadline(view)}</Small> : null}
         </View>
       ) : null}
     </View>

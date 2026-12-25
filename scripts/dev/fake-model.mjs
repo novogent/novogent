@@ -75,8 +75,9 @@
 //              or the ones a fourth part names ("…|card-id|Yes;No|why|what waiting costs": the
 //              first recommended, the last the silence default), with the detail and cost after,
 //              and the money it spends last ("…|cost|4500 TRY 2 weeks": the sum, its currency
-//              code and a note). "escalate-incomplete" leaves the silence default out, which
-//              Hermes refuses
+//              code and a note). A question with a sum is about spending, so silence settles
+//              nothing there; any other says it is about nothing on the closed list.
+//              "escalate-incomplete" leaves the silence default out, which Novogent refuses
 //   metric     records a goal's value with the company plugin's report_metric
 //              ("[[scenario: metric goal-id|4200|finance/revenue.md]]") and repeats the answer
 //   hand-off   hands work to another Bot with the company plugin's assign_work
@@ -501,6 +502,7 @@ function scenario(
         options,
         recommendation: options[0],
         cost_of_waiting: cost || "The site goes down when the plan ends.",
+        about: sum ? "spending" : "none",
         ...(name === "escalate" ? { silence_default: options.at(-1) } : {}),
         deadline_minutes: Number(minutes) || 60,
         ...(card ? { card_id: card } : {}),
