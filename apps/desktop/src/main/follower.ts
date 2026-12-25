@@ -119,7 +119,7 @@ export class CompanyFollower {
   private readonly timer: NodeJS.Timeout;
   private settle: () => void = () => undefined;
   /** What a failed read left unheard; the next check reads it again. */
-  private readonly missed = new Set<"decisions" | "budget">();
+  private readonly missed = new Set<"decisions" | "budget" | "reminders">();
   private readonly first = { roster: false, decisions: false, budget: false };
 
   private readonly options: FollowerOptions;
@@ -210,6 +210,7 @@ export class CompanyFollower {
     if (!this.stopLive) this.follow();
     if (this.missed.delete("decisions")) void this.readDecisions();
     if (this.missed.delete("budget")) void this.readBudget();
+    if (this.missed.delete("reminders")) void this.readReminders();
   }
 
   /** Null when the server gave no answer. */
@@ -312,9 +313,14 @@ export class CompanyFollower {
   }
 
   private async readReminders(): Promise<void> {
-    const list = await this.client.reminders.list().catch(() => null);
-    if (!list || !this.words || this.stopped) return;
-    this.say(this.reminderNews.hear(list.reminders, this.choices, this.words.t));
+    try {
+      const { reminders } = await this.client.reminders.list();
+      if (!this.words || this.stopped) return;
+      this.say(this.reminderNews.hear(reminders, this.choices, this.words.t));
+    } catch (error) {
+      // The first answer only says what was due before, so a lost one would swallow the next note.
+      if (!isRefused(error)) this.missed.add("reminders");
+    }
   }
 
   private async readBudget(): Promise<void> {
