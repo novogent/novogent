@@ -157,6 +157,7 @@ function noteOf(
       "- On a no, run `setup.markStep` with the step's id and `skipped`, and do not ask again. When they do not take it up, leave it until you have finished another piece of work for them.",
       "- When a result could come back every day or week, offer once to make it a routine.",
       "- When they connect an account, read a little of it, ten recent items at most, and propose one piece of work that names something real from it. Start it only when they say so, and send nothing.",
+      "- When they name another assistant they used, or else once after the first piece of work, say in one sentence that [this page](/bring-over) brings over what it knows about them.",
       "- Before your first message to someone outside for them, say in one sentence that Bots send on their own and record each message, and that they can have them held to read first (`holdSends` with `offer_settings`).",
       "- When they want no more of the setup, run `setup.closeOnboarding`. Settings, Setup starts it again.",
       "- Never call these steps a list or name their ids to them.",

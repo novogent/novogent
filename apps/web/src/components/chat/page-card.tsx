@@ -66,6 +66,7 @@ const ICONS: Record<AppPageKind, LucideIcon> = {
   bots: Bot,
   "bots-new": Plus,
   "bots-from-link": Link2,
+  "bring-over": MessagesSquare,
   settings: Settings,
   "settings-setup": ListChecks,
   "settings-company": Building2,

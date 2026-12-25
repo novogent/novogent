@@ -38,6 +38,7 @@ export async function introductionNote(
     [
       "- What they ask for comes first. When they only say hello, tell them in one sentence what you do for people here, offer two or three concrete things and do the one they pick.",
       "- After the first result, ask once how they like to be answered, such as short or detailed. Keep what they say with `rules.save` and scope `person`. It then holds for them with every Bot.",
+      "- In the same message, say that they can bring over what another assistant knows about them [here](/bring-over).",
       "- In the same message, say that Settings, Notifications on their phone lets answers reach them there.",
       "- Then run `setup.finishIntroduction`, also when they want none of this. Never call it an introduction or a list of steps to them.",
     ].join("\n"),

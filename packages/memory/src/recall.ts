@@ -12,6 +12,8 @@ export const DEFAULT_RECALL_TOKENS = 1200;
  * tighter limit drops it.
  */
 export const RECALL_DISTANCE = 0.85;
+/** Cosine distance within which two facts say the same, or so close that a person sees both. */
+export const NEAR_DISTANCE = 0.3;
 /** Facts asked of each memory per turn. */
 export const RECALL_PER_MEMORY = 6;
 /** The cards given once at the start of a session. */

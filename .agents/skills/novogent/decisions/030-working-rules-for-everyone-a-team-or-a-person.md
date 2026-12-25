@@ -25,6 +25,7 @@ Hermes has no notion of a workspace's people or teams, so the records are Novoge
 - **Until they answer, the earlier text holds for their own work,** and in turns nobody stands behind. Without this, somebody else's text would steer a turn that carries an owner's rights before the owner had read it. Since a forgotten record would keep the rule out of those turns for good, whoever it waits for is reminded after a day and then every three days, in one notification for all of them.
 - **One open record per rule.** A newer change closes the waiting record and opens another that shows the same earlier text, so nobody approves a text they were not shown. Everyone whose change waits is told the outcome.
 - **Personal rules are private.** No owner lists or reads them, and they stay out of the change log, which owners read. In a conversation several people read, no personal rule is told.
+- **From another assistant.** An instruction in text a person pastes is a line in a list. It becomes one rule of theirs only when they tick it on `/bring-over`.
 - **Room.** The text told in every conversation is limited per scope (`RULE_CHARS`), as are the guides (`RULE_GUIDES_MAX`). A save past the limit is refused with the numbers. What still does not fit in Hermes's note is counted in the note, never dropped in silence.
 - **Upkeep.** The review Bot's weekly and nightly reviews name rules that contradict each other or no longer fit, and rules several teams share. They propose and change nothing, and leave personal rules alone.
 

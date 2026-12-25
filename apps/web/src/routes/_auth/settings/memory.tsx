@@ -12,7 +12,7 @@ import { Button } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
 import { Segmented } from "@novogent/ui/components/segmented";
 import { createFileRoute } from "@tanstack/react-router";
-import { Brain, Link2 } from "lucide-react";
+import { Brain, Link2, MessagesSquare } from "lucide-react";
 import { toast } from "sonner";
 
 import { ChoiceList } from "@/components/choice-list";
@@ -49,6 +49,20 @@ function MemoryScreen() {
 
   return (
     <SettingsPage title={t("memory.setup.title")} intro={t("memory.setup.intro")}>
+      <ListGroup>
+        <LinkRow
+          id="bring-over"
+          to="/bring-over"
+          icon={
+            <Tile>
+              <MessagesSquare />
+            </Tile>
+          }
+          title={t("bringOver.entry")}
+          subtitle={t("bringOver.entryHint")}
+          wrap
+        />
+      </ListGroup>
       <Loaded query={service} failed={t("memory.learned.loadFailed")}>
         {(service) =>
           service.on ? (

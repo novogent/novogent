@@ -22,6 +22,7 @@ import { KEEPER_STEPS } from "./keeper.ts";
 import {
   CARDS_CHARS,
   CHARS_PER_TOKEN,
+  NEAR_DISTANCE,
   RECALL_DISTANCE,
   RECALL_PER_MEMORY,
   formatCards,
@@ -256,6 +257,7 @@ export const unchangedWrite = (
 });
 
 const FACT_MAX = 2000;
+const NEAREST_AT_ONCE = 6;
 /** Facts a search takes from each memory, and from all of them together. */
 const SEARCH_PER_MEMORY = 8;
 const SEARCH_MAX = 30;
@@ -1177,6 +1179,32 @@ export class MemoryService {
       }),
     );
     return found.map((each) => toFact(each, memoryKey(ref), null));
+  }
+
+  /** For each text, the fact of a memory that says the same or nearly so; null where none does. */
+  async nearest(ref: MemoryRef, texts: readonly string[]): Promise<(string | null)[]> {
+    const peer = peerOf(ref);
+    const honcho = this.honchoOf(ref);
+    const found: (string | null)[] = [];
+    // Each text is an embedding, so a long list asks a few at a time.
+    for (let start = 0; start < texts.length; start += NEAREST_AT_ONCE)
+      found.push(
+        ...(await available(() =>
+          Promise.all(
+            texts.slice(start, start + NEAREST_AT_ONCE).map(async (text) => {
+              const [near] = await honcho.queryConclusions({
+                query: text.slice(0, 2000),
+                topK: 1,
+                distance: NEAR_DISTANCE,
+                observer: peer,
+                observed: peer,
+              });
+              return near?.content ?? null;
+            }),
+          ),
+        )),
+      );
+    return found;
   }
 
   /** The linked workspace a screen names, or a refusal when this installation has no such link. */

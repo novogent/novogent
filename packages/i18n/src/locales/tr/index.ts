@@ -50,6 +50,7 @@ import { actions } from "./actions";
 import { readiness } from "./readiness";
 import { views } from "./views";
 import { data } from "./data";
+import { bringOver } from "./bring-over";
 import { rules } from "./rules";
 import { phone } from "./phone";
 import { phonePermissions } from "./phone-permissions";
@@ -106,6 +107,7 @@ export const tr: Catalog = {
   actions,
   readiness,
   views,
+  bringOver,
   rules,
   data,
   phone,

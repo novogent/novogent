@@ -4,7 +4,7 @@ import { useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { Skeleton, SkeletonGroup } from "@novogent/ui/components/skeleton";
 import { Link } from "@tanstack/react-router";
-import { Import, Link2, MessageCircle, Plus } from "lucide-react";
+import { Import, Link2, MessageCircle, MessagesSquare, Plus } from "lucide-react";
 
 import { BotFace } from "@/components/bot-face";
 import { LoadError } from "@/components/states";
@@ -130,6 +130,25 @@ export function TemplateGrid({
           <span className="block text-footnote text-ink-2">{t("botEditor.scratchHint")}</span>
         </span>
       </button>
+
+      <Link
+        to="/bring-over"
+        data-bring-over-entry
+        className="pressable mt-1 flex w-full animate-rise items-center gap-3.5 rounded-xl px-2 py-2 text-start hover:bg-fill-1 [animation-delay:330ms]"
+      >
+        <span
+          aria-hidden
+          className="grid size-11 shrink-0 place-items-center rounded-full bg-fill-1 text-ink-2"
+        >
+          <MessagesSquare className="size-5" strokeWidth={2} />
+        </span>
+        <span className="min-w-0">
+          <span className="block text-subhead font-semibold">{t("bringOver.entry")}</span>
+          <span className="block text-footnote text-pretty text-ink-2">
+            {t("bringOver.entryHint")}
+          </span>
+        </span>
+      </Link>
 
       {owner ? (
         <div className="flex animate-fade flex-wrap justify-center gap-x-1 pt-6 [animation-delay:420ms]">

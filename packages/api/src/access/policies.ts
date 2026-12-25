@@ -575,6 +575,15 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
   secrets: { request: chat, submit: chat },
   scans: { request: chat, start: chat },
   offers: { request: chat, answer: chat },
+  bringOver: {
+    state: filtered(OWN_RECORD),
+    sort: account,
+    known: account,
+    // Each line it keeps or takes back asks the rights of the procedure that owns it.
+    keep: account,
+    undo: account,
+    leave: account,
+  },
   rules: {
     list: filtered(RULES),
     get: filtered(RULES),

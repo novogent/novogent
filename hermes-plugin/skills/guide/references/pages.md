@@ -58,6 +58,7 @@ Send the person to a page with a Markdown link to its path, such as [Model setti
 - `/settings/transfer`: the company's settings as a file.
 - `/settings/changes`: the change log, where people undo a change.
 - `/settings/about`: versions.
+- `/bring-over`: what another assistant knows about the person, brought over with one message to copy.
 - `/people`: everyone with an account, their role, permissions and Bots, closing an account, and invitations.
 
 Only an owner can change what is under `/people`, where somebody an owner lets invite sees their own invitations, backups, remote access, the change log and the logs; everyone else sees whose page it is.

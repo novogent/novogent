@@ -56,6 +56,7 @@ const PAGES = {
   "/files/handed-over": "files-handed-over",
   "/routines": "routines",
   "/people": "people",
+  "/bring-over": "bring-over",
   "/groups/new": "groups-new",
 } as const;
 

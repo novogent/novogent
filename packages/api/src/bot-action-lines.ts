@@ -929,6 +929,18 @@ export const ACTION_LINES: {
       answer: "Apply or decline the settings of a card.",
     },
   },
+  bringOver: {
+    about:
+      "What a person brings from another assistant: sort its answer into lines on their Bring over page, where they choose what is kept.",
+    actions: {
+      state: "Read what waits on the person's Bring over page, and what their newest import added.",
+      sort: "Put lines sorted out of another assistant's answer on the person's Bring over page. Nothing is kept until they tick it there.",
+      known: "Read which of the lines are remembered already.",
+      keep: "Keep the lines the person ticked.",
+      undo: "Take back everything the person's newest import added.",
+      leave: "Drop the sorted lines without keeping any.",
+    },
+  },
   rules: {
     about:
       "Working rules: how people want Bots to work (house style, steps, checks, formats, policies), for everyone, a team, one Bot or one person. List them, read a guide's text, save, propose or remove one.",

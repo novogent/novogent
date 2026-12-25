@@ -56,6 +56,7 @@ import { offersRouter } from "./offers";
 import { scansRouter } from "./scans";
 import { seenRouter } from "./seen";
 import { secretsRouter } from "./secrets";
+import { bringOverRouter } from "./bring-over";
 import { rulesRouter } from "./rules";
 import { viewsRouter } from "./views";
 import { pagesRouter } from "./pages";
@@ -121,6 +122,7 @@ const work = {
   secrets: secretsRouter,
   scans: scansRouter,
   offers: offersRouter,
+  bringOver: bringOverRouter,
   rules: rulesRouter,
   views: viewsRouter,
   pages: pagesRouter,
