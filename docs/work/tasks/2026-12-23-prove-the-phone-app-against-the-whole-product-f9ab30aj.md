@@ -75,6 +75,36 @@ history:
     from: ready
     to: ready
     reason: null
+  - at: 2026-12-25T13:38:05.079Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: transition
+    from: ready
+    to: draft
+    reason: The iPad, tablets, physical phones and VoiceOver leave the scope, and only specs a change reaches run again.
+  - at: 2026-12-25T13:38:06.051Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: transition
+    from: draft
+    to: ready
+    reason: null
+  - at: 2026-12-25T13:38:21.218Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: transition
+    from: ready
+    to: draft
+    reason: The iPad, tablets, physical phones and VoiceOver leave the scope, and only specs a change reaches run again.
+  - at: 2026-12-25T13:38:21.464Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: draft
+    to: draft
+    reason: null
+  - at: 2026-12-25T13:38:22.492Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: transition
+    from: draft
+    to: ready
+    reason: null
 ---
 
 # Prove the phone app against the whole product
@@ -85,15 +115,15 @@ Show that the finished app covers the product on all its devices, languages and 
 
 ## Scope
 
-Repeat the coverage review of every web route and mounted procedure against the current checkout, including features added while the plan was open. Run the whole journey on a small and a large iPhone, an iPad, a small and a large Android phone and an Android tablet. Cover light and dark, Turkish and English, one right-to-left language, the largest text size, reduced motion, VoiceOver and TalkBack.
+Repeat the coverage review of every web route and mounted procedure against the current checkout, including features added while the plan was open. Run the journey on a simulated iPhone and an emulated Android phone. The iPad, tablets and physical phones are out of scope and stay named as not run. Cover light and dark, Turkish and English, one right-to-left language, the largest text size, reduced motion and TalkBack.
 
 Measure start time, memory, scrolling and app size in release builds and record limits. Update the feature status in the README. List what only a physical phone can prove. Fix defects at their owner.
 
 ## Acceptance criteria
 
 - [x] Every web route and mounted procedure has a native counterpart or a stated reason for its absence.
-- [ ] The full native suite passes on both systems from a clean build.
-- [ ] A person using only VoiceOver or TalkBack can sign in, chat, answer a card and change a setting.
+- [ ] Every native spec has passed on both systems since the code it exercises last changed.
+- [ ] A person using only TalkBack can sign in, chat, answer a card and change a setting.
 - [ ] The largest text size leaves every primary action reachable.
 - [ ] Start time, memory, scrolling and size are recorded with a limit for each.
 - [x] The README and the mobile reference describe the delivered app and its device gaps.

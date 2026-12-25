@@ -39,6 +39,18 @@ history:
     from: in_progress
     to: in_progress
     reason: null
+  - at: 2026-12-25T13:38:20.433Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: transition
+    from: in_progress
+    to: ready
+    reason: The iPad, tablets, physical phones and VoiceOver leave the scope, and only specs a change reaches run again.
+  - at: 2026-12-25T13:38:22.739Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: transition
+    from: ready
+    to: in_progress
+    reason: null
 ---
 
 # Pair a phone and sign in

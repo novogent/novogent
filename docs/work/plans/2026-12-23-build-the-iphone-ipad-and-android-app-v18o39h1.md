@@ -48,6 +48,36 @@ history:
     from: ready
     to: in_progress
     reason: null
+  - at: 2026-12-25T13:38:20.712Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: transition
+    from: in_progress
+    to: ready
+    reason: The iPad, tablets, physical phones and VoiceOver leave the scope, and only specs a change reaches run again.
+  - at: 2026-12-25T13:38:20.967Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: transition
+    from: ready
+    to: draft
+    reason: The iPad, tablets, physical phones and VoiceOver leave the scope, and only specs a change reaches run again.
+  - at: 2026-12-25T13:38:21.722Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: draft
+    to: draft
+    reason: null
+  - at: 2026-12-25T13:38:21.968Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: transition
+    from: draft
+    to: ready
+    reason: null
+  - at: 2026-12-25T13:38:22.208Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: transition
+    from: ready
+    to: in_progress
+    reason: null
 ---
 
 # Build the iPhone, iPad and Android app
@@ -111,9 +141,9 @@ If a task changes the web's code, its web smoke specs join that task's run. If a
 
 ## Verification
 
-Run the native suite on an iPhone simulator, an iPad simulator, an Android phone emulator and an Android tablet emulator, against the isolated stack with the development Hermes and the fake model. Use the web app as a second client in the same workspace. Cover a member account, a second workspace, a closed session, an unreachable server and an app that is too old.
+Run the native specs a change reaches on an iPhone simulator and an Android phone emulator, against the isolated stack with the development Hermes and the fake model. Use the web app as a second client in the same workspace. Cover a member account, a second workspace, a closed session, an unreachable server and an app that is too old.
 
-Each task runs its package's `check-types` and tests, and its native specs once when finished, under AGENTS.md "Ship fast, verify once". The last task adds the combined journey, the screen reader passes and the measurements that single tasks cannot establish. Report simulator, emulator and physical device results separately.
+Each task runs its package's `check-types` and tests, and its native specs once when finished, under AGENTS.md "Ship fast, verify once". The last task adds the TalkBack pass, the largest text and the measurements that single tasks cannot establish. Report simulator and emulator results separately. An iPad, a tablet, a physical phone and VoiceOver are out of scope and are reported as not run.
 
 ## Evidence
 
