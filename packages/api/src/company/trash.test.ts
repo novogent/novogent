@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 
+import { meetingNote } from "@novogent/db/schema/meetings";
 import { trash } from "@novogent/db/schema/trash";
 import { createTestDatabase } from "@novogent/db/testing";
 import { ChatBusy, HermesHub } from "@novogent/hermes";
@@ -99,6 +100,37 @@ test("after 30 days a topic goes for good, and one that cannot stays with the re
   await look();
   assert.deepEqual(hermes.topics, []);
   assert.deepEqual(await db.select().from(trash), []);
+});
+
+test("a Bot's notes of calls wait 30 days with it and go for good with it", async (t) => {
+  const { db, hub, ada, source } = await setup(t);
+  for (const [id, botId] of [
+    ["hers", ada],
+    ["other", botIdOf(hub, "default")],
+  ] as const)
+    await db.insert(meetingNote).values({
+      id,
+      userId: "mert",
+      botId,
+      language: "en",
+      state: "ended",
+      startedAt: new Date(),
+    });
+  await directoryOf(db).putAway(ada, { name: "Ada", deletedBy: "owner" });
+  // Hermes has no such profile any more, which counts as deleted.
+  const home = await hub.discover();
+  const profiles = home.profiles.filter(({ profile }) => profile.name !== "ada");
+  hub.discover = async () => ({ ...home, profiles });
+  const look = followTrash(source, () => undefined);
+  await look();
+  assert.equal((await db.select().from(meetingNote)).length, 2, "nothing goes before its time");
+
+  await db.update(trash).set({ deletedAt: new Date(Date.now() - 31 * 24 * 60 * 60 * 1000) });
+  await look();
+  assert.deepEqual(
+    (await db.select().from(meetingNote)).map(({ id }) => id),
+    ["other"],
+  );
 });
 
 test("a deleted Bot stays out of the company until it is restored under the same ID", async (t) => {

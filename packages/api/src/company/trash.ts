@@ -8,6 +8,7 @@ import { user } from "@novogent/db/schema/auth";
 import { botConversation } from "@novogent/db/schema/conversations";
 import { botDeparture } from "@novogent/db/schema/departures";
 import { botMailbox } from "@novogent/db/schema/mail";
+import { meetingNote } from "@novogent/db/schema/meetings";
 import { trash } from "@novogent/db/schema/trash";
 import { workHold } from "@novogent/db/schema/waiting";
 import { NoSuchTopic } from "@novogent/hermes";
@@ -396,6 +397,8 @@ async function forgetBot(source: CompanySource, row: Row): Promise<void> {
   await db.delete(workHold).where(eq(workHold.botId, botId));
   // Its password went with the profile, and another Bot may now have the address.
   await db.delete(botMailbox).where(eq(botMailbox.botId, botId));
+  // They are read on the Bot's page alone, so nobody could open or delete them any more.
+  await db.delete(meetingNote).where(eq(meetingNote.botId, botId));
   decisionDesk(source).ruleChanged(await ruleDesk(db).forgetBot(botId));
   profileChanged(source);
 }

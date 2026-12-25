@@ -33,7 +33,7 @@ export const trash: Catalog["trash"] = {
   options: "{{name}} için seçenekler",
   confirm: {
     title: "{{name}} kalıcı olarak silinsin mi?",
-    bot: "Sohbetleri, belleği, becerileri ve ayarları herkes için şimdi silinir. Hiçbir şey geri getiremez.",
+    bot: "Sohbetleri, belleği, becerileri, ayarları ve toplantı notları herkes için şimdi silinir. Hiçbir şey geri getiremez.",
     topic:
       "Mesajları okuyan herkes için şimdi silinir. Hiçbir şey geri getiremez. Bot’un buradan öğrendikleri belleğinde kalır.",
     cancel: "Kalsın",

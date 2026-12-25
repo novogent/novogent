@@ -62,7 +62,8 @@ export const meetings: Catalog["meetings"] = {
   },
   list: {
     title: "Görüşmelerin",
-    footer: "Bunları yalnızca sen görürsün.",
+    footer:
+      "Bunları yalnızca sen görürsün. Notlar sen silene ya da Bot kalıcı olarak silinene kadar kalır.",
     empty: "Henüz görüşme yok.",
   },
   stage: {

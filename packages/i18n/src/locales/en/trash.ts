@@ -32,7 +32,7 @@ export const trash = {
   options: "Options for {{name}}",
   confirm: {
     title: "Delete {{name}} for good?",
-    bot: "Its chats, memory, skills and settings are deleted now, for everyone. Nothing brings them back.",
+    bot: "Its chats, memory, skills, settings and meeting notes are deleted now, for everyone. Nothing brings them back.",
     topic:
       "Its messages are deleted now, for everyone who reads it. Nothing brings them back. What the Bot learned from it stays in its memory.",
     cancel: "Keep it",

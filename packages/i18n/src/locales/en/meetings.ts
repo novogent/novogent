@@ -63,7 +63,8 @@ export const meetings = {
   },
   list: {
     title: "Your calls",
-    footer: "Only you see them.",
+    footer:
+      "Only you see them. The notes stay until you delete them or the Bot is deleted for good.",
     empty: "No call yet.",
   },
   stage: {
