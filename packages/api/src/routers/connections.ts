@@ -340,15 +340,21 @@ export const connectionsRouter = {
     .handler(async ({ context, input }) => {
       const { botId, ...sign } = input;
       const { result } = await runHostedAppAction(context, botId, { op: "connect", ...sign });
-      if (result.state === "waiting")
-        repairDesk(context).appSignInBegan({
-          botId,
-          app: input.app,
-          operationId: result.operationId,
-          accountId: result.accountId,
-          again: input.accountId ?? null,
-          userId: context.person.id,
-        });
+      const signIn = {
+        botId,
+        app: input.app,
+        operationId: "",
+        accountId: null,
+        again: input.accountId ?? null,
+        userId: context.person.id,
+      };
+      if (result.state === "waiting") {
+        const { operationId, accountId } = result;
+        repairDesk(context).appSignInBegan({ ...signIn, operationId, accountId });
+      } else if (result.state === "connected")
+        void repairDesk(context)
+          .appSignInStands(signIn, result)
+          .catch(() => undefined);
       return result;
     }),
 
@@ -370,7 +376,7 @@ export const connectionsRouter = {
         signal,
       );
       void repairDesk(context)
-        .appSignInStands(input.operationId, result)
+        .appSignInStands({ ...input, again: null, userId: context.person.id }, result)
         .catch(() => undefined);
       return result;
     }),
@@ -381,7 +387,10 @@ export const connectionsRouter = {
     .handler(async ({ context, input }) => {
       const { botId, ...open } = input;
       await runHostedAppAction(context, botId, { op: "cancel", ...open });
-      await repairDesk(context).appSignInStands(input.operationId, { state: "cancelled" });
+      await repairDesk(context).appSignInStands(
+        { ...input, accountId: null, again: null, userId: context.person.id },
+        { state: "cancelled" },
+      );
       return { cancelled: true };
     }),
 

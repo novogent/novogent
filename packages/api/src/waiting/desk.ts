@@ -34,6 +34,7 @@ import {
   noteRemoved,
   noteSignedIn,
   routineSources,
+  waitsForAnswer,
   type AccountStand,
 } from "./app-accounts";
 import {
@@ -366,7 +367,7 @@ export class RepairDesk extends CompanyDesk {
       ? await this.db.select({ owner: user.superadmin }).from(user).where(eq(user.id, row.forUser))
       : [];
     const waits = await this.waitingFor(row);
-    this.sources.tell(JSON.stringify(["repair", row.id, row.since.getTime(), asked]), {
+    this.sources.tell(JSON.stringify(["repair", row.id, row.since.getTime(), asked, row.forUser]), {
       kind: "repair",
       botId: row.botId,
       botName: "",
@@ -686,8 +687,14 @@ export class RepairDesk extends CompanyDesk {
         since: first.since,
       });
       const known = open.find((row) => row.id === id);
-      if (!known || known.name === name) continue;
-      await this.db.update(repair).set({ name }).where(eq(repair.id, id));
+      const forUser = first.connectedBy;
+      if (!known || (known.name === name && known.forUser === forUser)) continue;
+      // The next account that ended is another person's, who has not been told yet.
+      const told = known.forUser === forUser ? {} : { asked: 0, askedAt: null };
+      await this.db
+        .update(repair)
+        .set({ name, forUser, ...told })
+        .where(eq(repair.id, id));
       this.changed();
     }
     for (const { id, subject } of open)
@@ -752,12 +759,16 @@ export class RepairDesk extends CompanyDesk {
     this.signIns.set(signIn.operationId, { signIn, until: this.now() + SIGN_IN_MS });
   }
 
-  /** How a sign-in that began here stands; once it went through, what waited for it goes on. */
-  async appSignInStands(operationId: string, result: HostedSignIn): Promise<void> {
+  /**
+   * How a sign-in stands, as the page of `asked` read it; once it went through, what waited for it
+   * goes on. One this desk does not follow, after a restart of the server for one, counts as well.
+   */
+  async appSignInStands(asked: AppSignIn, result: HostedSignIn): Promise<void> {
+    const { operationId } = asked;
     const known = this.signIns.get(operationId);
-    if (!known) return;
+    const signIn = known?.signIn ?? asked;
     if (result.state === "waiting") {
-      known.signIn.accountId = result.accountId ?? known.signIn.accountId;
+      signIn.accountId = result.accountId ?? signIn.accountId;
       return;
     }
     // Hermes could not say how it ended, which the page asks again.
@@ -765,7 +776,7 @@ export class RepairDesk extends CompanyDesk {
     this.signIns.delete(operationId);
     if (result.state !== "connected") return;
     await this.exclusive(async () => {
-      await this.signedIn(known.signIn);
+      await this.signedIn(signIn, !known);
       await this.pass();
     });
   }
@@ -782,12 +793,16 @@ export class RepairDesk extends CompanyDesk {
     if (result.state === "connected") await this.signedIn(signIn);
   }
 
-  private async signedIn({ botId, app, accountId, again, userId }: AppSignIn): Promise<void> {
+  /** Keeps it; `asks` for the accounts where nobody knows which one it made or replaced. */
+  private async signedIn(
+    { botId, app, accountId, again, userId }: AppSignIn,
+    asks = false,
+  ): Promise<void> {
     const id = accountId ?? again;
-    if (!id) return;
     const installationId = await this.sources.installation(botId);
-    const account = { id, app, replaces: again, userId };
-    await noteSignedIn(this.db, installationId, account, this.now());
+    if (id)
+      await noteSignedIn(this.db, installationId, { id, app, replaces: again, userId }, this.now());
+    if (!id || asks) await this.askApps(installationId);
     await this.repairApps(installationId);
   }
 
@@ -1016,16 +1031,20 @@ export class RepairDesk extends CompanyDesk {
     if (trouble && trouble.times >= FAILED_LOOKS && routine.status === "on" && !routine.waits) {
       // An app that wants a new sign-in has its own repair, and the routine waits for that one.
       const out = await this.appsOut();
-      if ((await this.repairsOf(botId, routineSources(routine))).some((id) => out.has(id)))
-        return true;
-      await this.pause(
-        routine,
-        trouble.times,
-        trouble.cause === "signIn"
-          ? "The app it waits for wants a new sign-in."
-          : "The app it waits for could not be read.",
-      );
-      return false;
+      const reads = routineSources(routine);
+      if ((await this.repairsOf(botId, reads)).some((id) => out.has(id))) return true;
+      const home = await this.sources.installation(botId);
+      // Until the accounts were asked for after the look that failed, it may still be that repair.
+      if (trouble.cause !== "signIn" || !(await waitsForAnswer(this.db, home, reads, trouble.at))) {
+        await this.pause(
+          routine,
+          trouble.times,
+          trouble.cause === "signIn"
+            ? "The app it waits for wants a new sign-in."
+            : "The app it waits for could not be read.",
+        );
+        return false;
+      }
     }
     if (!lastRun) return false;
     const now = this.now();
@@ -1068,11 +1087,8 @@ export class RepairDesk extends CompanyDesk {
     ).map((row) => row.name);
     const read = readSources(calls, names);
     const known = seen?.sources ?? [];
-    const suspects = [...read.failed, ...(failed ? [...known, ...read.reached] : [])];
-    let explained = await this.lostSignIn(
-      routine,
-      suspects.filter((name) => name !== WEB),
-    );
+    const used = failed ? [...known, ...read.reached] : [];
+    let explained = await this.lostSignIn(routine, read.failed, used);
     if (!failed) {
       const sources =
         lastRun.outcome === "ok"
@@ -1145,16 +1161,26 @@ export class RepairDesk extends CompanyDesk {
     return { quiet: (seen?.quiet ?? 0) + 1, quietSince: seen?.quietSince ?? began };
   }
 
-  /** The run used a connection whose sign-in ended, so its repair stands for the failure. */
-  private async lostSignIn(routine: Routine, names: string[]): Promise<boolean> {
+  /**
+   * The run used a connection whose sign-in ended, so its repair stands for the failure. An app with
+   * another account that works explains only a run whose own calls to it `failed`.
+   */
+  private async lostSignIn(routine: Routine, failed: string[], used: string[]): Promise<boolean> {
+    const { botId } = routine;
+    const names = [...new Set([...failed, ...used])].filter((name) => name !== WEB);
     if (names.length === 0) return false;
-    if (names.some((name) => appOf(name) === null)) await this.readConnections([routine.botId]);
+    if (names.some((name) => appOf(name) === null)) await this.readConnections([botId]);
+    const direct = await this.repairsOf(botId, failed);
+    const appsOut = await this.appsOut();
     const open = new Set(
-      (await this.open()).filter((row) => row.cause === "signIn").map((row) => row.id),
+      (await this.open())
+        .filter(
+          ({ id, kind, cause }) =>
+            cause === "signIn" && (kind !== "app" || appsOut.has(id) || direct.includes(id)),
+        )
+        .map((row) => row.id),
     );
-    const lost = (await this.repairsOf(routine.botId, [...new Set(names)])).filter((id) =>
-      open.has(id),
-    );
+    const lost = (await this.repairsOf(botId, names)).filter((id) => open.has(id));
     for (const id of lost) await this.addFailed(id, routine);
     return lost.length > 0;
   }

@@ -77,6 +77,25 @@ export function asksNow({
   );
 }
 
+/**
+ * Whether one of the apps in `sources` counts as signed in only because the accounts of the home
+ * were not read since `at`. False where nobody asks for them by itself.
+ */
+export async function waitsForAnswer(
+  db: Database,
+  installationId: string,
+  sources: readonly string[],
+  at: number,
+): Promise<boolean> {
+  const [read] = await db
+    .select()
+    .from(hostedRead)
+    .where(eq(hostedRead.installationId, installationId));
+  if (!read || read.emptySince || read.at.getTime() > at) return false;
+  const rows = await db.select().from(hostedAccount).where(accountsIn(installationId));
+  return rows.some(({ app, state }) => state === "ok" && sources.includes(appSource(app)));
+}
+
 /** When each Bot last used an app with success since `from`. */
 export async function appUse(db: Database, from: number): Promise<Map<string, number>> {
   const rows = await db

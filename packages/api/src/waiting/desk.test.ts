@@ -379,15 +379,16 @@ test("a lost sign-in to an everyday app is one item, holds what reads it, and a 
   // With no account left that works, nothing is asked until somebody signs in.
   await w.later(3 * 60 * MINUTE);
   assert.equal(w.world.appsAsked, 2);
-  w.desk.appSignInBegan({
+  const signIn = {
     botId: BOT,
     app: "gmail",
     operationId: "op",
     accountId: "c1",
     again: "c1",
     userId: "owner",
-  });
-  await w.desk.appSignInStands("op", { state: "connected" });
+  };
+  w.desk.appSignInBegan(signIn);
+  await w.desk.appSignInStands(signIn, { state: "connected" });
   assert.deepEqual(await w.desk.list("owner"), []);
   assert.equal(w.switched.filter((line) => line.endsWith(" on")).length, 2);
   assert.equal(w.told.length, 1);
@@ -416,6 +417,75 @@ test("the apps' service is asked once for several due routines, and never withou
   await w.later(16 * MINUTE);
   await w.later(MINUTE);
   assert.equal(w.world.appsAsked, 1);
+});
+
+test("a sign-in that the server forgot in a restart still releases what waited", async (t) => {
+  const w = await setup(t);
+  w.add("brief", "Morning brief");
+  w.world.apps = [{ id: "c1", app: "gmail", state: "active" }];
+  await w.readGmail("brief");
+  await w.later(MINUTE);
+  w.world.apps = [{ id: "c1", app: "gmail", state: "ended" }];
+  await w.later(60 * MINUTE);
+  assert.deepEqual(w.switched, ["brief off"]);
+
+  // Nobody began it at this desk, and the service gave the account a new id.
+  w.world.apps = [{ id: "c2", app: "gmail", state: "active" }];
+  const signIn = { botId: BOT, app: "gmail", operationId: "op", accountId: "c2", again: null };
+  await w.desk.appSignInStands({ ...signIn, userId: "owner" }, { state: "failed" });
+  assert.equal((await w.desk.list("owner")).length, 1);
+  await w.desk.appSignInStands({ ...signIn, userId: "owner" }, { state: "connected" });
+  assert.deepEqual(await w.desk.list("owner"), []);
+  assert.deepEqual(w.switched, ["brief off", "brief on"]);
+});
+
+test("one account that ended beside one that works holds nothing and explains no other failure", async (t) => {
+  const w = await setup(t);
+  w.add("brief", "Morning brief");
+  w.world.apps = [
+    { id: "c1", app: "gmail", state: "active" },
+    { id: "c2", app: "gmail", state: "active" },
+  ];
+  await w.readGmail("brief");
+  await w.later(MINUTE);
+  w.world.apps = [
+    { id: "c1", app: "gmail", state: "ended" },
+    { id: "c2", app: "gmail", state: "active" },
+  ];
+  await w.later(60 * MINUTE);
+  assert.equal((await w.desk.list("owner")).length, 1);
+  assert.deepEqual(w.switched, []);
+  w.ran("brief", "No such file");
+  const { routine } = w.jobs.get("brief") ?? assert.fail("brief");
+  assert.equal(await w.desk.explains(routine), false);
+});
+
+test("a routine an app starts waits for the answer about its account before it is paused", async (t) => {
+  const w = await setup(t);
+  w.add("mail", "File invoices");
+  const { routine } = w.jobs.get("mail") ?? assert.fail("mail");
+  routine.startsWhen = {
+    kind: "item",
+    app: "gmail",
+    tool: "LIST",
+    args: {},
+    about: [],
+    perHour: 6,
+  };
+  w.world.apps = [{ id: "c1", app: "gmail", state: "active" }];
+  await w.readGmail("mail");
+  await w.later(MINUTE);
+  w.world.apps = [{ id: "c1", app: "gmail", state: "ended" }];
+  w.wait(5 * MINUTE);
+  routine.startTrouble = { cause: "signIn", times: 3, at: w.now() };
+  await w.later(MINUTE);
+  assert.deepEqual([w.switched, w.told], [[], []]);
+  await w.later(10 * MINUTE);
+  assert.deepEqual(w.switched, ["mail off"]);
+  assert.deepEqual(
+    w.told.map((fact) => fact.kind),
+    ["repair"],
+  );
 });
 
 test("a service that does not answer, or lists nothing, is no lost sign-in", async (t) => {
