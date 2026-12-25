@@ -182,12 +182,6 @@ export const chat: Catalog["chat"] = {
     },
     signedIn: "Giriş yapıldı. Şimdi tekrar dene.",
     waysFailed: "Giriş açılamadı.",
-    owner: {
-      signIn: "Bu çalışma alanının bir sahibi yeniden giriş yapabilir.",
-      changeKey: "Bu çalışma alanının bir sahibi anahtarı değiştirebilir.",
-    },
-    signedIn: "Giriş yapıldı. Şimdi tekrar dene.",
-    waysFailed: "Giriş açılamadı.",
     model: "Modeli değiştir",
     summarized: "Sohbet özetlendi. Şimdi tekrar dene.",
   },
