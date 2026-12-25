@@ -16,6 +16,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { isPressedIn } from "@/components/apps/pressed";
 import { pageFontFaces } from "@/lib/page-fonts";
 import { useFrameLocale } from "@/lib/page-frame";
+import { randomId } from "@/lib/random-id";
 
 /** Everything a Bot's page may do: run scripts, load from the web, submit, open links, save files. */
 const PAGE_SANDBOX =
@@ -30,12 +31,6 @@ const OFFLINE =
   `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'unsafe-inline' ` +
   `'unsafe-eval' 'wasm-unsafe-eval' data: blob:; connect-src data: blob:; frame-src 'none'; ` +
   `object-src 'none'; form-action 'none'; base-uri 'none'">`;
-
-/** A random name for a frame. `crypto.randomUUID` is missing on a plain-http address. */
-const randomToken = () =>
-  Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("");
 
 /**
  * A page a Bot wrote, drawn live in a closed frame that never gets this app's origin (ADR-025), and
@@ -79,7 +74,7 @@ export function PageFrame({
   marker?: { "data-html": boolean };
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
-  const [token] = useState(randomToken);
+  const [token] = useState(randomId);
   const locale = useFrameLocale();
   const lastSend = useRef(0);
   const checks = onFindings !== undefined;
