@@ -4,10 +4,12 @@ import { botStarters, toBot } from "../bot-record";
 import type { Context } from "../context";
 import type { BotConnection } from "../schemas/connections";
 import { STARTER_KINDS, type Starter, type StarterKind } from "../schemas/starters";
+import type { FirstWork } from "../schemas/setup";
 import type { TemplateLanguage } from "../schemas/template-format";
 import { templateCatalog } from "../templates/catalog";
 import { runConnectionAction } from "./ability-dispatch";
 import type { CompanySource } from "./installations";
+import { readRecord } from "./onboarding-record";
 
 /** The role whose starters the main Bot shows; it carries no template of its own. */
 const MAIN_ROLE = "main";
@@ -52,6 +54,25 @@ export async function connectionsOf(
 ): Promise<Connected[]> {
   const answer = await runConnectionAction(source, botId, { op: "list" }, signal).catch(() => null);
   return answer?.op === "list" ? (answer.servers ?? []) : [];
+}
+
+/**
+ * What an owner's first piece of work with the main Bot is offered by: the purpose they chose and,
+ * once an account is connected, the kind the Bot can read. Null once that work is settled, and
+ * wherever no setup runs.
+ */
+export async function firstWorkOf(
+  source: CompanySource,
+  botId: string,
+  signal?: AbortSignal,
+): Promise<FirstWork | null> {
+  const row = await readRecord(source.db);
+  if (!row || row.ended || row.botId !== botId || row.settled.firstWork) return null;
+  const connections = await connectionsOf(source, botId, signal);
+  return {
+    purpose: row.purpose,
+    reads: STARTER_KINDS.find((kind) => connected(kind, connections)) ?? null,
+  };
 }
 
 /** The starters that work with what the Bot has connected. */

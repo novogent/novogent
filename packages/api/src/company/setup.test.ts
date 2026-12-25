@@ -122,6 +122,12 @@ test("a company with a goal or a second Bot is not set up again", async () => {
   assert.equal(withBots.sent.length, 0);
 });
 
+test("the first turn asks for work and names no settings card", () => {
+  const prompt = setupPrompt("Deniz", "en", "company");
+  assert.match(prompt, /ask one short question and end your turn/);
+  assert.doesNotMatch(prompt, /offer_settings/);
+});
+
 test("the prompt names the owner's language in English", () => {
   assert.match(setupPrompt("Deniz", "en", "personal"), /Write to them in English\.$/);
 });

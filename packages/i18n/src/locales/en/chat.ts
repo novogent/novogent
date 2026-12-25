@@ -22,6 +22,95 @@ export const chat = {
       week: "Keep my week planned and remind me of deadlines",
     },
   },
+  firstWork: {
+    reads: {
+      mail: {
+        label: "See what my mail needs",
+        message:
+          "Read my newest mail and tell me which ones need an answer and what each is about. Send nothing.",
+      },
+      calendar: {
+        label: "Look over my week",
+        message:
+          "Read my calendar for the next seven days and tell me where it is too full and what to prepare. Change nothing and send nothing.",
+      },
+    },
+    personal: {
+      first: {
+        label: "Plan my week",
+        message: "Plan my week from what I tell you. What I have to do, and when:",
+      },
+      second: {
+        label: "Compare three things",
+        message: "Compare these three things for me and say which one you would take and why:",
+      },
+      third: {
+        label: "Sum up a file",
+        message: "Read the file I attach and sum it up in five points I can act on.",
+      },
+    },
+    study: {
+      first: {
+        label: "Explain a topic",
+        message:
+          "Explain this topic to me step by step, then ask me three questions to check that I understood it:",
+      },
+      second: {
+        label: "Sum up my notes",
+        message:
+          "Read the notes I attach and sum up the main ideas and what I should look up again.",
+      },
+      third: {
+        label: "Plan my study days",
+        message:
+          "Make a study plan from what I tell you. The subject, the exam date and the hours I have:",
+      },
+    },
+    freelance: {
+      first: {
+        label: "Write an offer",
+        message:
+          "Write an offer I can send to a client. The client, the work, the price and the date:",
+      },
+      second: {
+        label: "Plan my projects",
+        message: "Plan my next two weeks from my projects. Each project and when it is due:",
+      },
+      third: {
+        label: "Read a brief",
+        message:
+          "Read the brief I attach. List what the client wants, what is missing and what I should ask.",
+      },
+    },
+    company: {
+      first: {
+        label: "Compare suppliers",
+        message: "Compare these three suppliers for us and say which one you would take and why:",
+      },
+      second: {
+        label: "Sum up a file for the team",
+        message: "Read the file I attach and sum it up on one page for the team.",
+      },
+      third: {
+        label: "Draft an announcement",
+        message: "Draft a short announcement to our team. What changes, for whom and from when:",
+      },
+    },
+    custom: {
+      first: {
+        label: "Compare three things",
+        message: "Compare these three things for me and say which one you would take and why:",
+      },
+      second: {
+        label: "Sum up a file",
+        message: "Read the file I attach and sum it up in five points I can act on.",
+      },
+      third: {
+        label: "Plan my week",
+        message: "Plan my week from what I tell you. What I have to do, and when:",
+      },
+    },
+  },
   loading: "Loading messages",
   earlier: "Earlier",
   loadingEarlier: "Loading earlier messages",

@@ -14,7 +14,7 @@ export const readiness: Catalog["readiness"] = {
   todo_other: "{{count}} yapılacak",
   onboarding: {
     title: "{{main}} ile kurulum",
-    footer: "{{main}}, birlikte çalışırken adımları tek tek açar.",
+    footer: "{{main}}, birlikte çalışırken her adımı zamanı gelince açar.",
     steps: {
       preferences: "Bot’ların senin için nasıl çalışacağı",
       firstWork: "İlk gerçek iş",
@@ -29,7 +29,7 @@ export const readiness: Catalog["readiness"] = {
     continue: "Sohbette devam et",
     start: "Kurulumu sohbette başlat",
     again: "Kurulumu yeniden başlat",
-    startLine: "{{main}} sana uygun ayarları önerir, sonra adım adım ilerler.",
+    startLine: "{{main}} senin için bir işle başlar, kalanları zamanı gelince açar.",
     draft: "Novogent’in kurulumuna devam edelim.",
     failed: "Kurulum değişmedi. Tekrar dene.",
   },

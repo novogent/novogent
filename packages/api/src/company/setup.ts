@@ -40,13 +40,13 @@ export function isNewCompany(facts: CompanyFacts): boolean {
 
 const firstQuestion: Record<WorkspacePurpose, string> = {
   personal:
-    "Use the personal template. Ask which daily task to help with first. A single assistant and no schedule or targets may be enough.",
+    "Ask which daily task to help with first. A plan they want later starts from the personal template; a single assistant and no schedule or targets may be enough.",
   study:
-    "Use the study template. Ask what they are learning or researching and what materials they already have.",
+    "Ask what they are learning or researching right now. A plan they want later starts from the study template.",
   freelance:
-    "Use the freelance template. Ask about their current projects, deliverables and deadlines.",
+    "Ask which piece of their current work is due next. A plan they want later starts from the freelance template.",
   company:
-    "Ask what the team does and for whom, then choose the closest business template or start from scratch.",
+    "Ask what the team does and what takes most of its time this week. A plan they want later starts from the closest business template or from scratch.",
   custom:
     "Ask what they would like help with first. Let them describe it in their own words, without assuming a business.",
 };
@@ -57,10 +57,10 @@ export function setupPrompt(owner: string, language: string, purpose: WorkspaceP
   return [
     `${owner}, the owner, has just installed Novogent and finished its welcome. You are the main Bot, who takes the work nobody keeps yet, and nothing beyond you is set up yet.`,
     "Read references/company.md of your guide (skill_view, name novogent:guide) and what exists.",
-    'Greet the owner in one sentence and say that you start with how you work for them. Then offer the settings that suit this purpose with `offer_settings`, as "Settings to offer" there says, and end your turn.',
-    "Once they answered the card, go on to their first piece of work.",
+    "Greet the owner in one sentence, ask one short question and end your turn.",
     firstQuestion[purpose],
-    "If they write about work instead, do that first. Do not apply a plan until they agree.",
+    "The app shows three ways to start under your message, so list no examples. Say nothing of settings, memory or the installation: the first thing they get from you is a finished piece of work.",
+    "Do not apply a plan until they agree.",
     `Write to them in ${name}.`,
   ].join(" ");
 }

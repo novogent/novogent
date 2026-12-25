@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { interfaceLanguageSchema } from "./appearance";
 import { botIdSchema, botSchema } from "./bots";
+import { STARTER_KINDS } from "./starters";
 
 // What a new installation still needs before its people can work with Bots, read by the welcome
 // and by the home's check that sends a fresh installation there. Facts only; which step comes next
@@ -169,7 +170,7 @@ export const beginSetupInputSchema = z.object({
 });
 
 /** The steps the main Bot takes the owner through after the welcome, in their order. */
-export const ONBOARDING_STEPS = ["preferences", "firstWork", "team", "memory", "safety"] as const;
+export const ONBOARDING_STEPS = ["firstWork", "preferences", "team", "memory", "safety"] as const;
 export const onboardingStepSchema = z.enum(ONBOARDING_STEPS);
 export type OnboardingStep = z.infer<typeof onboardingStepSchema>;
 
@@ -186,6 +187,15 @@ export const onboardingSchema = z.object({
   steps: z.array(z.object({ id: onboardingStepSchema, state: onboardingStepStateSchema })),
 });
 export type Onboarding = z.infer<typeof onboardingSchema>;
+
+/** What the ways to start an owner's first piece of work are worded from. */
+export const firstWorkSchema = z.object({
+  /** Null when the owner chose none. */
+  purpose: z.enum(WORKSPACE_PURPOSES).nullable(),
+  /** What the main Bot has connected and can read; null while nothing is. */
+  reads: z.enum(STARTER_KINDS).nullable(),
+});
+export type FirstWork = z.infer<typeof firstWorkSchema>;
 
 export const startOnboardingInputSchema = z.object({
   /** Left out, the purpose chosen before stays; null for none. */

@@ -47,8 +47,26 @@ test("Settings leads the owner to setup, whose list asks the main Bot to finish 
   await open(page);
   const progress = page.locator("#onboarding-progress");
   await expect(progress).toHaveAttribute("data-status", "running", ACT);
-  await expect(page.locator("#onboarding-preferences")).toBeVisible(ACT);
+  await expect(
+    page.locator("#onboarding-firstWork, #onboarding-preferences").first(),
+    "a piece of work comes before the settings",
+  ).toHaveAttribute("id", "onboarding-firstWork", ACT);
   await capture("readiness-list", open);
+
+  // A chat with nothing in it offers three pieces of work; one pressed waits in the box unsent.
+  const botId = readiness.main?.id;
+  const topic = (await rpc(stack, "topics/create", { botId }, cookies)) as { id: string };
+  try {
+    await page.goto(`/bots/${botId}?topic=${topic.id}`);
+    const ways = page.locator("[data-starters] button");
+    await expect(ways).toHaveCount(3, { timeout: 60_000 });
+    await ways.first().click(ACT);
+    await expectWritten(page.locator("#composer"), /:$/, ACT);
+    await page.locator("#composer").fill("", ACT);
+  } finally {
+    await rpc(stack, "topics/archive", { botId, topic: topic.id, archived: true }, cookies);
+  }
+  await open(page);
   await progress.locator('button[name="close-onboarding"]').click(ACT);
   await expect(progress).toHaveAttribute("data-status", "closed", ACT);
 

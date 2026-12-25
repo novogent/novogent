@@ -24,6 +24,93 @@ export const chat: Catalog["chat"] = {
       week: "Haftamı planlı tut, son tarihleri hatırlat",
     },
   },
+  firstWork: {
+    reads: {
+      mail: {
+        label: "Postamda ne bekliyor?",
+        message:
+          "Yeni e-postalarımı oku, hangilerinin yanıt beklediğini ve ne hakkında olduklarını söyle. Hiçbir şey gönderme.",
+      },
+      calendar: {
+        label: "Haftama göz at",
+        message:
+          "Önümüzdeki yedi günün takvimini oku, nerede çok dolu olduğumu ve neye hazırlanmam gerektiğini söyle. Hiçbir şeyi değiştirme, hiçbir şey gönderme.",
+      },
+    },
+    personal: {
+      first: {
+        label: "Haftamı planla",
+        message: "Anlattıklarımdan haftamı planla. Yapacaklarım ve zamanları:",
+      },
+      second: {
+        label: "Üç şeyi karşılaştır",
+        message: "Şu üç şeyi benim için karşılaştır, hangisini neden seçeceğini söyle:",
+      },
+      third: {
+        label: "Bir dosyayı özetle",
+        message: "Eklediğim dosyayı oku ve işime yarayacak beş maddede özetle.",
+      },
+    },
+    study: {
+      first: {
+        label: "Bir konuyu anlat",
+        message: "Şu konuyu bana adım adım anlat, sonra anladığımı görmek için üç soru sor:",
+      },
+      second: {
+        label: "Notlarımı özetle",
+        message: "Eklediğim notları oku, ana fikirleri ve yeniden bakmam gerekenleri özetle.",
+      },
+      third: {
+        label: "Çalışma günlerimi planla",
+        message:
+          "Anlattıklarımdan bir çalışma planı yap. Ders, sınav tarihi ve ayırabildiğim saatler:",
+      },
+    },
+    freelance: {
+      first: {
+        label: "Bir teklif yaz",
+        message: "Bir müşteriye gönderebileceğim bir teklif yaz. Müşteri, iş, fiyat ve tarih:",
+      },
+      second: {
+        label: "Projelerimi planla",
+        message: "Projelerime göre önümüzdeki iki haftayı planla. Projeler ve teslim tarihleri:",
+      },
+      third: {
+        label: "Bir iş tanımını oku",
+        message:
+          "Eklediğim iş tanımını oku. Müşterinin ne istediğini, neyin eksik olduğunu ve ne sormam gerektiğini sırala.",
+      },
+    },
+    company: {
+      first: {
+        label: "Tedarikçileri karşılaştır",
+        message: "Şu üç tedarikçiyi bizim için karşılaştır, hangisini neden seçeceğini söyle:",
+      },
+      second: {
+        label: "Bir dosyayı ekip için özetle",
+        message: "Eklediğim dosyayı oku ve ekip için bir sayfada özetle.",
+      },
+      third: {
+        label: "Bir duyuru taslağı yaz",
+        message:
+          "Ekibimize kısa bir duyuru taslağı yaz. Ne değişiyor, kimler için ve ne zamandan itibaren:",
+      },
+    },
+    custom: {
+      first: {
+        label: "Üç şeyi karşılaştır",
+        message: "Şu üç şeyi benim için karşılaştır, hangisini neden seçeceğini söyle:",
+      },
+      second: {
+        label: "Bir dosyayı özetle",
+        message: "Eklediğim dosyayı oku ve işime yarayacak beş maddede özetle.",
+      },
+      third: {
+        label: "Haftamı planla",
+        message: "Anlattıklarımdan haftamı planla. Yapacaklarım ve zamanları:",
+      },
+    },
+  },
   loading: "Mesajlar yükleniyor",
   earlier: "Daha eski",
   loadingEarlier: "Eski mesajlar yükleniyor",

@@ -12,7 +12,7 @@ export const readiness = {
   todo_other: "{{count}} to do",
   onboarding: {
     title: "Setup with {{main}}",
-    footer: "{{main}} brings up one step at a time while you work together.",
+    footer: "{{main}} brings each one up when it matters, while you work together.",
     steps: {
       preferences: "How Bots work for you",
       firstWork: "A first piece of real work",
@@ -27,7 +27,8 @@ export const readiness = {
     continue: "Continue in chat",
     start: "Start setup in chat",
     again: "Start setup again",
-    startLine: "{{main}} suggests settings that suit you, then goes on step by step.",
+    startLine:
+      "{{main}} starts with a piece of work for you and brings the rest up when it matters.",
     draft: "Let’s go on with setting up Novogent.",
     failed: "The setup didn’t change. Try again.",
   },

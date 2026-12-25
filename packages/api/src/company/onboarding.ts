@@ -1,5 +1,8 @@
+import { user } from "@novogent/db/schema/auth";
+
 import { accessFor } from "../access/access";
 import type { Person, ServerContext } from "../context";
+import { listRoutines } from "../routers/routines";
 import {
   ONBOARDING_STEPS,
   type Onboarding,
@@ -71,9 +74,30 @@ export async function readOnboarding(context: ReadinessContext): Promise<Onboard
   };
 }
 
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+/** A turn waits for the note, so a slow Bot's routines are left for a later turn. */
+const ROUTINES_WAIT_MS = 2000;
+
+const hasRoutine = async (context: ReadinessContext) =>
+  (await listRoutines(context, undefined, AbortSignal.timeout(ROUTINES_WAIT_MS))).listing.routines
+    .length > 0;
+
+/** What makes a step matter now; the rest matter as soon as those before them are settled. */
+const MOMENTS: Partial<
+  Record<OnboardingStep, { when: string; come: (context: ReadinessContext) => Promise<boolean> }>
+> = {
+  memory: {
+    when: "once a second Bot or a second person works here and needs what you know",
+    come: async (context) =>
+      (await context.db.select({ id: user.id }).from(user).limit(2)).length > 1 ||
+      (await companyBots(context)).length > 1,
+  },
+  safety: { when: "once the first routine exists", come: hasRoutine },
+};
+
 const NAMES: Record<OnboardingStep, string> = {
-  preferences: "how you work with them",
   firstWork: "a first piece of real work",
+  preferences: "how you work with them",
   team: "a team and a plan",
   memory: "a shared memory",
   safety: "keeping the installation safe and reachable",
@@ -88,10 +112,10 @@ const PURPOSES: Record<WorkspacePurpose, string> = {
 };
 
 const HOW: Record<Exclude<OnboardingStep, "memory" | "safety">, string> = {
-  preferences:
-    'Offer the settings that suit them on one card with `offer_settings`, as "Settings to offer" in references/company.md says. The card settles this step. While one of your cards waits in this chat, send no second one.',
   firstWork:
-    "Ask what to start with, unless they said it, and finish one real piece of work for them. Mark it done once they have the result.",
+    'What they ask for is this step. Until they name it, ask the one question that fits; the app shows them ways to start, so list none. Offer no settings before they have a result. Once they have it, run `setup.markStep` with `firstWork` and `done`, and in the same reply offer the settings on one card with `offer_settings`, filled from what this work showed of how they like it, as "Settings to offer" in references/company.md says. When the work fails, say so and leave the step open.',
+  preferences:
+    'Offer the settings that suit them on one card with `offer_settings`, filled from what you did for them so far, as "Settings to offer" in references/company.md says. The card settles this step. While one of your cards waits in this chat, send no second one.',
   team: "Work out a plan with them, as references/company.md says from its section 2 on. It settles once another Bot works beside you. Mark it skipped when they want no other Bot.",
 };
 
@@ -103,11 +127,16 @@ function howToSecure(items: readonly ReadinessItem[]): string {
   return `Still open: ${open.join(", ") || "read setup.readiness"}. Follow "Finishing the installation" in references/company.md for these. It settles once they are ready.`;
 }
 
-/** The note's text: what is behind, the one step ahead, and how to bring it up. */
+/** The note's text: what is behind, the one step ahead, what waits for its moment, and how to go on. */
 function noteOf(
   owner: string,
   purpose: WorkspacePurpose | null,
-  { behind, next, later }: { behind: string[]; next: string; later: string[] },
+  {
+    behind,
+    next,
+    later,
+    overdue,
+  }: { behind: string[]; next: string; later: string[]; overdue: boolean },
 ): string {
   return [
     `# Setting up Novogent with ${owner}`,
@@ -116,10 +145,18 @@ function noteOf(
       ...(behind.length > 0 ? [`- Behind you: ${behind.join("; ")}.`] : []),
       `- Next: ${next}`,
       ...(later.length > 0 ? [`- Later: ${later.join("; ")}.`] : []),
+      ...(overdue
+        ? [
+            "- The setup is a week old. Unless you already did in this chat, name the open steps in one line at the end of a reply and say that Settings, Setup lists them.",
+          ]
+        : []),
     ].join("\n"),
     [
-      "- What they ask for comes first. Finish it, then bring up the next step in one or two sentences, never more than one step in a reply.",
-      "- On a no, run `setup.markStep` with the step's id and `skipped`. When they do not take it up, leave it until you have finished another piece of work for them.",
+      "- What they ask for comes first. Finish it, then bring up the next step in one or two sentences, never more than one step in a reply. Leave a later step until its moment, or until they ask to go on with the setup.",
+      "- On a no, run `setup.markStep` with the step's id and `skipped`, and do not ask again. When they do not take it up, leave it until you have finished another piece of work for them.",
+      "- When a result could come back every day or week, offer once to make it a routine.",
+      "- When they connect an account, read a little of it, ten recent items at most, and propose one piece of work that names something real from it. Start it only when they say so, and send nothing.",
+      "- Before your first message to someone outside for them, say in one sentence that Bots send on their own and record each message, and that they can have them held to read first (`holdSends` with `offer_settings`).",
       "- When they want no more of the setup, run `setup.closeOnboarding`. Settings, Setup starts it again.",
       "- Never call these steps a list or name their ids to them.",
     ].join("\n"),
@@ -144,7 +181,10 @@ export async function onboardingNote(
   return { text: told ? text : "" };
 }
 
-/** Steps past the next one are named without being read, so a turn waits only for what it needs. */
+/**
+ * The first open step whose moment has come is the next one. Steps past it are named without being
+ * read, so a turn waits only for what it needs.
+ */
 async function setupNote(server: ServerContext, botId: string, person: Person): Promise<string> {
   const row = await readRecord(server.db);
   if (!row || row.ended || row.botId !== botId) return "";
@@ -156,11 +196,30 @@ async function setupNote(server: ServerContext, botId: string, person: Person): 
     access: await accessFor(server, person.id, botId),
   };
   const behind: string[] = [];
+  const waiting: OnboardingStep[] = [];
   const steps = stepsFor(row.purpose);
+  const later = (ids: OnboardingStep[]) =>
+    ids.map((id) => {
+      const moment = MOMENTS[id];
+      return `${NAMES[id]} (\`${id}\`)${moment ? `, ${moment.when}` : ""}`;
+    });
+  const note = (next: string, after: OnboardingStep[]) =>
+    noteOf(shownName(person.name), row.purpose, {
+      behind,
+      next,
+      later: later([...waiting, ...after]),
+      overdue: waiting.length > 0 && Date.now() - row.startedAt.getTime() > WEEK_MS,
+    });
   for (const [at, step] of steps.entries()) {
     const state = await stateOf(context, row, step);
     if (state !== "open") {
       behind.push(`${NAMES[step]} (${state})`);
+      continue;
+    }
+    const moment = MOMENTS[step];
+    // A moment that cannot be read now has not come.
+    if (moment && !(await moment.come(context).catch(() => false))) {
+      waiting.push(step);
       continue;
     }
     const how =
@@ -169,15 +228,16 @@ async function setupNote(server: ServerContext, botId: string, person: Person): 
         : step === "memory"
           ? howToRemember(await memoryItem(context))
           : HOW[step];
-    return noteOf(shownName(person.name), row.purpose, {
-      behind,
-      next: `${NAMES[step]} (\`${step}\`). ${how}`,
-      later: steps
-        .slice(at + 1)
-        .filter((id) => !row.settled[id])
-        .map((id) => NAMES[id]),
-    });
+    return note(
+      `${NAMES[step]} (\`${step}\`). ${how}`,
+      steps.slice(at + 1).filter((id) => !row.settled[id]),
+    );
   }
+  if (waiting.length > 0)
+    return note(
+      'nothing now. Do what they ask for. When they ask to go on with the setup, take the first of the later steps: the memory as "Setting it up" in references/memory.md says, the installation as "Finishing the installation" in references/company.md says.',
+      [],
+    );
   await endRecord(server.db, "done");
   return "";
 }

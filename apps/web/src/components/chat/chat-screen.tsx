@@ -87,7 +87,7 @@ import {
 } from "./notes";
 import { PinsProvider, useChatPins } from "./pins";
 import { PreviewProvider } from "./preview-card";
-import { BotGone, CantOpen, ChatSkeleton, EmptyChat } from "./states";
+import { BotGone, CantOpen, ChatSkeleton, EmptyChat, Starters } from "./states";
 import { Thread } from "./thread";
 import { copyText } from "./use-copy";
 import { useFollowEnd } from "./use-follow-end";
@@ -545,7 +545,10 @@ export function ChatScreen({
 
   const empty = chat.loaded && entries.length === 0;
   const settingUp = bot?.settingUp === true;
-  const starters = useStarters(botId, { settingUp, enabled: empty });
+  // Nobody wrote here yet: an earlier page still to load may hold a message.
+  const unasked =
+    chat.loaded && chat.cursor === null && !entries.some(({ kind }) => kind === "user");
+  const { starters, firstWork } = useStarters(botId, { settingUp, enabled: unasked });
 
   if (chat.gone || (bots.isSuccess && !bot)) return <BotGone botId={botId} />;
 
@@ -706,6 +709,12 @@ export function ChatScreen({
               </PinsProvider>
             )}
             <div className="mt-6 flex flex-col gap-3 empty:hidden">
+              {firstWork && unasked && !empty && !drawing && !busy ? (
+                <Starters
+                  starters={starters}
+                  onStarter={(message) => composer.current?.setText(message)}
+                />
+              ) : null}
               <HelperCards helpers={helpers.turn} onStop={chat.stopHelper} />
               <HelperCards helpers={helpers.background} onStop={chat.stopHelper} />
               {tellsStop(chat, entries) ? <QuietNote>{t("chat.stopped")}</QuietNote> : null}
