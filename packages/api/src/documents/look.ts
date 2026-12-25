@@ -85,7 +85,10 @@ const drawnSchema = z.object({
 
 /** Words a finished document still holds from its template, in English and Turkish. */
 const PLACEHOLDER =
-  /lorem ipsum|\bT(?:ODO|BD)\b|\bX{3,}\b|click to (?:add|edit)|(?:metin|başlık|alt başlık) eklemek için|\{\{[^{}\n]{1,60}\}\}|\[(?:insert|your|placeholder|add|buraya)\b[^\]\n]{0,60}\]/giu;
+  /lorem ipsum|click to (?:add|edit)|(?:metin|başlık|alt başlık) eklemek için|\{\{[^{}\n]{1,60}\}\}|\[(?:insert|your|placeholder|add|buraya)\b[^\]\n]{0,60}\]/giu;
+
+/** Marks of an open spot, in capitals only: "todo" is an everyday word in other languages. */
+const OPEN_SPOT = /\bT(?:ODO|BD)\b|\bX{3,}\b/g;
 
 export function findingsOf(
   pages: readonly { words: string; pictures: number }[],
@@ -96,7 +99,10 @@ export function findingsOf(
     const page = index + 1;
     if (!words.trim() && pictures === 0)
       found.push({ page, what: "empty-page", text: "Nothing stands on this page." });
-    for (const word of new Set(words.match(PLACEHOLDER)))
+    for (const word of new Set([
+      ...(words.match(PLACEHOLDER) ?? []),
+      ...(words.match(OPEN_SPOT) ?? []),
+    ]))
       found.push({ page, what: "placeholder", text: word });
   }
   for (const { page, target } of missing)
@@ -140,7 +146,8 @@ async function forgetOld(folder: string): Promise<void> {
 
 /** How often a Bot looked at a document lately, by Bot and path. */
 const rounds = new Map<string, { count: number; at: number }>();
-const ROUNDS_MS = 60 * 60_000;
+/** A look this long after the last one is new work on the file, such as a change a person asked for. */
+const ROUNDS_MS = 15 * 60_000;
 
 function roundOf(key: string): number {
   const now = Date.now();
@@ -203,19 +210,20 @@ export async function lookAt(
   }
   const { pages, sheets } = drawn;
   const found = findingsOf(pages, missingPictures(bytes));
-  if (found.length > 0 && !anyway) {
+  rounds.set(key, { count: round, at: Date.now() });
+  // The last look gives the pictures whatever code found, so that it ends in a hand-over.
+  if (found.length > 0 && !anyway && round < LOOK_ROUNDS) {
     await rm(work, { recursive: true, force: true });
     return {
       looked: true,
       pages: pages.length,
-      round: round - 1,
-      roundsLeft: LOOK_ROUNDS - round + 1,
+      round,
+      roundsLeft: LOOK_ROUNDS - round,
       found,
       pictures: [],
       next: "Repair what was found and run this again. If all of it is meant to be so, run it again with `anyway` true to get the pictures.",
     };
   }
-  rounds.set(key, { count: round, at: Date.now() });
   return {
     looked: true,
     pages: pages.length,
