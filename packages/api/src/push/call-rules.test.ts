@@ -46,9 +46,10 @@ test("each reason rings only with its own switch and the master switch on", () =
   }
 });
 
-test("no reason rings over the chat on screen, a call, another ring or a matter told before", () => {
+test("no reason rings over a call, another ring or a matter told before, and only an asked-for call over the chat on screen", () => {
   for (const reason of REASONS) {
-    assert.equal(ringRefusal(facts(reason, { viewing: true })), "viewing");
+    const viewed = ringRefusal(facts(reason, { viewing: true }));
+    assert.equal(viewed, reason === "asked" ? null : "viewing");
     assert.equal(ringRefusal(facts(reason, { onCall: true })), "onCall");
     assert.equal(ringRefusal(facts(reason, { ringing: true })), "ringing");
     assert.equal(ringRefusal(facts(reason, { repeated: true })), "repeated");

@@ -62,7 +62,8 @@ export function ringRefusal(facts: RingFacts): RingRefusal | null {
   if (reason === "asked" && !facts.botAsked) return "notAsked";
   if (own && !facts.botOwn) return "notChosen";
   if (facts.quiet && !(own && choices.ownInQuietHours)) return "quiet";
-  if (facts.viewing) return "viewing";
+  // Who asks for a call mostly asks in the conversation in front of them.
+  if (facts.viewing && reason !== "asked") return "viewing";
   if (facts.onCall) return "onCall";
   if (facts.ringing) return "ringing";
   if (reason !== "asked" && facts.sinceRingMs !== null && facts.sinceRingMs < RING_GAP_MS)

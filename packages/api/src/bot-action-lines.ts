@@ -673,7 +673,7 @@ export const ACTION_LINES: {
       setBotDefault: "Set how much the person hears from every other Bot.",
       setRoutine: "Mute a routine's results for the person.",
       callPerson:
-        "Call the person inside the app: ring them because they asked for a call, or because something important cannot wait.",
+        "Call the person: ring their phone or computer inside the app to talk by voice, because they asked you to call or because something important cannot wait.",
       settleCall: "Answer or decline a call that rings.",
     },
   },
