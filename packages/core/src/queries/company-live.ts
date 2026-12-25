@@ -1,12 +1,12 @@
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect } from "react";
 
+import { useCompanyTicks } from "../company/ticks.ts";
 import {
   followLive,
   useAppTicks,
   useBudgetTicks,
   useCardTicks,
-  useCompanyTicks,
   useDataTicks,
   useDecisionTicks,
   useGoalTicks,

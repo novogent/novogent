@@ -16,8 +16,9 @@ import {
 } from "../schemas/card-choices";
 import type { undoCardsInputSchema } from "../schemas/many-cards";
 import { BindingError } from "./bindings";
-import { boardDesk, boardValue, CardGone, CardRefused } from "./board";
+import { boardDesk, CardGone, CardRefused } from "./board";
 import {
+  boardValue,
   cardFor,
   companyCard,
   handTo,

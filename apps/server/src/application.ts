@@ -6,6 +6,7 @@ import { BACKUP_FILE_ROUTE, serveBackup } from "@novogent/api/backups/files";
 import { scheduleBackups } from "@novogent/api/backups/job";
 import { carryOnDesk } from "@novogent/api/carry-on/start";
 import { budgetDesk } from "@novogent/api/company/budget";
+import { organizationDesk } from "@novogent/api/company/organization";
 import { limitEverySender } from "@novogent/api/company/sender-limits";
 import { type CompanyLayer, startCompany } from "@novogent/api/company/start";
 import { teamModels } from "@novogent/api/company/team-models";

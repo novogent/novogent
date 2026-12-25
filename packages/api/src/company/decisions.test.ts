@@ -21,6 +21,7 @@ import {
   OwnerOnly,
   BadChoice,
   DecisionDesk,
+  DecisionNotFound,
   escalationArgs,
   findPrecedents,
   listDecisions,

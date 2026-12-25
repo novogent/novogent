@@ -6,9 +6,10 @@ import { seesCard } from "../access/filters";
 import type { CallerActor } from "../index";
 import type { CardView, Restarts } from "../schemas/board";
 import { activeBinding } from "./bindings";
-import { boardValue, CardRefused, stepBefore } from "./board";
+import { CardRefused, stepBefore } from "./board";
 import { addVerdict, lastVerdict, verdictsOf } from "./checks";
 import {
+  boardValue,
   companyCard,
   handTo,
   nativeCard,

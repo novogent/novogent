@@ -2,8 +2,8 @@ import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import { standingOf } from "../access/authority";
+import { runTeammateAction } from "../company/ability-dispatch";
 import { LinkRefused } from "../company/board";
-import { runTeammateAction } from "../company/teammate-actions";
 import { KindGone, removeKind, saveKind, startKind, workKinds } from "../company/work-kinds";
 import type { Context } from "../context";
 import { protectedProcedure, signature } from "../index";
