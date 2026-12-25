@@ -17,7 +17,7 @@ import {
   instructionsIssue,
   newBotInput,
 } from "./draft.ts";
-import { editStarter, halfWritten } from "./starters.ts";
+import { editStarter, halfWritten, withStarter } from "./starters.ts";
 
 const OPENING = "# Mira\n\nYou are Mira. You help with: Plans and schedules.";
 const OWN = "Never book before ten.";
@@ -153,6 +153,15 @@ test("starters are saved whole and only when they changed; one part alone saves 
   const emptied = editStarter(editStarter(original.starters, 0, { label: "" }), 0, { message: "" });
   assert.deepEqual(editedBotInput({ ...original, starters: emptied }, original).starters, []);
   assert.equal(emptied[0]?.needs, undefined, "a new one in its place needs nothing");
+});
+
+test("a pressed starter keeps the words already written and replaces another starter", () => {
+  const starters = [{ message: "Plan my week. What matters:" }, { message: "Compare these:" }];
+  const press = (draft: string) => withStarter(draft, "Compare these:", starters);
+  assert.equal(press(""), "Compare these:");
+  assert.equal(press("two phones"), "Compare these:\ntwo phones");
+  assert.equal(press("Plan my week. What matters:"), "Compare these:");
+  assert.equal(press("Plan my week. What matters: two phones"), "Compare these:\ntwo phones");
 });
 
 test("a new Bot takes a template's starters along only when the person changed them", () => {

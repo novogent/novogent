@@ -93,9 +93,11 @@ test("every ready-made Bot brings three starters of its own, one at most that ne
     for (const { id, starters } of roles) {
       assert.equal(starters.length, 3, `${id} in ${language}`);
       assert.ok(starters.filter(({ needs }) => needs).length <= 1, `${id} works with nothing else`);
+      assert.equal(new Set(starters.map(({ label }) => label)).size, 3, `${id} in ${language}`);
     }
-    const labels = roles.flatMap(({ starters }) => starters.map(({ label }) => label));
-    assert.equal(new Set(labels).size, labels.length, `they differ in ${language}`);
+    // The main Bot does a little of every job, so one label may stand on two Bots.
+    const messages = roles.flatMap(({ starters }) => starters.map(({ message }) => message));
+    assert.equal(new Set(messages).size, messages.length, `they differ in ${language}`);
   }
 });
 

@@ -54,7 +54,7 @@ export function Starters({
         const Icon = PICTURES[picture];
         return (
           <li
-            key={label}
+            key={index}
             className="animate-rise"
             style={{ animationDelay: `${200 + 50 * index}ms` }}
           >

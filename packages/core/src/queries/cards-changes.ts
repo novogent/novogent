@@ -468,6 +468,7 @@ export function useUndoLogged(handedOver: (queryClient: QueryClient, left: numbe
         tell({ text: t("company.changes.undoneMemberToast") });
       } else if (result.subject === "instructions") {
         void queryClient.invalidateQueries({ queryKey: orpc.botAdmin.get.key() });
+        void queryClient.invalidateQueries({ queryKey: orpc.bots.starters.key() });
         tell({ text: t("company.changes.undoneInstructionsToast") });
       } else if (result.subject === "skill") {
         void queryClient.invalidateQueries({ queryKey: orpc.abilities.key() });

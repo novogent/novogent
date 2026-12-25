@@ -14,6 +14,7 @@ import {
   stepHit,
   viewerOf,
   tellsStop,
+  withStarter,
 } from "@novogent/core";
 import {
   askAnswerKey,
@@ -549,6 +550,8 @@ export function ChatScreen({
   const unasked =
     chat.loaded && chat.cursor === null && !entries.some(({ kind }) => kind === "user");
   const { starters, firstWork } = useStarters(botId, { settingUp, enabled: unasked });
+  const startWith = (message: string) =>
+    composer.current?.setText(withStarter(draft, message, starters));
 
   if (chat.gone || (bots.isSuccess && !bot)) return <BotGone botId={botId} />;
 
@@ -684,7 +687,7 @@ export function ChatScreen({
                 role={bot?.description}
                 settingUp={settingUp}
                 starters={starters}
-                onStarter={(text) => composer.current?.setText(text)}
+                onStarter={startWith}
               />
             ) : (
               <PinsProvider value={pins.value}>
@@ -710,10 +713,7 @@ export function ChatScreen({
             )}
             <div className="mt-6 flex flex-col gap-3 empty:hidden">
               {firstWork && unasked && !empty && !drawing && !busy ? (
-                <Starters
-                  starters={starters}
-                  onStarter={(message) => composer.current?.setText(message)}
-                />
+                <Starters starters={starters} onStarter={startWith} />
               ) : null}
               <HelperCards helpers={helpers.turn} onStop={chat.stopHelper} />
               <HelperCards helpers={helpers.background} onStop={chat.stopHelper} />

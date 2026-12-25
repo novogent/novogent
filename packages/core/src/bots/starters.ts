@@ -18,6 +18,20 @@ export const editStarter = (
     return next.label || next.message ? next : BLANK;
   });
 
+/**
+ * What the box holds once a starter is pressed: its message, then the words the person had written.
+ * Another starter's message pressed before gives way.
+ */
+export function withStarter(
+  draft: string,
+  message: string,
+  starters: readonly Pick<Starter, "message">[],
+): string {
+  const held = starters.find((starter) => draft.startsWith(starter.message));
+  const own = draft.slice(held?.message.length ?? 0).trim();
+  return own ? `${message}\n${own}` : message;
+}
+
 /** Whether only one of its two parts is written, so nobody sees it yet. */
 export const halfWritten = ({ label, message }: Starter): boolean =>
   (label.trim() === "") !== (message.trim() === "");

@@ -81,6 +81,8 @@ export function useBotConnections({
       }),
       queryClient.invalidateQueries({ queryKey: orpc.connections.summary.key() }),
       queryClient.invalidateQueries({ queryKey: orpc.connections.health.key() }),
+      // A starter that needs a connection shows once it is on.
+      queryClient.invalidateQueries({ queryKey: orpc.bots.starters.key() }),
     ]);
   const flow = useConnect({ client, botId, returnOrigin, onChange: () => void refresh() });
   const [taken, setTaken] = useState(false);
