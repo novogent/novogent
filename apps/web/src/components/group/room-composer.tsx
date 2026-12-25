@@ -5,14 +5,29 @@ import {
   mentionOptions,
   mentionRanges,
   mentionWord,
+  namedMarks,
   pastedTextName,
+  peopleNamed,
+  personOptions,
   type GroupUpload,
   type MentionOption,
+  type PersonOption,
 } from "@novogent/core";
+import { personId } from "@novogent/api/schemas/person";
+import type { Nameable } from "@novogent/api/schemas/named-people";
 import { useGroupFileCheck, type MemberView } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
+import { IconButton } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
-import { ChevronDown, ChevronUp, Paperclip, ScanEye, Users } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronUp,
+  CornerDownRight,
+  Paperclip,
+  ScanEye,
+  Users,
+  X,
+} from "lucide-react";
 import {
   forwardRef,
   useId,
@@ -26,6 +41,8 @@ import {
 
 import { BotFace } from "@/components/bot-face";
 import { PickedFiles, usePickedFiles } from "@/components/files/picked-files";
+import { usePeoplePictures } from "@/components/chat/speaker";
+import { PersonMark } from "@/components/person-mark";
 import { PreparingMarks } from "@/components/marks/preparing";
 import { MachineLabel, MachineStatus, type MachineText } from "@/components/roster/machines";
 
@@ -57,7 +74,8 @@ export interface RoomComposerHandle {
 
 /**
  * The group's composer, in a chat's drawn box or pill: the text field, where a typed "@" opens a
- * picker of the members (everyone first) and chosen names are tinted in that Bot's colour; Send,
+ * picker of the members (everyone first) and then of the people who read the group, and chosen
+ * names are tinted in that Bot's colour; Send,
  * naming whoever will answer, or Stop while the group works and the field is empty.
  */
 export const RoomComposer = forwardRef<
@@ -66,6 +84,12 @@ export const RoomComposer = forwardRef<
     /** The wide chat's grey box, or the phone's pill (`ComposerLayout`). */
     layout: ComposerLayout;
     members: readonly MemberView[];
+    /** Whom a message can name beside the Bots. */
+    people: readonly Nameable[];
+    /** What a draft that names people and no Bot does, said before it goes. */
+    onlyTold?: string;
+    /** The Bot whose running turn the message joins, instead of going to the group. */
+    telling: { name: string; onCancel: () => void } | null;
     machines: ReadonlyMap<string, MachineText>;
     draft: string;
     onDraft: (value: string) => void;
@@ -90,6 +114,9 @@ export const RoomComposer = forwardRef<
   {
     layout,
     members,
+    people,
+    onlyTold,
+    telling,
     machines,
     draft,
     onDraft,
@@ -115,7 +142,14 @@ export const RoomComposer = forwardRef<
   const [closedAt, setClosedAt] = useState<number | null>(null);
 
   const mention = activeMention(draft, caret);
-  const options = mention ? mentionOptions(mention.query, members) : [];
+  const options: (MentionOption<MemberView> | PersonOption)[] =
+    mention && !telling
+      ? [
+          ...mentionOptions(mention.query, members),
+          ...personOptions(mention.query, people, members),
+        ]
+      : [];
+  const pictures = usePeoplePictures(people.length > 0);
   const open = mention !== null && options.length > 0 && closedAt !== mention.start;
   const empty = draft.trim().length === 0 && picked.files.length === 0 && !quotes;
   const stacked = layout === "stacked";
@@ -124,12 +158,18 @@ export const RoomComposer = forwardRef<
 
   const tints = useCallback(
     (text: string) =>
-      mentionRanges(text, members).map(({ start, end, member }) => ({
-        start,
-        end,
-        ...(member ? { hue: member.hue } : {}),
-      })),
-    [members],
+      [
+        ...mentionRanges(text, members, people).map(({ start, end, member }) => ({
+          start,
+          end,
+          ...(member ? { hue: member.hue } : {}),
+        })),
+        ...namedMarks(text, peopleNamed(text, people, members)).map(({ start, end }) => ({
+          start,
+          end,
+        })),
+      ].sort((a, b) => a.start - b.start),
+    [members, people],
   );
 
   const place = (text: string, at: number) => {
@@ -167,12 +207,16 @@ export const RoomComposer = forwardRef<
     addFiles,
   }));
 
-  const pick = (option: MentionOption<MemberView>) => {
+  const pick = (option: MentionOption<MemberView> | PersonOption) => {
     if (!mention) return;
     const next = insertMention(
       draft,
       { start: mention.start, caret },
-      option.kind === "everyone" ? EVERYONE : mentionWord(option.member, members),
+      option.kind === "everyone"
+        ? EVERYONE
+        : option.kind === "person"
+          ? option.word
+          : mentionWord(option.member, members),
     );
     setActive(0);
     place(next.text, next.caret);
@@ -220,6 +264,12 @@ export const RoomComposer = forwardRef<
     submit();
   };
 
+  const optionId = (option: MentionOption<MemberView> | PersonOption) =>
+    option.kind === "everyone"
+      ? "everyone"
+      : option.kind === "person"
+        ? personId(option.person.id)
+        : option.member.id;
   const activeOption = open ? Math.min(active, options.length - 1) : -1;
 
   const fieldBlock = (
@@ -314,11 +364,11 @@ export const RoomComposer = forwardRef<
         >
           {options.map((option, index) => (
             <li
-              key={option.kind === "everyone" ? "everyone" : option.member.id}
+              key={optionId(option)}
               id={`${listId}-${index}`}
               role="option"
               aria-selected={index === activeOption}
-              data-option={option.kind === "everyone" ? "everyone" : option.member.id}
+              data-option={optionId(option)}
               onMouseDown={(event) => {
                 event.preventDefault();
                 pick(option);
@@ -342,6 +392,17 @@ export const RoomComposer = forwardRef<
                     </span>
                   </span>
                 </>
+              ) : option.kind === "person" ? (
+                <span className="flex min-w-0 flex-1 items-center gap-3">
+                  <PersonMark
+                    name={option.person.name}
+                    picture={pictures.get(personId(option.person.id)) ?? null}
+                    className="size-6 bg-fill-3 text-caption text-ink"
+                  />
+                  <span className="min-w-0 flex-1 truncate text-subhead font-medium">
+                    {option.word}
+                  </span>
+                </span>
               ) : (
                 <span className="flex min-w-0 flex-1 items-center gap-3">
                   <BotFace botId={option.member.id} hue={option.member.hue} size={24} />
@@ -363,6 +424,33 @@ export const RoomComposer = forwardRef<
           {t("groups.files.elsewhere")}
         </p>
       ) : null}
+      {telling ? (
+        <p
+          data-telling
+          className="flex items-center gap-2 px-4 pb-1 text-caption text-ink-2"
+          role="status"
+        >
+          <CornerDownRight aria-hidden className="size-3.5 flex-none" />
+          <span className="min-w-0 flex-1">
+            {t("groups.turns.telling", { name: telling.name })}
+          </span>
+          <IconButton
+            size="sm"
+            label={t("groups.turns.tellCancel")}
+            onClick={telling.onCancel}
+            className="pointer-coarse:size-11"
+          >
+            <X aria-hidden />
+          </IconButton>
+        </p>
+      ) : null}
+      <p
+        role="status"
+        data-only-told
+        className={cn("px-4 text-caption text-ink-2", onlyTold && !telling && "pb-2")}
+      >
+        {telling ? null : onlyTold}
+      </p>
       {pickingTime ? <PickSendTime onClose={() => setPickingTime(false)} onPick={submit} /> : null}
       <PreparingMarks on={preparing} focus={() => field.current?.focus()} />
       <form

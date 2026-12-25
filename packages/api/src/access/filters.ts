@@ -336,6 +336,7 @@ export function hearsOf(
         (fact.topic === undefined || own.topics.has(fact.topic))
       );
     case "groupReply":
+    case "named":
       return rooms.has(fact.room.id);
     case "takeover":
       return access.may(fact.botId, "message");

@@ -33,7 +33,10 @@ export function notePageOf(href: unknown): string | null {
     href === "/company/decisions" ||
     href === "/company/rules" ||
     href === "/settings/notifications" ||
-    GROUP_ID_PATTERN.test(/^\/groups\/([^/?#]+)$/.exec(href)?.[1] ?? "") ||
+    // A message somebody was named in is told by its id.
+    GROUP_ID_PATTERN.test(
+      /^\/groups\/([^/?#]+)(?:\?at=user%3A[0-9a-f]{64})?$/.exec(href)?.[1] ?? "",
+    ) ||
     /^\/company\/decisions\/[\w-]{1,64}$/.test(href)
   )
     return href;

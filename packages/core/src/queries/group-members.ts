@@ -99,6 +99,11 @@ export function useRoomLineWords(members: readonly MemberView[]) {
       switch (line.kind) {
         case "stopping":
           return { text: t("groups.line.stopping"), about: null };
+        case "stoppingOne":
+          return {
+            text: t("groups.line.stoppingOne", { name: nameOf(line.botId) }),
+            about: member(line.botId),
+          };
         case "needsOk":
           return {
             text: t("groups.line.needsOk", { name: nameOf(line.botId) }),
@@ -171,6 +176,26 @@ export function useRoomNoteWords(members: readonly MemberView[]) {
           return t("groups.notes.failed", { name: nameOf(note.botId) });
         case "paused":
           return t("groups.notes.paused", { count });
+        case "memberStopped":
+          return t("groups.notes.memberStopped", {
+            name: nameOf(note.botId),
+            who: note.by?.name ?? t("groups.page.someone"),
+          });
+        case "memberSkipped":
+          return t("groups.notes.memberSkipped", {
+            name: nameOf(note.botId),
+            who: note.by?.name ?? t("groups.page.someone"),
+          });
+        case "quieted":
+          return t("groups.notes.quieted", {
+            name: nameOf(note.botId),
+            who: note.by?.name ?? t("groups.page.someone"),
+          });
+        case "unquieted":
+          return t("groups.notes.unquieted", {
+            name: nameOf(note.botId),
+            who: note.by?.name ?? t("groups.page.someone"),
+          });
         case "continued":
         case "passed":
         case "ended":

@@ -7,6 +7,8 @@ import { z } from "zod";
 
 import { readAuthors, readSharedOne } from "@novogent/auth/shared-conversations";
 import type { Database } from "@novogent/db";
+import { readHolds, settleHolds } from "../company/group-holds";
+import { inOrder, linesIn, newestSaid, withoutHeld } from "../company/group-lines";
 import { companyBot, discoverBots } from "../company/identity";
 import { toAudience } from "../company/shared";
 import { COMPANY_BOT_ID } from "../schemas/bot-id";
@@ -288,7 +290,7 @@ export async function groupInfo(db: Database, room: groups.HermesRoom): Promise<
  * The entries with each person's message under its writer's name now, and without the label that
  * names them to the Bots. Hermes's log calls every person the user.
  */
-export async function withAuthors<E extends { item: GroupItem }>(
+async function withAuthors<E extends { item: GroupItem }>(
   db: Database,
   roomId: string,
   entries: readonly E[],
@@ -301,9 +303,11 @@ export async function withAuthors<E extends { item: GroupItem }>(
     const { item } = entry;
     const author = authors.get(item.id);
     if (item.kind !== "said" || !author) return entry;
-    const { id, name, label } = author;
-    const text = unlabelled(item.text, label);
-    return { ...entry, item: { ...item, from: { kind: "person", id, name }, text } };
+    const { id, name, label, people, before } = author;
+    const own = item.text.startsWith(before) ? item.text.slice(before.length) : item.text;
+    const from = { kind: "person" as const, id, name };
+    const said = { ...item, from, text: unlabelled(own, label) };
+    return { ...entry, item: people.length > 0 ? { ...said, people } : said };
   });
 }
 
@@ -473,6 +477,9 @@ export function toGroupStatus(state: groups.HermesRoomState): GroupStatus {
 
 /** Events of a member's copy the room shows: its turn's words, thinking and steps. */
 
+/** What a held turn ends with (`hermes-plugin/group.py`), which is not the member's own. */
+const PASSED = /\s*\(pass\)\s*$/i;
+
 interface Follow {
   copy: string | null;
   /** The runtime session the copy's events carry, once the connection follows it. */
@@ -482,6 +489,8 @@ interface Follow {
   seal: FileSeal | null;
   /** The member's running turn so far, for a client that joins mid-turn. */
   turn: ChatEvent[];
+  /** What it wrote in its newest turn, kept past the end for a turn a person stopped. */
+  wrote: string;
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -556,6 +565,33 @@ export class GroupLive {
     };
   }
 
+  /** Shows its viewers items the room's log does not hold. */
+  show(items: GroupItem[]): void {
+    if (items.length > 0) this.emit({ type: "items", items });
+  }
+
+  /**
+   * The conversation from the log's entries over `since` and under `end`: each with its writer, the
+   * lines that stand beside the log, and without what a person's hold on a member left in it.
+   */
+  async conversation(
+    room: groups.HermesRoom,
+    events: groups.HermesRoomEvent[],
+    range: { since: number; end: number },
+  ): Promise<ReadEntry[]> {
+    const { db } = this.source;
+    const botOf = botsOf(room);
+    await settleHolds(db, this.hub, this.roomId, events, botOf, (botId) =>
+      (this.follows.get(botId)?.wrote ?? "").replace(PASSED, "").trim(),
+    );
+    const read = await withAuthors(db, this.roomId, readEntries(events, room));
+    const [kept, lines] = await Promise.all([
+      withoutHeld(db, this.roomId, read),
+      linesIn(db, this.roomId, range),
+    ]);
+    return inOrder([...kept, ...lines.map((item) => ({ item, task: null }))]);
+  }
+
   /** Reads the room again now (after the person sent, stopped or answered something). */
   refresh(): Promise<void> {
     if (this.running) {
@@ -614,13 +650,13 @@ export class GroupLive {
         return;
       }
       if (page.events.length === 0) break;
+      const since = this.cursor;
       this.cursor = Math.max(this.cursor, page.cursor);
-      const entries = await withAuthors(
-        this.source.db,
-        this.roomId,
-        readEntries(page.events, state.room),
-      );
-      if (entries.length > 0) this.emit({ type: "items", items: entries.map((e) => e.item) });
+      const entries = await this.conversation(state.room, page.events, {
+        since,
+        end: this.cursor + 1,
+      });
+      this.show(entries.map((e) => e.item));
       if (entries.some((entry) => entry.task)) void this.sendSteps(entries);
       if (!page.more) break;
     }
@@ -642,7 +678,8 @@ export class GroupLive {
       this.info = info;
       this.emit({ type: "group", group: info });
     }
-    const status = toGroupStatus(state);
+    const holds = await readHolds(this.source.db, this.roomId);
+    const status = { ...toGroupStatus(state), ...(holds.length > 0 ? { holds } : {}) };
     if (!same(status, this.status)) {
       this.status = status;
       this.emit({ type: "status", status });
@@ -655,7 +692,15 @@ export class GroupLive {
     let follow = this.follows.get(botId);
     if (follow && (follow.sessionId || follow.pending)) return;
     if (!follow) {
-      follow = { copy: null, sessionId: null, pending: null, release: null, seal: null, turn: [] };
+      follow = {
+        copy: null,
+        sessionId: null,
+        pending: null,
+        release: null,
+        seal: null,
+        turn: [],
+        wrote: "",
+      };
       this.follows.set(botId, follow);
     }
     const entry = follow;
@@ -719,6 +764,8 @@ export class GroupLive {
 
   private memberEvent(botId: string, follow: Follow, received: ChatEvent): void {
     const event = follow.seal?.event(received) ?? received;
+    if (event.type !== "turn.end" && follow.turn.length === 0) follow.wrote = "";
+    if (event.type === "text") follow.wrote += event.text;
     if (event.type === "turn.start") {
       follow.turn = [event];
     } else if (event.type === "turn.end") {
@@ -899,7 +946,13 @@ export class GroupsWatch {
     }
     this.cache.set(room.room_id, { seq, recent, lastAt, working, waiting, stateAt });
     const info = await groupInfo(this.db, room);
-    return { ...info, at: lastAt ?? info.createdAt, seq, working, waiting, recent };
+    // Said among people, these move nothing in the log.
+    const among = (await newestSaid(this.db, room.room_id, RECENT)).map((item) => ({ item }));
+    const newest = inOrder([...recent.map((item) => ({ item })), ...among])
+      .slice(-RECENT)
+      .map(({ item }) => item);
+    const at = Math.max(lastAt ?? info.createdAt, among.at(-1)?.item.at ?? 0);
+    return { ...info, at, seq, working, waiting, recent: newest };
   }
 
   private publish(event: GroupsEvent): void {

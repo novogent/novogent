@@ -55,6 +55,7 @@ import { useAccountAppearance } from "@/components/settings/account-appearance";
 import { useLanguage } from "@/components/settings/preferences";
 import { useReaderZone } from "@/components/settings/time-zone";
 import { client } from "@/utils/orpc";
+import { authClient } from "@/lib/auth-client";
 import { useAsideWindow, useDesktopShell } from "@/lib/desktop";
 import { useFrameTitleBar, useTitleBar } from "@/lib/title-bar";
 
@@ -105,7 +106,8 @@ export function Shell({ children }: { children: ReactNode }) {
     viewing: visible ? viewing : null,
     online,
   });
-  const groups = useGroups({ client, viewing: visible ? (params.groupId ?? null) : null });
+  const me = authClient.useSession().data?.user.id ?? null;
+  const groups = useGroups({ client, viewing: visible ? (params.groupId ?? null) : null, me });
   const topicOpen = useRouterState({
     select: ({ location }) =>
       params.botId ? conversationOnScreen(location.pathname, location.searchStr) : null,

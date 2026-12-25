@@ -5,6 +5,8 @@ export const notifications = {
     replyFailed: "Couldn’t finish its reply",
     replyFailedWhy: "Couldn’t finish its reply: {{reason}}",
     inGroup: "{{bot}} in {{group}}",
+    named: "{{who}} named you in {{group}}",
+    namedHidden: "Somebody named you in a group",
     /** The one quiet line a phone keeps while a reply takes long. */
     working: {
       now: "{{done}} of {{total}} done. {{now}}",

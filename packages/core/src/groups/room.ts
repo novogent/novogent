@@ -6,6 +6,7 @@ import type {
   GroupInfo,
   GroupItem,
   GroupStatus,
+  NamedPerson,
 } from "@novogent/api/schemas/groups";
 
 import {
@@ -39,8 +40,8 @@ export interface PendingGroupMessage {
   state: "sending" | "failed";
   /** Held because other people read the group now than when it was written. */
   audienceChanged?: true;
-  /** Where Hermes put it in the log, once it took it. */
-  seq?: number;
+  /** Its id in the conversation, once the server took it. */
+  itemId?: string;
 }
 
 export interface RoomState {
@@ -83,7 +84,7 @@ export type RoomAction =
   | { type: "older"; page: GroupHistory }
   | { type: "event"; event: GroupEvent; at: number }
   | { type: "sent"; id: string; text: string; files?: readonly PendingGroupFile[]; at: number }
-  | { type: "accepted"; id: string; seq: number }
+  | { type: "accepted"; id: string; itemId: string }
   | { type: "sendFailed"; id: string; audienceChanged?: true }
   | { type: "withdraw"; id: string }
   | { type: "stopping" };
@@ -95,7 +96,8 @@ function mergeItems(held: GroupItem[], incoming: GroupItem[]): GroupItem[] {
   if (incoming.length === 0) return held;
   const byId = new Map(held.map((item) => [item.id, item]));
   for (const item of incoming) byId.set(item.id, item);
-  return [...byId.values()].sort((a, b) => a.seq - b.seq);
+  // What people said to each other stands under the log's entry it came after, whose `seq` it has.
+  return [...byId.values()].sort((a, b) => a.seq - b.seq || a.at - b.at);
 }
 
 /** The steps of a live turn in the order they ran. */
@@ -118,8 +120,11 @@ function land(state: RoomState, incoming: GroupItem[]): RoomState {
   const items = mergeItems(state.items, incoming);
   let { live, carried } = state;
   for (const item of incoming) {
-    const botId =
-      item.kind === "reply" ? item.botId : item.kind === "note" ? item.botId : undefined;
+    // A turn goes on when somebody quiets its Bot or lets it speak again.
+    const ends =
+      item.kind === "reply" ||
+      (item.kind === "note" && item.note !== "quieted" && item.note !== "unquieted");
+    const botId = ends ? item.botId : undefined;
     const chat = botId ? live[botId] : undefined;
     if (!botId || !chat) continue;
     // The reply can land before its turn's end reaches here; a turn that began later is the next one.
@@ -132,13 +137,9 @@ function land(state: RoomState, incoming: GroupItem[]): RoomState {
     }
     live = { ...live, [botId]: { ...dropSettled(chat), ...(running ? { turn: null } : {}) } };
   }
-  const shown = new Set(
-    items.flatMap((item) =>
-      item.kind === "said" && item.from.kind === "person" ? [item.seq] : [],
-    ),
-  );
+  const shown = new Set(items.map((item) => item.id));
   const pending = state.pending.filter(
-    (message) => message.seq === undefined || !shown.has(message.seq),
+    (message) => message.itemId === undefined || !shown.has(message.itemId),
   );
   const stopped = incoming.some((item) => item.kind === "note" && item.note === "stopped");
   return {
@@ -247,11 +248,9 @@ export function roomReducer(state: RoomState, action: RoomAction): RoomState {
       };
     case "accepted": {
       const pending = state.pending.map((message) =>
-        message.id === action.id ? { ...message, seq: action.seq } : message,
+        message.id === action.id ? { ...message, itemId: action.itemId } : message,
       );
-      const shown = state.items.some(
-        (item) => item.kind === "said" && item.from.kind === "person" && item.seq === action.seq,
-      );
+      const shown = state.items.some((item) => item.id === action.itemId);
       return { ...state, pending: shown ? pending.filter((m) => m.id !== action.id) : pending };
     }
     case "sendFailed":
@@ -289,6 +288,12 @@ export type RoomEntry =
       /** The message in the log and its files, which `groups.file` reads by both. */
       files?: { messageId: string; list: readonly GroupFile[] };
       pendingFiles?: readonly PendingGroupFile[];
+      /** The people it names, by the word it names them with. */
+      people?: readonly NamedPerson[];
+      /** It asked no Bot. */
+      unasked?: true;
+      /** The Bot whose running turn it was said into. */
+      joined?: string;
       at: number;
       pending?: PendingGroupMessage["state"];
       pendingId?: string;
@@ -410,7 +415,10 @@ export function roomTimeline(state: RoomState, members: readonly Mentionable[]):
                 kind: "person",
                 id: item.id,
                 from: item.from.id === null ? null : { id: item.from.id, name: item.from.name },
-                text: toNames(item.text, members),
+                text: toNames(item.text, members, item.people),
+                ...(item.people ? { people: item.people } : {}),
+                ...(item.unasked ? { unasked: item.unasked } : {}),
+                ...(item.joined ? { joined: item.joined } : {}),
                 ...(item.files ? { files: { messageId: item.id, list: item.files } } : {}),
                 at: item.at,
               },

@@ -5,12 +5,13 @@ import {
   GROUP_MAX_FILES,
   GROUP_MAX_FILES_BYTES,
 } from "@novogent/api/schemas/group-limits";
-import type { GroupAnswers, GroupSettings } from "@novogent/api/schemas/groups";
+import type { GroupAnswers, GroupHold, GroupSettings } from "@novogent/api/schemas/groups";
 import { useTranslation } from "@novogent/i18n";
 import type { BotFaceState } from "@novogent/tokens";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useState } from "react";
 
+import { audienceChanged } from "../chat.ts";
 import { fileSize } from "../chat/attachments.ts";
 import type { DraftContent } from "../chat/drafts.ts";
 import type { MarkSending } from "../chat/file-marks.ts";
@@ -18,8 +19,10 @@ import { withQuotes } from "../chat/quotes.ts";
 import { checkGroupFiles } from "../groups/files.ts";
 import { nextSpeakers, pausedRound, roomLine } from "../groups/lines.ts";
 import { mentionWord, outgoingText } from "../groups/mentions.ts";
+import { peopleNamed, unclearPerson } from "../groups/named.ts";
 import { memberFace, membersLive, roomTimeline } from "../groups/room.ts";
 import { roomRows } from "../groups/rounds.ts";
+import { memberTurns } from "../groups/turns.ts";
 import { useGroupRoom, type GroupUpload } from "../groups/use-group-room.ts";
 import type { GroupsState } from "../groups/use-groups.ts";
 import type { MachineText } from "../roster-words.ts";
@@ -32,6 +35,10 @@ import {
   type LabelledMember,
 } from "./group-members.ts";
 import { useLater } from "./later.ts";
+
+/** The server's `TURN_MOVED`: the Bot's turn ended or began before the change reached it. */
+const turnMoved = (error: unknown): boolean =>
+  typeof error === "object" && error !== null && "code" in error && error.code === "TURN_MOVED";
 
 /**
  * One group chat as a screen draws it: its members named and coloured, the conversation in entries,
@@ -46,8 +53,11 @@ export function useRoom({
   onSent,
   onBack,
   uploads,
+  me = null,
 }: {
   groupId: string;
+  /** The reader's own id, whom a message of theirs does not name. */
+  me?: string | null;
   /** The client whose calls can carry this device's files, where the open workspace's cannot. */
   uploads?: AppRouterClient;
   groups: GroupsState;
@@ -77,6 +87,15 @@ export function useRoom({
   const speakers = useMemo(() => [...labelled, ...former], [labelled, former]);
   const entries = useMemo(() => roomTimeline(room, members), [room, members]);
   const people = room.group?.audience?.people;
+  /** Whom a message can name beside the Bots. */
+  const others = useMemo(
+    () => (people ?? []).filter(({ id }) => id !== me).map(({ id, name }) => ({ id, name })),
+    [people, me],
+  );
+  const turns = useMemo(
+    () => memberTurns(room.items, room.status, members),
+    [room.items, room.status, members],
+  );
   const rows = useMemo(
     () =>
       roomRows(
@@ -96,9 +115,12 @@ export function useRoom({
 
   const { text, quotes } = draft;
   const asked = useMemo(
-    () => nextSpeakers(text, members, room.status?.settings ?? null),
-    [text, members, room.status?.settings],
+    () => nextSpeakers(text, members, room.status?.settings ?? null, others),
+    [text, members, room.status?.settings, others],
   );
+  const named = useMemo(() => peopleNamed(text, others, members), [text, others, members]);
+  /** The message names people and asks no Bot. */
+  const onlyPeople = named.length > 0 && !asked.everyone && asked.ids.length === 0;
   const addressing = useMemo(() => (asked.everyone ? [] : asked.ids), [asked]);
   const nameOf = (id: string) => {
     const member = members.find((each) => each.id === id);
@@ -142,8 +164,17 @@ export function useRoom({
       at?: number,
     ) => {
       const whole = withQuotes(quotes, words, sending);
+      const refuse = (text: string) => {
+        tell({ tone: "error", text });
+        return false;
+      };
+      if (unclearPerson(whole, others, members)) return refuse(t("groups.named.unclear"));
+      const asks = nextSpeakers(whole, members, null, others);
+      const forPeople =
+        !asks.everyone && asks.ids.length === 0 && peopleNamed(whole, others, members).length > 0;
+      if (files.length > 0 && forPeople) return refuse(t("groups.named.noFiles"));
       if (at !== undefined) {
-        const text = whole ? outgoingText(whole, members) : "";
+        const text = whole ? outgoingText(whole, members, others) : "";
         if (text === null) {
           tell({ tone: "error", text: t("groups.whichBot") });
           return false;
@@ -158,14 +189,54 @@ export function useRoom({
         });
         return true;
       }
-      if (!send(whole, members, files)) {
+      if (!send(whole, members, files, others)) {
         if (whole) tell({ tone: "error", text: t("groups.whichBot") });
         return false;
       }
       onSent();
       return true;
     },
-    [send, setLater, groupId, members, quotes, onSent, onBack, t, tell],
+    [send, setLater, groupId, members, others, quotes, onSent, onBack, t, tell],
+  );
+  const { hold, release, tellBot } = room;
+  /** Holds one Bot back, or says why its turn could not be changed. */
+  const onHold = useCallback(
+    (botId: string, kind: GroupHold) => {
+      hold(botId, kind).catch((error: unknown) =>
+        tell({
+          tone: "error",
+          text: t(turnMoved(error) ? "groups.turns.moved" : "groups.turns.failed"),
+        }),
+      );
+    },
+    [hold, t, tell],
+  );
+  const onRelease = useCallback(
+    (botId: string, kind: "skip" | "quiet") => {
+      release(botId, kind).catch(() => tell({ tone: "error", text: t("groups.turns.failed") }));
+    },
+    [release, t, tell],
+  );
+  /** Says the draft into a Bot's running turn; false, with the reason said, when it did not go. */
+  const tellTurn = useCallback(
+    async (botId: string, words: string) => {
+      const whole = withQuotes(quotes, words).trim();
+      if (!whole) return false;
+      try {
+        await tellBot(botId, whole);
+      } catch (error) {
+        const why = turnMoved(error)
+          ? "groups.turns.over"
+          : audienceChanged(error)
+            ? "groups.people.changed"
+            : "groups.turns.notTold";
+        tell({ tone: "error", text: t(why) });
+        return false;
+      }
+      onSent();
+      return true;
+    },
+    [tellBot, quotes, onSent, t, tell],
   );
   const onStop = useCallback(() => {
     stop().catch(() => tell({ tone: "error", text: t("groups.stopFailed") }));
@@ -232,6 +303,21 @@ export function useRoom({
     rows,
     paused,
     line,
+    /** Whom a message can name beside the Bots. */
+    others,
+    /** "Only Ayla is told. No Bot answers." while the draft names people and no Bot. */
+    onlyTold: onlyPeople
+      ? t("groups.named.only", {
+          names: joinNames(named.map((each) => each.name)),
+          count: named.length,
+        })
+      : undefined,
+    /** The Bots at work in the round and those still to answer in it. */
+    turns,
+    holds: room.status?.holds ?? [],
+    onHold,
+    onRelease,
+    tellTurn,
     /** Who has the floor now. */
     speaking: room.status?.activity.find((row) => row.state === "running")?.botId ?? null,
     faces,

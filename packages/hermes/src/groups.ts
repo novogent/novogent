@@ -9,7 +9,14 @@ import type { BotConnection } from "./connection";
 import type { HermesHub } from "./hub";
 import { hermesProcessEnv } from "./install";
 import { assertProfileName, PROFILE_NAME } from "./profile-name";
-import { installIdSchema, transcriptRowSchema, type TranscriptRow } from "./schemas";
+import {
+  correctionOf,
+  installIdSchema,
+  steerResultSchema,
+  transcriptRowSchema,
+  type Correction,
+  type TranscriptRow,
+} from "./schemas";
 import { ROOM_SOURCE } from "./session-source";
 import { quotedWords } from "./words";
 
@@ -825,11 +832,22 @@ export function threadFor(
 ): string {
   const routing = state.context?.routing;
   if (routing !== "lead" && routing !== "auto") return ROOM_THREAD;
-  const names = new Set(["all", "everyone"]);
-  for (const member of state.room.members) names.add(member.handle.toLowerCase());
-  for (const [, name = ""] of text.matchAll(MENTION))
-    if (names.has(name.toLowerCase())) return ROOM_THREAD;
-  return `topic-${eventId}`;
+  const { everyone, handles } = askedIn(state.room, text);
+  return everyone || handles.length > 0 ? ROOM_THREAD : `topic-${eventId}`;
+}
+
+/** Whom a message to the room asks by name: everyone, and the members' handles in lower case. */
+export function askedIn(
+  room: Pick<HermesRoom, "members">,
+  text: string,
+): { everyone: boolean; handles: string[] } {
+  const named = new Set([...text.matchAll(MENTION)].map(([, name = ""]) => name.toLowerCase()));
+  return {
+    everyone: named.has("all") || named.has("everyone"),
+    handles: room.members
+      .map(({ handle }) => handle.toLowerCase())
+      .filter((each) => named.has(each)),
+  };
 }
 
 /** The id Hermes's log gives a person's message sent under `eventId`. */
@@ -1251,6 +1269,47 @@ export async function followMemberCopy(
     z.object({ session_id: z.string(), running: z.boolean().nullish() }),
   );
   return { sessionId: opened.session_id, running: opened.running ?? false };
+}
+
+/**
+ * Says words into the turn a member runs in its copy: `steer` adds them at its next step,
+ * `redirect` cuts the model request in flight and asks again with them. A copy that runs nothing
+ * refuses. Hermes stops a whole room only, and an interrupt on a copy leaves the room waiting for it.
+ */
+export async function correctMember(
+  bot: BotConnection,
+  copyId: string,
+  text: string,
+  how: "steer" | "redirect",
+): Promise<Correction> {
+  const opened = await bot.call(
+    "session.resume",
+    { session_id: copyId, omit_messages: true },
+    z.object({
+      session_id: z.string(),
+      running: z.boolean().nullish(),
+      execution_generation: z.number().nullish(),
+    }),
+  );
+  if (!opened.running) return "refused";
+  try {
+    return correctionOf(
+      await bot.call(
+        `session.${how}`,
+        {
+          session_id: opened.session_id,
+          text,
+          execution_generation: opened.execution_generation ?? 0,
+        },
+        steerResultSchema,
+      ),
+    );
+  } catch (error) {
+    // The turn it was meant for ended between the two calls.
+    if (/stale_generation/.test(error instanceof Error ? error.message : String(error)))
+      return "refused";
+    throw error;
+  }
 }
 
 const hostedSubmission = z.tuple([z.object({ task_id: z.string() }), z.unknown()]);

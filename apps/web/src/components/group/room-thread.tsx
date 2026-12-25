@@ -1,7 +1,7 @@
 import { groupView } from "@novogent/api/schemas/group-id";
 import { personId } from "@novogent/api/schemas/person";
 import { timeHeader, type PausedRound, type RoomEntry, type RoomRow } from "@novogent/core";
-import { useRoomNoteWords, type MemberView } from "@novogent/core/queries";
+import { useJoinNames, useRoomNoteWords, type MemberView } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Spinner } from "@novogent/ui/components/spinner";
@@ -9,7 +9,7 @@ import { AlertCircle, CalendarClock, Play, RotateCw } from "lucide-react";
 import { memo, useMemo, type ReactNode } from "react";
 
 import { Markdown } from "@/components/chat/markdown";
-import { Mentions } from "@/components/chat/mention";
+import { Mentions, NamedPeople } from "@/components/chat/mention";
 import { MessageMenu, MessagePlaceContext } from "@/components/chat/message-menu";
 import { ErrorNote, QuietNote } from "@/components/chat/notes";
 import { PersonBubble } from "@/components/chat/bubbles";
@@ -28,6 +28,7 @@ import { MessageFiles, PendingFiles } from "./message-files";
 type Section = Extract<RoomEntry, { kind: "section" }>;
 type NoteEntry = Extract<RoomEntry, { kind: "note" }>;
 
+const NOBODY: readonly { id: string; name: string }[] = [];
 const noReceipts = {};
 const nothing = async () => undefined;
 
@@ -119,6 +120,25 @@ function NoteLine({
             : {})}
         />
       );
+    case "memberStopped":
+      return (
+        <div data-note="memberStopped" className="flex flex-col gap-2">
+          {note.text ? (
+            <div className="rounded-xl bg-fill-1 px-4 py-3">
+              <Markdown text={note.text} at={note.at} />
+            </div>
+          ) : null}
+          <QuietNote>{[text, t("groups.notes.memberStoppedHint")].join(". ")}</QuietNote>
+        </div>
+      );
+    case "memberSkipped":
+    case "quieted":
+    case "unquieted":
+      return (
+        <div data-note={note.note}>
+          <QuietNote>{text}</QuietNote>
+        </div>
+      );
     case "paused": {
       const open = paused?.id === note.id;
       return (
@@ -179,7 +199,10 @@ export const RoomThread = memo(function RoomThread({
   hasEarlier,
   loadingEarlier,
   onEarlier,
+  pointed,
 }: {
+  /** The message the reader was sent to, set off from the rest. */
+  pointed?: string;
   groupId: string;
   rows: readonly RoomRow[];
   /** Everyone who speaks in it, Bots no longer in the group included. */
@@ -197,6 +220,7 @@ export const RoomThread = memo(function RoomThread({
   onEarlier: () => void;
 }) {
   const { t, i18n } = useTranslation();
+  const joinNames = useJoinNames();
   const self = useReaderMark();
   const pictures = usePeoplePictures(rows.some((entry) => entry.kind === "person" && entry.from));
   const writerOf = (entry: RoomRow | undefined) =>
@@ -214,7 +238,11 @@ export const RoomThread = memo(function RoomThread({
         const from = entry.from?.id === self.id ? null : entry.from;
         return (
           <TakeMark key={entry.id} id={entry.id}>
-            <div data-role="user" className="group flex flex-col items-end gap-1.5">
+            <div
+              data-role="user"
+              data-entry={entry.id}
+              className="group flex flex-col items-end gap-1.5"
+            >
               {writerOf(before) === writerOf(entry) ? null : (
                 <PersonSpeaker
                   name={from ? from.name : self.name}
@@ -231,11 +259,30 @@ export const RoomThread = memo(function RoomThread({
                 <PendingFiles files={entry.pendingFiles} />
               ) : null}
               {entry.text ? (
-                <PersonBubble
-                  waiting={entry.pending === "sending"}
-                  failed={entry.pending === "failed"}
-                  text={entry.text}
-                />
+                <NamedPeople.Provider value={entry.people ?? NOBODY}>
+                  <PersonBubble
+                    waiting={entry.pending === "sending"}
+                    failed={entry.pending === "failed"}
+                    text={entry.text}
+                    {...(pointed === entry.id
+                      ? { className: "ring-2 ring-focus-ring ring-offset-2 ring-offset-bg" }
+                      : {})}
+                  />
+                </NamedPeople.Provider>
+              ) : null}
+              {entry.unasked || entry.joined ? (
+                <p data-said-aside className="text-end text-caption text-ink-2">
+                  {entry.joined
+                    ? t("groups.named.joined", {
+                        name:
+                          members.find((member) => member.id === entry.joined)?.name ??
+                          t("groups.notes.someone"),
+                      })
+                    : t("groups.named.only", {
+                        names: joinNames((entry.people ?? NOBODY).map((each) => each.name)),
+                        count: entry.people?.length ?? 1,
+                      })}
+                </p>
               ) : null}
               {entry.text && !entry.pending ? (
                 <div

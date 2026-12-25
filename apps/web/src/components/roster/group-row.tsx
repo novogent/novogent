@@ -5,7 +5,7 @@ import { IconButton, iconButtonVariants } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Ellipsis, Trash2 } from "lucide-react";
+import { AtSign, Ellipsis, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -162,10 +162,15 @@ export function GroupRowView({
             >
               {subtitle}
             </span>
+            {row.named ? <NamedMark className={YIELDS} /> : null}
             {row.unread ? <UnreadDot className={YIELDS} /> : null}
           </span>
         </span>
-        {row.unread ? <span className="sr-only">{t("groups.roster.unread")}</span> : null}
+        {row.unread ? (
+          <span className="sr-only">
+            {t(row.named ? "groups.roster.named" : "groups.roster.unread")}
+          </span>
+        ) : null}
       </Link>
       <RowMenu
         groupId={group.id}
@@ -187,6 +192,15 @@ export function GroupRowView({
         }}
       />
     </div>
+  );
+}
+
+/** Beside the unread dot of a group where somebody named the reader. */
+function NamedMark({ className }: { className?: string }) {
+  return (
+    <span data-named-mark className={cn("flex-none text-accent", className)}>
+      <AtSign aria-hidden strokeWidth={2.25} className="size-4" />
+    </span>
   );
 }
 

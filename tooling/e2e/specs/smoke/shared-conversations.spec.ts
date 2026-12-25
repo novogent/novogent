@@ -228,6 +228,20 @@ test("a conversation is read by the people picked for it and by nobody else", as
     await expect(inGroup).toBeVisible({ timeout: 60_000 });
     await expect(log(page).locator("[data-writer]").filter({ hasText: MATE })).toBeVisible();
     await expect(inGroup, "the label for the Bots is not shown").not.toContainText(`[${MATE}]`);
+    // Naming a person tells them alone, and no Bot answers.
+    await page.goto("/");
+    const box = mate.page.locator("#group-composer");
+    await box.pressSequentially("@");
+    await mate.page.getByRole("listbox").locator('[data-option^="person:"]').click();
+    await box.pressSequentially("can you check this?");
+    await expect(mate.page.locator("[data-only-told]")).not.toBeEmpty();
+    await box.press("Enter");
+    await expect(mate.page.locator("[data-said-aside]")).toBeVisible({ timeout: 60_000 });
+    const row = page.locator(`a[href="${group}"]`).first();
+    await expect(row.locator("[data-named-mark]")).toBeVisible({ timeout: 60_000 });
+    await row.click();
+    await expect(log(page).locator("[data-named]")).toBeVisible({ timeout: 60_000 });
+
     await other.page.goto(group);
     await expect(other.page.locator("#group-gone")).toBeVisible({ timeout: 60_000 });
     const groupId = group.split("/").pop();

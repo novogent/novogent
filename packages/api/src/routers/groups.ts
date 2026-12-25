@@ -11,8 +11,15 @@ import {
   revokeRoomPeers,
   roomEligibility,
 } from "../company/room-peers";
-import { deleteShared, keepAuthor, readSharedOne } from "@novogent/auth/shared-conversations";
+import {
+  deleteShared,
+  keepAuthor,
+  readAuthors,
+  readSharedOne,
+} from "@novogent/auth/shared-conversations";
 import { requireApart } from "../company/apart";
+import { addLine, markTold, untold } from "../company/group-lines";
+import { peopleNamed, tellNamed } from "../company/group-named";
 import { budgetDesk, PAUSED_ERROR } from "../company/budget";
 import {
   changeRoomMembers,
@@ -29,11 +36,9 @@ import {
   seatBotId,
   groupLive,
   groupsWatch,
-  readEntries,
   readSteps,
   groupInfo,
   roomMemberId,
-  withAuthors,
   sealSteps,
   toGroupFile,
   withSteps,
@@ -58,6 +63,7 @@ import { audienceRevisionSchema } from "../schemas/shared";
 import { personId } from "../schemas/person";
 
 import { groupNotes } from "./group-notes";
+import { groupTurns, letSpeak } from "./group-turns";
 
 const groupInput = z.object({ groupId: groupIdSchema });
 const okSchema = z.object({ ok: z.boolean() });
@@ -107,6 +113,7 @@ const newRoomId = () => `g-${Date.now().toString(36)}${randomBytes(5).toString("
 
 export const groupsRouter = {
   ...groupNotes,
+  ...groupTurns,
   eligibility: protectedProcedure
     .output(z.object({ unavailable: z.array(botIdSchema), unsupported: z.array(botIdSchema) }))
     .handler(async ({ context, signal }) => {
@@ -191,13 +198,10 @@ export const groupsRouter = {
         end - 1 > since
           ? (await inRoom(() => groups.roomLog(hub, input.groupId, since, end - 1 - since))).events
           : [];
-      const entries = await withAuthors(
-        context.db,
-        input.groupId,
-        readEntries(
-          events.filter((event) => event.seq < end),
-          state.room,
-        ),
+      const entries = await groupLive(hub, input.groupId, context).conversation(
+        state.room,
+        events.filter((event) => event.seq < end),
+        { since, end },
       );
       const steps = await readSteps(hub, input.groupId, entries, context);
       return {
@@ -266,7 +270,8 @@ export const groupsRouter = {
    * Posts the person's message; Hermes then gives the members their turns. Mentions are handles
    * already (`@ada`). `id` makes a retry the same message, `files` are what `attach` answered.
    * `audience` is the `revision` of the readers the sender saw; with other readers now,
-   * `AUDIENCE_CHANGED` and nothing is sent.
+   * `AUDIENCE_CHANGED` and nothing is sent. A reader the text names (`@Deniz`) is told. A message
+   * that names people and no Bot asks no Bot; the Bots read it with the next one that does.
    */
   send: signedInProcedure
     .input(
@@ -279,22 +284,61 @@ export const groupsRouter = {
         })
         .refine(({ text, files }) => text.length > 0 || files.length > 0, "Nothing to send."),
     )
-    .output(z.object({ seq: z.number() }))
+    // `id` is the message's id in the conversation.
+    .output(z.object({ seq: z.number(), id: z.string() }))
     .errors({ ...PAUSED_ERROR, ...AUDIENCE_ERROR })
     .handler(async ({ context, input, errors }) => {
       const { id: userId, name } = context.access.requirePerson();
       const { groupId } = input;
       refuseTypedFiles(context.access, input.text);
       const shared = await readSharedOne(context.db, groupId);
-      const typed = BotConnection.words.typed(input.text);
+      const hub = await context.hermes();
+      const eventId = groups.roomEventId(input.id);
+      const { room } = await stateOf(hub, groupId);
+      const { named, words } = peopleNamed(shared, room, input.text, userId);
+      const asks = groups.askedIn(room, words);
+      // The message stands whether or not they could be told.
+      const tell = () =>
+        tellNamed(context.db, {
+          people: named,
+          by: name,
+          room,
+          at: eventId,
+          text: input.text,
+        }).catch(() => undefined);
+      if (named.length > 0 && !asks.everyone && asks.handles.length === 0) {
+        if (input.files.length)
+          throw new ORPCError("BAD_REQUEST", {
+            message: "A file goes only with a question to a Bot.",
+          });
+        if (!(await sameAudience(context.db, groupId, input.audience, userId)))
+          throw errors.AUDIENCE_CHANGED();
+        const after = room.latest_seq ?? 0;
+        const line = await addLine(context.db, {
+          conversation: groupId,
+          id: eventId,
+          after,
+          kind: "said",
+          userId,
+          name,
+          text: input.text,
+          people: named,
+          told: false,
+        });
+        groupLive(hub, groupId, context).show([line]);
+        void groupsWatch(hub, context.db).refresh();
+        await tell();
+        return { seq: line.seq, id: eventId };
+      }
+      const typed = BotConnection.words.typed(words);
       // The Bots of a group read who wrote each message where several people write.
-      const text =
+      const own =
         shared && shared.people.length > 1
           ? labelled({ id: personId(userId), name }, typed)
           : typed;
-      if (Buffer.byteLength(text, "utf8") > groups.ROOM_MAX_TEXT_BYTES)
+      const size = Buffer.byteLength(own, "utf8");
+      if (size > groups.ROOM_MAX_TEXT_BYTES)
         throw new ORPCError("PAYLOAD_TOO_LARGE", { message: "The message is too long." });
-      const hub = await context.hermes();
       const sent = await inRoom(() =>
         groups.withRoomRouting(hub, input.groupId, "send", async () => {
           if (await budgetDesk(context).isPaused()) throw errors.PAUSED();
@@ -302,22 +346,34 @@ export const groupsRouter = {
           if (input.files.length) refuseFilesElsewhere(state.room);
           if (!(await sameAudience(context.db, groupId, input.audience, userId)))
             throw errors.AUDIENCE_CHANGED();
+          await letSpeak(context, hub, state.room, asks.handles);
+          const carried = shared ? await untold(context.db, groupId) : null;
+          const fits =
+            carried && size + Buffer.byteLength(carried.text) <= groups.ROOM_MAX_TEXT_BYTES;
           if (shared)
             await keepAuthor(context.db, {
               conversation: groupId,
-              eventId: groups.roomEventId(input.id),
+              eventId,
               userId,
               name,
+              people: named.length > 0 ? named : null,
+              before: fits ? carried.text : null,
             });
-          return groups.sendToRoom(hub, state, {
+          // The same id sent again is the same message, with what the first attempt put before it.
+          const kept = shared && (await readAuthors(context.db, groupId, [eventId])).get(eventId);
+          const answer = await groups.sendToRoom(hub, state, {
             eventId: input.id,
-            text,
+            text: `${kept ? kept.before : ""}${own}`,
             files: input.files.map(({ id, ...file }) => ({ attachment_id: id, ...file })),
           });
+          if (carried && kept && kept.before === carried.text)
+            await markTold(context.db, groupId, carried.ids);
+          return answer;
         }),
       );
+      if (named.length > 0) await tell();
       void groupLive(hub, input.groupId, context).refresh();
-      return sent;
+      return { ...sent, id: eventId };
     }),
 
   /** Stops the round: no member takes another turn until the person writes again. */

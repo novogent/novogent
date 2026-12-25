@@ -9,6 +9,7 @@ import {
   sharedConversation,
   sharedConversationBot,
   sharedConversationPerson,
+  type NamedPerson,
 } from "@novogent/db/schema/shared";
 import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
@@ -370,7 +371,7 @@ export async function endPartsIn(
 
 export async function keepAuthor(
   db: Database,
-  row: { conversation: string; eventId: string; userId: string; name: string },
+  row: typeof groupMessage.$inferInsert,
 ): Promise<void> {
   await db.insert(groupMessage).values(row).onConflictDoNothing();
 }
@@ -378,6 +379,10 @@ export async function keepAuthor(
 export interface MessageAuthor extends Participant {
   /** The name the message was labelled with when it was sent. */
   label: string;
+  /** The people the message named, as it was written. */
+  people: NamedPerson[];
+  /** What the server put before the message for the Bots; empty for nothing. */
+  before: string;
 }
 
 /** Who wrote each of a room's messages, by the id it has in the room's log. */
@@ -393,6 +398,8 @@ export async function readAuthors(
       id: groupMessage.userId,
       label: groupMessage.name,
       name: user.name,
+      people: groupMessage.people,
+      before: groupMessage.before,
     })
     .from(groupMessage)
     .leftJoin(user, eq(user.id, groupMessage.userId))
@@ -403,6 +410,9 @@ export async function readAuthors(
       ),
     );
   return new Map(
-    rows.map(({ eventId, id, label, name }) => [eventId, { id, label, name: name ?? label }]),
+    rows.map(({ eventId, id, label, name, people, before }) => [
+      eventId,
+      { id, label, name: name ?? label, people: people ?? [], before: before ?? "" },
+    ]),
   );
 }

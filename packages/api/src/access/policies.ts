@@ -551,6 +551,9 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     notes: seat,
     saveNotes: seat,
     undoNotes: group,
+    hold: group,
+    release: group,
+    tell: group,
     remove: filtered("whoever started the group, or an owner once one of its Bots is gone"),
   },
   shared: {

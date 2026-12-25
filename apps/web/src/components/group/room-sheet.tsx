@@ -4,15 +4,25 @@ import {
   GROUP_PURPOSE_MAX,
   type GroupAnswers,
   type GroupSettings,
+  type GroupStatus,
 } from "@novogent/api/schemas/groups";
 import { useGroupSetup, type LabelledMember } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import { Button } from "@novogent/ui/components/button";
+import { Button, IconButton } from "@novogent/ui/components/button";
 import { Field, Input, Textarea } from "@novogent/ui/components/field";
 import { Select } from "@novogent/ui/components/select";
 import { cn } from "@novogent/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, NotebookText, Pin, PinOff, Trash2, Users } from "lucide-react";
+import {
+  ChevronRight,
+  NotebookText,
+  Pin,
+  PinOff,
+  Trash2,
+  Users,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 import { useState } from "react";
 
 import { BotFace } from "@/components/bot-face";
@@ -41,6 +51,10 @@ interface RoomProps {
   /** Who reads it; null in a group only the reader ever read. */
   audience: Audience | null;
   settings: GroupSettings | null;
+  /** The Bots a person holds back now. */
+  holds: NonNullable<GroupStatus["holds"]>;
+  /** Keeps a Bot from its turns until somebody names it, or lets it speak again. */
+  onQuiet: (botId: string, quiet: boolean) => void;
   /** Opens the group's notes. */
   onNotes: () => void;
   onRename: (name: string) => Promise<void>;
@@ -66,6 +80,8 @@ export function RoomSheet({
   members,
   audience,
   settings,
+  holds,
+  onQuiet,
   onNotes,
   onRename,
   onBots,
@@ -81,6 +97,8 @@ export function RoomSheet({
         members={members}
         audience={audience}
         settings={settings}
+        holds={holds}
+        onQuiet={onQuiet}
         onNotes={onNotes}
         onRename={onRename}
         onBots={onBots}
@@ -98,6 +116,8 @@ function SheetBody({
   members,
   audience,
   settings,
+  holds,
+  onQuiet,
   onNotes,
   onRename,
   onBots,
@@ -179,34 +199,54 @@ function SheetBody({
       ) : (
         <div className="flex flex-col gap-3">
           <ListGroup title={t("groups.sheet.members")}>
-            {members.map((member, index) => (
-              <li key={member.id}>
-                <Link
-                  to="/bots/$botId"
-                  params={{ botId: member.id }}
-                  onClick={onClose}
-                  aria-label={t("groups.sheet.openChat", { name: member.name })}
-                  className="flex min-h-13 items-center gap-3 px-4 hover:bg-fill-1"
-                >
-                  <BotFace botId={member.id} hue={member.hue} size={28} />
-                  <span
-                    className={cn(
-                      "flex min-w-0 flex-1 items-center self-stretch",
-                      index < members.length - 1 && "hairline-b",
-                    )}
+            {members.map((member, index) => {
+              const quiet = holds.find((each) => each.botId === member.id && each.hold === "quiet");
+              return (
+                <li key={member.id} className="flex items-center">
+                  <Link
+                    to="/bots/$botId"
+                    params={{ botId: member.id }}
+                    onClick={onClose}
+                    aria-label={t("groups.sheet.openChat", { name: member.name })}
+                    className="flex min-h-13 min-w-0 flex-1 items-center gap-3 ps-4 pe-2 hover:bg-fill-1"
                   >
-                    <span className="min-w-0 flex-1 py-1.5">
-                      <span className="block truncate text-body">
-                        {member.bot?.name ?? member.name}
+                    <BotFace botId={member.id} hue={member.hue} size={28} />
+                    <span
+                      className={cn(
+                        "flex min-w-0 flex-1 items-center self-stretch",
+                        index < members.length - 1 && "hairline-b",
+                      )}
+                    >
+                      <span className="min-w-0 flex-1 py-1.5">
+                        <span className="block truncate text-body">
+                          {member.bot?.name ?? member.name}
+                        </span>
+                        {member.bot ? <MachineLabel machine={member.machine} /> : null}
+                        <MachineStatus machine={member.machine} />
+                        {quiet ? (
+                          <span data-quiet={member.id} className="block text-footnote text-ink-2">
+                            {t("groups.turns.quietBy", { who: quiet.by })}
+                          </span>
+                        ) : null}
                       </span>
-                      {member.bot ? <MachineLabel machine={member.machine} /> : null}
-                      <MachineStatus machine={member.machine} />
+                      <ChevronRight aria-hidden className="size-4 shrink-0 text-ink-2" />
                     </span>
-                    <ChevronRight aria-hidden className="size-4 shrink-0 text-ink-2" />
-                  </span>
-                </Link>
-              </li>
-            ))}
+                  </Link>
+                  {member.elsewhere ? null : (
+                    <IconButton
+                      data-quiet-toggle={member.id}
+                      label={t(quiet ? "groups.turns.speakAgain" : "groups.turns.quiet", {
+                        name: member.name,
+                      })}
+                      onClick={() => onQuiet(member.id, !quiet)}
+                      className="me-2 size-11"
+                    >
+                      {quiet ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
+                    </IconButton>
+                  )}
+                </li>
+              );
+            })}
           </ListGroup>
           <div className="flex flex-wrap gap-2">
             <Button

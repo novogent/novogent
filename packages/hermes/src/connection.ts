@@ -86,6 +86,7 @@ import {
   chatInfoSchema,
   commandResultSchema,
   commandsCatalogSchema,
+  correctionOf,
   fileAttachSchema,
   messageReactSchema,
   openedPlaceSchema,
@@ -102,6 +103,7 @@ import {
   type ChatInfo,
   type CommandResult,
   type CommandsCatalog,
+  type Correction,
   type HermesProcess,
   type LostPrompt,
   type PendingAdmissions,
@@ -141,7 +143,6 @@ export interface StagedImage {
 }
 
 /** What became of a message folded into a running reply (`steer`, `redirect`). */
-type Correction = "taken" | "refused" | "declined";
 
 export interface SubmitOptions {
   /** Pictures staged by `attachImage`. */
@@ -941,9 +942,7 @@ export class BotConnection {
       );
     });
     // Hermes checks the turn before it hands the words on, so a turn that ended first saw none.
-    if (!result) return "refused";
-    if (!("status" in result) || result.status !== "rejected") return "taken";
-    return result.delivered === false ? "refused" : "declined";
+    return correctionOf(result);
   }
 
   /** Asks a side question that does not interrupt the running work; the answer arrives as an aside. */
@@ -1155,6 +1154,7 @@ export class BotConnection {
       z.unknown(),
     );
   }
+
   /**
    * Says something to a helper at work, which reads it after the tools it runs now. False when Hermes
    * took nothing: the helper has ended or belongs to another chat.
@@ -1187,7 +1187,6 @@ export class BotConnection {
     if (!page.available) return null;
     return { rows: page.rows, running: page.running, more: Boolean(page.next_cursor) };
   }
-
 
   /** The ids of the helpers Hermes runs for this chat now. */
   async runningHelpers(topic: string | null = null): Promise<string[]> {

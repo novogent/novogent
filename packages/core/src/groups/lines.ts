@@ -1,4 +1,5 @@
 import type { Group, GroupItem, GroupSettings, GroupStatus } from "@novogent/api/schemas/groups";
+import type { Nameable } from "@novogent/api/schemas/named-people";
 import { MARKED_UNREAD } from "@novogent/api/schemas/seen";
 
 import { readableLine } from "../chat/markdown.ts";
@@ -30,8 +31,9 @@ export function lastLine(
     if (!item || (item.kind !== "said" && item.kind !== "reply")) continue;
     const files = item.kind === "said" ? (item.files ?? []) : [];
     const text =
-      readableLine(toNames(visibleText(item.text), members)) ||
-      files.map((file) => file.name).join(", ");
+      readableLine(
+        toNames(visibleText(item.text), members, item.kind === "said" ? item.people : []),
+      ) || files.map((file) => file.name).join(", ");
     if (!text) continue;
     const from: LastSpeaker =
       item.kind === "reply"
@@ -52,14 +54,16 @@ export function shownNames(names: readonly string[], most = 3): { names: string[
 
 /**
  * Who answers next, for the send button's colour and "To …": the members the draft names in the
- * person's own words, else the lead when the group has one, else everyone.
+ * person's own words, nobody when it names only `people`, else the lead when the group has one,
+ * else everyone.
  */
 export function nextSpeakers(
   draft: string,
   members: readonly Mentionable[],
   settings: GroupSettings | null,
+  people: readonly Nameable[] = [],
 ): { everyone: boolean; ids: string[] } {
-  const asked = addressed(draft, members);
+  const asked = addressed(draft, members, people);
   if (!asked.everyone) return asked;
   const saysEveryone = /(?:^|[\s(])@(?:everyone|all)(?![\p{L}\p{N}_-])/iu.test(draft);
   const lead = settings?.answers === "lead" ? settings.lead : null;
@@ -80,6 +84,8 @@ export interface MemberLive {
 /** What the group header's live line is about, in the order it wins. */
 export type RoomLine =
   | { kind: "stopping" }
+  /** A person stopped this member, and its turn has not ended yet. */
+  | { kind: "stoppingOne"; botId: string }
   | { kind: "needsOk"; botId: string }
   | { kind: "step"; botId: string; step: NonNullable<MemberLive["step"]> }
   | { kind: "replying"; botId: string }
@@ -105,6 +111,8 @@ export function roomLine(input: {
   const approval = status?.approvals[0];
   if (approval) return { kind: "needsOk", botId: approval.botId };
   const running = status?.activity.find((row) => row.state === "running");
+  if (running && status?.holds?.some((h) => h.hold === "stop" && h.botId === running.botId))
+    return { kind: "stoppingOne", botId: running.botId };
   const live = input.live.find((each) => each.botId === running?.botId) ?? input.live[0];
   if (live?.step) return { kind: "step", botId: live.botId, step: live.step };
   if (live?.writing) return { kind: "replying", botId: live.botId };
@@ -125,14 +133,15 @@ export interface PausedRound {
 }
 
 /**
- * The newest paused round that nothing ended since: no Stop, no newer message of the person and no
+ * The newest paused round that nothing ended since: no Stop, no newer message to its Bots and no
  * Continue after the pause.
  */
 export function pausedRound(items: readonly GroupItem[], maxContinues: number): PausedRound | null {
   for (let i = items.length - 1; i >= 0; i--) {
     const item = items[i];
     if (!item) continue;
-    if (item.kind === "said" && item.from.kind === "person") return null;
+    if (item.kind === "said" && item.from.kind === "person" && !item.unasked && !item.joined)
+      return null;
     if (item.kind === "note" && (item.note === "stopped" || item.note === "continued")) return null;
     if (item.kind === "note" && item.note === "paused" && item.discussion) {
       const discussion = item.discussion;
@@ -166,4 +175,13 @@ export function groupUnread(
   if (seen === undefined) return false;
   const newest = group.recent.at(-1);
   return group.seq > seen && newest !== undefined && newest.seq > seen && newest.kind === "reply";
+}
+
+/** The newest message in a group's last lines that names the reader; null for none. */
+export function namesReader(group: Pick<Group, "recent">, me: string | null): string | null {
+  if (me === null) return null;
+  const naming = group.recent.findLast(
+    (item) => item.kind === "said" && item.people?.some(({ id }) => id === me),
+  );
+  return naming?.id ?? null;
 }

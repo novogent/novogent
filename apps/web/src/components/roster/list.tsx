@@ -50,7 +50,7 @@ export function RosterList({ density, faces = false }: { density: Density; faces
     () => ({
       rows: roster.rows,
       groups: [...groups.groups, ...groups.closed].map((group) =>
-        groupRosterRow(group, groups.unread.has(group.id)),
+        groupRosterRow(group, groups.unread.has(group.id), groups.named.has(group.id)),
       ),
       sections: layout.sections,
       looseAt: layout.looseAt,
@@ -59,7 +59,16 @@ export function RosterList({ density, faces = false }: { density: Density; faces
       selectedId,
       selectedGroup,
     }),
-    [roster.rows, groups.groups, groups.closed, groups.unread, layout, selectedId, selectedGroup],
+    [
+      roster.rows,
+      groups.groups,
+      groups.closed,
+      groups.unread,
+      groups.named,
+      layout,
+      selectedId,
+      selectedGroup,
+    ],
   );
   const blocks = useMemo(() => rosterBlocks(input), [input]);
   const kept = useMemo(
@@ -346,7 +355,11 @@ function FacesList({
               to="/groups/$groupId"
               params={{ groupId: item.row.id }}
               aria-current={item.row.id === selectedGroup ? "page" : undefined}
-              aria-label={item.row.group.name}
+              aria-label={
+                item.row.named
+                  ? `${item.row.group.name}, ${t("groups.roster.named")}`
+                  : item.row.group.name
+              }
               title={item.row.group.name}
               className={tile}
             >

@@ -216,6 +216,8 @@ const tagOf = (fact: NoteFact) => {
         : `novogent-working-${fact.botId}-${fact.topic}`;
     case "groupReply":
       return `novogent-group-${fact.room.id}`;
+    case "named":
+      return `novogent-named-${fact.room.id}`;
     case "test":
       return "novogent-test";
     case "routine":
@@ -269,6 +271,7 @@ const shownIn = (fact: NoteFact) => {
     case "routineFailed":
       return fact.botId;
     case "groupReply":
+    case "named":
       return groupView(fact.room.id);
     default:
       return "";
@@ -277,7 +280,7 @@ const shownIn = (fact: NoteFact) => {
 
 /**
  * What a note may tell without a Bot: a test, a budget, working rules, a person's own reminder,
- * their message that could not go and a wish to end the workspace's pause.
+ * their message that could not go, a wish to end the workspace's pause and a group that names them.
  */
 const OF_NO_BOT: ReadonlySet<NoteFact["kind"]> = new Set([
   "test",
@@ -290,6 +293,7 @@ const OF_NO_BOT: ReadonlySet<NoteFact["kind"]> = new Set([
   "reminder",
   "unsent",
   "plea",
+  "named",
 ]);
 
 /** A Bot's chat or topic, at a stored message when one is named. */
@@ -312,6 +316,8 @@ const hrefOf = (fact: NoteFact) => {
       return chatHref(fact.botId, fact.topic, "rowId" in fact ? fact.rowId : null);
     case "groupReply":
       return `/groups/${encodeURIComponent(fact.room.id)}`;
+    case "named":
+      return `/groups/${encodeURIComponent(fact.room.id)}?at=${encodeURIComponent(fact.at)}`;
     case "test":
       return "/settings/notifications";
     case "routine":
@@ -1008,7 +1014,7 @@ export class Notifier {
     ]);
     // Some facts ask for no right, and a closed account hears none of them.
     if (!access.person) return false;
-    const rooms = await openRooms(db, access, fact.kind === "groupReply" ? [fact.room] : []);
+    const rooms = await openRooms(db, access, "room" in fact ? [fact.room] : []);
     return hearsOf(access, fact, own, rooms);
   }
 

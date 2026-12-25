@@ -39,6 +39,13 @@ export const groupFileSchema = z.object({
 });
 export type GroupFile = z.infer<typeof groupFileSchema>;
 
+/** A person a message names, by the name it is written with after the "@". */
+export const namedPersonSchema = z.object({
+  id: z.string().min(1).max(200),
+  name: z.string().min(1).max(120),
+});
+export type NamedPerson = z.infer<typeof namedPersonSchema>;
+
 /** Who a group is: its name, its members in their order, and when it was made (ms). */
 export const groupInfoSchema = z.object({
   id: groupIdSchema,
@@ -55,7 +62,8 @@ export type GroupInfo = z.infer<typeof groupInfoSchema>;
  * a routine's post; `reply` is a member's message with the steps it took for it; `note` is what the
  * group itself says (stopped, paused at its limit, a member who could not answer, a new name, who a
  * message was handed to, other Bots in it, a Continue used, a member who had nothing to add, the
- * end of a round). `seq` orders everything.
+ * end of a round, a member a person stopped, skipped, quieted or let speak again). `seq` orders
+ * everything, and `at` what shares one.
  */
 export const groupItemSchema = z.discriminatedUnion("kind", [
   z.object({
@@ -72,6 +80,12 @@ export const groupItemSchema = z.discriminatedUnion("kind", [
     /** Empty when the message is only files. */
     text: z.string(),
     files: z.array(groupFileSchema).optional(),
+    /** The people it names. */
+    people: z.array(namedPersonSchema).optional(),
+    /** It asked no Bot; the Bots read it with the next message that does. */
+    unasked: z.literal(true).optional(),
+    /** The Bot whose running turn it was said into. */
+    joined: botIdSchema.optional(),
   }),
   z.object({
     kind: z.literal("reply"),
@@ -101,6 +115,10 @@ export const groupItemSchema = z.discriminatedUnion("kind", [
       "members",
       "passed",
       "ended",
+      "memberStopped",
+      "memberSkipped",
+      "quieted",
+      "unquieted",
     ]),
     /** The member the note is about; on `assigned`, the lead who handed the message on. */
     botId: botIdSchema.optional(),
@@ -112,6 +130,10 @@ export const groupItemSchema = z.discriminatedUnion("kind", [
     /** What went wrong, in Hermes's words (a failed turn); data, never shown as markup. */
     detail: z.string().optional(),
     discussion: z.string().optional(),
+    /** The person who stopped, skipped or quieted the member, or let it speak again. */
+    by: z.object({ id: z.string(), name: z.string() }).optional(),
+    /** On `memberStopped`, what the member had written so far, in Markdown. */
+    text: z.string().optional(),
   }),
 ]);
 export type GroupItem = z.infer<typeof groupItemSchema>;
@@ -128,6 +150,10 @@ export const groupSettingsSchema = z.object({
 });
 export type GroupSettings = z.infer<typeof groupSettingsSchema>;
 
+/** What keeps a member from its turns: the one running, its next one, or each until it is named. */
+export const groupHoldSchema = z.enum(["stop", "skip", "quiet"]);
+export type GroupHold = z.infer<typeof groupHoldSchema>;
+
 /** What the group is doing now, as Hermes runs it. */
 export const groupStatusSchema = z.object({
   working: z.boolean(),
@@ -141,6 +167,10 @@ export const groupStatusSchema = z.object({
       since: z.number().optional(),
     }),
   ),
+  /** Members a person holds back, and who did. */
+  holds: z
+    .array(z.object({ botId: botIdSchema, hold: groupHoldSchema, by: z.string() }))
+    .optional(),
   /** Steps a member waits for the person to allow; answered with `groups.approve`. */
   approvals: z.array(
     z.object({

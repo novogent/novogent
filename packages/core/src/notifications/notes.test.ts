@@ -265,6 +265,25 @@ test("a reply in a group names the Bot and the group", () => {
   assert.equal(noteText(fact, t, hidden)?.body, "Sent a reply");
 });
 
+test("a note of being named says who, where and what, and only that it happened where content is hidden", () => {
+  const fact: NoteFact = {
+    kind: "named",
+    botId: "",
+    botName: "",
+    forUser: "u-1",
+    who: "Deniz",
+    group: "Launch",
+    room: { id: "g-1", botIds: ["ada"], createdAt: 1 },
+    at: "user:1",
+    text: "@Ayla look at this",
+  };
+  assert.deepEqual(noteText(fact, t, shown), {
+    title: "Deniz named you in Launch",
+    body: "@Ayla look at this",
+  });
+  assert.equal(noteText(fact, t, hidden)?.body, "Somebody named you in a group");
+});
+
 test("asks say what the Bot waits for", () => {
   const command: Ask = {
     kind: "approval",

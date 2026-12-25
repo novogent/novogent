@@ -293,16 +293,19 @@ export interface GroupRosterRow {
   /** When the group last moved (ms). */
   at: number;
   unread: boolean;
+  /** Somebody named the person in what is unread. */
+  named?: boolean;
 }
 
 /** A group's roster row from its state on the server and what this device saw of it. */
-export function groupRosterRow(group: Group, unread: boolean): GroupRosterRow {
+export function groupRosterRow(group: Group, unread: boolean, named = false): GroupRosterRow {
   return {
     id: group.id,
     group,
     face: group.waiting ? "waiting" : group.working ? "working" : "idle",
     at: group.at,
     unread,
+    ...(named ? { named } : {}),
   };
 }
 

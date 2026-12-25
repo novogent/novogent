@@ -17,6 +17,7 @@ import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 
 import { AskCard } from "@/components/chat/ask-card";
 import { LaterStrip } from "@/components/chat/later-strip";
@@ -44,13 +45,24 @@ import { RoomHeader } from "./room-header";
 import { RoomSheet } from "./room-sheet";
 import { RoomCantOpen, RoomEmpty, RoomGone, RoomSkeleton } from "./room-states";
 import { RoomThread } from "./room-thread";
+import { TurnStrip } from "./turn-strip";
+import { usePointedMessage } from "./use-pointed-message";
 
 const PictureLightbox = lazy(() =>
   import("@/components/chat/panel-reader").then((module) => ({ default: module.PictureLightbox })),
 );
 
 /** One group chat: its members' conversation, each member's work as it happens, and the composer. */
-export function RoomScreen({ groupId, view: side }: { groupId: string; view: RoomView }) {
+export function RoomScreen({
+  groupId,
+  view: side,
+  at,
+}: {
+  groupId: string;
+  view: RoomView;
+  /** The message to open the group at. */
+  at?: string;
+}) {
   const { t } = useTranslation();
   const wide = useWide();
   const online = useOnline();
@@ -93,8 +105,10 @@ export function RoomScreen({ groupId, view: side }: { groupId: string; view: Roo
     },
     [quotes, setDraft, setQuotes],
   );
+  const self = useReaderMark();
   const view = useRoom({
     groupId,
+    me: self.id,
     groups,
     machines,
     draft: { text: draft, quotes },
@@ -109,7 +123,6 @@ export function RoomScreen({ groupId, view: side }: { groupId: string; view: Roo
     if (file.kind === "chat")
       setPicture({ kind: "chat", door: file.door, path: file.path, name, size: version.size });
   }, []);
-  const self = useReaderMark();
   const { speakers } = view;
   const readTakeable = useCallback(
     () =>
@@ -168,13 +181,38 @@ export function RoomScreen({ groupId, view: side }: { groupId: string; view: Roo
       at?: number,
     ) => submit(text, files, sending, at),
   });
+  const { others } = view;
   const laterWords = useMemo(
     () => ({
-      shown: (text: string) => toNames(text, members),
-      sent: (text: string) => (text ? outgoingText(text, members) : ""),
+      shown: (text: string) => toNames(text, members, others),
+      sent: (text: string) => (text ? outgoingText(text, members, others) : ""),
     }),
-    [members],
+    [members, others],
   );
+  usePointedMessage({
+    scroller,
+    at: side === "messages" ? at : undefined,
+    loaded: room.loaded,
+    entries: view.rows,
+    more: room.before !== null,
+    loading: room.loadingOlder,
+    onEarlier: view.onEarlier,
+  });
+  const [tellingId, setTellingId] = useState<string | null>(null);
+  // Once its turn is over the message goes to the group again; the draft stays.
+  const telling = view.turns.some((turn) => turn.botId === tellingId && turn.state === "working")
+    ? labelled.find((member) => member.id === tellingId)
+    : undefined;
+  const submitDraft = async (text: string, files: GroupUpload[], sendAt?: number) => {
+    if (!telling || sendAt !== undefined) return sendMarked.submit(text, files, sendAt);
+    if (files.length > 0) {
+      toast.error(t("groups.turns.tellNoFiles"));
+      return false;
+    }
+    const went = await view.tellTurn(telling.id, text);
+    if (went) setTellingId(null);
+    return went;
+  };
   const onRetrySend = useCallback((id: string) => void room.retrySend(id), [room]);
   const onTakeBack = useCallback(
     (id: string) => {
@@ -301,6 +339,7 @@ export function RoomScreen({ groupId, view: side }: { groupId: string; view: Roo
               <RoomThread
                 groupId={groupId}
                 rows={view.rows}
+                {...(at ? { pointed: at } : {})}
                 members={view.speakers}
                 mentions={members}
                 paused={view.paused}
@@ -354,6 +393,16 @@ export function RoomScreen({ groupId, view: side }: { groupId: string; view: Roo
             <AudienceLine audience={audience} onOpen={() => setSheetOpen(true)} />
           ) : null}
           {takeBar}
+          <TurnStrip
+            turns={view.turns}
+            members={labelled}
+            onHold={view.onHold}
+            onRelease={view.onRelease}
+            onTell={(botId) => {
+              setTellingId(botId);
+              requestAnimationFrame(focusComposer);
+            }}
+          />
           <LaterStrip
             chat={`group/${groupId}`}
             words={laterWords}
@@ -363,6 +412,9 @@ export function RoomScreen({ groupId, view: side }: { groupId: string; view: Roo
             ref={composer}
             layout={wide ? "stacked" : "pill"}
             members={members}
+            people={view.others}
+            {...(view.onlyTold ? { onlyTold: view.onlyTold } : {})}
+            telling={telling ? { name: telling.name, onCancel: () => setTellingId(null) } : null}
             machines={machines}
             draft={draft}
             onDraft={setDraft}
@@ -370,7 +422,7 @@ export function RoomScreen({ groupId, view: side }: { groupId: string; view: Roo
             working={working}
             {...(view.sendTo ? { sendTo: view.sendTo } : {})}
             preparing={sendMarked.preparing}
-            onSubmit={sendMarked.submit}
+            onSubmit={submitDraft}
             onStop={onStop}
           />
         </div>
@@ -384,6 +436,10 @@ export function RoomScreen({ groupId, view: side }: { groupId: string; view: Roo
         members={labelled}
         audience={audience}
         settings={view.settings}
+        holds={view.holds}
+        onQuiet={(botId, quiet) =>
+          quiet ? view.onHold(botId, "quiet") : view.onRelease(botId, "quiet")
+        }
         onNotes={() => {
           setSheetOpen(false);
           onSide("notes");

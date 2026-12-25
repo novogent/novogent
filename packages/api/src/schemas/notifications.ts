@@ -275,6 +275,18 @@ export type NoteFact =
       room: { id: string; botIds: string[]; createdAt: number };
       text: string;
     }
+  /** `who` named the person in the message `at` of a group, for whoever takes part in it. */
+  | {
+      kind: "named";
+      botId: "";
+      botName: "";
+      forUser: string;
+      who: string;
+      group: string;
+      room: { id: string; botIds: string[]; createdAt: number };
+      at: string;
+      text: string;
+    }
   /** The person asked for one note, to see that notes reach their device. */
   | { kind: "test"; botId: ""; botName: "" }
   /** A routine whose results stay on the server found something. */

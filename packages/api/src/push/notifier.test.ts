@@ -483,6 +483,42 @@ test("a Bot's reply in a group reaches the people in it alone, and opens the gro
   assert.equal(s.sent[0]?.payload.href, "/groups/g-1");
 });
 
+test("whoever a group's message names hears of it alone, at that message, and nobody outside the group", async () => {
+  const s = setup();
+  const mert = await s.person("Mert");
+  const ece = await s.person("Ece");
+  const phone = await s.device(mert);
+  await s.device(ece);
+  for (const botId of [ada, bora]) await testGrant(s.store.db, mert, botId, "share");
+  await s.store.db.transaction((tx) =>
+    openSharedIn(
+      tx,
+      { kind: "system", id: null },
+      { id: "g-1", kind: "group", createdBy: mert, botIds: [ada, bora], people: [] },
+    ),
+  );
+  const at = `user:${"a".repeat(64)}`;
+  const naming = (forUser: string): Moment => ({
+    kind: "note",
+    eventId: `named:${forUser}:${at}`,
+    fact: {
+      kind: "named",
+      botId: "",
+      botName: "",
+      forUser,
+      who: "Deniz",
+      group: "Launch",
+      room: { id: "g-1", botIds: [ada, bora], createdAt: 1 },
+      at,
+      text: "Look",
+    },
+  });
+  await s.hear(naming(mert));
+  await s.hear(naming(ece));
+  assert.deepEqual(s.to(), [phone]);
+  assert.equal(s.sent[0]?.payload.href, `/groups/g-1?at=${encodeURIComponent(at)}`);
+});
+
 test("a test note goes to the person's own device wherever they are, and says when it was refused", async () => {
   const s = setup();
   const mert = await s.person("Mert");

@@ -88,6 +88,9 @@ def register(ctx):
     ctx.register_hook("pre_llm_call", chat.tell)
     # Which group this is and how its members keep its notes.
     ctx.register_hook("pre_llm_call", group.tell)
+    # A member a person stopped, skipped or quieted passes, and later reads what it missed.
+    ctx.register_hook("pre_llm_call", group.gate)
+    ctx.register_hook("pre_llm_call", group.missed)
     # A file of a skill the Bot read and a summary took out is named to it, to be read again.
     ctx.register_hook("post_tool_call", readings.remember)
     ctx.register_hook("post_compaction", readings.moved)
@@ -96,6 +99,7 @@ def register(ctx):
     ctx.register_middleware("tool_execution", turns.tool_call)
     # While only plans may be used, a request a service bills on its own is not sent.
     ctx.register_middleware("llm_request", plans_only.gate)
+    ctx.register_middleware("llm_request", group.cut)
     ctx.register_middleware("llm_request", readings.watch)
     # What the conversation holds, against which `sends.gate` checks what a send names.
     ctx.register_middleware("llm_request", sources.watch)

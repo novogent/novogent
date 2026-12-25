@@ -1,3 +1,12 @@
+import {
+  escapeRegex,
+  EVERYONE_WORDS,
+  namedRanges,
+  opensWord,
+  QUOTED,
+  type Nameable,
+} from "@novogent/api/schemas/named-people";
+
 /**
  * Mentions in a group. People write a Bot's name ("@Nova"); Hermes routes a group's message on the
  * handles it was made with ("@nova"). The picker uses handles when names collide.
@@ -19,14 +28,6 @@ export interface MentionRange<M extends Mentionable = Mentionable> {
   member?: M;
   ambiguous?: true;
 }
-
-const EVERYONE_WORDS = ["everyone", "all"];
-
-const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-/** A mention starts a word: at the start, after a space, an opening bracket or quote, or a dash. */
-const opensWord = (before: string | undefined) =>
-  before === undefined || /[\s([{"'“‘«—–]/u.test(before);
 
 interface Matcher {
   pattern: RegExp | null;
@@ -67,18 +68,36 @@ function matcher(members: readonly Mentionable[]): Matcher {
     .filter(Boolean)
     .sort((a, b) => b.length - a.length);
   const pattern = words.length
-    ? new RegExp(`@(${words.map(escape).join("|")})(?![\\p{L}\\p{N}_-])`, "giu")
+    ? new RegExp(`@(${words.map(escapeRegex).join("|")})(?![\\p{L}\\p{N}_-])`, "giu")
     : null;
   const made = { pattern, byWord, labels };
   matchers.set(members, made);
   return made;
 }
 
-/** Every mention of a member, or of everyone, in reading order. */
-export function mentionRanges<M extends Mentionable>(
+/** The text with whoever of `people` it names blotted out, every other character in its place. */
+export function withoutPeople(
   text: string,
+  people: readonly Nameable[],
+  members: readonly Mentionable[],
+): string {
+  const bots = members.flatMap(({ name, handle }) => [name, handle]);
+  let out = text;
+  for (const { start, end } of namedRanges(text, people, bots))
+    out = out.slice(0, start) + "\uFFFC".repeat(end - start) + out.slice(end);
+  return out;
+}
+
+/**
+ * Every mention of a member, or of everyone, in reading order. "@Ada Kaya" is no mention of the Bot
+ * Ada where Ada Kaya is one of the `people` the text may name.
+ */
+export function mentionRanges<M extends Mentionable>(
+  whole: string,
   members: readonly M[],
+  people: readonly Nameable[] = [],
 ): MentionRange<M>[] {
+  const text = people.length > 0 ? withoutPeople(whole, people, members) : whole;
   if (!text.includes("@")) return [];
   const { pattern, byWord } = matcher(members);
   if (!pattern) return [];
@@ -115,8 +134,12 @@ function replaceRanges(
 }
 
 /** "@Nova, thoughts?" becomes "@nova, thoughts?". */
-export function toHandles(text: string, members: readonly Mentionable[]): string | null {
-  const ranges = mentionRanges(text, members);
+export function toHandles(
+  text: string,
+  members: readonly Mentionable[],
+  people: readonly Nameable[] = [],
+): string | null {
+  const ranges = mentionRanges(text, members, people);
   if (ranges.some((range) => range.ambiguous)) return null;
   return replaceRanges(text, ranges, (range) =>
     range.member ? `@${range.member.handle}` : text.slice(range.start, range.end).toLowerCase(),
@@ -129,8 +152,12 @@ export function mentionWord(member: Mentionable, members: readonly Mentionable[]
 }
 
 /** "@nova, thoughts?" becomes "@Nova, thoughts?". */
-export function toNames(text: string, members: readonly Mentionable[]): string {
-  return replaceRanges(text, mentionRanges(text, members), (range) =>
+export function toNames(
+  text: string,
+  members: readonly Mentionable[],
+  people: readonly Nameable[] = [],
+): string {
+  return replaceRanges(text, mentionRanges(text, members, people), (range) =>
     range.member ? `@${mentionWord(range.member, members)}` : text.slice(range.start, range.end),
   );
 }
@@ -153,34 +180,41 @@ function quiet(text: string, members: readonly Mentionable[]): string {
   );
 }
 
-/** Quoted lines, fenced code and inline code: what the person quotes rather than says. */
-const QUOTED = /```[\s\S]*?(?:```|$)|`[^`\n]*`|^[ \t]*>.*$/gm;
-
 /**
  * The text a group receives: mentions in the person's own words become handles, and quoted lines
  * and code lose their "@", so Hermes routes the message only to whom the person asks.
  */
-export function outgoingText(text: string, members: readonly Mentionable[]): string | null {
+export function outgoingText(
+  text: string,
+  members: readonly Mentionable[],
+  people: readonly Nameable[] = [],
+): string | null {
   let out = "";
   let at = 0;
   for (const match of text.matchAll(QUOTED)) {
-    const own = toHandles(text.slice(at, match.index), members);
+    const own = toHandles(text.slice(at, match.index), members, people);
     if (own === null) return null;
     out += own + quiet(unmention(match[0], members), members);
     at = match.index + match[0].length;
   }
-  const tail = toHandles(text.slice(at), members);
+  const tail = toHandles(text.slice(at), members, people);
   return tail === null ? null : out + tail;
 }
 
-/** Who a message asks: the members it names in the person's own words, or everyone. */
+/**
+ * Who a message asks: the members it names in the person's own words, nobody when it names only
+ * `people`, or everyone.
+ */
 export function addressed(
   text: string,
   members: readonly Mentionable[],
+  people: readonly Nameable[] = [],
 ): { everyone: boolean; ids: string[] } {
   const own = text.replace(QUOTED, " ");
-  const ranges = mentionRanges(own, members);
+  const ranges = mentionRanges(own, members, people);
   if (ranges.some((range) => range.ambiguous)) return { everyone: false, ids: [] };
+  if (ranges.length === 0 && people.length > 0 && withoutPeople(own, people, members) !== own)
+    return { everyone: false, ids: [] };
   if (ranges.length === 0 || ranges.some((range) => !range.member))
     return { everyone: true, ids: members.map((member) => member.id) };
   const named = new Set(ranges.flatMap((range) => (range.member ? [range.member.id] : [])));
@@ -204,7 +238,8 @@ export type MentionOption<M extends Mentionable = Mentionable> =
   | { kind: "everyone" }
   | { kind: "member"; member: M };
 
-const fold = (text: string) =>
+/** A name as the picker compares it: without case and accents. */
+export const foldName = (text: string): string =>
   text.normalize("NFKD").replace(/\p{M}/gu, "").toLocaleLowerCase().replace(/ı/g, "i");
 
 /** The picker's choices for what is typed after "@": everyone first, then the matching members. */
@@ -212,13 +247,13 @@ export function mentionOptions<M extends Mentionable>(
   query: string,
   members: readonly M[],
 ): MentionOption<M>[] {
-  const typed = fold(query);
-  const matches = (words: string[]) => words.some((word) => fold(word).startsWith(typed));
+  const typed = foldName(query);
+  const matches = (words: string[]) => words.some((word) => foldName(word).startsWith(typed));
   const everyone = !typed || EVERYONE_WORDS.some((word) => word.startsWith(typed));
   const found = members.filter(
     (member) =>
       matches([member.name, member.handle]) ||
-      (typed.length > 1 && fold(member.name).includes(typed)),
+      (typed.length > 1 && foldName(member.name).includes(typed)),
   );
   return [
     ...(everyone ? [{ kind: "everyone" as const }] : []),

@@ -896,6 +896,10 @@ export const ACTION_LINES: {
         "Read a group chat's notes, the page every member reads at each turn, with its version.",
       saveNotes:
         "Write a group chat's notes: the whole text, on the version groups.notes gave. In a group you sit in it needs nobody to ask.",
+      hold:
+        "Hold one Bot of a group chat back while the others go on: stop ends its turn, skip leaves out its next one, quiet keeps it silent until somebody names it.",
+      release: "Let a Bot of a group chat take its turns again, or give a skipped one back.",
+      tell: "Say something into the turn one Bot of a group chat runs now.",
       undoNotes: "Put a group chat's notes back to what they were before their last change.",
       remove: "Delete a group chat.",
     },

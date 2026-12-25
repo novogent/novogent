@@ -1,4 +1,5 @@
-import { mentionRanges, type Mentionable } from "@novogent/core";
+import type { NamedPerson } from "@novogent/api/schemas/groups";
+import { mentionRanges, namedMarks, type Mentionable } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { createContext, memo, useContext, type CSSProperties, type ReactNode } from "react";
 
@@ -19,27 +20,47 @@ const NONE: readonly MentionMember[] = [];
  */
 export const Mentions = createContext<readonly MentionMember[] | null>(null);
 
+/** The people the message below names, each by the word it names them with. */
+export const NamedPeople = createContext<readonly NamedPerson[]>([]);
+
 /** Words that are already a link name no Bot: a link inside a link cannot be followed. */
 export function WithoutMentions({ children }: { children: ReactNode }) {
   return <Mentions.Provider value={NONE}>{children}</Mentions.Provider>;
 }
 
-/** Words with each Bot they mention ("@Morgan") as its face and its name, opening what it does now. */
+/**
+ * Words with each Bot they mention ("@Morgan") as its face and its name, opening what it does now,
+ * and each person they name set off from the rest.
+ */
 export const MentionText = memo(function MentionText({ text }: { text: string }) {
   const scoped = useContext(Mentions);
   const company = useContext(ShellContext)?.mentions;
   const members = scoped ?? company ?? NONE;
-  const ranges = text.includes("@") ? mentionRanges(text, members) : [];
+  const people = useContext(NamedPeople);
+  const bots = text.includes("@") ? mentionRanges(text, members, people) : [];
+  const named = people.length > 0 ? namedMarks(text, people) : [];
+  const ranges = [
+    ...bots,
+    ...named
+      .filter(({ start, end }) => !bots.some((bot) => bot.start < end && start < bot.end))
+      .map(({ start, end, person }) => ({ start, end, person: person.id })),
+  ].sort((a, b) => a.start - b.start);
   if (ranges.length === 0) return text;
   const out: ReactNode[] = [];
   let at = 0;
   for (const range of ranges) {
     out.push(text.slice(at, range.start));
     out.push(
-      range.member ? (
+      "member" in range && range.member ? (
         <BotMention key={range.start} member={range.member} />
       ) : (
-        <span key={range.start} className="font-medium">
+        <span
+          key={range.start}
+          {...("person" in range ? { "data-named": range.person } : {})}
+          className={
+            "person" in range ? "font-semibold underline underline-offset-3" : "font-medium"
+          }
+        >
           {text.slice(range.start, range.end)}
         </span>
       ),

@@ -89,6 +89,16 @@ export const steerResultSchema = z.union([
   z.object({ voice_stopped: z.literal(true) }),
 ]);
 
+/** Whether a running turn took words said into it: `refused` when no agent saw them. */
+export type Correction = "taken" | "refused" | "declined";
+
+/** What an answer to `session.steer` or `session.redirect` says; null for a turn that ended first. */
+export function correctionOf(result: z.infer<typeof steerResultSchema> | null): Correction {
+  if (!result) return "refused";
+  if (!("status" in result) || result.status !== "rejected") return "taken";
+  return result.delivered === false ? "refused" : "declined";
+}
+
 /** `prompt.cancel`: the admission's receipt after the call. */
 export const admissionStatusSchema = z.object({
   admission_id: z.string(),

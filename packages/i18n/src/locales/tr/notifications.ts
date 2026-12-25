@@ -7,6 +7,8 @@ export const notifications: Catalog["notifications"] = {
     replyFailed: "Yanıtını tamamlayamadı",
     replyFailedWhy: "Yanıtını tamamlayamadı: {{reason}}",
     inGroup: "{{bot}}, {{group}} grubunda",
+    named: "{{who}}, {{group}} grubunda senden söz etti",
+    namedHidden: "Biri bir grupta senden söz etti",
     working: {
       now: "{{done}}/{{total}} bitti. {{now}}",
       count: "{{total}} adımın {{done}} tanesi bitti",

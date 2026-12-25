@@ -175,6 +175,8 @@ test("a paused round can go on until a Stop, a new message or every Continue is 
   assert.equal(pausedRound([...round, note("stopped")], 5), null);
   assert.equal(pausedRound([...round, said("Never mind")], 5), null);
   assert.equal(pausedRound(round, 0)?.canContinue, false);
+  const among = { ...said("@Ayla look"), unasked: true } as GroupItem;
+  assert.notEqual(pausedRound([...round, among], 5), null, "it asked no Bot to go on");
 });
 
 const event = (botId: string, e: ChatEvent, at: number): RoomAction => ({
@@ -263,7 +265,7 @@ test("a speaker's replies in a row share one section; the next speaker opens its
 
 test("a sent message shows until the group's log holds it", () => {
   let state = roomReducer(initialRoomState, { type: "sent", id: "m1", text: "Hi @Ada", at: 5 });
-  state = roomReducer(state, { type: "accepted", id: "m1", seq: 900 });
+  state = roomReducer(state, { type: "accepted", id: "m1", itemId: "u900" });
   assert.equal(state.pending.length, 1);
   state = roomReducer(state, {
     type: "event",

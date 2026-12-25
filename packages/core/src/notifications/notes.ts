@@ -27,6 +27,8 @@ export type NoteKey =
   | "notifications.note.replyFailed"
   | "notifications.note.replyFailedWhy"
   | "notifications.note.inGroup"
+  | "notifications.note.named"
+  | "notifications.note.namedHidden"
   | "notifications.note.working.now"
   | "notifications.note.working.count"
   | "notifications.note.working.busy"
@@ -243,6 +245,15 @@ export function noteText(
           ? t("notifications.note.replied")
           : firstLine(fact.text) || t("notifications.note.finished"),
       };
+    case "named": {
+      const [who, group] = [oneLine(fact.who), oneLine(fact.group)];
+      return {
+        title: clip(t("notifications.note.named", { who, group }), NOTE_TITLE_MAX),
+        body: hideContent
+          ? t("notifications.note.namedHidden")
+          : firstLine(fact.text) || t("notifications.note.namedHidden"),
+      };
+    }
     case "test":
       return { title: t("notifications.note.testTitle"), body: t("notifications.note.test") };
     case "ask":

@@ -1,5 +1,6 @@
 import type { AppRouterClient } from "@novogent/api/routers/index";
-import type { GroupAnswers, GroupFile } from "@novogent/api/schemas/groups";
+import type { GroupAnswers, GroupFile, GroupHold } from "@novogent/api/schemas/groups";
+import type { Nameable } from "@novogent/api/schemas/named-people";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import { audienceChanged } from "../chat.ts";
@@ -34,7 +35,18 @@ export interface GroupRoom extends RoomState {
   historyFailed: boolean;
   loadingOlder: boolean;
   /** Returns false when no unique addressee can be chosen. The composer then keeps its draft. */
-  send: (text: string, members: readonly Mentionable[], files?: readonly GroupUpload[]) => boolean;
+  send: (
+    text: string,
+    members: readonly Mentionable[],
+    files?: readonly GroupUpload[],
+    /** Those the text may name beside the Bots. */
+    people?: readonly Nameable[],
+  ) => boolean;
+  /** Stops one Bot's turn, leaves out its next one, or keeps it quiet until somebody names it. */
+  hold: (botId: string, hold: GroupHold) => Promise<void>;
+  release: (botId: string, hold: "skip" | "quiet") => Promise<void>;
+  /** Says a message into the turn a Bot runs; refused with `TURN_MOVED` when it no longer runs. */
+  tellBot: (botId: string, text: string) => Promise<void>;
   /** Sends a message that failed again. */
   retrySend: (pendingId: string) => Promise<void>;
   /** Takes a failed message back; returns what it held for the composer. */
@@ -137,7 +149,7 @@ export function useGroupRoom({ client, groupId }: UseGroupRoomOptions): GroupRoo
         const files: GroupFile[] = [];
         for (const { id, file } of out.files)
           files.push(await client.groups.attach({ groupId, id, file }));
-        const { seq } = await client.groups.send({
+        const { id: itemId } = await client.groups.send({
           groupId,
           id: out.id,
           text: out.text,
@@ -145,7 +157,7 @@ export function useGroupRoom({ client, groupId }: UseGroupRoomOptions): GroupRoo
           ...(audience === undefined ? {} : { audience }),
         });
         outbox.current.delete(pendingId);
-        dispatch({ type: "accepted", id: pendingId, seq });
+        dispatch({ type: "accepted", id: pendingId, itemId });
       } catch (error) {
         outbox.current.set(pendingId, out);
         const changed = audienceChanged(error);
@@ -162,10 +174,15 @@ export function useGroupRoom({ client, groupId }: UseGroupRoomOptions): GroupRoo
   );
 
   const send = useCallback(
-    (text: string, members: readonly Mentionable[], uploads: readonly GroupUpload[] = []) => {
+    (
+      text: string,
+      members: readonly Mentionable[],
+      uploads: readonly GroupUpload[] = [],
+      people: readonly Nameable[] = [],
+    ) => {
       const trimmed = text.trim();
       if (!trimmed && uploads.length === 0) return false;
-      const words = trimmed ? outgoingText(trimmed, members) : "";
+      const words = trimmed ? outgoingText(trimmed, members, people) : "";
       if (words === null) return false;
       const files = uploads.map((upload) => ({ ...upload, id: messageId() }));
       const out = { id: messageId(), text: words, files };
@@ -218,6 +235,22 @@ export function useGroupRoom({ client, groupId }: UseGroupRoomOptions): GroupRoo
       },
       retryTurn: async (retryId: string) => {
         await client.groups.retry({ groupId, retryId });
+      },
+      hold: async (botId: string, hold: GroupHold) => {
+        await client.groups.hold({ groupId, botId, hold });
+      },
+      release: async (botId: string, hold: "skip" | "quiet") => {
+        await client.groups.release({ groupId, botId, hold });
+      },
+      tellBot: async (botId: string, text: string) => {
+        const audience = stateRef.current.group?.audience?.revision;
+        await client.groups.tell({
+          groupId,
+          botId,
+          id: messageId(),
+          text,
+          ...(audience === undefined ? {} : { audience }),
+        });
       },
       rename: async (name: string) => {
         await client.groups.rename({ groupId, name });

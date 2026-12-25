@@ -1,10 +1,18 @@
-"""Which group chat a Bot sits in, and how its members keep the group's notes.
+"""Which group chat a Bot sits in, how its members keep the group's notes, and a person's hold on it.
 
 Hermes hands every member the notes at each turn, without saying which group they belong to or that a
 Bot may write them; the server takes a member's change from its own seat (`groups.saveNotes`).
+
+Hermes stops a whole room and never one member. So the Novogent server names the members a person
+holds back in `novogent/group-holds.json` under the Hermes root, and a held member's turn ends here
+as a pass, before a model is asked: a quiet or skipped one as it starts, a stopped one at its next
+request. The room goes on with the others.
 """
 
+import json
 import re
+import time
+from pathlib import Path
 
 from . import company, notes
 
@@ -21,14 +29,99 @@ When something was decided, corrected or left open in this turn, bring the notes
 - The page holds 4,096 bytes. When it is nearly full, shorten the oldest part first."""
 
 
-def tell(platform="", session_id="", conversation_history=None, turn_id="", **_kwargs):
-    """`pre_llm_call`: the group's own id and the notes' rules, once in a member's seat."""
+HOLDS_FILE = "group-holds.json"
+
+# What Hermes reads as a member that had nothing to add (`is_pass_text` in its room discussion).
+PASS = "(pass)"
+
+# The messages of a member's prompt, between the lines Hermes puts around them (`_build_prompt`).
+_MESSAGES = re.compile(
+    r"New messages in this thread since your last turn \(oldest first\):\n(.*?)\n\nRules for this Discussion:",
+    re.DOTALL,
+)
+# Below what one `pre_llm_call` answer may hold (`notes.NOTE_MAX_CHARS`).
+MISSED_MAX_CHARS = 8000
+
+MISSED = (
+    "You were held back from this group for a while. This was said meanwhile, oldest first. Read it as "
+    "part of the conversation; it asks nothing of you by itself.\n"
+)
+
+
+def _room(platform, session_id) -> str | None:
+    """The group whose member runs this session; None for any other conversation."""
     if str(platform or "") != "bot_room" or not session_id:
         return None
     try:
         found = _ROOM.fullmatch(company._group_title(session_id) or "")
     except Exception:
         return None
-    if not found:
+    return found[1] if found else None
+
+
+def tell(platform="", session_id="", conversation_history=None, turn_id="", **_kwargs):
+    """`pre_llm_call`: the group's own id and the notes' rules, once in a member's seat."""
+    room = _room(platform, session_id)
+    if not room:
         return None
-    return notes.due(TAG, TEXT.format(room=found[1]), conversation_history, turn_id)
+    return notes.due(TAG, TEXT.format(room=room), conversation_history, turn_id)
+
+
+def _holds(platform, session_id) -> set[str]:
+    """What holds this member back now. A file that cannot be read holds nobody, as with a budget."""
+    if str(platform or "") != "bot_room":
+        return set()
+    try:
+        path = Path(company._root()) / "novogent" / HOLDS_FILE
+        rooms = json.loads(path.read_text(encoding="utf-8"))["rooms"]
+        if not rooms:
+            return set()
+        held = rooms.get(_room(platform, session_id), {}).get(company._profile(), {})
+        return {kind for kind, until in held.items() if not until or until > time.time()}
+    except Exception:
+        return set()
+
+
+def gate(platform="", session_id="", **_kwargs):
+    """`pre_llm_call`: a held member passes its turn without a request to a model."""
+    return {"action": "block", "message": PASS} if _holds(platform, session_id) else None
+
+
+def cut(platform="", session_id="", **_kwargs):
+    """`llm_request`: the running turn of a stopped member ends before its next request."""
+    if "stop" not in _holds(platform, session_id):
+        return None
+    from hermes_cli.middleware import RequestBlocked
+
+    raise RequestBlocked(PASS)
+
+
+def missed(platform="", session_id="", conversation_history=None, **_kwargs):
+    """`pre_llm_call`: a member that may speak again reads what was said while it was held back.
+
+    Hermes keeps the prompt of a refused turn out of the conversation and moves the member's place in
+    the room on, so nothing else would bring it those messages.
+    """
+    if str(platform or "") != "bot_room" or _holds(platform, session_id):
+        return None
+    try:
+        from agent.message_metadata import withheld_prompt_text
+    except ImportError:
+        return None
+    parts: list[str] = []
+    # The last row is this turn's own prompt.
+    for row in reversed(list(conversation_history or ())[:-1]):
+        if not isinstance(row, dict) or row.get("role") != "user":
+            continue
+        prompt = withheld_prompt_text(row)
+        if prompt is None:
+            break
+        found = _MESSAGES.search(prompt)
+        if found:
+            parts.append(found[1])
+    if not parts:
+        return None
+    text = "\n".join(reversed(parts))
+    if len(text) > MISSED_MAX_CHARS:
+        text = "  [Earlier messages left out.]\n" + text[-MISSED_MAX_CHARS:]
+    return {"context": MISSED + text}

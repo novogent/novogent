@@ -322,6 +322,42 @@ test("a member's step that needs the person's OK waits in the group and goes on 
   await settled(page);
 });
 
+test("one Bot is stopped while the round goes on, and a quiet one waits until it is named", async ({
+  page,
+}) => {
+  await openGroup(page);
+  const turn = (bot: string) => page.locator(`[data-turn="${bot}"]`);
+  await send(page, "@ada @bora tidy up [[scenario: steps hold]]");
+  // Hermes runs one member at a time, so whoever is first works and the other waits.
+  const working = page.locator('[data-turn-state="working"]');
+  await expect(working).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('[data-turn-state="waiting"]')).toBeVisible({ timeout: 60_000 });
+  const first = (await working.getAttribute("data-turn")) ?? "";
+  const second = first === fixtures.ada ? fixtures.bora : fixtures.ada;
+  await turn(first).click();
+  await page.locator("#group-turn-stop").click();
+  await expect(log(page).locator('[data-note="memberStopped"]')).toBeVisible({ timeout: 90_000 });
+  await expect(turn(second)).toHaveAttribute("data-turn-state", "working", { timeout: 60_000 });
+  await turn(second).click();
+  await page.locator("#group-turn-stop").click();
+  await settled(page);
+
+  await page.locator("#group-menu").click();
+  const sheet = page.getByRole("dialog");
+  await sheet.locator(`[data-quiet-toggle="${fixtures.bora}"]`).click();
+  await expect(sheet.locator(`[data-quiet="${fixtures.bora}"]`)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(log(page).locator('[data-note="quieted"]')).toBeVisible();
+  await send(page, "@bora are you there?");
+  await expect(log(page).locator('[data-note="unquieted"]')).toBeVisible({ timeout: 60_000 });
+  await expect(log(page).locator("section[data-speaker]").last()).toHaveAttribute(
+    "data-speaker",
+    fixtures.bora,
+    { timeout: 120_000 },
+  );
+  await settled(page);
+});
+
 test("Stop ends a running round, and the group's sheet renames it", async ({ page, capture }) => {
   await openGroup(page);
   await send(page, "@ada tidy again [[scenario: steps hold]]");
