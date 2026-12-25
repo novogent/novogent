@@ -21,13 +21,14 @@ import { NoPage, RouteError } from "./components/route-error";
 import { browserStorage } from "./components/shell/browser";
 import { showLanguage, storedLanguage } from "./components/settings/preferences";
 import { startAppUpdates } from "./lib/app-update";
+import { deviceStorage } from "./lib/device-storage";
 import { trackLastInput } from "./lib/last-input";
 import { startLiveWake } from "./lib/live-wake";
 import { startNetwork } from "./lib/network";
 import { routeTree } from "./routeTree.gen";
 import { client, orpc, queryClient } from "./utils/orpc";
 
-const api = { client, orpc, tell };
+const api = { client, orpc, tell, storage: deviceStorage() };
 
 const router = createRouter({
   routeTree,

@@ -175,9 +175,17 @@ test("an answer comments in the person's name and sends the card back; a card th
   assert.equal(read.blocked.length, 3);
   moved.status = "done";
   cards.pop();
-  const answer = (id: string, text: string) =>
-    call(hubRouter.answerCard, { id, text }, { context });
-  assert.deepEqual(await answer("t-ask", "The blue one."), { id: "t-ask" });
+  const answer = (id: string, text: string, since?: number) =>
+    call(hubRouter.answerCard, { id, text, ...(since ? { since } : {}) }, { context });
+  const asked = read.blocked.find(({ id }) => id === "t-ask")?.since;
+  assert.ok(asked);
+  await assert.rejects(
+    answer("t-ask", "The blue one.", asked - 1000),
+    { code: "CARD_MOVED" },
+    "an answer to an earlier question is not put on this one",
+  );
+  assert.ok(requests.every((each) => each.method === "GET"));
+  assert.deepEqual(await answer("t-ask", "The blue one.", asked), { id: "t-ask" });
   const writes = requests.filter((each) => each.method !== "GET");
   assert.deepEqual(writes, [
     {

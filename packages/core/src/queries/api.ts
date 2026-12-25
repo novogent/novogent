@@ -2,6 +2,8 @@ import type { AppRouterClient } from "@novogent/api/routers/index";
 import type { RouterUtils } from "@orpc/tanstack-query";
 import { createContext, useContext } from "react";
 
+import type { DraftStorage } from "../chat/drafts.ts";
+
 /** One short message over the page, drawn by each app in its own way. */
 export interface Notice {
   text: string;
@@ -16,6 +18,8 @@ export interface Api {
   client: AppRouterClient;
   orpc: RouterUtils<AppRouterClient>;
   tell: (notice: Notice) => void;
+  /** What this device keeps between visits; without it an unsent answer lasts as long as the app is open. */
+  storage?: DraftStorage | null;
 }
 
 const ApiContext = createContext<Api | null>(null);

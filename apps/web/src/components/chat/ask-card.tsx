@@ -8,6 +8,7 @@ import {
   questionsReady,
   receiptUndo,
   toggleChoice,
+  answeredCard,
   type Receipt,
 } from "@novogent/core";
 import {
@@ -16,14 +17,18 @@ import {
   answeredWords,
   askHeading,
   askLabel,
+  askPlace,
   endedWords,
   questionTitle,
+  useAnswerDraft,
   useAskAnswer,
   useTakeBack,
   valueAnswer,
   valueAskWords,
   waitsForManager,
+  type AnswerPlace,
   type RespondToAsk,
+  type Written,
   type ValueAsk,
 } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
@@ -58,6 +63,7 @@ export function AskCard({
   hue,
   botName,
   meta,
+  topic,
   onRespond,
   onStopAsking,
 }: {
@@ -67,6 +73,8 @@ export function AskCard({
   botName: string;
   /** Where the Bot sits and when it asked; its roster section when not given. */
   meta?: string;
+  /** The topic it asks in, null in the Bot Chat; an answer begun there is kept on this device. */
+  topic?: string | null | undefined;
   onRespond: RespondToAsk;
   /** Offered on an approval when this chat's ask-first state is known and can be switched. */
   onStopAsking?: () => void;
@@ -87,7 +95,13 @@ export function AskCard({
       text={<h3>{askHeading(ask, botName, t)}</h3>}
       className="animate-rise"
     >
-      <AskBody ask={ask} botName={botName} onRespond={onRespond} onStopAsking={onStopAsking} />
+      <AskBody
+        ask={ask}
+        botName={botName}
+        place={topic === undefined ? undefined : askPlace(ask, botId, topic)}
+        onRespond={onRespond}
+        onStopAsking={onStopAsking}
+      />
     </AskFrame>
   );
 }
@@ -100,11 +114,14 @@ export function AskCard({
 export function AskBody({
   ask,
   botName,
+  place,
   onRespond,
   onStopAsking,
 }: {
   ask: Ask;
   botName: string;
+  /** Where an answer begun here is kept until it is sent. */
+  place?: AnswerPlace | undefined;
   onRespond: RespondToAsk;
   onStopAsking?: () => void;
 }) {
@@ -120,7 +137,26 @@ export function AskBody({
       />
     );
   if (ask.kind === "question")
-    return <QuestionBody ask={ask} botName={botName} busy={busy} answer={answer} />;
+    return (
+      <QuestionsForm
+        key={ask.id}
+        questions={ask.questions}
+        botName={botName}
+        busy={busy}
+        place={place}
+        onSend={(values) =>
+          answer(
+            "send",
+            {
+              kind: "question",
+              answers: Object.fromEntries(ask.questions.map((q, i) => [q.id, values[i] ?? ""])),
+            },
+            { kind: "question", answers: values },
+          )
+        }
+        onSkip={() => answer("skip", { kind: "dismiss" }, { kind: "declined" })}
+      />
+    );
   return <ValueBody ask={ask} botName={botName} busy={busy} answer={answer} />;
 }
 
@@ -280,51 +316,75 @@ function ApprovalBody({
   );
 }
 
-function QuestionBody({
-  ask,
+const offers = (question: AskQuestion, answer: string) =>
+  (question.multiple ? answer.split(", ") : [answer]).every((each) =>
+    question.choices.includes(each),
+  );
+
+/**
+ * One to a few questions with their choices and room for other words, sent together: a Bot's
+ * question in its chat, and what a blocked task asks. What stands in it is kept at `place` until
+ * `onSend` says it was taken.
+ */
+export function QuestionsForm({
+  questions,
   botName,
   busy,
-  answer,
+  place,
+  onSend,
+  onSkip,
 }: {
-  ask: Extract<Ask, { kind: "question" }>;
+  questions: AskQuestion[];
   botName: string;
   busy: string | null;
-  answer: Answer;
+  place: AnswerPlace | undefined;
+  onSend: (values: string[]) => Promise<boolean>;
+  onSkip?: () => Promise<boolean>;
 }) {
   const { t } = useTranslation();
-  const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [other, setOther] = useState<Record<string, boolean>>({});
-  const ready = questionsReady(ask.questions, answers);
-  const several = ask.questions.length > 1;
-  const send = (values: string[]) =>
-    void answer(
-      "send",
-      {
-        kind: "question",
-        answers: Object.fromEntries(ask.questions.map((q, i) => [q.id, values[i] ?? ""])),
-      },
-      { kind: "question", answers: values },
-    );
+  const valuesOf = ({ words }: Written) =>
+    Object.fromEntries(questions.map(({ id }) => [id, (words[id] ?? "").trim()]));
+  const draft = useAnswerDraft(place, (written) => {
+    const values = valuesOf(written);
+    const said = questions.filter(({ id }) => values[id]);
+    return questions.length > 1 ? answeredCard(said, values) : (values[said[0]?.id ?? ""] ?? "");
+  });
+  const answers = draft.written.words;
+  // A kept answer that is none of the choices was written in the person's own words.
+  const [other, setOther] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(
+      questions
+        .filter((each) => answers[each.id] && !offers(each, answers[each.id] ?? ""))
+        .map(({ id }) => [id, true]),
+    ),
+  );
+  const setAnswer = (id: string, value: string) =>
+    draft.change((written) => ({ ...written, words: { ...written.words, [id]: value } }));
+  const ready = questionsReady(questions, answers);
+  const several = questions.length > 1;
+  const send = (values: Record<string, string>) =>
+    void draft.send(() => onSend(questions.map(({ id }) => values[id] ?? "")));
+  const skip = onSkip && (() => void draft.send(onSkip));
   // A lone question with one answer to pick goes the moment a choice is tapped.
-  const lone = ask.questions.length === 1 ? ask.questions[0] : undefined;
+  const lone = questions.length === 1 ? questions[0] : undefined;
   const oneTap =
     lone !== undefined && !lone.multiple && lone.choices.length > 0 && !(other[lone.id] ?? false);
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        if (ready) send(ask.questions.map((q) => (answers[q.id] ?? "").trim()));
+        if (ready) send(valuesOf(draft.written));
       }}
     >
       <div className="flex flex-col gap-4">
-        {ask.questions.map((question, index) => (
+        {questions.map((question, index) => (
           <QuestionField
             key={question.id}
             question={question}
             botName={botName}
             label={
               several
-                ? `${t("asks.question.step", { current: index + 1, total: ask.questions.length })} · ${question.text}`
+                ? `${t("asks.question.step", { current: index + 1, total: questions.length })} · ${question.text}`
                 : null
             }
             value={answers[question.id] ?? ""}
@@ -332,36 +392,36 @@ function QuestionBody({
             disabled={busy !== null}
             onOther={(value) => {
               setOther((all) => ({ ...all, [question.id]: value }));
-              if (value) setAnswers((all) => ({ ...all, [question.id]: "" }));
+              if (value) setAnswer(question.id, "");
             }}
             onChange={(value) => {
-              setAnswers((all) => ({ ...all, [question.id]: value }));
-              if (oneTap) send([value]);
+              setAnswer(question.id, value);
+              if (oneTap) send({ [question.id]: value });
             }}
           />
         ))}
       </div>
       {oneTap ? (
-        <div className="mt-2 flex items-center justify-end">
-          <Button
-            variant="quiet"
-            size="sm"
-            busy={busy === "skip"}
-            disabled={busy !== null}
-            onClick={() => void answer("skip", { kind: "dismiss" }, { kind: "declined" })}
-          >
-            {t("asks.question.skip")}
-          </Button>
-        </div>
+        skip ? (
+          <div className="mt-2 flex items-center justify-end">
+            <Button
+              variant="quiet"
+              size="sm"
+              busy={busy === "skip"}
+              disabled={busy !== null}
+              onClick={skip}
+            >
+              {t("asks.question.skip")}
+            </Button>
+          </div>
+        ) : null
       ) : (
         <Buttons>
-          <Button
-            busy={busy === "skip"}
-            disabled={busy !== null}
-            onClick={() => void answer("skip", { kind: "dismiss" }, { kind: "declined" })}
-          >
-            {t("asks.question.skip")}
-          </Button>
+          {skip ? (
+            <Button busy={busy === "skip"} disabled={busy !== null} onClick={skip}>
+              {t("asks.question.skip")}
+            </Button>
+          ) : null}
           <Button
             variant="primary"
             type="submit"

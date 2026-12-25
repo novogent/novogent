@@ -119,11 +119,12 @@ export async function readBoard(source: CompanySource): Promise<HubBoard> {
  * Answers a card waiting on a person: the answer becomes a comment in the person's name, which the
  * card's worker reads when it wakes, and Hermes sends the card back to where it left off. A failed
  * card is tried again with or without words; any other needs them. The card goes on for the person
- * it ran for, so an owner's answer lends it no owner's rights.
+ * it ran for, so an owner's answer lends it no owner's rights. Answers come one at a time, so the
+ * first one counts, and one to a question the card no longer asks (`since`) is refused.
  */
 export async function answerCard(
   source: CompanySource & { access: Access },
-  input: { id: string; text: string },
+  input: { id: string; text: string; since?: number | undefined },
   author: Person,
 ): Promise<{ id: string }> {
   return withCompanyCard(source, input.id, async (home, id) => {
@@ -136,7 +137,8 @@ export async function answerCard(
     const card = detail.task;
     if (card.id !== id) throw new BindingError("mismatch");
     const wait = kanban.waitsOnPerson(card, detail.events);
-    if (!wait) throw new CardRefused(input.id);
+    if (!wait || (input.since !== undefined && ms(wait.since) !== input.since))
+      throw new CardRefused(input.id);
     if (!input.text && wait.stuck !== "failed") throw new ORPCError("BAD_REQUEST");
     const { botId } = view;
     // Its own code, because the card still waits: whoever answers moves it on the board to take it over.

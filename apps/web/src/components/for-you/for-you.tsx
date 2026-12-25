@@ -4,6 +4,7 @@ import type { ShownRequest } from "@novogent/core";
 import {
   answeredKey,
   ASK_KINDS,
+  askPlace,
   DECISION,
   useAnsweredToday,
   useAnsweredWords,
@@ -54,6 +55,7 @@ import { SecurityUpdateNotice } from "@/components/update/security";
 import { authClient } from "@/lib/auth-client";
 
 import { ASK_BUTTON } from "./ask-card";
+import { SettledWaits } from "./kept-answers";
 import { useWaitItems } from "./use-for-you";
 
 type Filter = "all" | AskKind;
@@ -103,7 +105,8 @@ export function ForYouScreen({ open }: { open?: string }) {
         : undefined));
   const target = named ?? (wide ? (listed.find((each) => each.open) ?? listed[0]) : undefined);
 
-  if (!wide && named) return <PhoneOpened item={named} onAnswered={asks.answered} />;
+  if (!wide && named)
+    return <PhoneOpened key={named.key} item={named} onAnswered={asks.answered} />;
 
   const nothing = items.length === 0 && answered.length === 0;
   const filters =
@@ -136,6 +139,7 @@ export function ForYouScreen({ open }: { open?: string }) {
     >
       <div id="for-you" aria-busy={loading} className="flex flex-col gap-4">
         <SecurityUpdateNotice />
+        <SettledWaits />
         {decisions.isError ? (
           <LoadError
             message={t("company.hub.waitingError")}
@@ -586,7 +590,12 @@ function OpenAsk({
         {titled ? <PlateTitle>{askHeading(card.ask, card.bot.name, t)}</PlateTitle> : null}
       </DetailPlate>
       <div className="px-3">
-        <AskBody ask={card.ask} botName={card.bot.name} onRespond={respond} />
+        <AskBody
+          ask={card.ask}
+          botName={card.bot.name}
+          place={askPlace(card.ask, card.bot.id, null)}
+          onRespond={respond}
+        />
       </div>
     </article>
   );

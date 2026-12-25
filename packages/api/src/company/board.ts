@@ -183,7 +183,7 @@ export function presentCard(
   const wait = kanban.waitsOnPerson(detail.task, detail.events);
   return {
     ...toCard(owner, detail.task, assignedAt),
-    waiting: wait && { stuck: wait.stuck, reason: wait.reason },
+    waiting: wait && { stuck: wait.stuck, reason: wait.reason, since: ms(wait.since) },
     body: detail.task.body ?? "",
     result: detail.task.result?.trim() || null,
     files: detail.attachments.map((file) => ({

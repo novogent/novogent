@@ -23,12 +23,14 @@ type Turn = Extract<TimelineEntry, { kind: "turn" }>;
 
 export interface TurnContext {
   botId: string;
+  /** The topic the turn is in, null in the Bot Chat; absent in a group. */
+  topic?: string | null;
   hue: number;
   botName: string;
   receipts: Record<string, Receipt>;
   /** The kept record of each answer given here, by ask id: what takes it back. */
   kept?: Record<string, string>;
-  onRespond: (askId: string, answer: AskAnswer, receipt: Receipt) => Promise<void>;
+  onRespond: (askId: string, answer: AskAnswer, receipt: Receipt) => Promise<boolean | void>;
   onStopAsking?: () => void;
   onReact: (reaction: string | null, rowId: number) => Promise<void>;
   /** Puts the reply at the top of the message box as a quote. */
@@ -123,6 +125,7 @@ export const TurnView = memo(function TurnView({
                   botId={ctx.botId}
                   hue={ctx.hue}
                   botName={ctx.botName}
+                  topic={ctx.topic}
                   onRespond={(answer, given) => ctx.onRespond(group.id, answer, given)}
                   {...(ctx.onStopAsking ? { onStopAsking: ctx.onStopAsking } : {})}
                 />

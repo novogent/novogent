@@ -16,6 +16,7 @@ import {
   tellsStop,
 } from "@novogent/core";
 import {
+  askAnswerKey,
   type ChatNotice,
   SnapshotsContext,
   useChatCompose,
@@ -23,6 +24,7 @@ import {
   useChatStatus,
   useFaceState,
   useSendProblem,
+  useSettledAnswers,
   useStarters,
   useTranscript,
   NAMELESS_BOT,
@@ -49,6 +51,7 @@ import { ConnectCard } from "@/components/connections/connect-card";
 import type { FacePlay } from "@/components/bot-face";
 import { useChatVoice } from "@/components/call/chat-voice";
 import { PausedNotice } from "@/components/company/pause";
+import { KeptAnswers } from "@/components/for-you/kept-answers";
 import { useWarmPickerOptions } from "@/components/model/use-picker-options";
 import { useOnline, useWide } from "@/components/shell/browser";
 import { useBotMachines } from "@/components/roster/machines";
@@ -413,6 +416,14 @@ export function ChatScreen({
     paint(findRanges.current, next);
   };
 
+  const settled = useSettledAnswers((answer) =>
+    answer.key.startsWith("ask:") && answer.botId === botId && answer.topic === topic
+      ? chat.loaded && chat.connected
+        ? chat.asks.some((ask) => askAnswerKey(botId, ask.id) === answer.key)
+        : null
+      : null,
+  );
+
   // Callbacks the thread's memoized rows take are kept stable, so a streaming reply redraws only itself.
   const { react } = chat;
   const focusComposer = useCallback(() => composer.current?.focus(), []);
@@ -434,6 +445,7 @@ export function ChatScreen({
   const ctx = useMemo(
     () => ({
       botId,
+      topic,
       hue,
       botName: name,
       receipts: chat.receipts,
@@ -449,6 +461,7 @@ export function ChatScreen({
     }),
     [
       botId,
+      topic,
       hue,
       name,
       chat.receipts,
@@ -713,6 +726,7 @@ export function ChatScreen({
               ) : problem ? (
                 <ErrorNote {...problem} />
               ) : null}
+              <KeptAnswers answers={settled} />
               {looseAsks(chat).map((ask) => (
                 <AskCard
                   key={ask.id}
@@ -720,6 +734,7 @@ export function ChatScreen({
                   botId={botId}
                   hue={hue}
                   botName={name}
+                  topic={topic}
                   onRespond={(answer, receipt) => respond(ask.id, answer, receipt)}
                 />
               ))}

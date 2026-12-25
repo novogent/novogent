@@ -130,7 +130,14 @@ export type CardFile = z.infer<typeof cardFileSchema>;
 export const cardViewSchema = boardCardSchema.extend({
   historyIncomplete: z.literal(true).optional(),
   /** What the card needs from a person before it goes on; null while it needs nothing. */
-  waiting: z.object({ stuck: stuckSchema, reason: z.string().nullable() }).nullable(),
+  waiting: z
+    .object({
+      stuck: stuckSchema,
+      reason: z.string().nullable(),
+      /** When it stopped (ms), which tells one question of the card from the next. */
+      since: z.number().nullable(),
+    })
+    .nullable(),
   body: z.string(),
   /** What its Bot reported when it finished. */
   result: z.string().nullable(),

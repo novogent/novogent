@@ -128,9 +128,14 @@ export function useBlockedLine() {
 
 /**
  * Answers a card a Bot blocked on a person: the answer goes on the card as a comment in the
- * person's name and the card goes back to its Bot. A card that moved on meanwhile leaves the lists.
+ * person's name and the card goes back to its Bot. A card that moved on meanwhile, or asks something
+ * newer than `since`, takes no answer and leaves the lists.
  */
-export function useAnswerCard(cardId: string, bot: Pick<Bot, "name"> | undefined) {
+export function useAnswerCard(
+  cardId: string,
+  bot: Pick<Bot, "name"> | undefined,
+  since?: number | null,
+) {
   const { t } = useTranslation();
   const { client, orpc, tell } = useApi();
   const queryClient = useQueryClient();
@@ -143,7 +148,8 @@ export function useAnswerCard(cardId: string, bot: Pick<Bot, "name"> | undefined
     void queryClient.invalidateQueries({ queryKey: orpc.goals.state.key() });
   };
   return useMutation({
-    mutationFn: (text: string) => client.hub.answerCard({ id: cardId, text }),
+    mutationFn: (text: string) =>
+      client.hub.answerCard({ id: cardId, text, ...(since ? { since } : {}) }),
     onSuccess: () => {
       drop();
       tell({
@@ -232,6 +238,7 @@ export function useRespond(card: WaitingCard, onAnswered?: OnAskAnswered) {
     const kept = await client.bots.respond({ botId: card.bot.id, askId: card.ask.id, answer });
     void queryClient.invalidateQueries({ queryKey: orpc.bots.answers.key() });
     if (kept.answered) onAnswered?.(card, receipt, kept.answer ?? undefined);
+    return kept.answered;
   };
 }
 

@@ -29,6 +29,7 @@ import { EscalationCard, useDecisionWords } from "@/components/company/decisions
 import { ReviewCard } from "@/components/company/review-card";
 import { GoalNumbers } from "@/components/company/goals";
 import { TakeoverCard } from "@/components/company/takeover-card";
+import { SettledWaits } from "@/components/for-you/kept-answers";
 import { Section } from "@/components/page";
 import { useWaitingEntries, WaitingBotLink } from "@/components/roster/waiting";
 import { useRosterWords } from "@/components/roster/words";
@@ -90,6 +91,7 @@ export function HubWaiting({
           onRetry={() => void decisions.refetch()}
         />
       ) : null}
+      <SettledWaits />
       {waiting.boardUnread ? <Status id="hub-board-unread">{waiting.boardUnread}</Status> : null}
       {requestsUnread ? <Status id="hub-requests-unread">{requestsUnread}</Status> : null}
       {busy && quiet ? (

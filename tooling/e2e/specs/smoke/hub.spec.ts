@@ -222,6 +222,50 @@ test("what waits is answered in place in a phone's Hub, and a card a Bot blocked
   expect(after.comments.map((each) => each.body)).toContain(answer);
   expect(after.comments.find((each) => each.body === answer)?.author).not.toBe("novogent");
 
+  // A card blocked with two questions shows the same form a chat has, answered with one Send. Words begun to a question that somebody else settled meanwhile stay, to copy or to send.
+  const asks = [
+    "Two things are open.",
+    "1. Which cover?",
+    "- Blue (recommended)",
+    "- Green",
+    "2. When?",
+    "- Today",
+    "- Monday",
+  ].join("\n");
+  const waits = (name: string) => page.locator("#for-you [data-waits]").filter({ hasText: name });
+  const choices = makeCard(`Choices for the catalogue ${tag}`);
+  await send(stack, cookies, `[[scenario: block ${choices}|${asks}]]`);
+  await expect.poll(() => cardNow(choices).status, { timeout: 120_000 }).toBe("blocked");
+  const choicesRow = waits(`Choices for the catalogue ${tag}`);
+  await expect(choicesRow).toBeVisible({ timeout: 60_000 });
+  await choicesRow.locator("a").click();
+  const form = page.locator(`#for-you-card-${choices} [data-card-questions="2"]`);
+  await expect(form.locator('[role="radio"]')).toHaveCount(4, { timeout: 60_000 });
+  await capture("for-you-card-questions", async (each) => {
+    await each.goto(`/waiting?open=card:${choices}`);
+    await expect(each.locator("[data-card-questions]")).toBeVisible({ timeout: 60_000 });
+  });
+  await form.locator('[role="radio"]').nth(1).click();
+  await form.locator('[role="radio"]').nth(2).click();
+  await form.locator('button[type="submit"]').click();
+  await expect(choicesRow).toHaveCount(0, { timeout: 30_000 });
+  expect(cardNow(choices).comments.map((each) => each.body)).toContain(
+    "1. Which cover?\nGreen\n\n2. When?\nToday",
+  );
+
+  const settled = makeCard(`Paper for the catalogue ${tag}`);
+  await send(stack, cookies, `[[scenario: block ${settled}|Which paper?]]`);
+  const settledRow = waits(`Paper for the catalogue ${tag}`);
+  await expect(settledRow).toBeVisible({ timeout: 120_000 });
+  await settledRow.locator("a").click();
+  const late = `Too late ${tag}`;
+  await page.locator(`#for-you-card-${settled} textarea[name="card-answer"]`).fill(late);
+  await rpc(stack, "hub/answerCard", { id: settled, text: "Settled elsewhere." }, cookies);
+  const kept = page.locator("[data-kept-answer]").filter({ hasText: late });
+  await expect(kept).toBeVisible({ timeout: 60_000 });
+  await kept.locator('[data-action="let-go"]').click();
+  await expect(kept).toHaveCount(0);
+
   // On a phone the Hub answers the rest in place.
   const wide = page.viewportSize();
   await page.setViewportSize({ width: 390, height: 844 });

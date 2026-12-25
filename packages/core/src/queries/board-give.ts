@@ -30,6 +30,7 @@ import {
   uploadFile,
   weekdayOf,
   WEEKDAYS,
+  withFiles,
 } from "../index.ts";
 import { useApi } from "./api.ts";
 import { useCompanyZone } from "./clock.ts";
@@ -59,17 +60,6 @@ function cardInput(text: string): { title: string; body: string } {
   if (line.length > 200) return { title: line.slice(0, 200).trimEnd(), body: text.trim() };
   return { title: line, body: rest.join("\n").trim() };
 }
-
-/**
- * The words a Bot reads with one line for each file given, naming its path in the working folder
- * so the Bot finds it. Text sent to Bots stays English.
- */
-const withFiles = (words: string, paths: readonly string[]) =>
-  paths.length
-    ? [words, paths.map((path) => `Attached file in the working folder: ${path}`).join("\n")]
-        .filter(Boolean)
-        .join("\n\n")
-    : words;
 
 /** The days a repeat runs on; once a week is today's weekday on its clock. */
 const daysFor = (often: GiveOften, zone: string) =>

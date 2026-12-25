@@ -9,8 +9,11 @@ import { useApi } from "./api.ts";
 
 type Translate = ReturnType<typeof useTranslation>["t"];
 
-/** Sends an answer to an ask; `receipt` is what its card closes to. */
-export type RespondToAsk = (answer: AskAnswer, receipt: Receipt) => Promise<void>;
+/**
+ * Sends an answer to an ask; `receipt` is what its card closes to. False when the Bot no longer
+ * waited for it.
+ */
+export type RespondToAsk = (answer: AskAnswer, receipt: Receipt) => Promise<boolean | void>;
 
 /** What an ask is, in a sentence that names its Bot: the region's name and an approval's title. */
 export function askLabel(ask: Ask, botName: string, t: Translate): string {
@@ -80,17 +83,21 @@ export const valueAnswer = (ask: ValueAsk, value: string, identifier: string): A
       : value.trim(),
 });
 
-/** Sends an ask's answers one at a time: `busy` names the one on its way, and a refusal is told. */
+/**
+ * Sends an ask's answers one at a time: `busy` names the one on its way, and a refusal is told.
+ * `answer` says whether the Bot took it.
+ */
 export function useAskAnswer(botName: string, respond: RespondToAsk) {
   const { t } = useTranslation();
   const { tell } = useApi();
   const [busy, setBusy] = useState<string | null>(null);
-  const answer = async (key: string, value: AskAnswer, receipt: Receipt) => {
+  const answer = async (key: string, value: AskAnswer, receipt: Receipt): Promise<boolean> => {
     setBusy(key);
     try {
-      await respond(value, receipt);
+      return (await respond(value, receipt)) !== false;
     } catch {
       tell({ tone: "error", text: t("asks.failed", { name: botName }) });
+      return false;
     } finally {
       setBusy(null);
     }

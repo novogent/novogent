@@ -49,8 +49,13 @@ export const hubBoardSchema = z.object({
 });
 export type HubBoard = z.infer<typeof hubBoardSchema>;
 
+/** As much as an answer in a chat takes: one may settle several questions. */
+export const CARD_ANSWER_MAX = 10_000;
+
 /** A person's answer to a card that waits on them; a failed card may go back without one. */
 export const answerCardInputSchema = z.object({
   id: cardIdSchema,
-  text: z.string().trim().max(2000),
+  text: z.string().trim().max(CARD_ANSWER_MAX),
+  /** When the card stopped for what is answered (ms): one that asks something newer takes no answer. */
+  since: z.number().optional(),
 });

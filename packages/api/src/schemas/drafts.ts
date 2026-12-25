@@ -39,6 +39,28 @@ export type Draft = z.infer<typeof draftSchema>;
 /** A draft as a device keeps it, which may be longer than the account takes. */
 export const keptDraftSchema = z.object({ text: z.string(), quotes: draftSchema.shape.quotes });
 
+/** A file given with an answer: its name, and its path in the working folder. */
+const answerFileSchema = z.object({ name: z.string(), path: z.string() });
+export type AnswerFile = z.infer<typeof answerFileSchema>;
+
+/** An answer begun to a Bot's question or a blocked task, as a device keeps it until it is sent. */
+const keptAnswerSchema = z.object({
+  /** The very question it answers. */
+  key: z.string().min(1),
+  title: z.string(),
+  botId: z.string().nullable(),
+  /** The topic it was asked in; null for the Bot Chat, and for a task. */
+  topic: z.string().nullable(),
+  /** What stands in the form, by field. */
+  words: z.record(z.string(), z.string()),
+  files: z.record(z.string(), z.array(answerFileSchema)),
+  /** The answer in the words it would be sent in. */
+  text: z.string(),
+  at: z.number(),
+});
+export type KeptAnswer = z.infer<typeof keptAnswerSchema>;
+export const keptAnswersSchema = z.array(keptAnswerSchema);
+
 export const saveDraftSchema = z.object({
   chat: draftChatSchema,
   /** Both empty once the message was sent or the box was cleared. */

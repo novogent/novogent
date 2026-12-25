@@ -247,7 +247,7 @@ export function useChatRoom({
   const respond = useCallback(
     async (askId: string, answer: AskAnswer, receipt: Receipt) => {
       const ask = asks.find((each) => each.id === askId);
-      if (ask) await answerAsk(ask, answer, receipt);
+      return ask ? answerAsk(ask, answer, receipt) : false;
     },
     [asks, answerAsk],
   );

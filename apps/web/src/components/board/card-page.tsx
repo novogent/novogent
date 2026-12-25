@@ -1,16 +1,20 @@
 import type { Bot } from "@novogent/api/schemas/bots";
 import { cardStatusSchema, type CardEvent, type CardView } from "@novogent/api/schemas/board";
-import { cardMoves } from "@novogent/core";
+import { CARD_ANSWER_MAX } from "@novogent/api/schemas/hub";
+import { cardMoves, cardQuestions } from "@novogent/core";
 import {
+  cardAnswerKey,
   errorCodeOf,
   heldBy,
   plannable,
+  useAnswerDraft,
   useAssignCard,
   useCard,
   useCommentCard,
   useEditCard,
   useHistoryLine,
   useMoveCard,
+  useSettledAnswers,
   useWaits,
   useWhen,
 } from "@novogent/core/queries";
@@ -41,7 +45,8 @@ import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { BotFace } from "@/components/bot-face";
 import { useBotOptions } from "@/components/bot-options";
 import { Sheet } from "@/components/bot-page/sheet";
-import { useAnswerCard } from "@/components/company/blocked-card";
+import { cardPlace, CardQuestionsForm, useAnswerCard } from "@/components/company/blocked-card";
+import { KeptAnswers } from "@/components/for-you/kept-answers";
 import { Page } from "@/components/page";
 import { PersonMark } from "@/components/person-mark";
 import { Menu, MenuContent, MenuTrigger } from "@/components/shell/menu";
@@ -438,14 +443,28 @@ function Actions({ card, bots, place }: { card: CardView; bots: Bot[]; place: Pl
   );
 }
 
+/** An answer begun to a question this card no longer asks. */
+function Settled({ card }: { card: CardView }) {
+  const open = card.waiting && cardAnswerKey(card.id, card.waiting.since);
+  const answers = useSettledAnswers(({ key }) =>
+    key.startsWith(cardAnswerKey(card.id, null)) ? key === open : null,
+  );
+  return answers.length > 0 ? (
+    <div className="mt-4">
+      <KeptAnswers answers={answers} />
+    </div>
+  ) : null;
+}
+
 /**
- * A card waiting on a person: what it waits for, and the answer that settles it. The answer goes on
+ * A card waiting on a person: what it waits for, and the answer that settles it. Questions with
+ * choices show as the form a chat's question has. The answer goes on
  * the card as a comment in the person's name and the card goes back to work. A failed card shows
  * what it failed on and is tried again, with a note or without.
  */
 function Waiting({
   card,
-  waiting: { stuck, reason },
+  waiting: { stuck, reason, since },
   bot,
 }: {
   card: CardView;
@@ -454,11 +473,25 @@ function Waiting({
 }) {
   const { t } = useTranslation();
   const fieldId = useId();
-  const [answering, setAnswering] = useState(false);
-  const [text, setText] = useState("");
   const failed = stuck === "failed";
-  const answer = useAnswerCard(card.id, bot);
+  const asked = { id: card.id, title: card.title, botId: card.botId, since };
+  const asks = failed ? null : cardQuestions(reason);
+  const answer = useAnswerCard(card.id, bot, since);
+  const draft = useAnswerDraft(cardPlace(asked), ({ words }) => words.text ?? "");
+  const text = draft.written.words.text ?? "";
+  // An answer begun earlier opens where it was left.
+  const [answering, setAnswering] = useState(text !== "");
   const value = text.trim();
+  if (asks)
+    return (
+      <section
+        aria-label={t(`board.stuck.${stuck}`)}
+        className="mt-4 rounded-xl bg-elevated px-3.5 pt-3 pb-3.5"
+      >
+        <p className="text-subhead font-semibold">{t(`board.stuck.${stuck}`)}</p>
+        <CardQuestionsForm card={asked} asks={asks} bot={bot} />
+      </section>
+    );
   return (
     <Notice
       tone="warning"
@@ -486,12 +519,15 @@ function Waiting({
           onSubmit={(event) => {
             event.preventDefault();
             if ((value || failed) && !answer.isPending)
-              answer.mutate(value, {
-                onSuccess: () => {
-                  setAnswering(false);
-                  setText("");
-                },
-              });
+              void draft.send(() =>
+                answer.mutateAsync(value).then(
+                  () => {
+                    setAnswering(false);
+                    return true;
+                  },
+                  () => false,
+                ),
+              );
           }}
         >
           <label htmlFor={fieldId} className="sr-only">
@@ -501,10 +537,12 @@ function Waiting({
             id={fieldId}
             name="card-answer"
             rows={2}
-            maxLength={2000}
+            maxLength={CARD_ANSWER_MAX}
             value={text}
             autoFocus
-            onChange={(event) => setText(event.target.value)}
+            onChange={(event) =>
+              draft.change((was) => ({ ...was, words: { text: event.target.value } }))
+            }
             className="min-h-16 compact:min-h-16"
           />
           <div className="flex items-center gap-2">
@@ -629,8 +667,14 @@ function CardBody({ card, bots, place }: { card: CardView; bots: Bot[]; place: P
   return (
     <div>
       <Actions card={card} bots={bots} place={place} />
+      <Settled card={card} />
       {!card.transferTo && card.waiting ? (
-        <Waiting card={card} waiting={card.waiting} bot={bot} />
+        <Waiting
+          key={cardAnswerKey(card.id, card.waiting.since)}
+          card={card}
+          waiting={card.waiting}
+          bot={bot}
+        />
       ) : null}
       {held ? (
         <Notice role="status" className="mt-4" icon={<Clock strokeWidth={2} />}>

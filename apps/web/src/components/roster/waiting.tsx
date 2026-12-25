@@ -68,6 +68,7 @@ function WaitingAsk({ entry, onAnswered }: { entry: WaitingEntry; onAnswered?: O
         hue={asker.hue}
         botName={card.bot.name}
         meta={asker.meta}
+        topic={null}
         onRespond={respond}
       />
     </div>
