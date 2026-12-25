@@ -48,6 +48,7 @@ import { View } from "react-native";
 import { BotFace } from "@/components/bot-face";
 import { AskDone, AskFrame, AskTag, Rise, useBotSection } from "@/components/for-you/ask-card";
 import { needKind } from "@/components/roster/row";
+import { useKeptState } from "@/lib/kept-state";
 
 import { MONO } from "./markdown";
 
@@ -168,6 +169,9 @@ function Preview({ children, more }: { children: string; more?: ReactNode }) {
   );
 }
 
+/** Why the person says no to each open approval, by the ask's id. */
+const keptReason = new Map<string, string>();
+
 function ApprovalBody({
   ask,
   botName,
@@ -183,8 +187,8 @@ function ApprovalBody({
 }) {
   const { t } = useTranslation();
   const [unfolded, setUnfolded] = useState(false);
-  const [reasoning, setReasoning] = useState(false);
-  const [reason, setReason] = useState("");
+  const [reasoning, setReasoning] = useState(Boolean(keptReason.get(ask.id)));
+  const [reason, setReason] = useKeptState(keptReason, ask.id, "");
   const [menu, setMenu] = useState(false);
   const preview = writtenOut(approvalPreview(ask) ?? "");
   const why = approvalReason(ask);
@@ -306,6 +310,10 @@ function ApprovalBody({
   );
 }
 
+/** What the person picked and wrote for each open question, by the ask's id. */
+const keptAnswers = new Map<string, Record<string, string>>();
+const keptOther = new Map<string, Record<string, boolean>>();
+
 function QuestionBody({
   ask,
   botName,
@@ -318,8 +326,8 @@ function QuestionBody({
   answer: Answer;
 }) {
   const { t } = useTranslation();
-  const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [other, setOther] = useState<Record<string, boolean>>({});
+  const [answers, setAnswers] = useKeptState(keptAnswers, ask.id, {});
+  const [other, setOther] = useKeptState(keptOther, ask.id, {});
   const ready = questionsReady(ask.questions, answers);
   const several = ask.questions.length > 1;
   const send = (values: string[]) =>
@@ -439,7 +447,7 @@ function QuestionField({
             return (
               <Pressable
                 key={choice}
-                testID={`ask-choice-${index}`}
+                testID={answered ? undefined : `ask-choice-${index}`}
                 accessibilityRole={question.multiple ? "checkbox" : "radio"}
                 accessibilityState={{ checked: on, disabled }}
                 accessibilityLabel={suggested ? `${choice}, ${suggests}` : choice}
