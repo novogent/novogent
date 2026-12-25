@@ -577,6 +577,16 @@ export const ACTION_LINES: {
       start: "Start a piece of work of a kind; each step's Bot takes it in turn.",
     },
   },
+  cardChoices: {
+    about:
+      "Choices under your comment on a card that a person carries out with one press: done, start, cancel, give, later, pause or resume a routine.",
+    actions: {
+      list: "List the choices on a card, where each stands and which one was pressed.",
+      offer: "Comment on a card with one to three choices under the comment.",
+      press: "Press a choice; only a person's own device.",
+      undo: "Take a pressed choice back; only a person's own device.",
+    },
+  },
   waits: {
     about:
       'One-time "tell me when" in a chat with you: you wait for one thing until a deadline, without a model, and go on there once.',

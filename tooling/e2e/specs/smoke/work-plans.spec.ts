@@ -11,7 +11,8 @@ const fixtures = useDevelopmentBots();
 // Work in parts on the development Hermes with the fake model. The owner sets up a kind of work with
 // two steps from the board, starts one, and its first step's page shows the plan as one line that
 // opens to the steps. Stop holds what is open, Resume lets it go on, and Hermes gives the second
-// step to its Bot once the first is done. Elements are found by id, name and data attributes.
+// step to its Bot once the first is done. A Bot asked in chat puts a choice under its comment on a
+// card, and one press does it. Elements are found by id, name and data attributes.
 
 test.describe.configure({ mode: "serial", timeout: 300_000 });
 
@@ -36,6 +37,49 @@ test.afterAll(async ({ stack, owner }) => {
   for (const id of made)
     await rpc(stack, "board/move", { id, to: "archived" }, cookies).catch(() => undefined);
   if (kindId) await rpc(stack, "workKinds/remove", { id: kindId }, cookies).catch(() => undefined);
+});
+
+test("a choice under a Bot's comment does what it says at one press, and Undo takes it back", async ({
+  page,
+  owner,
+  stack,
+  capture,
+}) => {
+  const { cookies } = await owner.session();
+  const card = { title: `Smoke choice ${tag}`, body: "", botId: null, goalMode: false };
+  const { id } = (await rpc(stack, "board/create", card, cookies, 60_000)) as { id: string };
+  made.push(id);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/bots/${fixtures.ada}`);
+  const input = JSON.stringify({ id, text: `Ready ${tag}.`, choices: [{ do: "done" }] });
+  const composer = page.locator("#composer");
+  await expect(composer).toBeVisible({ timeout: 60_000 });
+  await composer.fill(`Offer it [[scenario: action cardChoices.offer|${input}]]`);
+  await composer.press("Enter");
+  await expect(page.getByRole("log").locator("article").last()).toContainText("choice-", {
+    timeout: 120_000,
+  });
+
+  const open = async (each: Page) => {
+    await each.goto(`/board/${id}`);
+    await expect(each.locator('[data-action="press-choice"]')).toBeVisible({ timeout: 60_000 });
+  };
+  await open(page);
+  await capture("card-choices", open);
+  await page.locator('[data-action="press-choice"]').click();
+  await expect(page.locator("#card-standing [data-status]")).toHaveAttribute(
+    "data-status",
+    "done",
+    {
+      timeout: 60_000,
+    },
+  );
+  await page.locator('[data-action="undo-choice"]').click();
+  await expect(page.locator("#card-standing [data-status]")).not.toHaveAttribute(
+    "data-status",
+    "done",
+    { timeout: 60_000 },
+  );
 });
 
 test("a kind of work is set up once, and a piece of it walks its steps", async ({

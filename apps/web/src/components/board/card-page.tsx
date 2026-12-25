@@ -23,6 +23,7 @@ import {
   useAnswerFiles,
   useAssignCard,
   useCard,
+  useCardChoices,
   useCardNote,
   useChangeTask,
   useCommentCard,
@@ -82,6 +83,7 @@ import { EmptyState, HermesSays, ListSkeleton, LoadError, Notice } from "@/compo
 import { Untouched } from "./archive";
 import { AddCardWait, CardFiles, Handling, Plan } from "./card-plan";
 import { CheckFields, CheckStory, DoneWhen } from "./check";
+import { CommentChoices } from "./comment-choices";
 import { useBoardBots } from "./live";
 import { BlockSheet, MoveItems, sendsBack } from "./moves";
 import { CardFace, StatusChip, StatusMark } from "./parts";
@@ -236,6 +238,10 @@ function Comments({ card, bot, bots }: { card: CardView; bot: Bot | undefined; b
   const fieldId = useId();
   const [text, setText] = useState("");
   const { pending, send } = useCommentCard(card.id, () => setText(""));
+  const choices = useCardChoices(
+    card.id,
+    !card.transferTo && card.comments.some(({ author }) => bots.some(({ id }) => id === author)),
+  );
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!card.transferTo && text.trim()) send(text.trim());
@@ -280,6 +286,11 @@ function Comments({ card, bot, bots }: { card: CardView; bot: Bot | undefined; b
                   <p className="mt-0.5 text-footnote whitespace-pre-wrap break-words select-text compact:text-subhead">
                     {comment.text}
                   </p>
+                  {choices
+                    .filter((set) => set.commentAt === comment.at && set.botId === comment.author)
+                    .map((set) => (
+                      <CommentChoices key={set.id} cardId={card.id} set={set} />
+                    ))}
                 </div>
               </li>
             );

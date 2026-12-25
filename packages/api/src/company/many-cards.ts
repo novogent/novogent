@@ -17,7 +17,7 @@ import { assignCard, cardFor, moveCard, type Reader } from "./company-board";
 // the rights it runs with and its history stay the same. A card that refuses holds up no other.
 
 /** Who asks: for the history, and whose rights a card started by it runs with. */
-interface Asking {
+export interface Asking {
   actor: CallerActor;
   name: string;
   asker: Asker;
@@ -43,7 +43,7 @@ export async function moveSeen(
 }
 
 /** What tells a card's state from a later one; Hermes repeats a hold on every pass, so holds do not count. */
-const markOf = (card: CardView): string =>
+export const markOf = (card: CardView): string =>
   [
     card.status,
     card.transferTo ?? card.botId ?? "",

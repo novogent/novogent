@@ -75,6 +75,7 @@ export async function planBoard(t: TestContext, profiles = ["default", "ada", "b
       const { body, author } = z.object({ body: z.string(), author: z.string() }).parse(input.body);
       const id = comments.length + 1;
       comments.push({ card: row.id, id, body, author, created_at: AT + events.length });
+      event(row.id, "commented");
       return answer({ ok: true });
     }
     if (path.endsWith("/reclaim")) {

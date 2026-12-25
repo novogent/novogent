@@ -64,6 +64,7 @@ export function useBoardLive(): void {
     void queryClient.invalidateQueries({ queryKey: orpc.board.key() });
     void queryClient.invalidateQueries({ queryKey: orpc.hub.board.key() });
     void queryClient.invalidateQueries({ queryKey: orpc.workPlans.key() });
+    void queryClient.invalidateQueries({ queryKey: orpc.cardChoices.key() });
   }, [orpc, queryClient]);
   useBoardTicks({ client, onChange });
 }

@@ -52,6 +52,7 @@ import { hubRouter } from "./hub";
 import { boardRouter } from "./board";
 import { remindersRouter } from "./reminders";
 import { waitsRouter } from "./waits";
+import { cardChoicesRouter } from "./card-choices";
 import { workKindsRouter } from "./work-kinds";
 import { workPlansRouter } from "./work-plans";
 import { laterRouter } from "./later";
@@ -105,6 +106,7 @@ const company = {
   waits: waitsRouter,
   workPlans: workPlansRouter,
   workKinds: workKindsRouter,
+  cardChoices: cardChoicesRouter,
   repairs: repairsRouter,
   lookout: lookoutRouter,
   templates: templatesRouter,

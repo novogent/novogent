@@ -112,6 +112,7 @@ export * from "./repeats.ts";
 export * from "./send-trust.ts";
 export * from "./waits.ts";
 export * from "./work-limits.ts";
+export * from "./card-choices.ts";
 export * from "./work-kinds.ts";
 export * from "./work-plans.ts";
 export * from "./work-pleas.ts";

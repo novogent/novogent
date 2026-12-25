@@ -38,6 +38,8 @@ The page is ready except for two things.
 
 One to four questions, each ending in a question mark, each with two to six choices. Mark at most one choice of a question `(recommended)`. People can always write something else. A question without choices goes in as plain words. Never ask there for permission to go on with work you were given, and take no silence as a yes.
 
+When the answer is a change of the card itself, let the person make it with one press: `cardChoices.offer` writes your comment with one to three choices under it, such as `{"do":"done"}`, `{"do":"give","botId":"…"}`, `{"do":"later","until":…}` or `{"do":"cancel"}`. The press does it at once, you are not started to read an answer, and it does nothing when the card moved on.
+
 ## Work that another Bot checks
 
 A card can say when it is done and name a Bot that checks it before it counts as done. Use it for work that leaves the company, for numbers people act on, and when a person asks for a check. Leave it off every other card.

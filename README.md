@@ -198,7 +198,7 @@ A Bot's reply can carry more than text:
 
 ### Tasks, routines and files
 
-- **A board.** Bots take tasks like teammates, comment on them and say what blocks them. You add, assign and move tasks, and see what waits for you.
+- **A board.** Bots take tasks like teammates, comment on them and say what blocks them. You add, assign and move tasks, and see what waits for you. A Bot can put the likely answers under its comment as buttons that do what they say at once.
 - **Tell me when.** Ask a Bot in the chat to wait for a page, a task or an answer, and it carries on there once, or says at the deadline that nothing happened.
 - **It comes back.** A Bot that says "I look again at 15:40" comes back to the same chat then and knows what was said there. You can cancel it, or have it stay away once you write first.
 - **Routines.** Each Bot runs its own on a schedule, from a ready pick or your own words, with a calendar, a run history and other ways to start one: new mail, a calendar event, a table row, an item of another connected app, a changed web page or a webhook, with conditions and a list of what came in and why it started nothing. A trial shows what a routine would send before it sends anything. Results can also go into a group.
