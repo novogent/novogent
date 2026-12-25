@@ -5,6 +5,7 @@ import { standingOf } from "../access/authority";
 import { boardFor } from "../access/filters";
 import { CardGone, CardRefused, CheckRefused, LinkRefused } from "../company/board";
 import { LinesDiffer, reportCheck } from "../company/card-checks";
+import { restartsOf, sendBack, undoSendBack } from "../company/card-returns";
 import {
   assignCard,
   attachToCard,
@@ -34,6 +35,8 @@ import {
   editCardInputSchema,
   moveCardInputSchema,
   reportCheckInputSchema,
+  restartsSchema,
+  sendBackInputSchema,
 } from "../schemas/board";
 import { cardIdSchema } from "../schemas/hub";
 
@@ -135,6 +138,47 @@ export const boardRouter = {
       cardFor(context, input.id)
         .then(() => moveCard(context, input, signature(context), standingOf(context)))
         .then((card) => linksFor(context, card))
+        .catch((error: unknown) => refusal(error, errors)),
+    ),
+
+  /** The later cards that start over when this finished one is sent back; asked before it is. */
+  restarts: protectedProcedure
+    .input(z.object({ id: cardIdSchema }))
+    .output(restartsSchema)
+    .errors(cardErrors)
+    .handler(({ context, input, errors }) =>
+      cardFor(context, input.id)
+        .then(() => restartsOf(context, input.id))
+        .catch((error: unknown) => refusal(error, errors)),
+    ),
+
+  /** Sends a finished card back to the Bot that did it, with what is wrong; `undoSendBack` undoes it. */
+  sendBack: protectedProcedure
+    .input(sendBackInputSchema)
+    .output(cardViewSchema)
+    .errors(cardErrors)
+    .handler(({ context, input, errors }) =>
+      cardFor(context, input.id)
+        .then(() =>
+          sendBack(context, input, {
+            actor: context.actor,
+            name: signature(context),
+            asker: standingOf(context),
+          }),
+        )
+        .then((card) => linksFor(context, card))
+        .catch((error: unknown) => refusal(error, errors)),
+    ),
+
+  /** Puts a card sent back, and the finished ones that started over with it, back to done. */
+  undoSendBack: protectedProcedure
+    .input(z.object({ id: cardIdSchema }))
+    .output(z.object({ card: cardViewSchema, left: z.number().int().nonnegative() }))
+    .errors(cardErrors)
+    .handler(({ context, input, errors }) =>
+      cardFor(context, input.id)
+        .then(() => undoSendBack(context, input.id, signature(context)))
+        .then(async ({ card, left }) => ({ card: await linksFor(context, card), left }))
         .catch((error: unknown) => refusal(error, errors)),
     ),
 

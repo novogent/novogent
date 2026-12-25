@@ -36,7 +36,7 @@ import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states
 import { CARD_PANEL, CardPanel } from "./card-page";
 import { BoardDrag, useCardDrag, useColumnDrop } from "./drag";
 import { useBoardBots } from "./live";
-import { BlockSheet, MoveItems } from "./moves";
+import { BlockSheet, MoveItems, sendsBack } from "./moves";
 import { NewCardSheet } from "./new-card";
 import {
   CardFace,
@@ -48,6 +48,7 @@ import {
   StatusMark,
 } from "./parts";
 import { useCardSearch } from "./search";
+import { SendBackSheet } from "./send-back";
 import { useWorkTitle } from "./work-switch";
 
 /** What the board's address keeps, so Back and a shared link find the same view. */
@@ -60,7 +61,7 @@ export interface BoardSearch {
   column?: BoardColumn;
 }
 
-/** What a pick or a drop does: waiting on a person asks for the reason first. */
+/** What a pick or a drop does: waiting on a person and taking back finished work ask for words first. */
 type Pick = (card: BoardCard, to: CardMove) => void;
 
 /** A column's drop state while a card is dragged, for its look and for tests. */
@@ -591,6 +592,7 @@ export function BoardScreen({
   );
   const [adding, setAdding] = useState(false);
   const [blockingId, setBlockingId] = useState<string | null>(null);
+  const [returning, setReturning] = useState<Pick<BoardCard, "id" | "title"> | null>(null);
   const [dragging, setDragging] = useState(false);
   const { move } = useMoveCard();
   useBoardLive();
@@ -601,7 +603,8 @@ export function BoardScreen({
   const blocking = blockingId ? cards.find((card) => card.id === blockingId) : undefined;
   const pick: Pick = (card, to) => {
     if (card.transferTo) return;
-    if (to === "blocked") setBlockingId(card.id);
+    if (sendsBack(card.status, to)) setReturning({ id: card.id, title: card.title });
+    else if (to === "blocked") setBlockingId(card.id);
     else move(card, to);
   };
   const dropped = (id: string, to: BoardColumn) => {
@@ -731,6 +734,9 @@ export function BoardScreen({
       )}
       {adding ? (
         <NewCardSheet open onOpenChange={(open) => !open && setAdding(false)} bots={team.bots} />
+      ) : null}
+      {returning ? (
+        <SendBackSheet card={returning} onOpenChange={(open) => !open && setReturning(null)} />
       ) : null}
       {blocking && !blocking.transferTo ? (
         <BlockSheet

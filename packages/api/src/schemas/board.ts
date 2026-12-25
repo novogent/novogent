@@ -283,6 +283,20 @@ export const editCardInputSchema = z
       (title ?? body ?? priority ?? doneWhen) !== undefined || checkedBy !== undefined,
   );
 
+/** The later cards that start over when a finished one is sent back. */
+export const restartsSchema = z.object({
+  cards: z.array(z.object({ id: cardIdSchema, title: z.string(), status: cardStatusSchema })),
+  /** How many more there are that the caller may not see. */
+  hidden: z.number().int().nonnegative(),
+});
+export type Restarts = z.infer<typeof restartsSchema>;
+
+export const sendBackInputSchema = z.object({
+  id: cardIdSchema,
+  /** What is wrong or missing. The Bot reads it as a comment before it goes on. */
+  reason: z.string().trim().min(1).max(4000),
+});
+
 /** What the Bot that checks a card found, line by line in the card's order. */
 export const reportCheckInputSchema = z.object({
   id: cardIdSchema,

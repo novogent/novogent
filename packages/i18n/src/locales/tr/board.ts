@@ -206,6 +206,22 @@ export const board: Catalog["board"] = {
       other: "Beklemede",
     },
   },
+  sendBack: {
+    action: "Geri gönder",
+    title: "“{{title}}” görevini geri gönder",
+    reason: "Eksik veya yanlış olan ne?",
+    reasonHint: "Bot’u yeniden başlamadan önce bunu okur.",
+    restarts: "Şunlar da baştan başlar: {{cards}}.",
+    hidden_one: "göremediğin bir görev daha",
+    hidden_other: "göremediğin {{count}} görev daha",
+    unread: "Bunu bekleyen görevler okunamadı. Başlamış veya bitmiş olanlar da baştan başlar.",
+    sent: "Geri gönderildi",
+    sentWithLater:
+      "Geri gönderildi. Geri al, görevleri eski yerlerine koyar ama durdurulan işi sürdürmez.",
+    undone: "Görevler eski yerlerinde",
+    undoPart_one: "Bir görev eski yerine konamadı. Panodan kontrol et.",
+    undoPart_other: "{{count}} görev eski yerine konamadı. Panodan kontrol et.",
+  },
   check: {
     doneWhen: "Ne zaman bitmiş sayılır",
     doneWhenHint:

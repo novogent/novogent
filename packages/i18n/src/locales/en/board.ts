@@ -203,6 +203,23 @@ export const board = {
       other: "On hold",
     },
   },
+  sendBack: {
+    action: "Send back",
+    title: "Send back “{{title}}”",
+    reason: "What is wrong?",
+    reasonHint: "Its Bot reads this before it starts again.",
+    restarts: "This also restarts {{cards}}.",
+    hidden_one: "one more task you can’t see",
+    hidden_other: "{{count}} more tasks you can’t see",
+    unread:
+      "The tasks that wait for this one couldn’t be read. Those already started or done start over too.",
+    sent: "Sent back",
+    sentWithLater:
+      "Sent back. Undo puts the tasks back where they were, but doesn’t resume work that was stopped.",
+    undone: "The tasks are back where they were",
+    undoPart_one: "One task couldn’t be put back. Check it on the board.",
+    undoPart_other: "{{count}} tasks couldn’t be put back. Check them on the board.",
+  },
   check: {
     doneWhen: "It is done when",
     doneWhenHint: "Optional. One point per line, so that anyone can tell whether it is met.",

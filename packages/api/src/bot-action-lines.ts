@@ -864,6 +864,10 @@ export const ACTION_LINES: {
       move: "Move a card to another column, put it off until a date, finish it or archive it.",
       assign: "Assign or reassign a card (task) to another Bot, or to nobody.",
       edit: "Change a card's title, what it asks for, what done means, who checks it or its priority.",
+      restarts: "Name the later cards that start over when a finished card is sent back.",
+      sendBack:
+        "Send a finished card back to the Bot that did it, with what is wrong; later cards start over.",
+      undoSendBack: "Put a card sent back, and the finished ones after it, back to done.",
       reportCheck:
         "Report, line by line with proof, whether a card you were given to check is done, and learn what to do next.",
       comment: "Comment on a card in a person's name.",

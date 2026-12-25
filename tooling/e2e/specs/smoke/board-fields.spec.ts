@@ -75,6 +75,48 @@ test("a task says when it is done and who checks it, and its page changes both",
   await expect(page.locator("#card-done-when")).toHaveCount(0);
 });
 
+test("sending finished work back names the later tasks first, and Undo puts them back", async ({
+  page,
+  stack,
+  owner,
+}) => {
+  const { cookies } = await owner.session();
+  const add = async (title: string, waitsOn: string[]) => {
+    const input = { title: `${title} ${tag}`, botId: null, waitsOn };
+    const { id } = (await rpc(stack, "board/create", input, cookies)) as { id: string };
+    made.push(id);
+    return id;
+  };
+  const statusOf = async (id: string) =>
+    ((await rpc(stack, "board/card", { id }, cookies)) as { status: string }).status;
+  const first = await add("Smoke numbers", []);
+  const second = await add("Smoke proposal", [first]);
+  const third = await add("Smoke invoice", [second]);
+  for (const id of [first, second])
+    await rpc(stack, "board/move", { id, to: "done", reason: `Ready ${tag}` }, cookies);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/board/${first}`);
+  await page.locator('[data-action="move-card"]').click();
+  await page.locator('[data-move="send-back"]').click();
+  const sheet = page.getByRole("dialog");
+  const later = sheet.locator("#send-back-later");
+  await expect(later).toContainText(`Smoke proposal ${tag}`);
+  await expect(later).toContainText(`Smoke invoice ${tag}`);
+  expect(await statusOf(first)).toBe("done");
+  await expect(sheet.locator('[data-action="confirm-send-back"]')).toBeDisabled();
+  await sheet.locator('input[name="reason"]').fill(`A total is wrong ${tag}`);
+  await sheet.locator('[data-action="confirm-send-back"]').click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.locator("#card-comments")).toContainText(`A total is wrong ${tag}`);
+  expect(await statusOf(second)).toBe("todo");
+
+  await page.locator("[data-sonner-toast]").first().locator("[data-action]").click();
+  await expect.poll(() => statusOf(second), { timeout: 30_000 }).toBe("done");
+  expect(await statusOf(first)).toBe("done");
+  expect(await statusOf(third)).toBe("ready");
+});
+
 test("a task is made with its priority, date, waits and files, and its page changes each", async ({
   page,
   capture,

@@ -64,8 +64,9 @@ import { EmptyState, HermesSays, ListSkeleton, LoadError, Notice } from "@/compo
 import { AddCardWait, CardFiles, Plan } from "./card-plan";
 import { CheckFields, CheckStory, DoneWhen } from "./check";
 import { useBoardBots } from "./live";
-import { BlockSheet, MoveItems } from "./moves";
+import { BlockSheet, MoveItems, sendsBack } from "./moves";
 import { CardFace, StatusChip, StatusMark } from "./parts";
+import { SendBackSheet } from "./send-back";
 
 /** The id of the card open beside the board, which its card on the board says it controls. */
 export const CARD_PANEL = "card-panel";
@@ -349,6 +350,7 @@ function Actions({ card, bots, place }: { card: CardView; bots: Bot[]; place: Pl
   const disc = place === "panel" ? "soft" : "raised";
   const [editing, setEditing] = useState(false);
   const [blocking, setBlocking] = useState(false);
+  const [returning, setReturning] = useState(false);
   const { move, pending } = useMoveCard();
   const assignment = useAssignCard(card, bots);
   const busy = pending || assignment.pending;
@@ -430,7 +432,11 @@ function Actions({ card, bots, place }: { card: CardView; bots: Bot[]; place: Pl
               <MoveItems
                 status={card.status}
                 archive={false}
-                onPick={(to) => (to === "blocked" ? setBlocking(true) : move(card, to))}
+                onPick={(to) => {
+                  if (sendsBack(card.status, to)) setReturning(true);
+                  else if (to === "blocked") setBlocking(true);
+                  else move(card, to);
+                }}
               />
             </MenuContent>
           </Menu>
@@ -461,6 +467,7 @@ function Actions({ card, bots, place }: { card: CardView; bots: Bot[]; place: Pl
       {editing ? (
         <EditSheet card={card} bots={bots} onOpenChange={(open) => setEditing(open)} />
       ) : null}
+      {returning ? <SendBackSheet card={card} onOpenChange={(open) => setReturning(open)} /> : null}
       {blocking ? (
         <BlockSheet
           title={card.title}

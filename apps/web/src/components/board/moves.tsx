@@ -3,7 +3,7 @@ import { cardMoves, type CardMove } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
-import { Archive, ArrowRight } from "lucide-react";
+import { Archive, ArrowRight, RotateCcw } from "lucide-react";
 import { useId, useState } from "react";
 
 import { Sheet } from "@/components/bot-page/sheet";
@@ -11,7 +11,8 @@ import { MenuItem, MenuSeparator } from "@/components/shell/menu";
 
 /**
  * The moves Hermes takes from where a card stands, as menu items, then Archive unless the caller
- * has its own. Waiting on a person asks for the reason first, so the caller decides what a pick does.
+ * has its own. A finished card is sent back instead of moved. Waiting on a person and sending back
+ * ask for the reason first, so the caller decides what a pick does.
  */
 export function MoveItems({
   status,
@@ -25,16 +26,26 @@ export function MoveItems({
   const { t } = useTranslation();
   return (
     <>
-      {cardMoves(status).map((to) => (
+      {status === "done" ? (
         <MenuItem
-          key={to}
-          data-move={to}
-          icon={<ArrowRight aria-hidden />}
-          onClick={() => onPick(to)}
+          data-move="send-back"
+          icon={<RotateCcw aria-hidden />}
+          onClick={() => onPick("ready")}
         >
-          {t(`board.columns.${to}`)}
+          {t("board.sendBack.action")}
         </MenuItem>
-      ))}
+      ) : (
+        cardMoves(status).map((to) => (
+          <MenuItem
+            key={to}
+            data-move={to}
+            icon={<ArrowRight aria-hidden />}
+            onClick={() => onPick(to)}
+          >
+            {t(`board.columns.${to}`)}
+          </MenuItem>
+        ))
+      )}
       {archive && status !== "archived" ? (
         <>
           <MenuSeparator />
@@ -50,6 +61,10 @@ export function MoveItems({
     </>
   );
 }
+
+/** Whether a move takes finished work back, which the sheet that sends it back does instead. */
+export const sendsBack = (status: CardStatus, to: CardMove): boolean =>
+  status === "done" && to !== "archived";
 
 /** Asks what a card waits for before it is marked as waiting on a person. */
 export function BlockSheet({

@@ -251,7 +251,7 @@ export async function cardTime(
   return { worked, waited: Math.max(0, until - since - worked) };
 }
 
-type Reader = CompanySource & { access: Access };
+export type Reader = CompanySource & { access: Access };
 
 /** A card without its links to cards the caller may not see; one that cannot be read is left out. */
 export async function linksFor(source: Reader, card: CardView): Promise<CardView> {
@@ -435,7 +435,14 @@ export const takeOver = (source: CompanySource, id: string, askedBy: Asker) =>
 
 type Patch = Extract<BoardAction, { op: "updateCard" }>["patch"];
 
-async function update(source: CompanySource, home: Home, id: string, patch: Patch, botId?: string) {
+/** Changes a card where it lies, by Hermes's own id. */
+export async function update(
+  source: CompanySource,
+  home: Home,
+  id: string,
+  patch: Patch,
+  botId?: string,
+) {
   const result = await onBoard(source, home, { op: "updateCard", id, patch }, botId);
   if (result.op !== "updateCard") throw new BindingError("mismatch");
   const item = boardValue(result.outcome);
@@ -444,7 +451,8 @@ async function update(source: CompanySource, home: Home, id: string, patch: Patc
   return item;
 }
 
-async function refreshed(source: CompanySource, id: string, home: Home, nudge = false) {
+/** The card as it stands after a change; `nudge` has Hermes look for a Bot to start it. */
+export async function refreshed(source: CompanySource, id: string, home: Home, nudge = false) {
   const card = await companyCard(source, id);
   if (nudge && card.status === "ready")
     await onBoard(source, home, { op: "dispatchNow" }).catch(() => undefined);
