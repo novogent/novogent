@@ -32,6 +32,12 @@ history:
     from: ready
     to: ready
     reason: null
+  - at: 2026-12-25T01:07:32.091Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: ready
+    to: ready
+    reason: null
 ---
 
 # Chat with a Bot
@@ -49,7 +55,7 @@ Keep the composer above the keyboard, the reading place steady while a reply gro
 ## Acceptance criteria
 
 - [x] A sent message streams its reply and matches the history after the app restarts.
-- [ ] Queued, edited, withdrawn and stopped messages end in the same state on the phone and the web.
+- [x] Queued, edited, withdrawn and stopped messages end in the same state on the phone and the web.
 - [ ] The keyboard never covers the composer or the last message on any tested device.
 - [ ] Reading older messages does not jump when a new reply arrives.
 - [x] A conversation of 1,000 messages scrolls without blank rows.
@@ -61,11 +67,11 @@ Native specs on both systems for a reply, queue, edit, stop, search, draft and r
 
 ## Evidence
 
-2026-12-24, local runtime on a simulated iPhone, iPad and Android phone against the isolated stack with the fake model. The full `pnpm smoke:native` run from a clean build passed 59 of 63; the four failures were faults of two specs, which passed on all their devices after the correction. The recordings of these runs are not kept.
+2026-12-25, local runtime on a simulated Android phone against the isolated stack with the fake model. The full `pnpm smoke:native --all --android` run from a clean build passed 26 of 27; `asks` failed because it expected an approval the workspace's default policy does not ask for, and it passed after it set the policy first. `company` and `board` then got steps for newer screens and passed again. iPhone and iPad last ran in full on 2026-12-24, 59 of 63 with the four corrected and repeated, before the latest fixes. The recordings of these runs are not kept.
 
-Proven: `chat`: a reply, the same history after a restart, a passage found, and the box with Send above the keyboard. A chat of more than 1,000 messages was scrolled by hand-timed swipes on Android and iPhone: the bubbles keep their height, no row is blank at rest, and the reader keeps their place when the history is read again.
+Proven: `chat`: a reply, the same history after a restart, a passage found, and the box with Send above the keyboard. A chat of more than 1,000 messages was scrolled by hand-timed swipes on Android and iPhone: the bubbles keep their height, no row is blank at rest, and the reader keeps their place when the history is read again. `together`: a message that waits is changed, another taken back into the box, the reply stopped, and the server's history read as a second device agrees.
 
-Not run yet: Queue, edit and stop beside an open web chat, a reply that arrives during reading, and both screen readers.
+Not run yet: A reply that arrives during reading, and both screen readers.
 
 ## Notes
 

@@ -32,6 +32,12 @@ history:
     from: ready
     to: ready
     reason: null
+  - at: 2026-12-25T01:07:30.556Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: ready
+    to: ready
+    reason: null
 ---
 
 # Keep the app live through sleep and network changes
@@ -50,7 +56,7 @@ Move client logic that native screens need from `apps/web` to `packages/core` as
 
 - [ ] The live socket opens with the native session and is refused without one.
 - [x] After the app returns from the background, the screen agrees with the server without a manual refresh.
-- [ ] A message sent just before the connection dropped appears once.
+- [x] A message sent just before the connection dropped appears once.
 - [ ] Moving between the local and outside address keeps the person signed in and the stream running.
 - [ ] The web app uses the same shared code and its live specs still pass.
 
@@ -60,9 +66,9 @@ Core tests for reconnect and repeated sends. Server tests for a socket with a va
 
 ## Evidence
 
-2026-12-24, local runtime on a simulated iPhone, iPad and Android phone against the isolated stack with the fake model. The full `pnpm smoke:native` run from a clean build passed 59 of 63; the four failures were faults of two specs, which passed on all their devices after the correction. The recordings of these runs are not kept.
+2026-12-25, local runtime on a simulated Android phone against the isolated stack with the fake model. The full `pnpm smoke:native --all --android` run from a clean build passed 26 of 27; `asks` failed because it expected an approval the workspace's default policy does not ask for, and it passed after it set the policy first. `company` and `board` then got steps for newer screens and passed again. iPhone and iPad last ran in full on 2026-12-24, 59 of 63 with the four corrected and repeated, before the latest fixes. The recordings of these runs are not kept.
 
-Proven: `network`: a reply that goes on while the app is away is there on its return. On Android the network is also cut: the chat shows what happened meanwhile, and a message sent into the cut appears once.
+Proven: `network`: a reply that goes on while the app is away is there on its return. On Android the network is also cut: the chat shows what happened meanwhile, and a message sent into the cut appears once. The app also starts without a network on Android, says so, and comes back by itself.
 
 Not run yet: The cut on iOS, whose simulator shares the Mac's network, a change between the home and the outside address during a reply, and the web's live specs.
 

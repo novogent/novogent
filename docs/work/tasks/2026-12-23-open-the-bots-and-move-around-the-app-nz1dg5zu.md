@@ -32,6 +32,12 @@ history:
     from: ready
     to: ready
     reason: null
+  - at: 2026-12-25T01:07:31.140Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: ready
+    to: ready
+    reason: null
 ---
 
 # Open the Bots and move around the app
@@ -48,7 +54,7 @@ Handle links that open a page in the app from a browser, a notification or anoth
 
 ## Acceptance criteria
 
-- [ ] The stored list draws without a connection and says that the workspace cannot be reached.
+- [x] The stored list draws without a connection and says that the workspace cannot be reached.
 - [ ] A Bot's state and unread mark change while the list is open.
 - [ ] Every page of the workspace the person may open is reachable from the tabs, More or search.
 - [ ] An iPad shows the list beside the page, and keeps the place when it rotates or splits.
@@ -60,11 +66,11 @@ Native specs on iPhone, iPad and Android for the roster, tabs, search, menu orde
 
 ## Evidence
 
-2026-12-24, local runtime on a simulated iPhone, iPad and Android phone against the isolated stack with the fake model. The full `pnpm smoke:native` run from a clean build passed 59 of 63; the four failures were faults of two specs, which passed on all their devices after the correction. The recordings of these runs are not kept.
+2026-12-25, local runtime on a simulated Android phone against the isolated stack with the fake model. The full `pnpm smoke:native --all --android` run from a clean build passed 26 of 27; `asks` failed because it expected an approval the workspace's default policy does not ask for, and it passed after it set the policy first. `company` and `board` then got steps for newer screens and passed again. iPhone and iPad last ran in full on 2026-12-24, 59 of 63 with the four corrected and repeated, before the latest fixes. The recordings of these runs are not kept.
 
-Proven: `groups` and `settings`: the search, links from outside, a link into an unknown workspace, the menu order, and the iPad's list beside the page.
+Proven: `groups` and `settings`: the search, links from outside, a link into an unknown workspace, the menu order, and the iPad's list beside the page. `network`: a start without a connection draws the stored list and says that the phone is offline. `asks`: a chat pinned and let go.
 
-Not run yet: A start without a connection, a rotated or split iPad, and a look at the stored files.
+Not run yet: A rotated or split iPad, and a look at the stored files.
 
 ## Notes
 

@@ -32,6 +32,12 @@ history:
     from: ready
     to: ready
     reason: null
+  - at: 2026-12-25T01:07:33.895Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: ready
+    to: ready
+    reason: null
 ---
 
 # Show rich replies and answer cards
@@ -49,7 +55,7 @@ A secret typed on the phone goes straight to the server. It never enters the con
 ## Acceptance criteria
 
 - [ ] Each card kind the web can answer can be answered on the phone, once.
-- [ ] An answer given on another device closes the card here.
+- [x] An answer given on another device closes the card here.
 - [ ] A page in a reply cannot read the app's session, storage or files, or navigate the WebView.
 - [ ] A secret reaches its destination and appears in no message, log or stored file.
 - [ ] Formulas, diagrams and pages follow light and dark and the person's text size.
@@ -60,11 +66,11 @@ Native specs on both systems for each card kind and each renderer. A hostile pag
 
 ## Evidence
 
-2026-12-24, local runtime on a simulated iPhone, iPad and Android phone against the isolated stack with the fake model. The full `pnpm smoke:native` run from a clean build passed 59 of 63; the four failures were faults of two specs, which passed on all their devices after the correction. The recordings of these runs are not kept.
+2026-12-25, local runtime on a simulated Android phone against the isolated stack with the fake model. The full `pnpm smoke:native --all --android` run from a clean build passed 26 of 27; `asks` failed because it expected an approval the workspace's default policy does not ask for, and it passed after it set the policy first. `company` and `board` then got steps for newer screens and passed again. iPhone and iPad last ran in full on 2026-12-24, 59 of 63 with the four corrected and repeated, before the latest fixes. The recordings of these runs are not kept.
 
-Proven: `cards`: a question answered in the chat and a decision answered on For you, then read on the Decisions page.
+Proven: `cards`: a question answered in the chat and a decision answered on For you, then read on the Decisions page. `together`: a decision answered on a second device closes on the phone. `asks`: a command allowed, a form of three questions, and a secret whose value reached the Bot's keys and showed nowhere in the chat.
 
-Not run yet: The other card kinds, an answer from a second device, the hostile page and a secret's path on a phone.
+Not run yet: Offers, scans and views as cards, the hostile page, the server's logs after a secret, and the largest text in formulas and diagrams.
 
 ## Notes
 

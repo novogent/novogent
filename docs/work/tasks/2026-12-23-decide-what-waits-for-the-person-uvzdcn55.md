@@ -32,6 +32,12 @@ history:
     from: ready
     to: ready
     reason: null
+  - at: 2026-12-25T01:07:32.622Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: ready
+    to: ready
+    reason: null
 ---
 
 # Decide what waits for the person
@@ -47,7 +53,7 @@ Build For you with its counts, questions, decisions, results, proposals and thei
 ## Acceptance criteria
 
 - [ ] The tab's count matches the open items and the web's count.
-- [ ] An item answered on the phone leaves the list on every device.
+- [x] An item answered on the phone leaves the list on every device.
 - [ ] An answered decision shows who decided, when and why, and can be undone where the web allows it.
 - [ ] An item the person may not decide offers no answer.
 
@@ -57,11 +63,11 @@ Native specs on both systems with the web as the second client, a decision, an u
 
 ## Evidence
 
-2026-12-24, local runtime on a simulated iPhone, iPad and Android phone against the isolated stack with the fake model. The full `pnpm smoke:native` run from a clean build passed 59 of 63; the four failures were faults of two specs, which passed on all their devices after the correction. The recordings of these runs are not kept.
+2026-12-25, local runtime on a simulated Android phone against the isolated stack with the fake model. The full `pnpm smoke:native --all --android` run from a clean build passed 26 of 27; `asks` failed because it expected an approval the workspace's default policy does not ask for, and it passed after it set the policy first. `company` and `board` then got steps for newer screens and passed again. iPhone and iPad last ran in full on 2026-12-24, 59 of 63 with the four corrected and repeated, before the latest fixes. The recordings of these runs are not kept.
 
-Proven: `cards`: a decision answered on For you leaves the list, and its record offers the way back.
+Proven: `cards`: a decision answered on For you leaves the list, and its record offers the way back. The same decision then waits nowhere for a second device.
 
-Not run yet: The count beside the web, a second device and an account without the right.
+Not run yet: The count beside the web, and an account without the right.
 
 ## Notes
 

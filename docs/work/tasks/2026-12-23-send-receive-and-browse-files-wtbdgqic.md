@@ -32,6 +32,12 @@ history:
     from: ready
     to: ready
     reason: null
+  - at: 2026-12-25T01:07:33.572Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: ready
+    to: ready
+    reason: null
 ---
 
 # Send, receive and browse files
@@ -49,7 +55,7 @@ A file shown on the phone lives in temporary storage and is removed when the app
 ## Acceptance criteria
 
 - [ ] A photo and a document reach the Bot and open from the chat on another device.
-- [ ] An interrupted upload can be retried without a second copy.
+- [x] An interrupted upload can be retried without a second copy.
 - [ ] Files browses, searches, renames, moves and restores as the person's rights allow.
 - [ ] A file the person may not open is refused by the server and explained in the app.
 - [ ] No opened file remains on the phone after sign-out.
@@ -60,11 +66,11 @@ Native specs on both systems with fixture photos and documents, an upload cut ha
 
 ## Evidence
 
-2026-12-24, local runtime on a simulated iPhone, iPad and Android phone against the isolated stack with the fake model. The full `pnpm smoke:native` run from a clean build passed 59 of 63; the four failures were faults of two specs, which passed on all their devices after the correction. The recordings of these runs are not kept.
+2026-12-25, local runtime on a simulated Android phone against the isolated stack with the fake model. The full `pnpm smoke:native --all --android` run from a clean build passed 26 of 27; `asks` failed because it expected an approval the workspace's default policy does not ask for, and it passed after it set the policy first. `company` and `board` then got steps for newer screens and passed again. iPhone and iPad last ran in full on 2026-12-24, 59 of 63 with the four corrected and repeated, before the latest fixes. The recordings of these runs are not kept.
 
-Proven: `files`: a folder made, renamed, deleted and brought back, and the pages beside it. `member`: a member sees only the files handed to them.
+Proven: `files`: a folder made, renamed, deleted and brought back, and the pages beside it. `member`: a member sees only the files handed to them. `photo`: a photo from the library whose upload was cut is tried again, arrives once and shows in the chat.
 
-Not run yet: A photo and a document sent from a phone, an upload cut halfway, and a look at the folders after a sign-out.
+Not run yet: A document sent from a phone, a file opened on another device's screen, and a look at the folders after a sign-out.
 
 ## Notes
 

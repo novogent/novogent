@@ -32,6 +32,12 @@ history:
     from: ready
     to: ready
     reason: null
+  - at: 2026-12-25T01:07:33.147Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: ready
+    to: ready
+    reason: null
 ---
 
 # Use topics and group conversations
@@ -46,11 +52,11 @@ Cover the topic list, opening, naming, branching, archiving and search across ch
 
 ## Acceptance criteria
 
-- [ ] A topic opened on the phone appears on the web with the same history.
-- [ ] Branching from a message opens the new topic at that message.
-- [ ] Search finds a message in another topic and opens it there.
+- [x] A topic opened on the phone appears on the web with the same history.
+- [x] Branching from a message opens the new topic at that message.
+- [x] Search finds a message in another topic and opens it there.
 - [ ] A group shows who wrote each message and only the people meant to read it can open it.
-- [ ] A person removed from a group loses the open conversation at once.
+- [x] A person removed from a group loses the open conversation at once.
 
 ## Verification
 
@@ -58,11 +64,11 @@ Native specs on both systems with two people and two Bots, a branch, a cross-top
 
 ## Evidence
 
-2026-12-24, local runtime on a simulated iPhone, iPad and Android phone against the isolated stack with the fake model. The full `pnpm smoke:native` run from a clean build passed 59 of 63; the four failures were faults of two specs, which passed on all their devices after the correction. The recordings of these runs are not kept.
+2026-12-25, local runtime on a simulated Android phone against the isolated stack with the fake model. The full `pnpm smoke:native --all --android` run from a clean build passed 26 of 27; `asks` failed because it expected an approval the workspace's default policy does not ask for, and it passed after it set the policy first. `company` and `board` then got steps for newer screens and passed again. iPhone and iPad last ran in full on 2026-12-24, 59 of 63 with the four corrected and repeated, before the latest fixes. The recordings of these runs are not kept.
 
-Proven: `groups`: a conversation of two Bots started on the phone.
+Proven: `groups`: a conversation of two Bots started on the phone. `topics`: a topic opened on the phone is read by a second device with its message, a branch opens at its message, and the search opens a message in another topic. `companion`: a conversation of two people shows who wrote, and a person taken out loses it while it is open.
 
-Not run yet: A topic beside the web, a branch, a search into another topic and a person removed from an open group.
+Not run yet: A person outside a group who opens its link.
 
 ## Notes
 

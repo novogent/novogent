@@ -33,6 +33,12 @@ history:
     from: ready
     to: ready
     reason: null
+  - at: 2026-12-25T01:07:34.628Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: ready
+    to: ready
+    reason: null
 ---
 
 # Run the company from the phone
@@ -48,7 +54,7 @@ Build the company overview, organization, budget, usage, reports and scorecards,
 ## Acceptance criteria
 
 - [ ] Each company page shows the web's figures for the same period.
-- [ ] A changed budget, rule or policy takes effect and can be undone.
+- [x] A changed budget, rule or policy takes effect and can be undone.
 - [x] The organization can be read and rearranged on a phone without a drag.
 - [ ] A template can be read, adapted and applied after the owner's yes.
 - [ ] A member without the right sees neither the change nor the figures reserved for the owner.
@@ -59,11 +65,11 @@ Native specs on both systems against a demo company, comparing figures with the 
 
 ## Evidence
 
-2026-12-24, local runtime on a simulated iPhone, iPad and Android phone against the isolated stack with the fake model. The full `pnpm smoke:native` run from a clean build passed 59 of 63; the four failures were faults of two specs, which passed on all their devices after the correction. The recordings of these runs are not kept.
+2026-12-25, local runtime on a simulated Android phone against the isolated stack with the fake model. The full `pnpm smoke:native --all --android` run from a clean build passed 26 of 27; `asks` failed because it expected an approval the workspace's default policy does not ask for, and it passed after it set the policy first. `company` and `board` then got steps for newer screens and passed again. iPhone and iPad last ran in full on 2026-12-24, 59 of 63 with the four corrected and repeated, before the latest fixes. The recordings of these runs are not kept.
 
-Proven: `company`: a member of the chart moved from a list and put back, the policy changed and undone, and the budget, reports and templates pages opened.
+Proven: `company`: a member of the chart moved from a list and put back, the policy changed and undone, and the budget, reports and templates pages opened. `asks`: a budget set on the phone is read by a second device and undone. `company` also changes how far Bots decide alone for the company and one Bot, opens the level of a team, and opens, changes and removes a dataset.
 
-Not run yet: The figures beside the web's, a template applied, and a changed budget or rule.
+Not run yet: The figures beside the web's, and a template applied.
 
 ## Notes
 
