@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import type { botAction } from "@novogent/db/schema/actions";
 import type { REPAIR_CAUSES } from "@novogent/db/schema/waiting";
 import type { routines as hermesRoutines } from "@novogent/hermes";
@@ -57,7 +59,17 @@ export function failureCause(failure: Failure, reason: string): string {
 }
 
 /** Hermes's own way to put a connection's name into the names of its tools. */
-export const inToolName = (name: string) => name.replace(/[^A-Za-z0-9_]/g, "_");
+const inToolName = (name: string) => name.replace(/[^A-Za-z0-9_]/g, "_");
+
+const TOOL_NAME_MAX = 64;
+
+/** The name Hermes calls a connection's tool by; a longer one ends in a hash of the whole name. */
+export function toolNameOf(connection: string, tool: string): string {
+  const name = `mcp__${inToolName(connection)}__${inToolName(tool)}`;
+  if (name.length <= TOOL_NAME_MAX) return name;
+  const end = `_${createHash("sha256").update(name).digest("hex").slice(0, 8)}`;
+  return name.slice(0, TOOL_NAME_MAX - end.length) + end;
+}
 
 /** The web, as a source beside the Bot's connections. */
 export const WEB = "";

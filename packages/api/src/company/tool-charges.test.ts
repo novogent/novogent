@@ -54,6 +54,18 @@ test("ten calls at $0.10 add $1 to the Bot's month, and a failed or unpriced one
   assert.equal(after.spent.toFixed(6), "1.000000", "what was spent stays spent");
 });
 
+test("a tool whose name Hermes shortens is charged too", async (t) => {
+  const { db, close, source } = await setup();
+  t.after(close);
+  const tool = "make_a_very_long_name_for_a_tool_that_draws_one_picture_at_a_time";
+  const values = { unit: "usd" as const, creditUsd: null, prices: { [tool]: 2 }, chatLimit: null };
+  await setToolPrices(source, OWNER, REF, values);
+  // What `mcp_prefixed_tool_name` of the installed Hermes answers for it.
+  const named = "mcp__pictures__make_a_very_long_name_for_a_tool_that_dr_7f47470a";
+  await chargeCalls(db, BOT, [call("ok", named)], NOW);
+  assert.equal((await toolPricesOf(db, REF, NOW)).spent, 2);
+});
+
 test("credits cost what one credit is said to cost", async (t) => {
   const { db, close, source } = await setup();
   t.after(close);

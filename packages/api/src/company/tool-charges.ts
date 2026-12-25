@@ -2,7 +2,7 @@ import type { Database } from "@novogent/db";
 import { toolCharge, toolPrice } from "@novogent/db/schema/tool-prices";
 import { eq, gte, inArray, like, sql } from "drizzle-orm";
 
-import { inToolName } from "../waiting/causes";
+import { toolNameOf } from "../waiting/causes";
 import type { ActionArgs } from "./actions";
 import type { MonthSpend } from "./spend";
 import { localDay } from "./usage";
@@ -24,7 +24,7 @@ export async function chargeCalls(
   const priced = new Map<string, { connection: string; tool: string; cost: number }>();
   for (const row of await db.select().from(toolPrice).where(eq(toolPrice.botId, botId)))
     for (const [tool, price] of Object.entries(row.prices))
-      priced.set(`mcp__${inToolName(row.connection)}__${inToolName(tool)}`, {
+      priced.set(toolNameOf(row.connection, tool), {
         connection: row.connection,
         tool,
         cost: row.unit === "credit" ? price * (row.creditUsd ?? 0) : price,
