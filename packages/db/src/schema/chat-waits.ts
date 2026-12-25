@@ -10,13 +10,23 @@ export type WaitCondition =
   | { kind: "page"; url: string; text: string; gone: boolean }
   | { kind: "card"; cardId: string; states: string[] }
   | { kind: "answer"; decisionId: string }
-  | { kind: "time" };
+  /** With `after`, the chat's newest message of a person then, a newer one makes it needless. */
+  | { kind: "time"; after?: number };
 
 /**
  * Why a wait ended. `gone`: the person may no longer use the chat, or what it waited for is gone.
- * `failed`: the chat could not go on, however often it was tried.
+ * `failed`: the chat could not go on, however often it was tried. `written`: a person wrote in the
+ * chat first. `missed`: its time was more than an hour ago when the Bot could go on.
  */
-export const WAIT_ENDS = ["met", "deadline", "canceled", "gone", "failed"] as const;
+export const WAIT_ENDS = [
+  "met",
+  "deadline",
+  "canceled",
+  "gone",
+  "failed",
+  "written",
+  "missed",
+] as const;
 
 /**
  * A person's "tell me when" in one chat: a condition, a deadline and what the Bot does next. No
@@ -39,6 +49,8 @@ export const chatWait = sqliteTable(
     /** What the Bot does once the condition holds. */
     next: text("next").notNull(),
     until: integer("until", { mode: "timestamp_ms" }).notNull(),
+    /** How many the Bot set in a row without a person's message; 0 for one a person asked for. */
+    chain: integer("chain").default(0).notNull(),
     /** Set once the condition holds or the time is up, until the chat goes on. */
     due: text("due", { enum: ["met", "deadline"] }),
     /** Failed tries to go on with the chat. */
