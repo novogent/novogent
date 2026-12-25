@@ -67,6 +67,39 @@ test("the owner chooses when Bots give their view, and the choice is saved", asy
   }
 });
 
+test("the owner sets how far Bots decide alone, and a Bot goes by it", async ({
+  page,
+  owner,
+  stack,
+  capture,
+}) => {
+  const { cookies } = await owner.session();
+  const company = { botId: null, team: null };
+  const autonomy = page.locator('form#policy [data-section="autonomy"]');
+  const deciderId = await createBot(
+    stack,
+    { profileName: `decider-${tag}`, name: `Decider ${tag}`, hue: 90, role: "", soul: "" },
+    cookies,
+  );
+  try {
+    await openPolicy(page);
+    await capture("policy-autonomy", openPolicy);
+    await expect(autonomy.locator('input[value="standard"]')).toBeChecked();
+    await autonomy.locator('label:has(input[type="radio"][value="independent"])').click();
+    // It holds at once: the page's own save button has nothing to send.
+    await expect
+      .poll(() => rpc(stack, "company/autonomy", { botId: deciderId, team: null }, cookies))
+      .toEqual({ own: null, inherited: "independent" });
+    await page.goto(`/bots/${deciderId}/about`);
+    await expect(page.locator('[data-name="bot-autonomy"]')).toBeVisible({ timeout: 60_000 });
+  } finally {
+    await rpc(stack, "company/setAutonomy", { scope: company, level: null }, cookies);
+    await rpc(stack, "botAdmin/delete", { botId: deciderId }, cookies, 300_000).catch(
+      () => undefined,
+    );
+  }
+});
+
 test("a change to a Bot's instructions shows in the change log and is undone there", async ({
   page,
   owner,

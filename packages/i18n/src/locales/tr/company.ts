@@ -389,6 +389,27 @@ export const company: Catalog["company"] = {
     noteFact: "Not",
     undoRow: "{{title}} kararını geri al",
   },
+  autonomy: {
+    title: "Karar yetkisi",
+    teamTitle: "Ekibin karar yetkisi",
+    question: "Bot’lar bir kişiye sormadan neleri çözer",
+    teamOf: "{{name}} ekibi",
+    inherit: "Kendi seçimi yok",
+    inheritNow: "Üstündeki gibi ({{level}})",
+    guided: "Danışarak",
+    guidedName: "Önce üstündeki Bot’a sorar",
+    guidedFooter:
+      "Başkalarını etkileyen işi önce üstündeki Bot’a sorar. Dışarıya giden mesajlar seni bekler, para harcamak için onay gerekir.",
+    standard: "Standart",
+    standardName: "Çalışma politikasına uyar",
+    standardFooter:
+      "Çalışma politikasının içinde kendi karar verir, kapalı listedekileri sana getirir.",
+    independent: "Bağımsız",
+    independentName: "Geri alınabilen her şeye karar verir",
+    independentFooter:
+      "Geri alınabilen her şeye karar verir ve kaydeder. Limiti aşan harcama, bağlayıcı sözler ve geri alınamayan işler yine sana gelir.",
+    failed: "Kaydedilemedi. Yeniden dene.",
+  },
   policy: {
     title: "Yetki sınırları",
     intro:
@@ -1072,6 +1093,11 @@ export const company: Catalog["company"] = {
     botBudgetUndo: "{{name}}, {{bot}} bütçesindeki bir değişikliği geri aldı",
     teamBudget: "{{name}}, {{team}} ekibinin bütçesini değiştirdi",
     teamBudgetUndo: "{{name}}, {{team}} ekibinin bütçesindeki bir değişikliği geri aldı",
+    autonomy: "{{name}} karar yetkisini değiştirdi: {{whose}}",
+    autonomyUndo: "{{name}} karar yetkisindeki bir değişikliği geri aldı: {{whose}}",
+    autonomyCompany: "{{name}} Bot’ların karar yetkisini değiştirdi",
+    autonomyCompanyUndo: "{{name}} Bot’ların karar yetkisindeki bir değişikliği geri aldı",
+    undoneAutonomyToast: "Geri alındı. Karar yetkisi önceki haline döndü.",
     budgetValues: "Ayda {{limit}}, %{{percent}} olunca haber verir",
     budgetNone: "Bütçe yok",
     goalCreated: "{{name}} “{{goal}}” hedefini belirledi",

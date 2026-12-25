@@ -153,6 +153,13 @@ export const budgetValuesSchema = z.object({
 });
 export type BudgetValues = z.infer<typeof budgetValuesSchema>;
 
+/** How far Bots decide alone, from the least to the most. */
+export const AUTONOMY_LEVELS = ["guided", "standard", "independent"] as const;
+export const autonomyLevelSchema = z.enum(AUTONOMY_LEVELS);
+export type AutonomyLevel = z.infer<typeof autonomyLevelSchema>;
+/** A level as the change log records it; null where none was set. */
+export const autonomyValuesSchema = z.object({ level: autonomyLevelSchema.nullable() });
+
 // A check rather than a pattern: JSON Schema readers without Unicode classes misread `\p{Cc}`.
 const isOneLine = (text: string) => !/[\p{Cc}\u2028\u2029]/u.test(text);
 const ONE_LINE = "One line without control characters";
@@ -423,6 +430,16 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
     names: z.record(z.string(), z.string()),
     before: budgetValuesSchema.nullable(),
     after: budgetValuesSchema.nullable(),
+  }),
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("autonomy"),
+    /** Whose level, as a budget names it. */
+    botId: z.string().nullable(),
+    team: memberKeySchema.nullable(),
+    names: z.record(z.string(), z.string()),
+    before: autonomyValuesSchema,
+    after: autonomyValuesSchema,
   }),
   z.object({
     ...auditEntryBase,

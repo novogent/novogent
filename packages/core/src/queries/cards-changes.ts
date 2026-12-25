@@ -69,6 +69,17 @@ export function useChangeText({ botName, money, number, setting: known }: Change
       return entry.undoes
         ? t("company.changes.policyUndo", { name })
         : t("company.changes.policy", { name });
+    if (entry.subject === "autonomy") {
+      const whose = entry.team
+        ? t("company.autonomy.teamOf", { name: memberName(entry, entry.team) })
+        : entry.botId
+          ? botName(entry.botId)
+          : null;
+      const end = entry.undoes ? "Undo" : "";
+      return whose
+        ? t(`company.changes.autonomy${end}`, { name, whose })
+        : t(`company.changes.autonomyCompany${end}`, { name });
+    }
     if (entry.subject === "goal") {
       const goal = (entry.after ?? entry.before)?.title ?? "";
       if (entry.undoes) return t("company.changes.goalUndo", { name, goal });
@@ -306,6 +317,8 @@ export function useChangeText({ botName, money, number, setting: known }: Change
       : t("company.changes.botBudget", { name, bot });
   };
   const detail = (entry: AuditEntry) => {
+    if (entry.subject === "autonomy")
+      return t(`company.autonomy.${entry.after.level ?? "inherit"}`);
     if (entry.subject === "goal")
       return entry.after
         ? t("company.changes.goalValues", {
@@ -444,6 +457,9 @@ export function useUndoLogged(handedOver: (queryClient: QueryClient, left: numbe
       } else if (result.subject === "budget") {
         void queryClient.invalidateQueries({ queryKey: orpc.budget.state.key() });
         tell({ text: t("company.changes.undoneBudgetToast") });
+      } else if (result.subject === "autonomy") {
+        void queryClient.invalidateQueries({ queryKey: orpc.company.autonomy.key() });
+        tell({ text: t("company.changes.undoneAutonomyToast") });
       } else if (result.subject === "member") {
         void queryClient.invalidateQueries({ queryKey: orpc.organization.chart.key() });
         tell({ text: t("company.changes.undoneMemberToast") });

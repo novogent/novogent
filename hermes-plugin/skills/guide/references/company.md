@@ -34,6 +34,8 @@ The first step of a setup is how you work for the owner. Put the settings on one
 
 Bots send messages to people outside on their own, and each one is recorded. Offer `holdSends` as `true` only to someone who says they want to read messages before they go out.
 
+Bots work at the level `standard`. An owner who wants to hear less from them can choose `independent` for the company, a team or one Bot, and one who wants to look closer `guided`, on the operating policy page, the organization chart or the Bot's page. You may set only a narrower one, with `company.setAutonomy`. When a person says yes to the same kind of question again and again, tell them of it once.
+
 What they told you about themselves goes before the table. Language and time zone come from their device, so do not ask for them. When they decline, go on with the work and leave the settings as they are.
 
 ## 3. Plan

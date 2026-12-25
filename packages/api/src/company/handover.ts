@@ -7,8 +7,9 @@ import { asc, eq, sql } from "drizzle-orm";
 
 import { memoryOf } from "../memory/runtime";
 import { MemoryChangeNotUndoable, recordMemoryWrite, undoMemoryWrite } from "../memory/writes";
-import { budgetValuesSchema, memberValuesSchema } from "../schemas/company";
+import { autonomyValuesSchema, budgetValuesSchema, memberValuesSchema } from "../schemas/company";
 import { EntryNotFound, latestOf, NotUndoable } from "./audit";
+import { AUTONOMY, readAutonomy, restoreAutonomyIn, writeAutonomyIn } from "./autonomy";
 import { budgetDesk, ruleIdOf, scopeOfRule, writeRuleIn } from "./budget";
 import type { CompanySource as Context } from "./installations";
 import {
@@ -120,6 +121,12 @@ export async function handOver(
         await writeRuleIn(tx, actor, { botId: null, team: from }, null, part);
         budget = "moved";
       } else if (own) budget = "kept";
+      const level = (await readAutonomy(tx, { botId: null, team: from })).own;
+      if (level) {
+        if ((await readAutonomy(tx, { botId: null, team: to })).own === null)
+          await writeAutonomyIn(tx, actor, { botId: null, team: to }, level, part);
+        await writeAutonomyIn(tx, actor, { botId: null, team: from }, null, part);
+      }
       const settled = await moveTeamRulesIn(tx, actor, { from, to }, entry, now);
       return { entry, lines: changed, budget, settled };
     },
@@ -217,6 +224,9 @@ export async function undoHandOver(
         } else if (part.subject === "budget") {
           const back = budgetValuesSchema.nullable().catch(null).parse(part.before);
           await writeRuleIn(tx, actor, scopeOfRule(part.subjectId), back, options);
+        } else if (part.subject === AUTONOMY) {
+          const back = autonomyValuesSchema.catch({ level: null }).parse(part.before);
+          await restoreAutonomyIn(tx, actor, part, back.level, { partOf: undo, now });
         } else if (part.subject === RULE_SUBJECT)
           await moveRuleBackIn(tx, actor, part.subjectId, part.before, options);
       }

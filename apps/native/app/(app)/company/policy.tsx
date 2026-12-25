@@ -9,6 +9,7 @@ import {
   type PolicyLevel,
   type PolicySaved,
   TOPIC_MAX,
+  useCompanyAutonomy,
   usePolicy,
   usePolicyChoices,
   usePolicyForm,
@@ -93,9 +94,11 @@ function PolicyForm({
   });
   const { draft, change, reach } = form;
   const choices = usePolicyChoices(form);
+  const autonomy = useCompanyAutonomy();
 
   const parts = (
     <>
+      <Choice {...autonomy} canEdit={canEdit && autonomy.ready} />
       <Levels form={form} canEdit={canEdit} />
       <SpendLimit form={form} canEdit={canEdit} />
       <Choice {...choices.reserve} canEdit={canEdit} />

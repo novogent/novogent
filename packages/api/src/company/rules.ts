@@ -25,6 +25,7 @@ import {
   type RuleValues,
   type RuleView,
 } from "../schemas/rules";
+import { AUTONOMY_NOTE, autonomyOf } from "./autonomy";
 import { savedRoster } from "./bindings";
 import { companyZone, personZone } from "./clock";
 import { CompanyDesk } from "./desk";
@@ -848,14 +849,15 @@ export async function rulesNote(db: Database, caller: BotCaller): Promise<RulesN
     await companyZone(db),
     reader.userId ? await personZone(db, reader.userId) : null,
   );
-  const withClocks = ({ head, foot }: { head: string; foot: string }) => ({
-    head: `${head}\n\n${clocks}`,
+  const level = AUTONOMY_NOTE[await autonomyOf(db, caller.profile)];
+  const withLevel = ({ head, foot }: { head: string; foot: string }, more: string | null) => ({
+    head: [head, level, more].filter((part) => part !== null).join("\n\n"),
     foot,
   });
   return {
-    text: renderRules(applied, sourceOf, withClocks(NOTES.turn)),
-    helper: renderRules(applied, sourceOf, withClocks(NOTES.helper)),
-    copy: renderRules(alone, sourceOf, NOTES.copy),
+    text: renderRules(applied, sourceOf, withLevel(NOTES.turn, clocks)),
+    helper: renderRules(applied, sourceOf, withLevel(NOTES.helper, clocks)),
+    copy: renderRules(alone, sourceOf, withLevel(NOTES.copy, null)),
   };
 }
 

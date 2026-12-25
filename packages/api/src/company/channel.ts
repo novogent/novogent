@@ -73,6 +73,7 @@ import { tiePromptFiles } from "./files";
 import { assignArgs, goalDesk, reportArgs } from "./goals";
 import { directoryArgs, organizationDesk } from "./organization";
 import { pageProofs } from "./page-proofs";
+import { autonomyOf } from "./autonomy";
 import { readPolicy } from "./policy";
 import {
   checkReply,
@@ -690,7 +691,10 @@ async function runTool(
       // Words somebody outside may have written never send a message by themselves, and a turn
       // nobody is known to stand behind may hold such words.
       const asked = asking.person !== null || (asking.work && !asking.work.outside);
-      const open = asked === true && !(await readPolicy(options.db)).policy.holdSends;
+      const open =
+        asked === true &&
+        !(await readPolicy(options.db)).policy.holdSends &&
+        (await autonomyOf(options.db, profile)) !== "guided";
       return desk.holdSend(profile, call.args, { ...(await heldFor()), standing, open });
     }
     case "publish_report":

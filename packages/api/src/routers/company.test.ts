@@ -31,6 +31,7 @@ import { authorityOf, recordAuthority } from "../access/authority";
 import { keepAnswerPatterns, recordAnswer } from "../company/answers";
 import { handlePluginCall, openToolChannel, type ToolChannel } from "../company/channel";
 import { NotUndoable } from "../company/audit";
+import { setAutonomy } from "../company/autonomy";
 import { decisionDesk } from "../company/decisions";
 import { writePromptFile } from "../company/files";
 import { botIdOf } from "../company/identity";
@@ -950,6 +951,18 @@ test("hold_send answers through the channel with the draft's words and mark, and
   const run = await cardRun(hub, "t_mail");
   const open = await toolCall(channel, "hold_send", { profile: "ada", run, args: send }, { hub });
   assert.match(await open.text(), /"release":true/);
+  // A Bot that works guided leaves the same send to a person.
+  const ada = { botId: botIdOf(hub, "ada"), team: null };
+  await setAutonomy(store.db, { kind: "person", id: owner.user.id }, ada, "guided");
+  const guided = { ...send, digest: "d".repeat(64) };
+  const waits = await toolCall(
+    channel,
+    "hold_send",
+    { profile: "ada", run, args: guided },
+    { hub },
+  );
+  heldAnswer.parse(await waits.json());
+  await setAutonomy(store.db, { kind: "person", id: owner.user.id }, ada, null);
   await recordAuthority(
     store.db,
     { kind: "card", cardId: "t_mail" },

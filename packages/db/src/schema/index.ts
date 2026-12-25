@@ -26,6 +26,7 @@ export * from "./actions";
 export * from "./routines";
 export * from "./departures";
 export * from "./data";
+export * from "./autonomy";
 export * from "./server";
 export * from "./views";
 export * from "./apps";

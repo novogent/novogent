@@ -5,6 +5,7 @@ import {
   LEVEL_MAX,
   POLICY_PAGE_CHANGES,
   TOPIC_MAX,
+  useCompanyAutonomy,
   usePolicy,
   usePolicyChoices,
   usePolicyForm,
@@ -128,6 +129,7 @@ function PolicyForm({
   });
   const { draft, change, spend, amount, changed, tooLong, status, reach, undo } = form;
   const choices = usePolicyChoices(form);
+  const companyAutonomy = useCompanyAutonomy();
 
   const onAdd = () => {
     if (!topic.trim()) return;
@@ -371,6 +373,7 @@ function PolicyForm({
     </section>
   );
   const advice = choice("advice", choices.advice);
+  const autonomy = choice("autonomy", companyAutonomy, !companyAutonomy.ready);
   const safety = choice("safety", choices.safety);
   const reserve = choice("reserve", choices.reserve);
   const toggles = (
@@ -517,6 +520,7 @@ function PolicyForm({
             <div className="flex min-w-0 flex-col gap-3">
               {group === "levels" ? (
                 <>
+                  {autonomy}
                   {levels}
                   {spendCard}
                   {reserve}
@@ -565,6 +569,7 @@ function PolicyForm({
           </div>
         ) : (
           <div className="space-y-3">
+            {autonomy}
             {levels}
             {spendCard}
             {reserve}

@@ -19,6 +19,7 @@ Minimum verification is the default operating mode for every installation.
 - An escalation arrives as a record with the rest of the work done: options, a recommendation, the cost of waiting and the silence default.
 - Safety comes from audit records and easy undo. Do not add a confirmation dialog or an approval step where a record plus undo works. A destructive action with no undo is the case for a record that says so, not for a generic prompt.
 - An action that leaves the company and has no undo (an email, an invitation, a message to someone outside) goes out at once by default and leaves its record under Decisions. A person who had to press Send for each message would be the bottleneck this decision removes. An owner can switch the company to hold them, and then each waits as a draft a person sends or cancels, while the Bot carries on with the rest. One case waits under either setting: work whose words somebody outside may have written, or that nobody here is known to stand behind, because such a text could otherwise make a Bot write to anyone in the company's name.
+- An owner sets how far Bots decide alone, for the company, a team or one Bot, and the nearest setting holds. `standard` is the policy above. `independent` widens it to everything an undo brings back, closed-list topics included; money above the limit or recurring, binding statements, what could close an account and what cannot be taken back still reach a person. `guided` narrows it: what others notice goes to the Bot above first, spending needs a person and messages to people outside wait as drafts. A Bot may narrow its own level and never widen one, for the reason it may not loosen the policy.
 - A company may tighten the policy: Hermes approval mode (`manual`, `smart`, `off`, default `off`) and its own closed-list items. Each tightening is itself a decision record.
 
 ## Alternatives and consequences
@@ -32,6 +33,8 @@ Minimum verification is the default operating mode for every installation.
 ## Implementation and evidence
 
 The operating policy, the audit log with its undo, escalations and held sends are implemented; [ADR-024](024-company-layer-on-hermes.md) names their owners. `holdSends` starts off ([policy.ts](../../../../packages/api/src/company/policy.ts)). The hook in [sends.py](../../../../hermes-plugin/sends.py) holds Hermes's own tools that reach someone outside, a connection's (MCP or connector) tool whose name or recipients say it sends, and the commands Hermes's email, message and call skills send with.
+
+The level is a record with its undo ([autonomy.ts](../../../../packages/api/src/company/autonomy.ts)), told in the working-rules note of every turn, a routine's and a card's included. The server applies `guided` to sends in the same check as `holdSends`. The rest of a level is the Bot's judgment, as the policy's decision rights are, and the record of its decisions shows how it used it.
 
 Three limits remain. A connection does not say whether its tool sends, so a tool with an unusual name goes out unheld, and one that posts inside the company's own chat service is held. A send from a browser, a script or another command is not seen; the policy tells the Bots to escalate with the text first. A Bot's reply in a chat that a person connected, such as Telegram, is the conversation itself and is not held.
 

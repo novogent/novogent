@@ -3,7 +3,7 @@ import { useBotChatState, useBotEdit, useBotModel, useManagedBot } from "@novoge
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Button } from "@novogent/ui-native/components/button";
-import { ListGroup } from "@novogent/ui-native/components/list";
+import { Card, ListGroup } from "@novogent/ui-native/components/list";
 import { Page } from "@novogent/ui-native/components/page";
 import { EmptyState } from "@novogent/ui-native/components/states";
 import { useLocalSearchParams } from "expo-router";
@@ -21,6 +21,7 @@ import { useBotRights } from "@/components/bot-page/rights";
 import { SettingsRow } from "@/components/bot-page/settings/row";
 import { BotTiles } from "@/components/bot-page/tiles";
 import { WeekCard } from "@/components/bot-page/week-card";
+import { AutonomyField } from "@/components/company/autonomy";
 import { RulesRow } from "@/components/company/rules-row";
 import { CompanyToolsNotice } from "@/components/company/tools-notice";
 import { ModelSheet } from "@/components/model/model-sheet";
@@ -118,6 +119,11 @@ function LoadedBotPage({
           <ActionsRow botId={bot.id} name={bot.name} />
           {owner ? <SettingsRow botId={bot.id} name={bot.name} /> : null}
         </ListGroup>
+        {owner ? (
+          <Card className="p-4">
+            <AutonomyField scope={{ botId: bot.id, team: null }} />
+          </Card>
+        ) : null}
         <LookSection edit={edit} botId={bot.id} takenNames={others} />
         <BotDetailsSection details={details} />
         {owner ? <ManageSection bot={bot} takenNames={takenNames} /> : null}

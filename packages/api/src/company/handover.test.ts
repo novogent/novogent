@@ -7,6 +7,7 @@ import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import type { HermesHub } from "@novogent/hermes";
 
 import { listAudit, NotUndoable } from "./audit";
+import { readAutonomy, setAutonomy } from "./autonomy";
 import { writeRuleIn } from "./budget";
 import { handOver, NothingToHandOver, undoHandOver } from "./handover";
 import { botIdOf } from "./identity";
@@ -92,11 +93,16 @@ test("a hand-over moves the reports and the budget, seats the new lead, and undo
     ),
   );
 
+  await setAutonomy(store.db, owner, { botId: null, team: key("ada") }, "guided");
+  const levelOf = async (name: string) =>
+    (await readAutonomy(store.db, { botId: null, team: key(name) })).own;
+
   const moved = await handOver({ db: store.db, hermes }, owner, {
     from: key("ada"),
     to: key("dora"),
   });
 
+  assert.deepEqual([await levelOf("ada"), await levelOf("dora")], [null, "guided"]);
   assert.deepEqual(moved, { lines: 3, budget: "moved", facts: 0, factsLeft: 0, memory: "off" });
   const lines = await reportingLines(store.db);
   assert.equal(lines.get(key("dora")), "person:u1", "the new lead takes the old one's place");
@@ -121,6 +127,7 @@ test("a hand-over moves the reports and the budget, seats the new lead, and undo
   const back = await reportingLines(store.db);
   assert.equal(back.get(key("bora")), key("ada"));
   assert.equal(back.get(key("dora")) ?? null, null);
+  assert.deepEqual([await levelOf("ada"), await levelOf("dora")], ["guided", null]);
   const restored = await store.db.select().from(budgetRule);
   assert.deepEqual(
     restored.map((rule) => rule.team),

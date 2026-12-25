@@ -1,4 +1,4 @@
-import type { Access } from "../access/access";
+import { noSuchBot, type Access } from "../access/access";
 import { askerOf, recordAuthority } from "../access/authority";
 import { seesDecision, viewerOf, worksWithBots } from "../access/filters";
 import { onOwnDevice, ownDevice } from "../access/own-device";
@@ -40,6 +40,13 @@ import { AnswerNotUndoable, undoAnswer } from "../company/answers";
 import { requireApart } from "../company/apart";
 import { joinCompany, joinFailed } from "../company/bots";
 import { budgetDesk } from "../company/budget";
+import { readAutonomy, setAutonomy } from "../company/autonomy";
+import {
+  autonomySchema,
+  autonomyScopeSchema,
+  setAutonomyInputSchema,
+  type AutonomyScope,
+} from "../schemas/autonomy";
 import { datasetDesk } from "../company/data";
 import { goalDesk } from "../company/goals";
 import { isHandOver, undoHandOver } from "../company/handover";
@@ -192,6 +199,12 @@ const DECISION_ERRORS = {
 const WORK_PLACE_PAGE = "/company/policy";
 const tooLong = { status: 422, data: z.object({ chars: z.number(), max: z.number() }) };
 
+/** A Bot the caller may not see is not named, by itself or as a team's lead. */
+function requireScope(access: Access, { botId, team }: AutonomyScope): void {
+  const bot = botId ?? (team?.startsWith("bot:") ? team.slice("bot:".length) : null);
+  if (bot !== null && !access.owner && !access.sees(bot)) throw noSuchBot();
+}
+
 export const companyRouter = {
   /** How the company looks in every app: the colour of its rail and its tile, and its logo. */
   appearance: protectedProcedure
@@ -277,6 +290,29 @@ export const companyRouter = {
       return { view: await viewOf(context.db), applied };
     }),
 
+  /** How far the company, a team or a Bot decides alone. */
+  autonomy: protectedProcedure
+    .input(autonomyScopeSchema)
+    .output(autonomySchema)
+    .handler(({ context, input }) => {
+      requireScope(context.access, input);
+      return readAutonomy(context.db, input);
+    }),
+
+  /** Sets how far it decides alone, or with null lets it go by what stands above it. */
+  setAutonomy: superadminProcedure
+    .input(setAutonomyInputSchema)
+    .output(autonomySchema)
+    .handler(async ({ context, input: { scope, level } }) => {
+      requireScope(context.access, scope);
+      await setAutonomy(context.db, context.actor, scope, level).catch((error: unknown) => {
+        if (error instanceof ApprovalsNeedAPerson)
+          throw new ORPCError("FORBIDDEN", { message: error.message });
+        throw error;
+      });
+      return readAutonomy(context.db, scope);
+    }),
+
   /** Whether Bots work only on their own computer, for every page that says so. */
   workPlace: protectedProcedure
     .output(workPlaceSchema)
@@ -334,6 +370,7 @@ export const companyRouter = {
             "goal",
             "project",
             "dataset",
+            "autonomy",
             "member",
             "owner",
             "permissions",
@@ -544,6 +581,7 @@ export const companyRouter = {
         goalDesk(context).settled();
         return { subject: undone.subject };
       }
+      if (undone.subject === "autonomy") return { subject: undone.subject };
       if (undone.subject === "dataset") {
         datasetDesk(context).settled();
         return { subject: undone.subject };

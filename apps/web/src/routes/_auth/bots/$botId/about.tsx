@@ -24,6 +24,7 @@ import { CompanyToolsNotice } from "@/components/company/tools-notice";
 import { usePageScroll } from "@/components/bot-page/use-page-scroll";
 import { WeekCard } from "@/components/bot-page/week-card";
 import { ModelSheet } from "@/components/model/model-sheet";
+import { AutonomyField } from "@/components/company/autonomy";
 import { RulesRow } from "@/components/company/rules-row";
 import { ListGroup } from "@/components/settings/list";
 
@@ -158,6 +159,11 @@ function LoadedBotPage({
           <ActionsRow botId={botId} name={bot.name} />
           {owner ? <SettingsRow botId={botId} name={bot.name} /> : null}
         </ListGroup>
+        {owner ? (
+          <div className="card p-4">
+            <AutonomyField scope={{ botId, team: null }} />
+          </div>
+        ) : null}
 
         <LookSection edit={edit} formId={formId} botId={botId} takenNames={others} />
         <BotDetailsSection details={details} />

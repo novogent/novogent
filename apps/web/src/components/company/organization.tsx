@@ -32,6 +32,7 @@ import { toast } from "sonner";
 import { BotFace } from "@/components/bot-face";
 import { Sheet } from "@/components/bot-page/sheet";
 import { ChoiceList } from "@/components/choice-list";
+import { AutonomyField } from "@/components/company/autonomy";
 import { LinkTag } from "@/components/company/bot-links";
 import { BudgetMeter, useMoney } from "@/components/company/budget";
 import { PersonMark } from "@/components/person-mark";
@@ -832,6 +833,9 @@ export function MemberDetail({
           </div>
         ) : null}
       </dl>
+      {leads && chart.canEdit ? (
+        <AutonomyField key={member.key} scope={{ botId: null, team: member.key }} />
+      ) : null}
       {member.kind === "bot" || chart.canEdit ? (
         <div className="flex flex-col gap-2">
           {member.kind === "bot" ? (

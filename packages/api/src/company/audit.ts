@@ -39,6 +39,7 @@ import {
   memberValuesSchema,
   ownerValuesSchema,
   operatingPolicySchema,
+  autonomyValuesSchema,
   datasetValuesSchema,
   projectValuesSchema,
   viewValuesSchema,
@@ -52,6 +53,7 @@ import { SHARED_CONVERSATION } from "@novogent/auth/shared-conversations";
 import { settingRecordSchema } from "../schemas/hermes-settings";
 import { ANSWER_SUBJECT } from "./answers";
 import { scopeOfRule, writeRuleIn } from "./budget";
+import { AUTONOMY, restoreAutonomyIn } from "./autonomy";
 import { writeDatasetIn } from "./data";
 import { writeGoalIn, writeProjectIn } from "./goals";
 import { accountOn, accountPerson, writeAccountIn } from "./messaging-accounts";
@@ -104,6 +106,7 @@ const recordKey = (entry: Pick<Entry, "subject" | "subjectId">) =>
 const budgetValues = (value: unknown) => budgetValuesSchema.nullable().catch(null).parse(value);
 const goalValues = (value: unknown) => goalValuesSchema.nullable().catch(null).parse(value);
 const projectValues = (value: unknown) => projectValuesSchema.nullable().catch(null).parse(value);
+const autonomyValues = (value: unknown) => autonomyValuesSchema.catch({ level: null }).parse(value);
 const datasetValues = (value: unknown) => datasetValuesSchema.nullable().catch(null).parse(value);
 const memberValues = (value: unknown) => memberValuesSchema.nullable().catch(null).parse(value);
 const ownerValues = (value: unknown) => ownerValuesSchema.nullable().catch(null).parse(value);
@@ -203,7 +206,7 @@ async function personNames(
       for (const id of [...(person ? [person] : []), ...people]) ids.add(id);
       continue;
     }
-    if (entry.subject === "budget") {
+    if (entry.subject === "budget" || entry.subject === AUTONOMY) {
       const { team } = scopeOfRule(entry.subjectId);
       if (team?.startsWith("person:")) ids.add(team.slice("person:".length));
       continue;
@@ -336,6 +339,19 @@ export async function listAudit(
           names: team && known ? { [team]: known } : {},
           before: budgetValues(entry.before),
           after: budgetValues(entry.after),
+        };
+      }
+      case AUTONOMY: {
+        const { botId, team } = scopeOfRule(entry.subjectId);
+        const known = team ? people.get(team) : undefined;
+        return {
+          ...base,
+          subject: "autonomy",
+          botId,
+          team,
+          names: team && known ? { [team]: known } : {},
+          before: autonomyValues(entry.before),
+          after: autonomyValues(entry.after),
         };
       }
       case "goal":
@@ -660,6 +676,7 @@ export async function latestOf(
 export type UndoneChange =
   | { subject: "policy"; change: PolicyChange }
   | ({ subject: "budget" } & BudgetScope)
+  | { subject: "autonomy" }
   | { subject: "goal" }
   | { subject: "project" }
   | { subject: "dataset" }
@@ -753,6 +770,10 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
         if (!back) throw new NotUndoable(id);
         await writeProjectIn(tx, actor, entry.subjectId, back, { undoes: entry.id });
         return { subject: "project" };
+      }
+      if (entry.subject === AUTONOMY) {
+        await restoreAutonomyIn(tx, actor, entry, autonomyValues(entry.before).level);
+        return { subject: "autonomy" };
       }
       if (entry.subject === "dataset") {
         const after = datasetValues(entry.after);

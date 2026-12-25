@@ -8,7 +8,7 @@ import { orgMember } from "@novogent/db/schema/organization";
 import { workRule } from "@novogent/db/schema/rules";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import { HermesHub } from "@novogent/hermes";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { testConversation, testGrant, testPerson } from "../access/access.fixtures";
 import { recordAuthority } from "../access/authority";
@@ -17,12 +17,14 @@ import type { NoteFact } from "../schemas/notifications";
 import type { RuleProposed, Rules, RuleSaved } from "../schemas/rules";
 import { writeTimeZone } from "./appearance";
 import { undoChange } from "./audit";
+import { readAutonomy, setAutonomy } from "./autonomy";
 import type { Run } from "./callbacks";
 import { executePlugin } from "./channel";
 import { DecisionDesk, decisionDesk } from "./decisions";
 import { publishCompany } from "./delivery";
 import { botIdOf } from "./identity";
 import { bindTestProfiles } from "./identity.fixtures";
+import { ApprovalsNeedAPerson } from "./policy";
 import { holdRoutine } from "./routines.fixtures";
 import { ruleDesk } from "./rules";
 
@@ -94,6 +96,33 @@ const tool = async (
   if (name !== "work_rules" && !work) await call("check_authority", { revision: null, acts: true });
   return call(name, args);
 };
+
+test("the nearest level of a Bot is told in its turns, and a Bot only narrows its own", async () => {
+  const owner = { kind: "person", id: "olga" } as const;
+  const [bot, team] = [
+    { botId: ada, team: null },
+    { botId: null, team: "person:olga" },
+  ];
+  await store.db.insert(orgMember).values([
+    { id: "person:olga", reportsTo: null },
+    { id: `bot:${ada}`, reportsTo: "person:olga" },
+  ]);
+  assert.doesNotMatch(await note("olga"), /How far you decide alone/);
+  await setAutonomy(store.db, owner, team, "guided");
+  for (const text of Object.values(await notes("olga"))) assert.match(text, /you work guided/);
+  await setAutonomy(store.db, owner, bot, "independent");
+  assert.match(await note("olga"), /work independently/);
+
+  const self = { kind: "bot", id: ada } as const;
+  await setAutonomy(store.db, self, bot, null);
+  await assert.rejects(setAutonomy(store.db, self, bot, "standard"), ApprovalsNeedAPerson);
+  const [narrowed] = await store.db
+    .select()
+    .from(auditEntry)
+    .where(and(eq(auditEntry.subject, "autonomy"), eq(auditEntry.actorKind, "bot")));
+  await undoChange(store.db, owner, narrowed?.id ?? "");
+  assert.deepEqual(await readAutonomy(store.db, bot), { own: "independent", inherited: "guided" });
+});
 
 test("a grant that a publication is replacing is refused as one that changes", async () => {
   const revision = randomUUID();

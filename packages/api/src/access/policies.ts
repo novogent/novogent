@@ -477,6 +477,8 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     setTimeZone: owner,
     policy: account,
     setPolicy: owner,
+    autonomy: filtered(BY_BOT),
+    setAutonomy: owner,
     workPlace: account,
     workPlaceEffect: owner,
     setWorkPlace: owner,

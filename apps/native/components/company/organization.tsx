@@ -46,6 +46,7 @@ import { type ReactNode, useState } from "react";
 import { View } from "react-native";
 
 import { BotFace } from "@/components/bot-face";
+import { AutonomyField } from "@/components/company/autonomy";
 import { ChoiceList } from "@/components/choice-list";
 import { LinkTag } from "@/components/company/bot-links";
 import { BudgetMeter, useMoney } from "@/components/company/budget";
@@ -596,6 +597,9 @@ export function MemberDetail({
           </Term>
         ) : null}
       </View>
+      {detail.leads && view.chart.canEdit ? (
+        <AutonomyField key={member.key} scope={{ botId: null, team: member.key }} />
+      ) : null}
       <View className="gap-2">
         {member.kind === "bot" ? (
           <MainAction

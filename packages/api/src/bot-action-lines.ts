@@ -729,6 +729,10 @@ export const ACTION_LINES: {
         "Read the operating policy: what Bots decide alone, the spending limit, the closed list, held messages.",
       setPolicy:
         "Read company.policy first. Send the full policy with its unchanged updatedAt to lower the spending limit, add a closed-list topic, hold messages or change advice. Only a person raises the limit, rewords what Bots decide alone or loosens the rest, on the operating policy page. On conflict, read again and reconcile the changes.",
+      autonomy:
+        "Read how far the company (botId and team null), a team (its lead) or a Bot decides alone: guided, standard or independent.",
+      setAutonomy:
+        "Set how far the company, a team or a Bot decides alone, or null to go by what stands above it. You may only make it narrower; an owner widens it on the operating policy page, the Bot's page or the organization chart.",
       workPlace:
         "Read where Bots may work: only on their own computer (`one`, with no cloud browser or remote sandbox), only on the workspace's computers (`workspace`) or without a rule (`people`).",
       workPlaceEffect:
