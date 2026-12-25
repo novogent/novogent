@@ -19,6 +19,7 @@ import { Linking, Platform, View } from "react-native";
 
 import { TimeField } from "@/components/time-field";
 import { go } from "@/lib/go";
+import { carrier } from "@/lib/push-carrier";
 
 import { CallChoicesList } from "./calls";
 import { useNotificationChoices } from "./use-choices";
@@ -91,6 +92,8 @@ function ThisPhone({ choices }: { choices: ChoicesState }) {
   // Another device can have turned this one off, or removed it, on the server.
   const on = pending ?? (state === "on" && (!device || overview.data?.device.enabled !== false));
   const refused = state === "refused";
+  // Nothing reaches the closed app: this build names no relay, or the sign-up there failed so far.
+  const whileOpen = Platform.OS === "ios" && (!carrier || (on && pending === null && !device));
   const change = async (next: boolean) => {
     if (pending !== null) return;
     setPending(next);
@@ -105,11 +108,7 @@ function ThisPhone({ choices }: { choices: ChoicesState }) {
       footer={
         refused
           ? t("phone.push.blocked")
-          : t(
-              Platform.OS === "ios" && !device
-                ? "phone.settings.notifyWhileOpen"
-                : "phone.settings.notifyAlways",
-            )
+          : t(whileOpen ? "phone.settings.notifyWhileOpen" : "phone.settings.notifyAlways")
       }
     >
       <Row
