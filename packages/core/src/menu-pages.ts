@@ -89,7 +89,7 @@ const byId: Record<MenuPage, RailPage> = {
   },
   usage: { to: "/company/usage", section: "manage", label: "company.usage.title" },
 };
-const RAIL_PAGES = MENU_PAGES.map((id) => ({ ...byId[id], id }));
+export const RAIL_PAGES = MENU_PAGES.map((id) => ({ ...byId[id], id }));
 
 /**
  * Whether a path is a page the rail opens itself (one of its pages, a company app's, or Settings at

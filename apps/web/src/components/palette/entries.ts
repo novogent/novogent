@@ -1,27 +1,34 @@
-import type { BotScreen, PalettePage, PaletteTarget, TextSize, Theme } from "@novogent/core";
+import {
+  RAIL_PAGES,
+  type BotScreen,
+  type PalettePage,
+  type PaletteTarget,
+  type TextSize,
+  type Theme,
+} from "@novogent/core";
 import { usePaletteEntries as useSharedEntries } from "@novogent/core/queries";
 import {
   AlarmClock,
   AlarmClockPlus,
+  ArrowLeftRight,
   BookMarked,
-  Building2,
+  FileCheck,
   HardDrive,
   History,
   House,
-  Info,
   KeyRound,
   Keyboard,
   Languages,
   LayoutGrid,
   ListFilter,
   LogOut,
+  MessagesSquare,
   Monitor,
   Moon,
-  NotebookPen,
   Plus,
   ScrollText,
-  Server,
   Settings,
+  SlidersHorizontal,
   Sparkles,
   Square,
   Sun,
@@ -33,23 +40,30 @@ import {
 } from "lucide-react";
 
 import { useBotMachines } from "@/components/roster/machines";
+import { SETTINGS_SECTIONS } from "@/components/settings/sections";
+import { PAGE_ICONS as MENU_ICONS } from "@/components/shell/page-icons";
 import { useShell } from "@/components/shell/shell-context";
 
-const PAGE_ICONS: Record<PalettePage, LucideIcon> = {
+type OtherPage = Exclude<PalettePage, `${"menu" | "section"}.${string}`>;
+
+const OTHER_ICONS: Record<OtherPage, LucideIcon> = {
   home: House,
-  bots: LayoutGrid,
-  routines: AlarmClock,
   settings: Settings,
-  models: Sparkles,
-  localModels: HardDrive,
-  server: Server,
-  about: Info,
   people: Users,
-  company: Building2,
-  policy: ScrollText,
-  rules: NotebookPen,
+  handedOver: FileCheck,
+  bringOver: MessagesSquare,
+  transfer: ArrowLeftRight,
+  localModels: HardDrive,
+  logs: ScrollText,
   changes: History,
 };
+
+/** A page keeps the icon the menu or the settings list gives it. */
+const PAGE_ICONS = new Map<string, LucideIcon>([
+  ...RAIL_PAGES.map(({ id }) => [`menu.${id}`, MENU_ICONS[id]] as const),
+  ...SETTINGS_SECTIONS.map(({ id, icon }) => [`section.${id}`, icon] as const),
+  ...Object.entries(OTHER_ICONS),
+]);
 
 const SCREEN_ICONS: Record<BotScreen, LucideIcon> = {
   about: UserRound,
@@ -67,7 +81,9 @@ const THEME_ICONS: Record<Theme, LucideIcon> = { system: Monitor, light: Sun, da
 export function paletteIcon(target: PaletteTarget): LucideIcon {
   switch (target.kind) {
     case "page":
-      return PAGE_ICONS[target.page];
+      return PAGE_ICONS.get(target.page) ?? Settings;
+    case "setting":
+      return SlidersHorizontal;
     case "botScreen":
       return SCREEN_ICONS[target.screen];
     case "theme":

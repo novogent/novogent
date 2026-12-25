@@ -46,7 +46,7 @@ The film (75 seconds, no sound) and the pictures on this page show Northlight St
 - **Bots that call you.** When you turn it on, a Bot can ring you in the open web or desktop app because you asked it to or because something is important. You choose which Bots may call and for which reasons.
 - **Chats side by side.** Keep several chats open next to each other in one window.
 - **New Bots in a sentence.** Tell Novogent what the Bot should do and it sets itself up, or start from scratch, a template or a file. Share a Bot as a link.
-- **Search and run** (Cmd/Ctrl+K) finds Bots, pages, commands, routines and messages.
+- **Search and run** (Cmd/Ctrl+K) finds Bots, every page, single settings, commands, routines and messages. A setting opens on its own row.
 
 <table>
   <tr>

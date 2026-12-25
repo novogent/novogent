@@ -3,3 +3,22 @@
   background-color: var(--ng-selection);
   color: inherit;
 }
+
+/* The row of a setting the search opened: lit in the colour of the current place, then plain again. */
+[data-arrived] {
+  animation: palette-arrive 2s ease-in;
+}
+
+@keyframes palette-arrive {
+  from,
+  50% {
+    background-color: color-mix(in oklab, var(--ng-mark) 24%, var(--ng-elevated));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-arrived] {
+    animation: none;
+    background-color: color-mix(in oklab, var(--ng-mark) 24%, var(--ng-elevated));
+  }
+}

@@ -14,8 +14,10 @@ import {
   paletteResults,
 } from "../palette/catalog.ts";
 import { SHORTCUT_KEYS } from "../palette/keys.ts";
+import { palettePlace, PALETTE_PLACES, type PalettePage } from "../palette/places.ts";
 import { type Prepared, prepareRankable, type Ranked } from "../palette/rank.ts";
 import { seekParam } from "../palette/seek.ts";
+import { paletteSetting } from "../palette/settings.ts";
 import { MESSAGE_SEARCH_MIN, type RosterState } from "../react/use-roster.ts";
 import type { RosterRow } from "../roster.ts";
 import { type MachineText, rosterWords } from "../roster-words.ts";
@@ -89,6 +91,7 @@ export function usePaletteEntries({
   language,
   keyboard,
   columnsHidden,
+  lacks,
 }: {
   open: boolean;
   query: string;
@@ -103,6 +106,8 @@ export function usePaletteEntries({
   keyboard: boolean;
   /** Whether the wide frame's columns are hidden; missing where there are none. */
   columnsHidden?: boolean;
+  /** Pages this client does not have. */
+  lacks?: readonly PalettePage[];
 }) {
   const { t, i18n } = useTranslation();
   const { orpc } = useApi();
@@ -150,6 +155,7 @@ export function usePaletteEntries({
       canInvite: access.data?.permissions.invite === true,
       keyboard,
       ...(columnsHidden === undefined ? {} : { columnsHidden }),
+      ...(lacks ? { lacks } : {}),
       theme,
       ...(textSize ? { textSize } : {}),
       language,
@@ -171,12 +177,25 @@ export function usePaletteEntries({
       } as const;
       const name = item.botName ?? "";
       switch (target.kind) {
-        case "page":
+        case "page": {
+          const place = palettePlace(target.page);
           return {
             ...base,
-            title: t(`palette.pages.${target.page}`),
+            title: t(place.label),
+            ...(place.in ? { subtitle: t(place.in) } : {}),
             keywords: t(`palette.pageWords.${target.page}`),
           };
+        }
+        case "setting": {
+          const setting = paletteSetting(target.setting);
+          const page = PALETTE_PLACES.find((place) => place.to === setting.to);
+          return {
+            ...base,
+            title: t(setting.label),
+            ...(page ? { subtitle: t(page.label) } : {}),
+            keywords: t(`palette.settingWords.${target.setting}`),
+          };
+        }
         case "botScreen":
           return {
             ...base,
@@ -252,7 +271,19 @@ export function usePaletteEntries({
           };
       }
     }
-  }, [rows, byId, selectedId, access.data, keyboard, theme, textSize, language, t]);
+  }, [
+    rows,
+    byId,
+    selectedId,
+    access.data,
+    keyboard,
+    columnsHidden,
+    lacks,
+    theme,
+    textSize,
+    language,
+    t,
+  ]);
 
   const botEntries = useMemo(
     (): PaletteRow[] =>

@@ -34,7 +34,14 @@ import { MenuEditor } from "@/components/shell/menu-editor";
 import { useShell } from "@/components/shell/shell-context";
 import { useSession } from "@/lib/session";
 
-import { openPalettePage, paletteAddress, paletteIcon, usePreferences, useRunTarget } from "./run";
+import {
+  LACKS,
+  openPalettePage,
+  paletteAddress,
+  paletteIcon,
+  usePreferences,
+  useRunTarget,
+} from "./run";
 
 /**
  * Search over everything the open workspace holds: pages, Bots, topics, routines, messages and
@@ -91,6 +98,7 @@ function SearchBody({ onChoose }: { onChoose: (target: PaletteTarget) => void })
     language,
     // The help it offers is of the web's shortcuts, which the phone app does not have.
     keyboard: false,
+    lacks: LACKS,
   });
   const { typed, loading, choosable, pending, missing, nothing, count } = usePaletteView({
     prepared,

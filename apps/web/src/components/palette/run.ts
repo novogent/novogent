@@ -1,4 +1,11 @@
-import { THEMES, parseLanguage, type PaletteTarget, type Theme } from "@novogent/core";
+import {
+  THEMES,
+  palettePlace,
+  paletteSetting,
+  parseLanguage,
+  type PaletteTarget,
+  type Theme,
+} from "@novogent/core";
 import { useStopBot } from "@novogent/core/queries";
 import { languages, useTranslation } from "@novogent/i18n";
 import { useQueryClient } from "@tanstack/react-query";
@@ -35,35 +42,12 @@ export function useRunTarget(): (target: Exclude<PaletteTarget, { kind: "retry" 
     (target) => {
       switch (target.kind) {
         case "page":
-          switch (target.page) {
-            case "home":
-              return void navigate({ to: "/" });
-            case "bots":
-              return void navigate({ to: "/bots" });
-            case "routines":
-              return void navigate({ to: "/routines" });
-            case "settings":
-              return void navigate({ to: "/settings" });
-            case "models":
-              return void navigate({ to: "/settings/models" });
-            case "localModels":
-              return void navigate({ to: "/settings/local-models" });
-            case "server":
-              return void navigate({ to: "/settings/server" });
-            case "about":
-              return void navigate({ to: "/settings/about" });
-            case "people":
-              return void navigate({ to: "/people" });
-            case "company":
-              return void navigate({ to: "/company" });
-            case "policy":
-              return void navigate({ to: "/company/policy" });
-            case "rules":
-              return void navigate({ to: "/company/rules" });
-            case "changes":
-              return void navigate({ to: "/settings/changes" });
-          }
-          return;
+          return void navigate({ to: palettePlace(target.page).to });
+        // The page's address with the setting's element as its fragment (see `SettingArrival`).
+        case "setting": {
+          const { to, marks } = paletteSetting(target.setting);
+          return void navigate({ to, hash: marks[0] });
+        }
         case "chat":
           return void navigate({
             to: "/bots/$botId",

@@ -1,5 +1,7 @@
 import { TEXT_SIZES, THEMES, type TextSize, type Theme } from "../settings/preferences.ts";
+import { PALETTE_PLACES, type PaletteNeed, type PalettePage } from "./places.ts";
 import { rankPrepared, type Prepared, type Rankable, type Ranked } from "./rank.ts";
+import { PALETTE_SETTINGS, type PaletteSetting } from "./settings.ts";
 
 /**
  * What the search and command palette offers: the places it opens and the commands it runs, as data
@@ -14,29 +16,12 @@ export const PALETTE_SECTIONS = [
   "bots",
   "topics",
   "pages",
+  "settings",
   "commands",
   "routines",
   "messages",
 ] as const;
 export type PaletteSection = (typeof PALETTE_SECTIONS)[number];
-
-/** Pages of the app as a whole. `changes` is an owner's, `people` also whoever may invite. */
-export const PALETTE_PAGES = [
-  "home",
-  "bots",
-  "routines",
-  "settings",
-  "models",
-  "localModels",
-  "server",
-  "about",
-  "people",
-  "company",
-  "policy",
-  "rules",
-  "changes",
-] as const;
-export type PalettePage = (typeof PALETTE_PAGES)[number];
 
 /** A Bot's own screens besides its chat. */
 export const BOT_SCREENS = [
@@ -63,6 +48,8 @@ const SCREEN_NEEDS: Record<Exclude<BotScreen, "about">, "assign" | "manage" | "o
 /** What choosing an entry does. */
 export type PaletteTarget =
   | { kind: "page"; page: PalettePage }
+  /** One setting, on its own row of its page. */
+  | { kind: "setting"; setting: PaletteSetting }
   /** A Bot's chat, its Bot Chat or `topic`; `seek` opens it on a found passage (see `seekParam`). */
   | { kind: "chat"; botId: string; topic?: string; seek?: string }
   | { kind: "botScreen"; botId: string; screen: BotScreen }
@@ -89,7 +76,7 @@ export type CommandTarget = Exclude<PaletteTarget, { kind: "chat" | "routine" | 
 /** One page or command the palette offers, before the client puts it in words. */
 export interface PaletteCommand {
   id: string;
-  section: "pages" | "commands";
+  section: "pages" | "settings" | "commands";
   target: CommandTarget;
   /** The name of the Bot it acts on, for its words. */
   botName?: string;
@@ -121,6 +108,8 @@ export interface PaletteCatalogInput {
   keyboard: boolean;
   /** Whether the wide frame's columns are hidden; missing where there are none. */
   columnsHidden?: boolean;
+  /** Pages this client does not have. */
+  lacks?: readonly PalettePage[];
   theme: Theme;
   /** Missing where the text's size is the device's own setting. */
   textSize?: TextSize;
@@ -165,14 +154,23 @@ export function paletteCatalog(input: PaletteCatalogInput): PaletteCommand[] {
       section: "commands",
       target: { kind: "columns", hidden: !input.columnsHidden },
     });
-  for (const page of PALETTE_PAGES) {
-    if (page === "changes" && !input.superadmin) continue;
-    if (page === "people" && !input.canInvite) continue;
+  const has = (need: PaletteNeed | undefined) =>
+    need === undefined || (need === "owner" ? input.superadmin : input.canInvite);
+  for (const { page, needs } of PALETTE_PLACES) {
+    if (!has(needs) || input.lacks?.includes(page)) continue;
     items.push({
       id: `page:${page}`,
       section: "pages",
       target: { kind: "page", page },
-      ...(page === "routines" || page === "settings" ? { suggested: next() } : {}),
+      ...(page === "menu.routines" || page === "settings" ? { suggested: next() } : {}),
+    });
+  }
+  for (const { setting, needs, wide } of PALETTE_SETTINGS) {
+    if (!has(needs) || (wide && input.columnsHidden === undefined)) continue;
+    items.push({
+      id: `setting:${setting}`,
+      section: "settings",
+      target: { kind: "setting", setting },
     });
   }
   if (input.keyboard) {
@@ -269,7 +267,8 @@ export const PALETTE_LIMITS: Readonly<Record<PaletteSection, number>> = {
   suggested: 6,
   bots: 5,
   topics: 6,
-  pages: 4,
+  pages: 5,
+  settings: 5,
   commands: 6,
   routines: 5,
   messages: 8,

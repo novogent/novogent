@@ -2,8 +2,11 @@ import {
   type BotScreen,
   type PalettePage,
   type PaletteTarget,
+  palettePlace,
+  paletteSetting,
   parseLanguage,
   parseTheme,
+  RAIL_PAGES,
   type Theme,
 } from "@novogent/core";
 import { useStopBot } from "@novogent/core/queries";
@@ -12,7 +15,6 @@ import {
   AlarmClock,
   AlarmClockPlus,
   BookMarked,
-  Building2,
   HardDrive,
   History,
   House,
@@ -24,9 +26,7 @@ import {
   LogOut,
   type LucideIcon,
   Moon,
-  NotebookPen,
   Plus,
-  ScrollText,
   Server,
   Settings,
   Smartphone,
@@ -39,26 +39,25 @@ import {
 } from "lucide-react-native";
 import { Uniwind, useUniwind } from "uniwind";
 
+import { PAGE_ICONS as MENU_ICONS } from "@/components/shell/page-icons";
 import { useShell } from "@/components/shell/shell-context";
 import { backTo, go, type Path } from "@/lib/go";
 import { speak } from "@/lib/preferences";
 import { useSession } from "@/lib/session";
 
-const PAGES: Record<PalettePage, { to: Path; icon: LucideIcon }> = {
-  home: { to: "/", icon: House },
-  bots: { to: "/bots", icon: LayoutGrid },
-  routines: { to: "/routines", icon: AlarmClock },
-  settings: { to: "/settings", icon: Settings },
-  models: { to: "/settings/models", icon: Sparkles },
-  localModels: { to: "/settings/local-models", icon: HardDrive },
-  server: { to: "/settings/server", icon: Server },
-  about: { to: "/settings/about", icon: Info },
-  people: { to: "/people", icon: Users },
-  company: { to: "/company", icon: Building2 },
-  policy: { to: "/company/policy", icon: ScrollText },
-  rules: { to: "/company/rules", icon: NotebookPen },
-  changes: { to: "/settings/changes", icon: History },
-};
+/** Pages the phone app does not have yet. */
+export const LACKS: readonly PalettePage[] = ["section.deleted", "bringOver"];
+
+const PAGE_ICONS = new Map<string, LucideIcon>([
+  ...RAIL_PAGES.map(({ id }) => [`menu.${id}`, MENU_ICONS[id]] as const),
+  ["section.models", Sparkles],
+  ["section.server", Server],
+  ["section.about", Info],
+  ["home", House],
+  ["people", Users],
+  ["localModels", HardDrive],
+  ["changes", History],
+]);
 
 const SCREENS: Record<BotScreen, { to: string; icon: LucideIcon }> = {
   about: { to: "about", icon: UserRound },
@@ -76,7 +75,9 @@ const THEMES: Record<Theme, LucideIcon> = { system: Smartphone, light: Sun, dark
 export function paletteIcon(target: PaletteTarget): LucideIcon {
   switch (target.kind) {
     case "page":
-      return PAGES[target.page].icon;
+      return PAGE_ICONS.get(target.page) ?? Settings;
+    case "setting":
+      return Settings;
     case "botScreen":
       return SCREENS[target.screen].icon;
     case "theme":
@@ -100,7 +101,9 @@ export function paletteIcon(target: PaletteTarget): LucideIcon {
 export function paletteAddress(target: PaletteTarget): Path | null {
   switch (target.kind) {
     case "page":
-      return PAGES[target.page].to;
+      return palettePlace(target.page).to;
+    case "setting":
+      return paletteSetting(target.setting).to;
     case "chat": {
       const search = new URLSearchParams();
       if (target.topic) search.set("topic", target.topic);
@@ -119,9 +122,10 @@ export function paletteAddress(target: PaletteTarget): Path | null {
   }
 }
 
+const TAB_PAGES: readonly Path[] = ["/", "/waiting", "/board", "/company"];
+
 /** Opens a row's page; the tabs' own pages are gone back to rather than laid over the open one. */
-export const openPalettePage = (to: Path) =>
-  to === "/" || to === "/company" ? backTo(to) : go(to);
+export const openPalettePage = (to: Path) => (TAB_PAGES.includes(to) ? backTo(to) : go(to));
 
 /** The theme and the language as the app shows them now. */
 export function usePreferences(): { theme: Theme; language: string } {

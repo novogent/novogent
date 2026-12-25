@@ -58,6 +58,7 @@ function NameForm({ saved }: { saved: string }) {
   const { draft, setDraft, changed, busy, failed, save } = useCompanyNameForm(saved);
   return (
     <form
+      id="company-name"
       data-company-name
       className="space-y-3 card p-4"
       onSubmit={(event) => {
@@ -98,7 +99,7 @@ export function CompanyColour() {
   if (shown === null) return null;
 
   return (
-    <div className="space-y-2">
+    <div id="company-colour" className="space-y-2">
       <p id={`${id}-label`} className="px-1 text-footnote font-medium text-ink-2">
         {t("settings.appearance.companyColour")}
       </p>

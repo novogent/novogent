@@ -40,7 +40,13 @@ test("the catalog offers a stop only for a Bot whose chat is busy, and an owner'
   assert.ok(ids(items).includes("stop:ada"));
   assert.ok(!ids(items).includes("stop:bora"));
   const owners = ids(paletteCatalog(input({ superadmin: true, canMake: true, canInvite: true })));
-  for (const page of ["page:people", "page:changes", "new-bot"]) {
+  for (const page of [
+    "page:people",
+    "page:changes",
+    "page:section.backups",
+    "setting:backupSchedule",
+    "new-bot",
+  ]) {
     assert.ok(!ids(items).includes(page));
     assert.ok(owners.includes(page));
   }

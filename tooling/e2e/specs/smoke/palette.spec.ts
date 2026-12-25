@@ -107,6 +107,57 @@ test("Ctrl+K opens the palette over a chat without taking its text, and arrows, 
   });
 });
 
+test("pages and single settings are found by name in both languages, and a setting opens lit with the focus on it", async ({
+  page,
+  owner,
+  stack,
+}) => {
+  const expectFirst = async (query: string, id: string) => {
+    await field(page).fill(query);
+    await expect(option(page, id)).toBeVisible();
+    expect(await activeOption(page), `the first result for ${query}`).toBe(id);
+  };
+  try {
+    await page.setViewportSize(WIDE);
+    await openHome(page);
+    await openPalette(page);
+    await expectFirst("backup", "page:section.backups");
+    await expectFirst("budget", "page:menu.budget");
+    await expectFirst("board", "page:menu.board");
+    await expectFirst("quiet hours", "setting:quietHours");
+
+    await expectFirst("hour region", "setting:timeZone");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/settings\/profile#settings-time-zone$/);
+    const row = page.locator("#settings-time-zone");
+    await expect(row).toHaveAttribute("data-arrived", "", { timeout: 30_000 });
+    await expect(row).toBeInViewport();
+    expect(await row.evaluate((each) => each.contains(document.activeElement))).toBe(true);
+    await expect(row, "the light goes by itself").not.toHaveAttribute("data-arrived", "", {
+      timeout: 10_000,
+    });
+
+    // A setting in another group of the policy page opens that group.
+    await openPalette(page);
+    await expectFirst("held sends", "setting:heldSends");
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#hold-sends")).toBeInViewport({ timeout: 30_000 });
+
+    await openPalette(page);
+    await field(page).fill("türkçe");
+    await option(page, "language:tr").click();
+    await expect(page.locator("html")).toHaveAttribute("lang", "tr");
+    await openPalette(page);
+    await expectFirst("yedek", "page:section.backups");
+    await expectFirst("bütçe", "page:menu.budget");
+    await expectFirst("pano", "page:menu.board");
+    await expectFirst("sessiz saatler", "setting:quietHours");
+  } finally {
+    await page.goto("about:blank");
+    await resetAppearance(stack, (await owner.session()).cookies);
+  }
+});
+
 test("a Bot Chat and its topic each answer a search, and the topic's passage opens the topic", async ({
   page,
   owner,

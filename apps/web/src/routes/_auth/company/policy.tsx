@@ -21,7 +21,7 @@ import { Input, Textarea } from "@novogent/ui/components/field";
 import { Segmented } from "@novogent/ui/components/segmented";
 import { Switch } from "@novogent/ui/components/switch";
 import { cn } from "@novogent/ui/lib/utils";
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute, useLocation } from "@tanstack/react-router";
 import {
   ChevronRight,
   FileText,
@@ -117,6 +117,14 @@ function PolicyForm({
   const words = useRosterWords();
   const [topic, setTopic] = useState("");
   const [group, setGroup] = useState<Group>("levels");
+  // A setting the search opens is in one group; its visit shows that group once.
+  const visit = useLocation({ select: ({ hash, state }) => `${hash} ${state.__TSR_key ?? ""}` });
+  const [shownVisit, setShownVisit] = useState<string | null>(null);
+  if (visit !== shownVisit) {
+    setShownVisit(visit);
+    const asked = SETTING_GROUPS[visit.split(" ")[0] ?? ""];
+    if (asked) setGroup(asked);
+  }
   const [editing, setEditing] = useState<Level | "spend" | null>(null);
   const topicField = useId();
   const spendField = useId();
@@ -701,6 +709,20 @@ function PolicyForm({
     </Page>
   );
 }
+
+/** The group of each setting the search opens on this page, by the id of its element. */
+const SETTING_GROUPS: Partial<Record<string, Group>> = {
+  "policy-autonomy": "levels",
+  "policy-spend": "levels",
+  "policy-reserve": "levels",
+  "plans-only": "levels",
+  "policy-closed": "closed",
+  "policy-advice": "work",
+  "hold-sends": "safety",
+  "check-sends": "safety",
+  "file-snapshots": "safety",
+  "own-computer": "safety",
+};
 
 const GROUP_ICONS: Record<Group, LucideIcon> = {
   levels: Scale,

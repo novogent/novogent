@@ -2,6 +2,7 @@ import { useEffect } from "react";
 
 import { deferred } from "@/lib/deferred";
 
+import { SettingArrival } from "./arrival";
 import { usePaletteShortcuts } from "./keys";
 import { closeLayer, useLayer } from "./state";
 
@@ -22,5 +23,10 @@ export function PaletteLayer() {
   useEffect(() => {
     if (layer !== null && !Layers) layers.load().catch(closeLayer);
   }, [layer, Layers]);
-  return Layers ? <Layers /> : null;
+  return (
+    <>
+      <SettingArrival />
+      {Layers ? <Layers /> : null}
+    </>
+  );
 }
