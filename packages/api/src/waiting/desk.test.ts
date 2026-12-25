@@ -409,7 +409,7 @@ test("an account is a person's own only by a sign-in this server watched them en
     userId,
   });
   const connected = { state: "connected" } as const;
-  w.world.apps = ["c1", "c2"].map((id) => ({ id, app: "gmail", state: "active" }));
+  w.world.apps = ["c1", "c2", "c3"].map((id) => ({ id, app: "gmail", state: "active" }));
 
   const mine = signIn("op1", "c1", "owner");
   w.desk.appSignInBegan(mine);
@@ -427,6 +427,16 @@ test("an account is a person's own only by a sign-in this server watched them en
   w.desk.appSignInBegan(signIn("op2", "c2", "other"));
   await w.desk.appSignInStands(signIn("op2", "c2", "other"), connected);
   assert.equal(await whose("c2"), null);
+
+  // An answer about another app ends no watch, so the second person still does not count as alone.
+  w.desk.appSignInBegan(signIn("op3", "c3", "owner"));
+  await w.desk.appSignInStands(
+    { ...signIn("op3", "c3", "other"), app: "slack" },
+    { state: "cancelled" },
+  );
+  w.desk.appSignInBegan(signIn("op3", "c3", "other"));
+  await w.desk.appSignInStands(signIn("op3", "c3", "other"), connected);
+  assert.equal(await whose("c3"), null);
 });
 
 test("the apps' service is asked once for several due routines, and never without an account", async (t) => {

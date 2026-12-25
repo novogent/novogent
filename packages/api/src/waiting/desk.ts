@@ -771,6 +771,8 @@ export class RepairDesk extends CompanyDesk {
    */
   async appSignInStands(asked: AppSignIn, result: HostedSignIn): Promise<void> {
     const { operationId } = asked;
+    const begun = this.signIns.get(operationId);
+    if (begun && (await this.elsewhere(begun.signIn, asked))) return;
     const known = this.signIns.get(operationId);
     const signIn = known?.signIn ?? asked;
     if (result.state === "waiting") {
@@ -785,6 +787,19 @@ export class RepairDesk extends CompanyDesk {
       await this.signedIn(signIn, { watched: known?.alone ?? false, asks: !known });
       await this.pass();
     });
+  }
+
+  /**
+   * Whether `asked` names another app or computer than the sign-in runs on, where nothing is known of
+   * it. Such an answer would end the watch, and the next person to ask would count as who began it.
+   */
+  private async elsewhere(signIn: AppSignIn, asked: AppSignIn): Promise<boolean> {
+    if (signIn.app !== asked.app) return true;
+    if (signIn.botId === asked.botId) return false;
+    const [at, there] = await Promise.all(
+      [signIn, asked].map(({ botId }) => this.sources.installation(botId).catch(() => null)),
+    );
+    return at === null || at !== there;
   }
 
   private async followSignIn({
