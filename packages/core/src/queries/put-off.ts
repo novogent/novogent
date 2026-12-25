@@ -1,4 +1,4 @@
-import type { PutOff } from "@novogent/api/schemas/put-off";
+import { REMOVED_UNTIL, type PutOff } from "@novogent/api/schemas/put-off";
 import { useTranslation } from "@novogent/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
@@ -50,7 +50,11 @@ export function usePutOffs(): {
   const items = list.data?.items;
   const putOffs = useMemo(() => putOffsOf(items ?? []), [items]);
   const [now, setNow] = useState(() => Date.now());
-  const last = Math.max(0, ...(items ?? []).map((each) => each.until));
+  // What was removed is back at no time, so it needs no looking.
+  const last = Math.max(
+    0,
+    ...(items ?? []).map(({ until }) => (until === REMOVED_UNTIL ? 0 : until)),
+  );
   const ticking = last > now;
   useEffect(() => {
     if (!ticking) return;
@@ -66,10 +70,11 @@ export function usePutOffs(): {
 }
 
 /**
- * Puts a waiting item off for the person alone, with Undo, and brings one back now. The notice says
- * when it is really back, which is earlier than the time picked when it is due before that.
+ * Puts a waiting item off for the person alone or takes it off their list, each with Undo, and brings
+ * one back now. The notice says when it is really back, which is earlier than the time picked when it
+ * is due before that, or that what was removed still waits.
  */
-export function useLater({ key, mark }: Pick<Standing, "key" | "mark">) {
+export function usePutOff({ key, mark }: Pick<Standing, "key" | "mark">) {
   const { t } = useTranslation();
   const { client, orpc, tell } = useApi();
   const queryClient = useQueryClient();
@@ -86,12 +91,12 @@ export function useLater({ key, mark }: Pick<Standing, "key" | "mark">) {
     onError: failed,
   });
   const set = useMutation({
-    mutationFn: ({ until }: { until: number; back: number }) =>
+    mutationFn: ({ until }: { until: number; said: string }) =>
       client.putOff.set({ item: key, until, mark }),
-    onSuccess: (saved, { back }) => {
+    onSuccess: (saved, { said }) => {
       keep(saved);
       tell({
-        text: t("company.cards.postponedToast", { when: when(back) }),
+        text: said,
         action: {
           label: t("company.cards.undo"),
           onPress: () =>
@@ -107,7 +112,10 @@ export function useLater({ key, mark }: Pick<Standing, "key" | "mark">) {
   return {
     busy: set.isPending || remove.isPending,
     /** `back` is when it is really back. */
-    putOff: (until: number, back: number) => set.mutate({ until, back }),
+    putOff: (until: number, back: number) =>
+      set.mutate({ until, said: t("company.cards.postponedToast", { when: when(back) }) }),
+    /** Off the person's list until it asks something new; it goes on waiting. */
+    removeItem: () => set.mutate({ until: REMOVED_UNTIL, said: t("shell.forYou.later.removed") }),
     bringBack: () => remove.mutate(),
   };
 }

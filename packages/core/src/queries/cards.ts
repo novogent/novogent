@@ -4,6 +4,7 @@ import type { AnswerView, AskAnswer } from "@novogent/api/schemas/chat";
 import type { DecisionView } from "@novogent/api/schemas/company";
 import { draftBasisOf } from "@novogent/api/schemas/draft-basis";
 import type { BlockedCard, HubBoard } from "@novogent/api/schemas/hub";
+import { REMOVED_UNTIL } from "@novogent/api/schemas/put-off";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { ORPCError } from "@orpc/client";
@@ -348,7 +349,10 @@ export function useWaitItems(shell: WaitingShell, kindOf: (need: AskNeed) => Ask
     ...forYou.blocked.map(ofCard),
     ...forYou.requests.map(ofRequest),
   ]
-    .map((item): Waits => ({ ...item, returned: forYou.putOffs.has(item.key) }))
+    .map((item): Waits => {
+      const off = forYou.putOffs.get(item.key);
+      return { ...item, returned: off !== undefined && off.until !== REMOVED_UNTIL };
+    })
     .sort(
       (a, b) =>
         Number(b.returned) - Number(a.returned) ||

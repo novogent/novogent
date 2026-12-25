@@ -1,4 +1,5 @@
 import type { MissedRoutines, WorkPlea } from "@novogent/api/schemas/pleas";
+import { pleaStanding } from "@novogent/core";
 import { useMissed, useRoutineWords, useWorkPlea } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
@@ -7,6 +8,8 @@ import { AlarmClockOff, CirclePause } from "lucide-react";
 
 import { Notice } from "@/components/states";
 import { useBotNames } from "@/lib/use-bot-names";
+
+import { RemoveItem } from "./put-off";
 
 /** The stopped Bots people ask this owner about, one card each however many of them asked. */
 export function WorkPleas({ pleas }: { pleas: readonly WorkPlea[] }) {
@@ -20,6 +23,11 @@ export function WorkPleas({ pleas }: { pleas: readonly WorkPlea[] }) {
       ))}
     </ul>
   );
+}
+
+/** A removed plea, named by the Bot that is stopped. */
+export function PleaTitle({ plea }: { plea: WorkPlea }) {
+  return useWorkPlea(plea, useBotNames()).title;
 }
 
 function PleaCard({ plea }: { plea: WorkPlea }) {
@@ -47,6 +55,7 @@ function PleaCard({ plea }: { plea: WorkPlea }) {
             {t("shell.forYou.plea.raise")}
           </Link>
         ) : null}
+        <RemoveItem size="sm" standing={pleaStanding(plea)} />
       </div>
     </Notice>
   );

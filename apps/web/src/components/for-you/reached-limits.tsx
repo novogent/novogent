@@ -1,4 +1,5 @@
-import { useReachedLimit, useReachedLimits } from "@novogent/core/queries";
+import { limitStanding } from "@novogent/core";
+import { useReachedLimit, type ReachedLimit } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
@@ -9,13 +10,13 @@ import { Notice } from "@/components/states";
 import { useBotNames } from "@/lib/use-bot-names";
 import { orpc } from "@/utils/orpc";
 
-type Reached = ReturnType<typeof useReachedLimits>[number];
+import { RemoveItem } from "./put-off";
 
 /**
  * The limits on work that hold routines and tasks back now, one card each: which work used most,
  * when it goes on by itself, and the press that lets it go on today.
  */
-export function ReachedLimits({ limits }: { limits: readonly Reached[] }) {
+export function ReachedLimits({ limits }: { limits: readonly ReachedLimit[] }) {
   if (limits.length === 0) return null;
   return (
     <ul id="for-you-limits" className="flex flex-col gap-3">
@@ -28,8 +29,12 @@ export function ReachedLimits({ limits }: { limits: readonly Reached[] }) {
   );
 }
 
-function ReachedCard({ limit }: { limit: Reached }) {
-  const { t } = useTranslation();
+/** A removed limit, named by whose it is. */
+export function LimitTitle({ limit }: { limit: ReachedLimit }) {
+  return useLimitWords(limit).title;
+}
+
+function useLimitWords(limit: ReachedLimit) {
   const botName = useBotNames();
   // The budget names the lead of every team; only a team's limit has to ask for it.
   const budget = useQuery({
@@ -39,10 +44,12 @@ function ReachedCard({ limit }: { limit: Reached }) {
   });
   const teamName = (lead: string) =>
     budget.data?.teams.find((team) => team.lead === lead)?.name ?? "";
-  const { title, lines, allowLabel, allowing, allow, opens } = useReachedLimit(limit, {
-    botName,
-    teamName,
-  });
+  return useReachedLimit(limit, { botName, teamName });
+}
+
+function ReachedCard({ limit }: { limit: ReachedLimit }) {
+  const { t } = useTranslation();
+  const { title, lines, allowLabel, allowing, allow, opens } = useLimitWords(limit);
   const look = buttonVariants({ size: "sm" });
   return (
     <Notice tone="warning" icon={<CircleAlert />} data-limit={limit.of}>
@@ -84,6 +91,7 @@ function ReachedCard({ limit }: { limit: Reached }) {
         <Link to="/company/budget" className={look}>
           {t("company.budget.limits.card.change")}
         </Link>
+        <RemoveItem size="sm" standing={limitStanding(limit)} />
       </div>
     </Notice>
   );

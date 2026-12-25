@@ -42,6 +42,12 @@ export function useRepairs(): { repairs: Repair[]; unread: boolean; reread: () =
   };
 }
 
+/** What is wrong, in one line, for a repair that is not made yet. */
+export function useRepairTitle(repair: Repair): string {
+  const { t } = useTranslation();
+  return repairTitle(repair, (key, values) => t(key, values ?? {}));
+}
+
 /** One repair in words, with its check, its sign-in and the end of its offer. */
 export function useRepair(
   repair: Repair,

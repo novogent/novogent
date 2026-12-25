@@ -2,7 +2,9 @@ import type { Ask } from "@novogent/api/schemas/chat";
 import type { DecisionView } from "@novogent/api/schemas/company";
 import type { BlockedCard } from "@novogent/api/schemas/hub";
 import type { AccessRequest } from "@novogent/api/schemas/messaging";
+import type { WorkPlea } from "@novogent/api/schemas/pleas";
 import { awayUntil, type PutOff } from "@novogent/api/schemas/put-off";
+import type { Repair } from "@novogent/api/schemas/repairs";
 
 import { waitingCards, type RosterRow } from "../roster.ts";
 
@@ -48,6 +50,37 @@ export const requestStanding = (
 ): Standing => ({
   key: `request:${request.botId}:${request.platform}:${request.requestId}`,
   mark: "",
+  deadline: null,
+});
+
+/** Repaired, it is a new card: it offers to run what failed. */
+export const repairStanding = ({
+  id,
+  cause,
+  since,
+  fixed,
+}: Pick<Repair, "id" | "cause" | "since" | "fixed">): Standing => ({
+  key: `repair:${id}`,
+  mark: fixed ? "fixed" : `${cause}:${since}`,
+  deadline: null,
+});
+
+/** One more person who asks is something new to answer. */
+export const pleaStanding = ({ botId, since, people }: WorkPlea): Standing => ({
+  key: `plea:${botId ?? "company"}`,
+  mark: `${since}:${people.length}`,
+  deadline: null,
+});
+
+/** A limit reached again, in its next day, week or month, is a new card. */
+export const limitStanding = (limit: {
+  of: string;
+  botId: string | null;
+  team: string | null;
+  reachedAt: number | null;
+}): Standing => ({
+  key: `limit:${limit.of}:${limit.botId ?? limit.team ?? "company"}`,
+  mark: String(limit.reachedAt ?? ""),
   deadline: null,
 });
 

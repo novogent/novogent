@@ -1,6 +1,13 @@
 import type { DecisionView } from "@novogent/api/schemas/company";
 import type { BlockedCard } from "@novogent/api/schemas/hub";
-import type { Away, ShownRequest } from "@novogent/core";
+import {
+  limitStanding,
+  pleaStanding,
+  repairStanding,
+  type Away,
+  type ShownRequest,
+  type Standing,
+} from "@novogent/core";
 import {
   answeredKey,
   ASK_KINDS,
@@ -25,7 +32,7 @@ import { FilterPills } from "@novogent/ui/components/filter-pills";
 import { cn } from "@novogent/ui/lib/utils";
 import { Link, Navigate } from "@tanstack/react-router";
 import { ChevronRight, CircleAlert, KanbanSquare } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 
 import { RequestCard, useRequestAnswer } from "@/components/access/request-card";
 import { useBotOf } from "@/components/connections/bot-subpage";
@@ -62,15 +69,15 @@ import { AskLink } from "@/components/colleagues/ask-link";
 
 import { BringBack, ItemLater, PutOffList } from "./put-off";
 import { DueReminders, RemindersAhead } from "./reminders";
-import { ReachedLimits } from "./reached-limits";
-import { Repairs } from "./repairs";
+import { LimitTitle, ReachedLimits } from "./reached-limits";
+import { Repairs, RepairTitle } from "./repairs";
 import { Repeats } from "./repeats";
 import { RoutineOffers } from "./routine-offers";
 import { SendSuggestions } from "./send-trust";
 import { SharedLessons } from "./shared-lessons";
 import { UnsentMessages } from "./unsent-messages";
 import { useWaitItems } from "./use-for-you";
-import { MissedWork, WorkPleas } from "./work-pleas";
+import { MissedWork, PleaTitle, WorkPleas } from "./work-pleas";
 
 type Filter = "all" | AskKind;
 
@@ -87,7 +94,8 @@ type Opened = Waits | { type: "decision"; key: string; id: string; view?: Decisi
  * What an owner has to put right before work goes on stands over the list, then what colleagues ask
  * of the person, the messages they asked to be reminded of and those that could not go at their
  * time; reminders still to come fold under it.
- * Later puts an open item off for this person alone, and what they put off folds under the list.
+ * Later puts an open item off for this person alone and Remove takes it off their list, as it does a
+ * repair, a reached limit or a stopped Bot over the list; both fold under the list.
  * What Novogent proposes and nobody waits on (sending without asking, a routine) stands under it,
  * after what people let their colleagues know, which an owner can take back.
  * A warning follows while the company's spending nears its budget; when nothing waits, neither in
@@ -117,6 +125,7 @@ export function ForYouScreen({ open }: { open?: string }) {
     unsent,
     asked,
     stands,
+    removed,
   } = waiting;
   const { repairsUnread, rereadRepairs } = waiting;
   const [filter, setFilter] = useState<Filter>("all");
@@ -218,7 +227,7 @@ export function ForYouScreen({ open }: { open?: string }) {
           <div className="grid grid-cols-[minmax(16rem,2fr)_minmax(0,3fr)] items-start gap-4 min-[1240px]:grid-cols-[25.25rem_minmax(0,1fr)]">
             <div className="flex min-w-0 flex-col gap-3">
               <WideList items={listed} answered={answered} current={target?.key} stands={stands} />
-              <PutOffItems later={later} />
+              <PutOffItems later={later} removed={removed} />
               <RemindersAhead reminders={reminders.ahead} />
               <BudgetWarning />
             </div>
@@ -242,7 +251,7 @@ export function ForYouScreen({ open }: { open?: string }) {
         ) : (
           <PhoneList items={items} answered={answered} stands={stands} />
         )}
-        {nothing || !wide ? <PutOffItems later={later} /> : null}
+        {nothing || !wide ? <PutOffItems later={later} removed={removed} /> : null}
         {nothing || !wide ? <RemindersAhead reminders={reminders.ahead} /> : null}
         {nothing || !wide ? <BudgetWarning /> : null}
         <SharedLessons waiting={shares.waiting} fresh={shares.fresh} />
@@ -254,19 +263,47 @@ export function ForYouScreen({ open }: { open?: string }) {
   );
 }
 
-/** What the person put off, each opening as it does in the list. */
-function PutOffItems({ later }: { later: Away<Waits>[] }) {
+/**
+ * What the person put off, each opening as it does in the list, and what they removed of the cards
+ * over the list.
+ */
+function PutOffItems({
+  later,
+  removed,
+}: {
+  later: Away<Waits>[];
+  removed: ReturnType<typeof useWaitItems>["removed"];
+}) {
   const words = useWaitWords(useDecisionWords(), useMessagingWords().person);
+  const card = (standing: Standing, until: number, title: ReactNode) => ({
+    key: standing.key,
+    until,
+    item: { standing, title },
+  });
   return (
-    <PutOffList items={later.map(({ item, until }) => ({ key: item.key, item, until }))}>
-      {(item) => ({
-        title: (
-          <Link to="/waiting" search={{ open: item.key }} className="hover:underline">
-            {words(item).title}
-          </Link>
+    <PutOffList
+      items={[
+        ...later.map(({ item, until }) =>
+          card(
+            standingOf(item),
+            until,
+            <Link to="/waiting" search={{ open: item.key }} className="hover:underline">
+              {words(item).title}
+            </Link>,
+          ),
         ),
-        back: <BringBack standing={standingOf(item)} />,
-      })}
+        ...removed.repairs.map(({ item, until }) =>
+          card(repairStanding(item), until, <RepairTitle repair={item} />),
+        ),
+        ...removed.pleas.map(({ item, until }) =>
+          card(pleaStanding(item), until, <PleaTitle plea={item} />),
+        ),
+        ...removed.limits.map(({ item, until }) =>
+          card(limitStanding(item), until, <LimitTitle limit={item} />),
+        ),
+      ]}
+    >
+      {({ title, standing }) => ({ title, back: <BringBack standing={standing} /> })}
     </PutOffList>
   );
 }

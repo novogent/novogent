@@ -179,7 +179,7 @@ export function useStartsLimit(limits: WorkLimits) {
   };
 }
 
-type ReachedLimit = WorkLimitStanding & {
+export type ReachedLimit = WorkLimitStanding & {
   of: "starts" | LimitPeriod;
   botId: string | null;
   team: string | null;

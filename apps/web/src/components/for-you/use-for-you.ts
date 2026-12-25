@@ -1,8 +1,10 @@
+import { limitStanding, pleaStanding, repairStanding } from "@novogent/core";
 import {
   useAskedOfMe,
   useLaterMessages,
   useMissedRoutines,
   useNewShares,
+  usePutOffs,
   useReachedLimits,
   useReminders,
   useRepairs,
@@ -20,13 +22,15 @@ import { useShell } from "@/components/shell/shell-context";
 /**
  * Adds what an owner has to repair, the person's due reminders, their messages that could not go,
  * what colleagues ask of them and what people shared to what waits; a repair that works again only
- * offers to run things.
+ * offers to run things. What the person took off their list of these is in `removed` instead.
  */
 function useWithOwn<T extends { count: number }>(waiting: T) {
-  const { repairs, unread: repairsUnread, reread: rereadRepairs } = useRepairs();
+  const { split } = usePutOffs();
+  const { repairs: found, unread: repairsUnread, reread: rereadRepairs } = useRepairs();
+  const { here: repairs, away: repairsAway } = split(found, repairStanding);
   const open = repairs.filter((repair) => !repair.fixed).length;
-  const limits = useReachedLimits();
-  const pleas = useWorkPleas();
+  const { here: limits, away: limitsAway } = split(useReachedLimits(), limitStanding);
+  const { here: pleas, away: pleasAway } = split(useWorkPleas(), pleaStanding);
   const missed = useMissedRoutines();
   const repeats = useRepeats();
   const { suggestions } = useSendTrust();
@@ -64,6 +68,7 @@ function useWithOwn<T extends { count: number }>(waiting: T) {
     reminders,
     unsent,
     asked,
+    removed: { repairs: repairsAway, limits: limitsAway, pleas: pleasAway },
     count: waiting.count + own,
   };
 }

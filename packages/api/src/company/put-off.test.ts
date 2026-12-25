@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { user } from "@novogent/db/schema/auth";
 import { createTestDatabase } from "@novogent/db/testing";
 
-import { awayUntil, putOffItemSchema, returnsAt } from "../schemas/put-off";
+import { awayUntil, putOffItemSchema, REMOVED_UNTIL, returnsAt } from "../schemas/put-off";
 import { PutOffDesk, PutOffTimeRefused } from "./put-off";
 
 // What a person puts off for themselves: whose list changes, and what brings an item back.
@@ -39,6 +39,9 @@ test("one person's put-off leaves everybody else's list alone, and a time out of
   assert.deepEqual(await desk.list("user-1"), []);
   assert.deepEqual(heard, ["user-1", "user-1", "user-1"]);
   assert.equal(putOffItemSchema.safeParse("raised:c1").success, false);
+
+  const gone = await desk.set("user-1", { item, until: REMOVED_UNTIL, mark: "" });
+  assert.deepEqual(await desk.list("user-1"), [gone], "removed for good keeps its record");
 });
 
 test("an item is back at its time, a day before its deadline, or once it asks something new", () => {
@@ -49,6 +52,9 @@ test("an item is back at its time, a day before its deadline, or once it asks so
   assert.equal(awayUntil(off, same, 5 * DAY), null);
   assert.equal(awayUntil(off, { ...same, mark: "failed:9" }, DAY), null);
   assert.equal(awayUntil(undefined, same, DAY), null);
+  const removed = { ...off, until: REMOVED_UNTIL };
+  assert.equal(awayUntil(removed, { ...same, deadline: 3 * DAY }, 90 * DAY), REMOVED_UNTIL);
+  assert.equal(awayUntil(removed, { ...same, mark: "failed:9" }, DAY), null, "it asks anew");
   assert.equal(returnsAt(off, 3 * DAY), 2 * DAY);
   assert.equal(returnsAt(off, 6 * HOUR), 6 * HOUR, "put off within the last day");
   assert.equal(returnsAt({ until: 9 * DAY, since: 8 * DAY }, 3 * DAY), 9 * DAY, "already overdue");

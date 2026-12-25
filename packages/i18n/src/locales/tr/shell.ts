@@ -41,6 +41,11 @@ export const shell: Catalog["shell"] = {
       until: "Dönüşü {{when}}",
       back: "Şimdi geri getir",
       returned: "Ertelemiştin",
+      remove: "Kaldır",
+      removed: "Listenden kaldırıldı. Hâlâ bekliyor, bir şey değişirse geri gelir.",
+      removedCount_one: "{{count}} kaldırılan",
+      removedCount_other: "{{count}} kaldırılan",
+      removedLine: "Bunu listenden kaldırdın",
     },
     answered: {
       title: "Bugün cevapladıkların",

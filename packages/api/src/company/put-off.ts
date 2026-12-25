@@ -1,13 +1,15 @@
 import type { Database } from "@novogent/db";
 import { putOff } from "@novogent/db/schema/put-off";
-import { and, eq, like, lt, not } from "drizzle-orm";
+import { and, eq, like, lt, not, or } from "drizzle-orm";
 
-import { PUT_OFF_MAX_MS, type PutOff } from "../schemas/put-off";
+import { PUT_OFF_MAX_MS, REMOVED_UNTIL, type PutOff } from "../schemas/put-off";
 
 /** A card a Bot raised, as `put_off` names it; `CardDesk` alone reads and writes these. */
 export const RAISED = "raised:";
 /** Records are let go once they can no longer say anything about an open item. */
 const KEPT_MS = 100 * 86_400_000;
+/** What was removed has no time to pass, so its age decides. */
+const REMOVED_KEPT_MS = 400 * 86_400_000;
 
 /** A time in the past or more than a month on. */
 export class PutOffTimeRefused extends Error {}
@@ -24,7 +26,18 @@ export async function dropOldPutOffs(
 ): Promise<void> {
   await db
     .delete(putOff)
-    .where(and(eq(putOff.userId, userId), lt(putOff.until, new Date(now - KEPT_MS))));
+    .where(
+      and(
+        eq(putOff.userId, userId),
+        or(
+          lt(putOff.until, new Date(now - KEPT_MS)),
+          and(
+            eq(putOff.until, new Date(REMOVED_UNTIL)),
+            lt(putOff.since, new Date(now - REMOVED_KEPT_MS)),
+          ),
+        ),
+      ),
+    );
 }
 
 /**
@@ -63,7 +76,7 @@ export class PutOffDesk {
     { item, until, mark }: Pick<PutOff, "item" | "until" | "mark">,
   ): Promise<PutOff> {
     const now = this.now();
-    requirePutOffTime(until, now);
+    if (until !== REMOVED_UNTIL) requirePutOffTime(until, now);
     const values = { until: new Date(until), mark, since: new Date(now), toldAt: null };
     await this.db.transaction(async (tx) => {
       await dropOldPutOffs(tx, userId, now);

@@ -537,8 +537,8 @@ export const ACTION_LINES: {
     about: "What a person put off for themselves; only their own devices reach it.",
     actions: {
       list: "List what the person put off.",
-      set: "Put off something that waits for the person.",
-      remove: "Bring back something the person put off.",
+      set: "Put off something that waits for the person, or take it off their list.",
+      remove: "Bring back something the person put off or took off their list.",
     },
   },
   reminders: {

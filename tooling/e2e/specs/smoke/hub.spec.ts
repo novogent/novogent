@@ -236,6 +236,12 @@ test("what waits is answered in place in a phone's Hub, and a card a Bot blocked
   await expect(page.locator("[data-put-off]")).toBeVisible();
   await under.locator('[data-action="bring-back"]').click();
   await expect(row).toBeVisible({ timeout: 30_000 });
+  // Remove takes it off this person's list with no time to come back, until they say so.
+  await under.locator('[data-action="remove-item"]').click();
+  await expect(row).toHaveCount(0, { timeout: 30_000 });
+  await expect(page.locator('[data-put-off] [data-removed="true"]')).toHaveCount(1);
+  await under.locator('[data-action="bring-back"]').click();
+  await expect(row).toBeVisible({ timeout: 30_000 });
   // A picture goes with the words, and the answer names its path in the working folder.
   const answer = `The blue one ${tag}`;
   await opened.locator('textarea[name="card-answer"]').fill(answer);

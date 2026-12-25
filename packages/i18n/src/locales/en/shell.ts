@@ -39,6 +39,11 @@ export const shell = {
       until: "Back {{when}}",
       back: "Bring back now",
       returned: "You put this off",
+      remove: "Remove",
+      removed: "Removed from your list. It still waits, and comes back if something changes.",
+      removedCount_one: "{{count}} removed",
+      removedCount_other: "{{count}} removed",
+      removedLine: "You removed this from your list",
     },
     answered: {
       title: "Answered today",

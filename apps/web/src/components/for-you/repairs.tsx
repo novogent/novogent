@@ -1,6 +1,7 @@
 import { serviceIdSchema } from "@novogent/api/schemas/accounts";
 import type { Repair } from "@novogent/api/schemas/repairs";
-import { useRepair, useRunAgain } from "@novogent/core/queries";
+import { repairStanding } from "@novogent/core";
+import { useRepair, useRepairTitle, useRunAgain } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { Link } from "@tanstack/react-router";
@@ -8,6 +9,8 @@ import { CircleAlert, CircleCheck } from "lucide-react";
 
 import { openSignInWindow } from "@/components/connections/sign-in-window";
 import { Notice } from "@/components/states";
+
+import { RemoveItem } from "./put-off";
 
 /**
  * What only an owner can put right before work goes on, one card for each account or connection
@@ -25,6 +28,11 @@ export function Repairs({ repairs }: { repairs: readonly Repair[] }) {
       ))}
     </ul>
   );
+}
+
+/** A removed repair, named by what is wrong. */
+export function RepairTitle({ repair }: { repair: Repair }) {
+  return useRepairTitle(repair);
 }
 
 function RepairCard({ repair }: { repair: Repair }) {
@@ -97,6 +105,7 @@ function RepairCard({ repair }: { repair: Repair }) {
                 {t("shell.forYou.repair.checkAgain")}
               </Button>
             )}
+            <RemoveItem size="sm" standing={repairStanding(repair)} />
           </>
         )}
       </div>
