@@ -61,6 +61,8 @@ export const repair = sqliteTable("repair", {
     .default(sql`'[]'`)
     .notNull(),
   since: integer("since", { mode: "timestamp_ms" }).default(now).notNull(),
+  /** When a sign-in that still works will end, where its service says so. */
+  endsAt: integer("ends_at", { mode: "timestamp_ms" }),
   /** When people were last told, and how many times. */
   askedAt: integer("asked_at", { mode: "timestamp_ms" }),
   asked: integer("asked").default(0).notNull(),
