@@ -9,6 +9,7 @@ import {
   viewerOf,
 } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
+import { Button } from "@novogent/ui/components/button";
 import { Segmented } from "@novogent/ui/components/segmented";
 import { cn } from "@novogent/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -18,6 +19,8 @@ import {
   lazy,
   Suspense,
   useCallback,
+  useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -26,6 +29,17 @@ import {
 
 import { CodeBlock, Markdown } from "@/components/chat/markdown";
 import { Lightbox } from "@/components/lightbox";
+import {
+  CommentButton,
+  CornerPins,
+  MarkingContext,
+  useFileMarks,
+  type FileMarks,
+  type MarkableFile,
+} from "@/components/marks/marking";
+import { usePictureMarks } from "@/components/marks/picture";
+import { TimeMarks } from "@/components/marks/time";
+import { MarkedText } from "@/components/marks/words";
 import { PageFrame } from "@/components/page-frame";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
 import { useFrameTheme } from "@/lib/page-frame";
@@ -58,6 +72,8 @@ export interface FileSource {
   src: string | null;
   /** What it offers when it cannot show here: a download, and other apps to open it in. */
   elsewhere: ReactNode;
+  /** The file as a comment on it names it; none for one a Bot could not find by that name. */
+  mark?: MarkableFile;
 }
 
 /** A working-folder file as a reader's source; `at` (its last change) reads it again once it changed. */
@@ -75,17 +91,47 @@ function folderSource(file: ListedFile): FileSource {
         <OpenButtons file={file} />
       </>
     ),
+    mark: {
+      file: { kind: "folder", path: file.path },
+      name: nameOf(file.path),
+      at: file.at,
+      size: file.size,
+    },
   };
 }
 
 /** What a file offers when it cannot show here: download it, or open it in another app. */
-function ElsewhereNotice({ source, children }: { source: FileSource; children: ReactNode }) {
+function ElsewhereNotice({
+  source,
+  marks = null,
+  children,
+}: {
+  source: FileSource;
+  /** The comments on a file that cannot be drawn, which are on the whole of it. */
+  marks?: FileMarks | null;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation();
   return (
-    <EmptyState
-      action={<div className="flex flex-wrap justify-center gap-2">{source.elsewhere}</div>}
-    >
-      {children}
-    </EmptyState>
+    <div className="relative">
+      <EmptyState
+        action={
+          <div className="flex flex-wrap justify-center gap-2">
+            {source.elsewhere}
+            {marks ? (
+              <CommentButton
+                marks={marks}
+                hint={t("files.marks.fileHint")}
+                onPress={() => marks.add("", { kind: "file" })}
+              />
+            ) : null}
+          </div>
+        }
+      >
+        {children}
+      </EmptyState>
+      {marks ? <CornerPins marks={marks} list={marks.marks} /> : null}
+    </div>
   );
 }
 
@@ -121,15 +167,24 @@ function useSrc(source: FileSource): { src: string | null; failed: boolean } {
   return { src: source.src ?? url, failed: blob.isError };
 }
 
-function ImageView({ src, name, onError }: { src: string; name: string; onError: () => void }) {
+interface PictureProps {
+  src: string;
+  name: string;
+  marks: FileMarks | null;
+  onError: () => void;
+}
+
+function ImageView({ src, name, marks, onError }: PictureProps) {
   const { t } = useTranslation();
   const [actual, setActual] = useState(false);
   const [full, setFull] = useState(false);
+  const here = usePictureMarks(marks, name);
+  const large = usePictureMarks(marks, name);
   return (
     <div className="flex flex-col gap-2">
       <div
         className={cn(
-          "overflow-auto rounded-xl bg-fill-1 p-2",
+          "relative overflow-auto rounded-xl bg-fill-1 p-2",
           actual ? "max-h-[75dvh]" : "grid place-items-center",
         )}
       >
@@ -143,8 +198,10 @@ function ImageView({ src, name, onError }: { src: string; name: string; onError:
             actual ? "max-w-none" : "max-h-[75dvh] max-w-full object-contain",
           )}
         />
+        {here.overlay}
       </div>
       <div className="flex flex-wrap justify-end gap-2">
+        {here.button}
         <ActionPill
           data-action="zoom"
           aria-pressed={actual}
@@ -159,13 +216,14 @@ function ImageView({ src, name, onError }: { src: string; name: string; onError:
           onClick={() => setFull(true)}
         />
       </div>
-      <Lightbox open={full} onClose={() => setFull(false)} title={name}>
+      <Lightbox open={full} onClose={() => setFull(false)} title={name} actions={large.button}>
         <img
           src={src}
           alt={name}
           data-lightbox-image
           className="max-h-full max-w-full object-contain"
         />
+        {large.overlay}
       </Lightbox>
     </div>
   );
@@ -175,9 +233,9 @@ function ImageView({ src, name, onError }: { src: string; name: string; onError:
  * A drawing (.svg) as a picture: in an image nothing of it runs and nothing loads. A data address,
  * because an object URL opened in a tab of its own would run the drawing's script as Novogent.
  */
-function SvgView({ text, name, onError }: { text: string; name: string; onError: () => void }) {
+function SvgView({ text, ...props }: Omit<PictureProps, "src"> & { text: string }) {
   const src = useMemo(() => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(text)}`, [text]);
-  return <ImageView src={src} name={name} onError={onError} />;
+  return <ImageView src={src} {...props} />;
 }
 
 /**
@@ -185,7 +243,17 @@ function SvgView({ text, name, onError }: { text: string; name: string; onError:
  * it names put in and its styles compiled, or its code. A page that cannot be read that way is
  * drawn as written.
  */
-function HtmlView({ source, text, name }: { source: FileSource; text: string; name: string }) {
+function HtmlView({
+  source,
+  text,
+  name,
+  marks,
+}: {
+  source: FileSource;
+  text: string;
+  name: string;
+  marks: FileMarks | null;
+}) {
   const { t } = useTranslation();
   const box = useRef<HTMLDivElement>(null);
   const theme = useFrameTheme(box);
@@ -202,9 +270,14 @@ function HtmlView({ source, text, name }: { source: FileSource; text: string; na
     page && { page: page.text, css: page.css, theme, title: name, surface: "page" as const };
   const [shown, setShown] = useState<"page" | "code">("page");
   const [full, setFull] = useState(false);
+  const asked = marks?.shown ?? null;
+  // Words were marked in the page's code, so that is where they are shown.
+  useEffect(() => {
+    if (asked?.mark.place.kind === "words") setShown("code");
+  }, [asked]);
   return (
     <div ref={box} className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Segmented
           look="view"
           legend={t("files.view.showAs")}
@@ -215,6 +288,14 @@ function HtmlView({ source, text, name }: { source: FileSource; text: string; na
           ]}
           onChange={setShown}
         />
+        <span className="flex-1" />
+        {marks && shown === "page" ? (
+          <CommentButton
+            marks={marks}
+            hint={t("files.marks.fileHint")}
+            onPress={() => marks.add("", { kind: "file" })}
+          />
+        ) : null}
         {shown === "page" && drawn ? (
           <ActionPill
             data-action="full-screen"
@@ -225,13 +306,18 @@ function HtmlView({ source, text, name }: { source: FileSource; text: string; na
         ) : null}
       </div>
       {shown === "code" ? (
-        <CodeBlock lang="html" code={text} />
+        <MarkedText marks={marks} content="pre code" own={text}>
+          <CodeBlock lang="html" code={text} />
+        </MarkedText>
       ) : drawn ? (
-        <PageFrame
-          {...drawn}
-          marker={{ "data-html": true }}
-          className="h-[min(75dvh,900px)] w-full rounded-xl border-0 bg-transparent ring-[0.5px] ring-line"
-        />
+        <div className="relative">
+          <PageFrame
+            {...drawn}
+            marker={{ "data-html": true }}
+            className="h-[min(75dvh,900px)] w-full rounded-xl border-0 bg-transparent ring-[0.5px] ring-line"
+          />
+          {marks ? <CornerPins marks={marks} list={marks.marks} /> : null}
+        </div>
       ) : (
         <div
           role="status"
@@ -288,10 +374,12 @@ function MarkdownFile({ text }: { text: string }) {
 function TextReader({
   source,
   viewer,
+  marks,
   onBroken,
 }: {
   source: FileSource;
   viewer: FileViewer;
+  marks: FileMarks | null;
   onBroken: () => void;
 }) {
   const { t } = useTranslation();
@@ -309,28 +397,39 @@ function TextReader({
   if (viewer === "csv")
     return (
       <Suspense fallback={<ListSkeleton label={t("common.loading")} rows={6} />}>
-        <CsvReader text={text.data} name={name} />
+        <CsvReader text={text.data} name={name} marks={marks} />
       </Suspense>
     );
-  if (viewer === "markdown") return <MarkdownFile text={text.data} />;
-  if (viewer === "svg") return <SvgView text={text.data} name={name} onError={onBroken} />;
-  if (viewer === "html") return <HtmlView source={source} text={text.data} name={name} />;
+  if (viewer === "markdown")
+    return (
+      <MarkedText marks={marks} own={null}>
+        <MarkdownFile text={text.data} />
+      </MarkedText>
+    );
+  if (viewer === "svg")
+    return <SvgView text={text.data} name={name} marks={marks} onError={onBroken} />;
+  if (viewer === "html")
+    return <HtmlView source={source} text={text.data} name={name} marks={marks} />;
   if (viewer === "json" || viewer === "code")
     return (
-      <div data-code>
-        <CodeBlock
-          lang={codeLanguage(name)}
-          code={viewer === "json" ? prettyJson(text.data) : text.data}
-        />
-      </div>
+      <MarkedText marks={marks} content="pre code" own={text.data}>
+        <div data-code>
+          <CodeBlock
+            lang={codeLanguage(name)}
+            code={viewer === "json" ? prettyJson(text.data) : text.data}
+          />
+        </div>
+      </MarkedText>
     );
   return (
-    <pre
-      data-text
-      className="overflow-x-auto rounded-xl bg-fill-1 px-4 py-3 font-mono text-footnote whitespace-pre-wrap break-words"
-    >
-      {text.data}
-    </pre>
+    <MarkedText marks={marks} own={text.data}>
+      <pre
+        data-text
+        className="overflow-x-auto rounded-xl bg-fill-1 px-4 py-3 font-mono text-footnote whitespace-pre-wrap break-words"
+      >
+        {text.data}
+      </pre>
+    </MarkedText>
   );
 }
 
@@ -338,10 +437,12 @@ function TextReader({
 function BytesReader({
   source,
   viewer,
+  marks,
   onBroken,
 }: {
   source: FileSource;
   viewer: "pdf" | "xlsx" | "docx";
+  marks: FileMarks | null;
   onBroken: () => void;
 }) {
   const { t } = useTranslation();
@@ -353,11 +454,11 @@ function BytesReader({
   return (
     <Suspense fallback={<ListSkeleton label={t("common.loading")} rows={6} />}>
       {viewer === "pdf" ? (
-        <PdfReader bytes={bytes.data} onError={onBroken} />
+        <PdfReader bytes={bytes.data} marks={marks} onError={onBroken} />
       ) : viewer === "xlsx" ? (
-        <XlsxReader bytes={bytes.data} name={name} onError={onBroken} />
+        <XlsxReader bytes={bytes.data} name={name} marks={marks} onError={onBroken} />
       ) : (
-        <DocxReader bytes={bytes.data} name={name} onError={onBroken} />
+        <DocxReader bytes={bytes.data} name={name} marks={marks} onError={onBroken} />
       )}
     </Suspense>
   );
@@ -367,23 +468,29 @@ function BytesReader({
 function MediaReader({
   source,
   viewer,
+  marks,
   onBroken,
 }: {
   source: FileSource;
   viewer: "image" | "audio" | "video";
+  marks: FileMarks | null;
   onBroken: () => void;
 }) {
   const { t } = useTranslation();
+  const audio = useRef<HTMLAudioElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
   const { src, failed } = useSrc(source);
   const name = source.name;
   if (failed) return <ElsewhereNotice source={source}>{t("files.view.loadError")}</ElsewhereNotice>;
   if (!src) return <ListSkeleton label={t("common.loading")} rows={4} />;
-  if (viewer === "image") return <ImageView src={src} name={name} onError={onBroken} />;
+  if (viewer === "image")
+    return <ImageView src={src} name={name} marks={marks} onError={onBroken} />;
   if (viewer === "audio")
     return (
       <div className="rounded-xl bg-fill-1 p-4">
         {/* oxlint-disable-next-line jsx-a11y/media-has-caption -- a file of the folder, not a page's media; none has captions */}
         <audio
+          ref={audio}
           controls
           src={src}
           data-audio
@@ -391,19 +498,24 @@ function MediaReader({
           onError={onBroken}
           className="w-full"
         />
+        {marks ? <TimeMarks media={audio} marks={marks} /> : null}
       </div>
     );
   return (
-    <div className="card overflow-hidden">
-      {/* oxlint-disable-next-line jsx-a11y/media-has-caption -- a file of the folder, not a page's media; none has captions */}
-      <video
-        controls
-        src={src}
-        data-video
-        aria-label={name}
-        onError={onBroken}
-        className="max-h-[75dvh] w-full"
-      />
+    <div>
+      <div className="card overflow-hidden">
+        {/* oxlint-disable-next-line jsx-a11y/media-has-caption -- a file of the folder, not a page's media; none has captions */}
+        <video
+          ref={video}
+          controls
+          src={src}
+          data-video
+          aria-label={name}
+          onError={onBroken}
+          className="max-h-[75dvh] w-full"
+        />
+      </div>
+      {marks ? <TimeMarks media={video} marks={marks} /> : null}
     </div>
   );
 }
@@ -414,27 +526,67 @@ export function FileContent({ source }: { source: FileSource }) {
   const [broken, setBroken] = useState(false);
   const onBroken = useCallback(() => setBroken(true), []);
   const viewer = viewerOf(source.name);
-  if (viewer === "other")
-    return <ElsewhereNotice source={source}>{t("files.view.noPreview")}</ElsewhereNotice>;
-  if ((source.size ?? 0) > VIEW_LIMIT[viewer])
-    return <ElsewhereNotice source={source}>{t("files.view.tooLarge")}</ElsewhereNotice>;
-  if (broken) return <ElsewhereNotice source={source}>{t("files.view.loadError")}</ElsewhereNotice>;
+  const marks = useFileMarks(source.mark ?? null);
+  const elsewhere = (why: string) => (
+    <ElsewhereNotice source={source} marks={marks}>
+      {why}
+    </ElsewhereNotice>
+  );
+  if (viewer === "other") return elsewhere(t("files.view.noPreview"));
+  if ((source.size ?? 0) > VIEW_LIMIT[viewer]) return elsewhere(t("files.view.tooLarge"));
+  if (broken) return elsewhere(t("files.view.loadError"));
   if (viewer === "image" || viewer === "audio" || viewer === "video")
-    return <MediaReader source={source} viewer={viewer} onBroken={onBroken} />;
+    return <MediaReader source={source} viewer={viewer} marks={marks} onBroken={onBroken} />;
   // A document's words can be copied; the box adds nothing to the layout.
   return (
     <div className="contents select-text">
       {viewer === "pdf" || viewer === "xlsx" || viewer === "docx" ? (
-        <BytesReader source={source} viewer={viewer} onBroken={onBroken} />
+        <BytesReader source={source} viewer={viewer} marks={marks} onBroken={onBroken} />
       ) : (
-        <TextReader source={source} viewer={viewer} onBroken={onBroken} />
+        <TextReader source={source} viewer={viewer} marks={marks} onBroken={onBroken} />
       )}
     </div>
   );
 }
 
-/** A working-folder file shown by its kind, or the ways to open it elsewhere when it cannot be. */
+/**
+ * A working-folder file shown by its kind, or the ways to open it elsewhere when it cannot be. The
+ * version a person is commenting on stays when the file changes, until they ask for the newer one.
+ */
 export function Reader({ file }: { file: ListedFile }) {
-  const source = useMemo(() => folderSource(file), [file]);
-  return <FileContent source={source} />;
+  const { t } = useTranslation();
+  const [held, setHeld] = useState(file);
+  const quotes = useContext(MarkingContext)?.quotes;
+  const versions = (quotes ?? []).flatMap(({ mark }) =>
+    mark?.file.kind === "folder" && mark.file.path === file.path ? [mark.version.at] : [],
+  );
+  const kept = versions.includes(held.at);
+  useEffect(() => {
+    if (!kept) setHeld(file);
+  }, [kept, file]);
+  const shown = kept ? held : file;
+  const source = useMemo(() => folderSource(shown), [shown]);
+  const newer = shown.at !== file.at;
+  const older = versions.some((at) => at !== null && at !== shown.at);
+  return (
+    <>
+      {newer || older ? (
+        <div
+          role="status"
+          data-mark-version={newer ? "newer" : "older"}
+          className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-fill-1 px-4 py-2.5 text-footnote text-ink-2"
+        >
+          <span className="min-w-0 flex-1 basis-48">
+            {newer ? t("files.marks.newer") : t("files.marks.older")}
+          </span>
+          {newer ? (
+            <Button size="sm" onClick={() => setHeld(file)}>
+              {t("files.marks.showNewer")}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+      <FileContent source={source} />
+    </>
+  );
 }

@@ -1,19 +1,28 @@
 import {
   cutQuote,
+  holdsWords,
   MAX_QUOTES,
   nthOf,
   placeQuote,
   QUOTE_NOTE_CHARS,
   type DraftQuote,
+  type FileMark,
+  type MarkPlace,
+  type MarkSending,
+  type SentMark,
+  type WordsAround,
 } from "@novogent/core";
+import { useMarkChanges, usePlaceText } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
 import { Popover, PopoverContent } from "@novogent/ui/components/popover";
 import { cn } from "@novogent/ui/lib/utils";
 import { ArrowUp, Check, MessageCircleQuestion, TextQuote, Trash2, X } from "lucide-react";
 import {
+  Fragment,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type KeyboardEvent,
@@ -24,6 +33,20 @@ import { createPortal } from "react-dom";
 import { toast } from "sonner";
 
 import { Sheet } from "@/components/bot-page/sheet";
+import type { Marking, ShownMark } from "@/components/marks/marking";
+import { randomId } from "@/lib/random-id";
+
+/** How long a comment's field waits for the pin of a file that is still opening. */
+const PIN_WAIT_MS = 1200;
+const asWritten = (text: string) => text;
+
+/** A place whose words around it left out what a quote leaves out. */
+function cleanPlace(place: MarkPlace, clean: (text: string) => string): MarkPlace {
+  const both = ({ before, after }: WordsAround) => ({ before: clean(before), after: clean(after) });
+  if (place.kind === "words") return { ...place, around: both(place.around) };
+  if (place.kind === "page" && place.around) return { ...place, around: both(place.around) };
+  return place;
+}
 
 /** Room between the selected words and the offer, and between the offer and the thread's edge. */
 const GAP_PX = 8;
@@ -119,11 +142,13 @@ export function useQuotes({
   onQuotes,
   wide,
   focus,
-  clean = (text) => text,
+  clean = asWritten,
   onAsk,
+  onFile,
   mic,
 }: {
-  thread: RefObject<HTMLElement | null>;
+  /** The replies words are quoted from; none on a page that only takes comments on files. */
+  thread?: RefObject<HTMLElement | null>;
   quotes: DraftQuote[];
   onQuotes: (change: (quotes: DraftQuote[]) => DraftQuote[]) => void;
   wide: boolean;
@@ -133,18 +158,76 @@ export function useQuotes({
   clean?: (text: string) => string;
   /** Asks about the words beside the running work; without it only quoting is offered. */
   onAsk?: (quote: DraftQuote, question: string) => void;
+  /** Opens a commented file, whose reader brings the comment's place into view. */
+  onFile?: (mark: FileMark) => void;
   /** A microphone that adds what it hears to a comment. */
   mic?: (onText: (text: string) => void) => ReactNode;
 }): {
   add: (text: string) => void;
   strip: ReactNode;
   surface: ReactNode;
+  /** What the open files' readers read the comments from and add them to. */
+  marking: Marking;
+  /** Shows the place of a comment that was sent. */
+  showSent: (mark: FileMark, sent: SentMark) => void;
 } {
   const { t } = useTranslation();
+  const placeText = usePlaceText();
+  const changes = useMarkChanges(quotes);
   const [open, setOpen] = useState<string | null>(null);
   const [asking, setAsking] = useState<{ quote: DraftQuote; at: DOMRect } | null>(null);
   const [pins, setPins] = useState<Pin[]>([]);
   const count = quotes.length;
+  const [shown, setShown] = useState<ShownMark | null>(null);
+  // The comment whose file is on its way: its field waits for the pin it stands beside, since the
+  // file may open over the whole window.
+  const [awaited, setAwaited] = useState<string | null>(null);
+  useEffect(() => {
+    if (awaited === null) return;
+    const timer = setTimeout(() => setAwaited(null), PIN_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [awaited]);
+  const show = useCallback(
+    (at: Omit<ShownMark, "turn">) => {
+      setShown((now) => ({ ...at, turn: (now?.turn ?? 0) + 1 }));
+      onFile?.(at.mark);
+    },
+    [onFile],
+  );
+  const showSent = useCallback(
+    (mark: FileMark, { number, words }: SentMark) =>
+      show({ id: `sent-${number}`, number, words: words ?? "", mark }),
+    [show],
+  );
+  const comment = useCallback(
+    (words: string, mark: FileMark): boolean => {
+      if (count >= MAX_QUOTES) {
+        toast.error(t("files.marks.tooMany", { count: MAX_QUOTES }));
+        return false;
+      }
+      const id = randomId();
+      const place = cleanPlace(mark.place, clean);
+      onQuotes((all) => [
+        ...all,
+        {
+          id,
+          text: cutQuote(clean(words)) || mark.name,
+          note: "",
+          from: null,
+          mark: { ...mark, place },
+        },
+      ]);
+      setAwaited(id);
+      setOpen(id);
+      return true;
+    },
+    [count, onQuotes, clean, t],
+  );
+  const placed = useCallback((id: string) => setAwaited((now) => (now === id ? null : now)), []);
+  const marking = useMemo<Marking>(
+    () => ({ quotes, shown, add: comment, open: setOpen, placed }),
+    [quotes, shown, comment, placed],
+  );
 
   const put = useCallback(
     (text: string, from: Place | null): string | null => {
@@ -152,7 +235,7 @@ export function useQuotes({
         toast.error(t("chat.quotes.tooMany", { count: MAX_QUOTES }));
         return null;
       }
-      const id = crypto.randomUUID();
+      const id = randomId();
       onQuotes((all) => [...all, { id, text: cutQuote(clean(text)), note: "", from }]);
       return id;
     },
@@ -168,6 +251,7 @@ export function useQuotes({
     (id: string) => {
       onQuotes((all) => all.filter((quote) => quote.id !== id));
       setOpen((now) => (now === id ? null : now));
+      setShown((now) => (now?.id === id ? null : now));
       focus();
     },
     [onQuotes, focus],
@@ -180,9 +264,9 @@ export function useQuotes({
     );
 
   useEffect(() => {
-    const root = thread.current;
-    if (!root || quotes.length === 0) {
-      setPins([]);
+    const root = thread?.current;
+    if (!root || !quotes.some((quote) => quote.from)) {
+      setPins((now) => (now.length ? [] : now));
       return;
     }
     let frame = 0;
@@ -224,10 +308,18 @@ export function useQuotes({
     };
   }, [thread, quotes]);
 
-  const opened = quotes.find((quote) => quote.id === open);
-  const boxOf = (id: string) =>
-    document.querySelector(`[data-quote-pin="${id}"]`) ??
-    document.querySelector(`[data-quote-chip="${id}"]`);
+  const opened = quotes.find((quote) => quote.id === open && awaited !== open);
+  // A picture filling the window is drawn after the one it was opened from, and hides its pin.
+  const pinOf = (id: string) =>
+    [...document.querySelectorAll<HTMLElement>(`[data-quote-pin="${id}"]`)].at(-1);
+  const boxOf = (id: string) => pinOf(id) ?? document.querySelector(`[data-quote-chip="${id}"]`);
+  // Beside a comment's pin the person goes on in the file; any other field gives the box back.
+  const close = () => {
+    const pin = opened?.mark ? pinOf(opened.id) : null;
+    setOpen(null);
+    if (pin) pin.focus({ preventScroll: true });
+    else focus();
+  };
 
   const strip = count ? (
     <ul aria-label={t("chat.quotes.label")} className="flex flex-wrap gap-2">
@@ -240,27 +332,52 @@ export function useQuotes({
           <button
             type="button"
             onClick={() => {
-              document
-                .querySelector(`[data-quote-pin="${quote.id}"]`)
-                ?.scrollIntoView({ block: "center" });
+              const pin = pinOf(quote.id);
+              pin?.scrollIntoView({ block: "center" });
+              if (quote.mark) {
+                if (!pin && onFile) setAwaited(quote.id);
+                show({ id: quote.id, number: index + 1, words: quote.text, mark: quote.mark });
+              }
               setOpen(quote.id);
             }}
-            title={t("chat.quotes.open", { number: index + 1, words: quote.text })}
+            title={
+              quote.mark
+                ? t("files.marks.open", {
+                    number: index + 1,
+                    name: quote.mark.name,
+                    place: placeText(quote.mark.place),
+                  })
+                : t("chat.quotes.open", { number: index + 1, words: quote.text })
+            }
             className="pressable flex min-h-11 min-w-0 items-center gap-2 rounded-xl py-1.5 ps-2.5 text-start"
           >
             <QuoteNumber number={index + 1} />
-            <span className="min-w-0">
-              <span className="block max-w-56 truncate text-footnote text-ink-2">{quote.text}</span>
-              {quote.note.trim() ? (
-                <span className="block max-w-56 truncate text-footnote font-medium">
-                  {quote.note}
+            {quote.mark ? (
+              <MarkWords
+                name={quote.mark.name}
+                place={placeText(quote.mark.place)}
+                words={holdsWords(quote.mark.place) ? quote.text : null}
+                note={quote.note}
+                change={changes.get(quote.id)}
+              />
+            ) : (
+              <span className="min-w-0">
+                <span className="block max-w-56 truncate text-footnote text-ink-2">
+                  {quote.text}
                 </span>
-              ) : null}
-            </span>
+                {quote.note.trim() ? (
+                  <span className="block max-w-56 truncate text-footnote font-medium">
+                    {quote.note}
+                  </span>
+                ) : null}
+              </span>
+            )}
           </button>
           <IconButton
             size="sm"
-            label={t("chat.quotes.remove", { number: index + 1 })}
+            label={t(quote.mark ? "files.marks.remove" : "chat.quotes.remove", {
+              number: index + 1,
+            })}
             onClick={() => remove(quote.id)}
             className="pointer-coarse:size-11"
           >
@@ -273,27 +390,42 @@ export function useQuotes({
 
   const surface = (
     <>
-      <SelectionOffer
-        thread={thread}
-        onQuote={(picked) => {
-          const id = put(picked.text, picked.from);
-          if (id) setOpen(id);
-        }}
-        {...(onAsk
-          ? {
-              onAsk: (picked: Picked) =>
-                setAsking({
-                  quote: {
-                    id: "aside",
-                    text: cutQuote(clean(picked.text)),
-                    note: "",
-                    from: picked.from,
+      {thread ? (
+        <SelectionOffer
+          root={thread}
+          read={pickedIn}
+          actions={[
+            {
+              action: "quote-selection",
+              label: t("chat.actions.quote"),
+              icon: <TextQuote aria-hidden />,
+              onPick: (picked) => {
+                const id = put(picked.text, picked.from);
+                if (id) setOpen(id);
+              },
+            },
+            ...(onAsk
+              ? [
+                  {
+                    action: "ask-selection",
+                    label: t("chat.quotes.ask"),
+                    icon: <MessageCircleQuestion aria-hidden />,
+                    onPick: (picked: Picked) =>
+                      setAsking({
+                        quote: {
+                          id: "aside",
+                          text: cutQuote(clean(picked.text)),
+                          note: "",
+                          from: picked.from,
+                        },
+                        at: picked.words,
+                      }),
                   },
-                  at: picked.words,
-                }),
-            }
-          : {})}
-      />
+                ]
+              : []),
+          ]}
+        />
+      ) : null}
       {pins.map((pin) =>
         createPortal(
           <button
@@ -313,25 +445,27 @@ export function useQuotes({
       <QuoteLayer
         open={opened !== undefined}
         wide={wide}
-        title={t("chat.quotes.comment")}
+        title={
+          opened?.mark
+            ? t("files.marks.title", { name: opened.mark.name })
+            : t("chat.quotes.comment")
+        }
         at={() => (open ? (boxOf(open)?.getBoundingClientRect() ?? null) : null)}
-        onClose={() => {
-          setOpen(null);
-          focus();
-        }}
+        onClose={close}
       >
         {opened ? (
           <WordsForm
             key={opened.id}
-            words={opened.text}
+            words={
+              opened.mark && !holdsWords(opened.mark.place)
+                ? `${opened.mark.name}, ${placeText(opened.mark.place)}`
+                : opened.text
+            }
             value={opened.note}
             onValue={(words) => note(opened.id, words)}
-            placeholder={t("chat.quotes.placeholder")}
+            placeholder={t(opened.mark ? "files.marks.placeholder" : "chat.quotes.placeholder")}
             maxLength={QUOTE_NOTE_CHARS}
-            onDone={() => {
-              setOpen(null);
-              focus();
-            }}
+            onDone={close}
             done={
               <>
                 <Check aria-hidden />
@@ -339,7 +473,10 @@ export function useQuotes({
               </>
             }
             start={
-              <IconButton label={t("chat.quotes.drop")} onClick={() => remove(opened.id)}>
+              <IconButton
+                label={t(opened.mark ? "files.marks.drop" : "chat.quotes.drop")}
+                onClick={() => remove(opened.id)}
+              >
                 <Trash2 aria-hidden />
               </IconButton>
             }
@@ -363,7 +500,46 @@ export function useQuotes({
       ) : null}
     </>
   );
-  return { add, strip, surface };
+  return { add, strip, surface, marking, showSent };
+}
+
+/** What a chip says of a comment on a file: the file and the place, then the note or the words. */
+function MarkWords({
+  name,
+  place,
+  words,
+  note,
+  change,
+}: {
+  name: string;
+  place: string;
+  words: string | null;
+  note: string;
+  /** What became of the file since it was marked. */
+  change?: MarkSending["change"];
+}) {
+  const { t } = useTranslation();
+  const second = note.trim() || words;
+  return (
+    <span className="min-w-0">
+      <span className="flex max-w-64 gap-1.5 text-footnote text-ink-2">
+        <span dir="auto" className="min-w-0 truncate">
+          {name}
+        </span>
+        <span className="flex-none">{place}</span>
+      </span>
+      {second ? (
+        <span className={cn("block max-w-64 truncate text-footnote", note.trim() && "font-medium")}>
+          {second}
+        </span>
+      ) : null}
+      {change ? (
+        <span data-mark-change={change} className="block text-caption text-warning">
+          {t(`files.marks.${change}`)}
+        </span>
+      ) : null}
+    </span>
+  );
 }
 
 function QuoteNumber({ number }: { number: number }) {
@@ -446,6 +622,10 @@ function QuoteLayer({
   children: ReactNode;
 }) {
   const last = useRef(new DOMRect());
+  // Over a file that fills the window, the field stands in the same modal layer: all else is inert.
+  const layer = open
+    ? ([...document.querySelectorAll<HTMLElement>("dialog:modal")].at(-1) ?? null)
+    : null;
   if (!wide)
     return (
       <Sheet open={open} onOpenChange={(next) => (next ? undefined : onClose())} title={title}>
@@ -461,6 +641,18 @@ function QuoteLayer({
         sideOffset={GAP_PX}
         aria-label={title}
         finalFocus={false}
+        {...(layer
+          ? {
+              container: layer,
+              // Escape closes the field alone, not the file it stands over.
+              onKeyDown: (event: KeyboardEvent) => {
+                if (event.key !== "Escape") return;
+                event.preventDefault();
+                event.stopPropagation();
+                onClose();
+              },
+            }
+          : {})}
         data-quote-layer=""
         className="w-88 rounded-2xl p-3"
       >
@@ -546,21 +738,32 @@ function WordsForm({
   );
 }
 
-/** Beside words selected in a reply: quote them, or ask about them on the side. */
-function SelectionOffer({
-  thread,
-  onQuote,
-  onAsk,
+/** Selected words on the screen, and the box their offer stays inside. */
+export interface Offered {
+  words: DOMRect;
+  frame: DOMRect;
+}
+export interface OfferAction<T> {
+  action: string;
+  label: string;
+  icon: ReactNode;
+  onPick: (picked: T) => void;
+}
+
+/** Beside words selected inside `root`, what can be done with them; `read` says which are its own. */
+export function SelectionOffer<T extends Offered>({
+  root: held,
+  read: readIn,
+  actions,
 }: {
-  thread: RefObject<HTMLElement | null>;
-  onQuote: (picked: Picked) => void;
-  onAsk?: (picked: Picked) => void;
+  root: RefObject<HTMLElement | null>;
+  read: (root: HTMLElement) => T | null;
+  actions: readonly OfferAction<T>[];
 }) {
-  const { t } = useTranslation();
-  const [picked, setPicked] = useState<Picked | null>(null);
+  const [picked, setPicked] = useState<T | null>(null);
   const read = useCallback(
-    () => setPicked(thread.current ? pickedIn(thread.current) : null),
-    [thread],
+    () => setPicked(held.current ? readIn(held.current) : null),
+    [held, readIn],
   );
 
   useEffect(() => {
@@ -575,34 +778,55 @@ function SelectionOffer({
     const onChange = () => {
       if (!pressed || document.getSelection()?.isCollapsed) read();
     };
-    const root = thread.current;
+    // Whatever scrolls around the words moves them: the thread, a panel or the page.
+    const scrolled = { passive: true, capture: true };
     document.addEventListener("pointerdown", onDown, true);
     document.addEventListener("pointerup", onUp, true);
     document.addEventListener("pointercancel", onUp, true);
     document.addEventListener("selectionchange", onChange);
-    root?.addEventListener("scroll", read, { passive: true });
+    document.addEventListener("scroll", read, scrolled);
     window.addEventListener("resize", read);
     return () => {
       document.removeEventListener("pointerdown", onDown, true);
       document.removeEventListener("pointerup", onUp, true);
       document.removeEventListener("pointercancel", onUp, true);
       document.removeEventListener("selectionchange", onChange);
-      root?.removeEventListener("scroll", read);
+      document.removeEventListener("scroll", read, scrolled);
       window.removeEventListener("resize", read);
     };
-  }, [thread, read]);
+  }, [read]);
 
   if (!picked) return null;
+  return (
+    <OfferBar
+      picked={picked}
+      actions={actions}
+      within={held.current?.closest("dialog") ?? null}
+      onTaken={() => {
+        document.getSelection()?.removeAllRanges();
+        setPicked(null);
+      }}
+    />
+  );
+}
+
+/** The offer itself, over the page or, for words of a modal layer, inside it. */
+export function OfferBar<T extends Offered>({
+  picked,
+  actions,
+  within,
+  onTaken,
+}: {
+  picked: T;
+  actions: readonly OfferAction<T>[];
+  within: HTMLElement | null;
+  onTaken: () => void;
+}) {
   const { words, frame } = picked;
-  const half = (onAsk ? 256 : 112) / 2;
+  const half = (actions.length > 1 ? 256 : 112) / 2;
   // A finger's own selection menu stands above the words, so the offer goes below them.
   const above =
     !window.matchMedia("(pointer: coarse)").matches && words.top - HEIGHT_PX - GAP_PX > frame.top;
-  const take = (then: (picked: Picked) => void) => () => {
-    then(picked);
-    document.getSelection()?.removeAllRanges();
-    setPicked(null);
-  };
   // A press would drop the selection before the click reads it.
   const keep = (event: { preventDefault: () => void }) => event.preventDefault();
   return createPortal(
@@ -619,36 +843,31 @@ function SelectionOffer({
           : Math.min(words.bottom + GAP_PX, frame.bottom - HEIGHT_PX - GAP_PX),
       }}
     >
-      <Button
-        size="sm"
-        variant="quiet"
-        data-action="quote-selection"
-        icon={<TextQuote aria-hidden />}
-        onPointerDown={keep}
-        onMouseDown={keep}
-        onClick={take(onQuote)}
-        className={cn("min-h-9 text-ink pointer-coarse:min-h-11", onAsk && "rounded-e-none")}
-      >
-        {t("chat.actions.quote")}
-      </Button>
-      {onAsk ? (
-        <>
-          <span aria-hidden className="h-4.5 w-px bg-line-strong" />
+      {actions.map(({ action, label, icon, onPick }, index) => (
+        <Fragment key={action}>
+          {index ? <span aria-hidden className="h-4.5 w-px bg-line-strong" /> : null}
           <Button
             size="sm"
             variant="quiet"
-            data-action="ask-selection"
-            icon={<MessageCircleQuestion aria-hidden />}
+            data-action={action}
+            icon={icon}
             onPointerDown={keep}
             onMouseDown={keep}
-            onClick={take(onAsk)}
-            className="min-h-9 rounded-s-none text-ink pointer-coarse:min-h-11"
+            onClick={() => {
+              onPick(picked);
+              onTaken();
+            }}
+            className={cn(
+              "min-h-9 text-ink pointer-coarse:min-h-11",
+              index > 0 && "rounded-s-none",
+              index < actions.length - 1 && "rounded-e-none",
+            )}
           >
-            {t("chat.quotes.ask")}
+            {label}
           </Button>
-        </>
-      ) : null}
+        </Fragment>
+      ))}
     </div>,
-    document.body,
+    within ?? document.body,
   );
 }

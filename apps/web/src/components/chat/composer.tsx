@@ -37,6 +37,7 @@ import {
 } from "react";
 
 import { FileCard } from "@/components/files/file-card";
+import { PreparingMarks } from "@/components/marks/preparing";
 import { Keys } from "@/components/palette/keys";
 import { useFinePointer } from "@/components/palette/state";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/shell/menu";
@@ -92,6 +93,8 @@ export interface ComposerProps {
   /** The Bot is working: the rim light runs. */
   working: boolean;
   editing: boolean;
+  /** The message is getting its comments ready to go; the box takes no input meanwhile. */
+  preparing?: boolean;
   onStopEditing: () => void;
   /** The Bot's commands, offered as "/" is typed and from "+"; without them neither is. */
   commands?: Command[];
@@ -130,6 +133,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     busy,
     working,
     editing,
+    preparing = false,
     onStopEditing,
     commands,
     upload,
@@ -166,7 +170,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   useEffect(() => setActive(0), [query]);
 
   const addFiles = (picked: File[]) => {
-    if (!editing) add(picked);
+    if (!editing && !preparing) add(picked);
   };
 
   useImperativeHandle(handle, () => ({
@@ -179,7 +183,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   }));
 
   const submit = (how?: SendWay) => {
-    if (empty) return;
+    if (empty || preparing) return;
     const staged = take();
     if (staged) onSubmit(draft, staged, canChoose || how === "background" ? how : undefined);
   };
@@ -398,7 +402,10 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
           ))}
         </ul>
       ) : null}
+      <PreparingMarks on={preparing} focus={() => ref.current?.focus()} />
       <form
+        inert={preparing}
+        aria-busy={preparing || undefined}
         className={composerBox(
           props.layout,
           tall || files.length > 0 || editing || Boolean(quotes),

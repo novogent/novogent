@@ -342,6 +342,12 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## Words over a PDF page
+
+- Source: PDF.js, Copyright 2014 Mozilla Foundation, https://github.com/mozilla/pdf.js (the text layer's rules in `web/pdf_viewer.css`, as published in `pdfjs-dist` 6.5.438)
+- Copied into: `apps/web/src/components/files/pdf-words.css`, changed for Novogent: renamed, without the rules for search marks, high contrast and older browsers, and with its own colour for selected words.
+- License: Apache-2.0. The license text is in the installed `pdfjs-dist` package as `LICENSE`. The source has no NOTICE file.
+
 ## Icon categories and search words
 
 - Source: Lucide, https://github.com/lucide-icons/lucide (`icons/*.json`, `categories/*.json`)

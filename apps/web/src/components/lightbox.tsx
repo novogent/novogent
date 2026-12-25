@@ -101,7 +101,7 @@ function Shown({ onClose, title, actions, children, className }: LightboxProps) 
       <div
         {...ground}
         className={cn(
-          "grid min-h-0 flex-1 place-items-center overflow-auto px-[max(1rem,env(safe-area-inset-left))] pb-[max(1rem,env(safe-area-inset-bottom))]",
+          "relative grid min-h-0 flex-1 place-items-center overflow-auto px-[max(1rem,env(safe-area-inset-left))] pb-[max(1rem,env(safe-area-inset-bottom))]",
           className,
         )}
       >

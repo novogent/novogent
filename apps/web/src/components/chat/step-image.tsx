@@ -4,13 +4,15 @@ import { useTranslation } from "@novogent/i18n";
 import { ORPCError } from "@orpc/client";
 import { useQuery } from "@tanstack/react-query";
 import { ImageOff } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
 import { Lightbox, LightboxDownload } from "@/components/lightbox";
+import { useFileMarks, type MarkableFile } from "@/components/marks/marking";
+import { usePictureMarks } from "@/components/marks/picture";
 import { pictureOnComputer } from "@/lib/desktop";
 import { useBlobUrl } from "@/lib/use-blob-url";
 
-import { readChatFile, useChatFileDownload } from "./chat-file";
+import { chatMark, readChatFile, useChatFileDownload } from "./chat-file";
 
 const nameOf = (path: string) => path.split(/[\\/]/).pop() || path;
 
@@ -60,6 +62,7 @@ export function StepImage({
   // move everything above it in a chat that keeps to its newest line. 4:3 is a default chart's shape.
   const box = size === "sm" ? "size-28 min-[640px]:size-36" : "aspect-4/3 w-72 max-w-full";
   const name = nameOf(path);
+  const mark = useMemo(() => chatMark({ door: "image", path, name, size: null }), [path, name]);
   const refused = image.error instanceof ORPCError && image.error.code === "NOT_FOUND";
   if (refused) {
     if (!pictureOnComputer) return <PictureNote text={t("chat.pictureElsewhere", { name })} />;
@@ -93,6 +96,7 @@ export function StepImage({
       name={name}
       box={box}
       cover={size === "sm"}
+      mark={mark}
       download={
         <LightboxDownload
           name={name}
@@ -112,6 +116,7 @@ export function Picture({
   box,
   cover,
   download,
+  mark = null,
   onError,
 }: {
   src: string;
@@ -120,9 +125,12 @@ export function Picture({
   box: string;
   cover: boolean;
   download?: ReactNode;
+  /** The picture as a comment on it names it; none for one its Bot could not find. */
+  mark?: MarkableFile | null;
   onError?: () => void;
 }) {
   const [full, setFull] = useState(false);
+  const marks = usePictureMarks(useFileMarks(mark), name);
   return (
     <>
       <button
@@ -139,13 +147,24 @@ export function Picture({
           className={`${box} ${cover ? "object-cover" : "object-scale-down"}`}
         />
       </button>
-      <Lightbox open={full} onClose={() => setFull(false)} title={name} actions={download}>
+      <Lightbox
+        open={full}
+        onClose={() => setFull(false)}
+        title={name}
+        actions={
+          <>
+            {marks.button}
+            {download}
+          </>
+        }
+      >
         <img
           src={src}
           alt={alt}
           data-lightbox-image
           className="max-h-full max-w-full object-contain"
         />
+        {marks.overlay}
       </Lightbox>
     </>
   );

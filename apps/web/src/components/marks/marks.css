@@ -1,0 +1,8 @@
+/* Words of an open file a person commented on, marked with the CSS Custom Highlight API so the
+   reader's own DOM is untouched. */
+::highlight(file-marked) {
+  background-color: color-mix(in oklab, var(--ng-highlight) 55%, transparent);
+}
+.mark-pin::before {
+  content: attr(data-number);
+}

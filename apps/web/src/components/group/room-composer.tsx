@@ -26,6 +26,7 @@ import {
 
 import { BotFace } from "@/components/bot-face";
 import { PickedFiles, usePickedFiles } from "@/components/files/picked-files";
+import { PreparingMarks } from "@/components/marks/preparing";
 import { MachineLabel, MachineStatus, type MachineText } from "@/components/roster/machines";
 
 import {
@@ -70,12 +71,26 @@ export const RoomComposer = forwardRef<
     working: boolean;
     /** "Send to <names>" when the message asks some members; absent when it asks everyone. */
     sendTo?: string;
-    /** False when the message was not taken; its files then stay here. */
-    onSubmit: (text: string, files: GroupUpload[]) => boolean;
+    /** The message is getting its comments ready to go; the box takes no input meanwhile. */
+    preparing?: boolean;
+    /** False or null when the message was not taken; its files then stay here. */
+    onSubmit: (text: string, files: GroupUpload[]) => boolean | Promise<boolean | null>;
     onStop: () => void;
   }
 >(function RoomComposer(
-  { layout, members, machines, draft, onDraft, quotes, working, sendTo, onSubmit, onStop },
+  {
+    layout,
+    members,
+    machines,
+    draft,
+    onDraft,
+    quotes,
+    working,
+    sendTo,
+    preparing = false,
+    onSubmit,
+    onStop,
+  },
   handle,
 ) {
   const { t } = useTranslation();
@@ -115,13 +130,15 @@ export const RoomComposer = forwardRef<
     });
   };
 
-  const addFiles = (files: readonly File[]) =>
+  const addFiles = (files: readonly File[]) => {
+    if (preparing) return;
     picked.add(
       check(
         [...files],
         picked.files.map(({ file }) => file),
       ),
     );
+  };
 
   useImperativeHandle(handle, () => ({
     focus: () => field.current?.focus(),
@@ -141,12 +158,14 @@ export const RoomComposer = forwardRef<
   };
 
   const submit = () => {
-    if (empty) return;
+    if (empty || preparing) return;
     const files = picked.files.map(({ file, preview }) => ({
       file,
       ...(preview ? { preview } : {}),
     }));
-    if (onSubmit(draft, files)) picked.take();
+    const taken = onSubmit(draft, files);
+    if (typeof taken !== "boolean") void taken.then((went) => went && picked.take());
+    else if (taken) picked.take();
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
@@ -291,7 +310,10 @@ export const RoomComposer = forwardRef<
           {t("groups.files.elsewhere")}
         </p>
       ) : null}
+      <PreparingMarks on={preparing} focus={() => field.current?.focus()} />
       <form
+        inert={preparing}
+        aria-busy={preparing || undefined}
         className={composerBox(layout, tall || picked.files.length > 0 || Boolean(quotes), working)}
         onSubmit={(event) => {
           event.preventDefault();

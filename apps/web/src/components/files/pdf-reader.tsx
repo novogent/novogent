@@ -1,20 +1,60 @@
+import { wordsAround, type MarkPlace } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { IconButton } from "@novogent/ui/components/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy } from "pdfjs-dist";
+import { getDocument, GlobalWorkerOptions, TextLayer, type PDFDocumentProxy } from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import { CommentButton, type FileMarks } from "@/components/marks/marking";
+import { commentHere, WordMarks, type PickedWords } from "@/components/marks/words";
+
+import "./pdf-words.css";
 
 GlobalWorkerOptions.workerSrc = workerUrl;
 
-/** A PDF shown one page at a time, drawn to the width of the page it sits on. */
-export default function PdfReader({ bytes, onError }: { bytes: ArrayBuffer; onError: () => void }) {
+/**
+ * A PDF shown one page at a time, drawn to the width of the page it sits on, with its words over
+ * the drawing so they can be selected. A comment goes on the page, or on the words selected on it.
+ */
+export default function PdfReader({
+  bytes,
+  marks,
+  onError,
+}: {
+  bytes: ArrayBuffer;
+  marks: FileMarks | null;
+  onError: () => void;
+}) {
   const { t } = useTranslation();
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [page, setPage] = useState(1);
+  const sheet = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const layer = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
+  const pages = pdf?.numPages ?? 0;
+  const shown = marks?.shown ?? null;
+  useEffect(() => {
+    if (pages && shown?.mark.place.kind === "page") setPage(Math.min(shown.mark.place.page, pages));
+  }, [shown, pages]);
+  const wordsOf = useCallback(() => layer.current, []);
+  const placeOf = useCallback(
+    ({ whole, start, end }: PickedWords): MarkPlace => ({
+      kind: "page",
+      page,
+      pages: Math.max(pages, 1),
+      around: wordsAround(whole, start, end),
+    }),
+    [page, pages],
+  );
+  const all = marks?.marks;
+  const here = useMemo(
+    () =>
+      (all ?? []).filter(({ place }) => (place.kind === "page" ? place.page === page : page === 1)),
+    [all, page],
+  );
 
   useEffect(() => {
     // pdf.js takes the buffer over, so it gets a copy and the query keeps its own.
@@ -50,6 +90,9 @@ export default function PdfReader({ bytes, onError }: { bytes: ArrayBuffer; onEr
     if (!pdf || !target || width === 0) return;
     let cancelled = false;
     let render: { cancel: () => void } | null = null;
+    let words: TextLayer | null = null;
+    // The last page's words go at once: they would lie over the new page's drawing.
+    layer.current?.replaceChildren();
     void pdf.getPage(page).then((proxy) => {
       if (cancelled) return;
       const scale = width / proxy.getViewport({ scale: 1 }).width;
@@ -66,23 +109,54 @@ export default function PdfReader({ bytes, onError }: { bytes: ArrayBuffer; onEr
       });
       render = task;
       task.promise.catch(() => undefined);
+      const container = layer.current;
+      if (!container) return;
+      container.style.setProperty("--total-scale-factor", String(scale));
+      words = new TextLayer({
+        textContentSource: proxy.streamTextContent(),
+        container,
+        viewport,
+      });
+      words.render().catch(() => undefined);
     });
     return () => {
       cancelled = true;
       render?.cancel();
+      words?.cancel();
     };
   }, [pdf, page, width]);
 
-  const pages = pdf?.numPages ?? 0;
   return (
     <div className="flex flex-col gap-3">
-      {/* pdf.js paints the page's own paper; the frame shows only while the first page draws. */}
-      <div ref={frame} className="card overflow-hidden">
-        <canvas
-          ref={canvas}
-          data-pdf-page={page}
-          aria-label={t("files.view.page", { page, pages })}
-        />
+      {marks ? (
+        <div className="flex justify-end">
+          <CommentButton
+            marks={marks}
+            hint={t("files.marks.pageHint")}
+            onPress={() =>
+              commentHere(marks, sheet.current, layer.current, placeOf, {
+                kind: "page",
+                page,
+                pages: Math.max(pages, 1),
+                around: null,
+              })
+            }
+          />
+        </div>
+      ) : null}
+      <div ref={sheet} className="relative">
+        {/* pdf.js paints the page's own paper; the frame shows only while the first page draws. */}
+        <div ref={frame} className="relative card overflow-hidden">
+          <canvas
+            ref={canvas}
+            data-pdf-page={page}
+            aria-label={t("files.view.page", { page, pages })}
+          />
+          <div ref={layer} data-pdf-words className="pdf-words" />
+        </div>
+        {marks ? (
+          <WordMarks root={sheet} contentOf={wordsOf} marks={marks} list={here} placeOf={placeOf} />
+        ) : null}
       </div>
       {pages > 1 ? (
         <div className="flex items-center justify-center gap-2">

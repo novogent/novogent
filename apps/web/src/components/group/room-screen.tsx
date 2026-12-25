@@ -1,9 +1,17 @@
-import { groupDraftKey, withoutMentions } from "@novogent/core";
-import { useRoom } from "@novogent/core/queries";
+import { readFileRef } from "@novogent/api/schemas/file-ref";
+import { GROUP_MAX_FILES } from "@novogent/api/schemas/group-limits";
+import {
+  checkGroupFiles,
+  groupDraftKey,
+  withoutMentions,
+  type FileMark,
+  type GroupUpload,
+} from "@novogent/core";
+import { useRoom, type PanelFile } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AskCard } from "@/components/chat/ask-card";
 import { LatestButton } from "@/components/chat/latest-button";
@@ -13,6 +21,9 @@ import { useFollowEnd } from "@/components/chat/use-follow-end";
 import "@/components/chat/chat.css";
 import { PausedNotice } from "@/components/company/pause";
 import { carriesFiles } from "@/components/files/drag";
+import { MarkingContext, SentMarkContext } from "@/components/marks/marking";
+import { useMarkedSend, type MarksSending } from "@/components/marks/send";
+import { useShowSentMark } from "@/components/marks/sent";
 import { RosterMachines, useBotMachines } from "@/components/roster/machines";
 import { useOnline, useWide } from "@/components/shell/browser";
 import { useShell } from "@/components/shell/shell-context";
@@ -24,6 +35,10 @@ import { RoomHeader } from "./room-header";
 import { RoomSheet } from "./room-sheet";
 import { RoomCantOpen, RoomEmpty, RoomGone, RoomSkeleton } from "./room-states";
 import { RoomThread } from "./room-thread";
+
+const PictureLightbox = lazy(() =>
+  import("@/components/chat/panel-reader").then((module) => ({ default: module.PictureLightbox })),
+);
 
 /** One group chat: its members' conversation, each member's work as it happens, and the composer. */
 export function RoomScreen({ groupId }: { groupId: string }) {
@@ -54,6 +69,12 @@ export function RoomScreen({ groupId }: { groupId: string }) {
   });
   const { room, name, audience, members, labelled, entries, working, submit, onStop } = view;
   const focusComposer = useCallback(() => composer.current?.focus(), []);
+  // A group shows its Bots' pictures and has no panel for other files, so only pictures are marked.
+  const [picture, setPicture] = useState<PanelFile | null>(null);
+  const showMarked = useCallback(({ file, name, version }: FileMark) => {
+    if (file.kind === "chat")
+      setPicture({ kind: "chat", door: file.door, path: file.path, name, size: version.size });
+  }, []);
   const quoting = useQuotes({
     thread: scroller,
     quotes,
@@ -61,8 +82,31 @@ export function RoomScreen({ groupId }: { groupId: string }) {
     wide,
     focus: focusComposer,
     clean: withoutMentions,
+    onFile: showMarked,
   });
   const quote = quoting.add;
+  const turns = useMemo(
+    () => entries.flatMap((entry) => (entry.kind === "section" ? entry.turns : [])),
+    [entries],
+  );
+  const showSentMark = useShowSentMark(turns, quoting.showSent);
+  const noFiles = members.some((member) => member.elsewhere);
+  const stageCopy = useCallback(
+    async (file: File, beside: readonly GroupUpload[]): Promise<GroupUpload | null> => {
+      const held = beside.map((each) => each.file);
+      if (noFiles || !checkGroupFiles([file], held).accepted.length) return null;
+      return { file, preview: URL.createObjectURL(file) };
+    },
+    [noFiles],
+  );
+  const sendMarked = useMarkedSend({
+    chat: groupId,
+    quotes,
+    limit: GROUP_MAX_FILES,
+    stage: stageCopy,
+    send: (text: string, files: GroupUpload[], sending: MarksSending) =>
+      submit(text, files, sending),
+  });
   const onRetrySend = useCallback((id: string) => void room.retrySend(id), [room]);
   const onTakeBack = useCallback(
     (id: string) => {
@@ -104,7 +148,7 @@ export function RoomScreen({ groupId }: { groupId: string }) {
 
   const empty = room.loaded && entries.length === 0;
 
-  return (
+  const screen = (
     <div
       className="relative flex h-pane flex-col bg-bg"
       onDragEnter={(event) => {
@@ -228,7 +272,8 @@ export function RoomScreen({ groupId }: { groupId: string }) {
             quotes={quoting.strip}
             working={working}
             {...(view.sendTo ? { sendTo: view.sendTo } : {})}
-            onSubmit={submit}
+            preparing={sendMarked.preparing}
+            onSubmit={sendMarked.submit}
             onStop={onStop}
           />
         </div>
@@ -252,6 +297,20 @@ export function RoomScreen({ groupId }: { groupId: string }) {
           })
         }
       />
+      {picture ? (
+        <Suspense fallback={null}>
+          <PictureLightbox
+            botId={readFileRef(picture.path)?.botId ?? ""}
+            file={picture}
+            onClose={() => setPicture(null)}
+          />
+        </Suspense>
+      ) : null}
     </div>
+  );
+  return (
+    <MarkingContext.Provider value={quoting.marking}>
+      <SentMarkContext.Provider value={showSentMark}>{screen}</SentMarkContext.Provider>
+    </MarkingContext.Provider>
   );
 }

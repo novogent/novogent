@@ -1,4 +1,5 @@
 import { chatFileKey, chatPageReader } from "@novogent/core";
+import { useFileEntry } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton, iconButtonVariants } from "@novogent/ui/components/button";
 import { Spinner } from "@novogent/ui/components/spinner";
@@ -11,10 +12,12 @@ import { FileReader } from "@/components/files/file-view";
 import { readFile, useDownload } from "@/components/files/shared";
 import { FileContent, type FileSource } from "@/components/files/viewers";
 import { Lightbox, LightboxDownload } from "@/components/lightbox";
+import { useFileMarks, type MarkableFile } from "@/components/marks/marking";
+import { usePictureMarks } from "@/components/marks/picture";
 import { useBlobUrl } from "@/lib/use-blob-url";
 import { client } from "@/utils/orpc";
 
-import { readChatFile, useChatFileDownload } from "./chat-file";
+import { chatMark, readChatFile, useChatFileDownload } from "./chat-file";
 import { panelFileName, type PanelFile } from "./panel-file";
 
 const iconButton = iconButtonVariants({ size: "sm" });
@@ -48,6 +51,7 @@ export function ChatFile({
           {t("files.download")}
         </Button>
       ),
+      mark: chatMark(file),
     }),
     [botId, file, download, t],
   );
@@ -134,19 +138,54 @@ export function PanelReader({
 /**
  * A picture a tab lists, over the whole app window as every picture opens: its name, a download and
  * the picture fitted below. A working-folder picture is read again on each opening, in case it
- * changed; one a chat named is the chat's own copy.
+ * changed, and not while it is open, when a person may be commenting on it; one a chat named is the
+ * chat's own copy.
  */
-export function PictureLightbox({
-  botId,
-  file,
-  onClose,
-}: {
+export function PictureLightbox(props: PictureLightboxProps) {
+  const { file } = props;
+  if (file.kind === "folder") return <FolderPicture {...props} path={file.path} />;
+  return <PictureShown {...props} mark={chatMark(file)} />;
+}
+
+interface PictureLightboxProps {
   botId: string;
   file: PanelFile;
   onClose: () => void;
-}) {
+}
+
+/** The version a comment on a working-folder picture names comes from its folder's listing. */
+function FolderPicture({ path, ...props }: PictureLightboxProps & { path: string }) {
+  const listed = useFileEntry(path).entry;
+  // The picture on the screen is the one that was read, so its version is the first one listed.
+  const [first, setFirst] = useState(listed);
+  useEffect(() => setFirst((now) => now ?? listed), [listed]);
+  const entry = first ?? listed;
+  return (
+    <PictureShown
+      {...props}
+      mark={
+        entry
+          ? {
+              file: { kind: "folder", path },
+              name: entry.name,
+              at: entry.at,
+              size: entry.size,
+            }
+          : null
+      }
+    />
+  );
+}
+
+function PictureShown({
+  botId,
+  file,
+  mark,
+  onClose,
+}: PictureLightboxProps & { mark: MarkableFile | null }) {
   const { t } = useTranslation();
   const name = panelFileName(file);
+  const marks = usePictureMarks(useFileMarks(mark), name);
   const folderDownload = useDownload();
   const chatDownload = useChatFileDownload(botId);
   const [broken, setBroken] = useState(false);
@@ -160,6 +199,8 @@ export function PictureLightbox({
         ? (await readFile(file.path, signal)).blob()
         : readChatFile(file.door, botId, file.path, signal),
     staleTime: file.kind === "folder" ? 0 : Number.POSITIVE_INFINITY,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     meta: { ownErrorState: true },
   });
   const url = useBlobUrl(picture.data);
@@ -169,25 +210,31 @@ export function PictureLightbox({
       onClose={onClose}
       title={name}
       actions={
-        <LightboxDownload
-          name={name}
-          busy={folderDownload.isPending || chatDownload.isPending}
-          onDownload={() =>
-            file.kind === "folder" ? folderDownload.mutate(file.path) : chatDownload.mutate(file)
-          }
-        />
+        <>
+          {url && !broken ? marks.button : null}
+          <LightboxDownload
+            name={name}
+            busy={folderDownload.isPending || chatDownload.isPending}
+            onDownload={() =>
+              file.kind === "folder" ? folderDownload.mutate(file.path) : chatDownload.mutate(file)
+            }
+          />
+        </>
       }
     >
       {picture.isError || broken ? (
         <p className="text-subhead text-ink-2">{t("files.view.loadError")}</p>
       ) : url ? (
-        <img
-          src={url}
-          alt={name}
-          data-lightbox-image
-          onError={() => setBroken(true)}
-          className="max-h-full max-w-full object-contain"
-        />
+        <>
+          <img
+            src={url}
+            alt={name}
+            data-lightbox-image
+            onError={() => setBroken(true)}
+            className="max-h-full max-w-full object-contain"
+          />
+          {marks.overlay}
+        </>
       ) : null}
     </Lightbox>
   );

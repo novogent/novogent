@@ -8,6 +8,7 @@ import {
   lastUserRow,
   looseAsks,
   looseConnections,
+  MAX_ATTACHMENTS,
   reactionExpression,
   readerOf,
   startHit,
@@ -15,10 +16,14 @@ import {
   viewerOf,
   tellsStop,
   withStarter,
+  type DraftQuote,
+  type FileMark,
+  type StagedFile,
 } from "@novogent/core";
 import {
   askAnswerKey,
   type ChatNotice,
+  type SendWay,
   SnapshotsContext,
   useChatCompose,
   useChatRoom,
@@ -53,6 +58,9 @@ import type { FacePlay } from "@/components/bot-face";
 import { useChatVoice } from "@/components/call/chat-voice";
 import { PausedNotice } from "@/components/company/pause";
 import { KeptAnswers } from "@/components/for-you/kept-answers";
+import { MarkingContext, SentMarkContext } from "@/components/marks/marking";
+import { useMarkedSend, type MarksSending } from "@/components/marks/send";
+import { useShowSentMark } from "@/components/marks/sent";
 import { useWarmPickerOptions } from "@/components/model/use-picker-options";
 import { useOnline, useWide } from "@/components/shell/browser";
 import { useBotMachines } from "@/components/roster/machines";
@@ -68,6 +76,7 @@ import { orpc } from "@/utils/orpc";
 import "./chat.css";
 import { AskCard } from "./ask-card";
 import { BranchContext } from "./branch";
+import { CarryCard } from "./carry-card";
 import { ChatBar } from "./chat-bar";
 import { Composer, type ComposerHandle } from "./composer";
 import { shortName } from "./composer-parts";
@@ -76,7 +85,6 @@ import { ContextMeter } from "./context-meter";
 import { FindBar } from "./find-bar";
 import { ChatHeader } from "./header";
 import { HelperCards } from "./helpers";
-import { CarryCard } from "./carry-card";
 import { LatestButton } from "./latest-button";
 import { FailureCard } from "./failure-card";
 import {
@@ -123,6 +131,7 @@ const ExportSheet = lazy(() =>
  * pages: about ten phone screens, so opening a chat draws what can be read rather than its history.
  */
 const WINDOW = 40;
+const NO_QUOTES: DraftQuote[] = [];
 
 /**
  * A Bot's chat, its Bot Chat or one of its topics: the conversation, its live work, what it waits
@@ -432,12 +441,22 @@ export function ChatScreen({
   // Callbacks the thread's memoized rows take are kept stable, so a streaming reply redraws only itself.
   const { react } = chat;
   const focusComposer = useCallback(() => composer.current?.focus(), []);
+  const showMarked = useCallback(
+    ({ file, name, version }: FileMark) =>
+      showFile(
+        file.kind === "folder"
+          ? { kind: "folder", path: file.path }
+          : { kind: "chat", door: file.door, path: file.path, name, size: version.size },
+      ),
+    [showFile],
+  );
   const quoting = useQuotes({
     thread: scroller,
     quotes,
     onQuotes: setQuotes,
     wide,
     focus: focusComposer,
+    onFile: showMarked,
     onAsk: (asked, question) => {
       toEnd(true);
       chat
@@ -447,6 +466,7 @@ export function ChatScreen({
     mic: voice.dictateInto,
   });
   const quote = quoting.add;
+  const showSentMark = useShowSentMark(entries, quoting.showSent);
   const ctx = useMemo(
     () => ({
       botId,
@@ -499,6 +519,35 @@ export function ChatScreen({
       }),
   });
   const { editing, leaveEdit } = compose;
+  const { upload } = chat;
+  const stageCopy = useCallback(
+    async (file: File): Promise<StagedFile> => {
+      const staged = await upload(file);
+      return {
+        upload: staged,
+        local: { kind: staged.kind, name: file.name, preview: URL.createObjectURL(file) },
+      };
+    },
+    [upload],
+  );
+  const sendMarked = useMarkedSend({
+    chat: draftKey,
+    quotes: editing ? NO_QUOTES : quotes,
+    limit: MAX_ATTACHMENTS,
+    stage: stageCopy,
+    send: (
+      text: string,
+      files: StagedFile[],
+      sending: MarksSending,
+      copied: boolean,
+      how: SendWay | undefined,
+    ) => {
+      // An edit begun meanwhile keeps the message for when it ends.
+      if (sending && compose.editing) return;
+      // A message with files waits for the reply rather than changing its course.
+      compose.submit(text, files, copied && how === "redirect" ? "queue" : how, sending);
+    },
+  });
   const transcript = useTranscript(name, entries);
   const problem = useSendProblem(chat.error, name);
 
@@ -865,7 +914,8 @@ export function ChatScreen({
               commands={commands}
               {...(chat.info.busyInput ? { busyInput: chat.info.busyInput } : {})}
               upload={chat.upload}
-              onSubmit={compose.submit}
+              preparing={sendMarked.preparing}
+              onSubmit={(text, files, how) => void sendMarked.submit(text, files, how)}
               onStop={() => void chat.stop()}
               addItems={
                 <>
@@ -972,7 +1022,11 @@ export function ChatScreen({
       <PanelRunContext.Provider value={showRun}>
         <ChatRunsContext.Provider value={chatRuns}>
           <SnapshotsContext.Provider value={snapshots}>
-            <BranchContext.Provider value={talks ? branch : null}>{screen}</BranchContext.Provider>
+            <BranchContext.Provider value={talks ? branch : null}>
+              <MarkingContext.Provider value={talks ? quoting.marking : null}>
+                <SentMarkContext.Provider value={showSentMark}>{screen}</SentMarkContext.Provider>
+              </MarkingContext.Provider>
+            </BranchContext.Provider>
           </SnapshotsContext.Provider>
         </ChatRunsContext.Provider>
       </PanelRunContext.Provider>

@@ -4,6 +4,7 @@ import { cn } from "@novogent/ui/lib/utils";
 import readXlsxFile from "read-excel-file/browser";
 import { useEffect, useMemo, useState } from "react";
 
+import type { FileMarks } from "@/components/marks/marking";
 import { ListSkeleton } from "@/components/states";
 
 import { TableGrid } from "./table-grid";
@@ -17,10 +18,12 @@ interface SheetRows {
 export default function XlsxReader({
   bytes,
   name,
+  marks,
   onError,
 }: {
   bytes: ArrayBuffer;
   name: string;
+  marks: FileMarks | null;
   onError: () => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -50,6 +53,14 @@ export default function XlsxReader({
       live = false;
     };
   }, [bytes, words, onError]);
+
+  const asked = marks?.shown ?? null;
+  useEffect(() => {
+    const place = asked?.mark.place;
+    if (place?.kind !== "cells") return;
+    const index = sheets?.findIndex((each) => each.name === place.sheet) ?? -1;
+    if (index >= 0) setShown(index);
+  }, [asked, sheets]);
 
   if (!sheets) return <ListSkeleton label={t("common.loading")} rows={6} />;
   const sheet = sheets[shown] ?? sheets[0];
@@ -88,6 +99,8 @@ export default function XlsxReader({
         body={body}
         kind="sheet"
         label={sheet ? `${name}: ${sheet.name}` : name}
+        marks={marks}
+        sheet={sheet?.name ?? null}
       />
       <p className="text-caption text-ink-3 tabular-nums compact:text-footnote">
         {t("files.view.rows", { count: body.length })}
