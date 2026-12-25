@@ -168,11 +168,11 @@ def gate(
     tool_call_id: str = "", **_kwargs
 ):
     """Hermes's `pre_tool_call`: asks the server whether a send to someone outside may go out."""
-    from . import company, turns
+    from . import company, trial, turns
 
     if not isinstance(args, dict):
         args = {}
-    if not is_send(tool_name, args):
+    if not is_send(tool_name, args) or trial.on():
         return None
     try:
         run = turns.current_run()

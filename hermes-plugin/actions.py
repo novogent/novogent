@@ -17,7 +17,7 @@ import re
 import threading
 import time
 
-from . import turns
+from . import trial, turns
 from .channel import call_server
 
 ROUTE = "actions"
@@ -195,6 +195,9 @@ def record(tool_name="", args=None, status=None, duration_ms=0, session_id="", t
            error_message=None, error_type=None, result=None, turn_id="", **_kwargs):
     """Hermes calls this after each tool returns; it only queues the record."""
     if not tool_name or tool_name in SKIPPED:
+        return
+    # What a trial held did nothing, and the trial itself shows it.
+    if status == "blocked" and trial.on():
         return
     from .company import _profile
 

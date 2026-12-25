@@ -77,12 +77,26 @@ export type CronJob = z.infer<typeof cronJobSchema>;
 // `hermes cron list` and in Hermes's own apps; Novogent writes the tag and never shows it.
 const BOT_TAG = /^\[bot:[a-z0-9][a-z0-9_-]*\]\s*/i;
 
+/**
+ * The start of the name of a routine's trial, which the plugin knows its runs by
+ * (hermes-plugin/trial.py). Only the readers that stop or name every run see such a job.
+ */
+export const TRIAL_MARK = "[novogent:trial:";
+const TRIAL_TAG = /^\[novogent:trial:([^\]]+)\]\s*/;
+
+/** The routine a job is a trial of; null for a routine. */
+export const trialOf = (job: Pick<CronJob, "name">): string | null =>
+  TRIAL_TAG.exec(job.name ?? "")?.[1] ?? null;
+
 /** The name Hermes stores for a Bot's routine. */
 export const taggedName = (botId: string, name: string) => `[bot:${botId}] ${name.trim()}`;
 
 /** The name a person reads: without Bot Mode's tag, or the start of the instruction when unnamed. */
 export function routineName(job: Pick<CronJob, "name" | "prompt">): string {
-  return (job.name ?? "").replace(BOT_TAG, "").trim() || (job.prompt ?? "").trim().slice(0, 80);
+  return (
+    (job.name ?? "").replace(TRIAL_TAG, "").replace(BOT_TAG, "").trim() ||
+    (job.prompt ?? "").trim().slice(0, 80)
+  );
 }
 
 const runRowSchema = z.object({
@@ -327,8 +341,13 @@ export class RoutineNotFoundError extends Error {
 export class HermesRoutines {
   constructor(private readonly api: HermesApi) {}
 
-  /** The jobs in one profile's store, or in every profile's when `profile` is omitted. */
+  /** The routines in one profile's store, or in every profile's when `profile` is omitted. */
   async list(profile?: string): Promise<CronJob[]> {
+    return (await this.everyJob(profile)).filter((job) => trialOf(job) === null);
+  }
+
+  /** The routines and their trials. */
+  async everyJob(profile?: string): Promise<CronJob[]> {
     // "all" is not a profile name, so this call passes the scope as a plain query value.
     if (profile !== undefined) assertProfileName(profile);
     const jobs = await this.api.request("GET", "/api/cron/jobs", {
@@ -435,6 +454,11 @@ export class HermesRoutines {
    */
   async trigger(profile: string, id: string): Promise<void> {
     await this.get(profile, id);
+    await this.fire(profile, id);
+  }
+
+  /** The same for a job just read from a profile's list. */
+  async fire(profile: string, id: string): Promise<void> {
     const run = this.api.request("POST", jobPath(id, "trigger"), {
       profile,
       schema: z.unknown(),
@@ -458,7 +482,7 @@ export class HermesRoutines {
    * its next check and books it `cancelled`, with no failure notice. Returns the jobs it stopped.
    */
   async cancelRuns(profile: string): Promise<string[]> {
-    const live = (await this.list(profile)).filter((job) => job.live_execution);
+    const live = (await this.everyJob(profile)).filter((job) => job.live_execution);
     const stopped = await Promise.all(
       live.map(async (job) => ((await this.cancelRun(profile, job.id)) ? job.id : null)),
     );
@@ -498,7 +522,7 @@ export class HermesRoutines {
    * can outlive its run, so the job's newest run must be this session. Null when none matches.
    */
   async routineOfRun(profile: string, sessionId: string): Promise<CronJob | null> {
-    const live = (await this.list(profile)).filter((job) => job.live_execution);
+    const live = (await this.everyJob(profile)).filter((job) => job.live_execution);
     const owners = await Promise.all(
       live.slice(0, RUN_READS_AT_ONCE).map(async (job) => {
         const { runs } = await this.api.request("GET", jobPath(job.id, "runs"), {

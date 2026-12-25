@@ -381,6 +381,10 @@ export const ACTION_LINES: {
       skipWaiting:
         "Leave out the run of a routine that waits for a usage limit, an account or a sign-in, or take that back.",
       runNow: "Run a routine now.",
+      startTrial:
+        "Try a routine once: it reads as usual, and every message and change is held and listed.",
+      trial: "Read how a routine's trial went: what it would have sent and changed, and its result.",
+      endTrial: "Stop a routine's trial, or put its result away.",
       stop: "Stop a routine's run in progress; its schedule stays.",
       remove: "Delete a routine.",
       hook: "Read a routine's webhook: its address, events, conditions and most runs an hour.",

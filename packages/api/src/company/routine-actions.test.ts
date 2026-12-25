@@ -110,6 +110,77 @@ test("a run's result is the last thing the Bot wrote, not what it said between i
   assert.equal(result.value[0]?.output, "All is well.");
 });
 
+test("a trial is one run of a copy no list shows, and a routine that knows its last report runs twice", async (t) => {
+  const { second } = await enrollmentFixture(t);
+  const jobs: Record<string, unknown>[] = [
+    {
+      ...job,
+      name: "[bot:default] Mail",
+      prompt: "Write to them.",
+      script: "local.sh",
+      deliver: "telegram",
+      skills: ["mail"],
+      context_from: ["self"],
+    },
+  ];
+  const runs: Record<string, unknown>[] = [];
+  second.api.request = async (method, path, input) => {
+    const body = input.body as Record<string, unknown> | undefined;
+    if (path === "/api/profiles") return input.schema.parse({ profiles: [] });
+    if (path === "/api/status")
+      return input.schema.parse({ version: "1.0.7", gateway_running: true });
+    if (path === "/api/cron/jobs" && method === "POST") {
+      const made = {
+        ...body,
+        id: "copy",
+        profile: job.profile,
+        created_at: new Date().toISOString(),
+      };
+      jobs.push(made);
+      return input.schema.parse(made);
+    }
+    if (path === "/api/cron/jobs") return input.schema.parse(jobs);
+    if (method === "PUT") Object.assign(jobs[1] ?? {}, body?.updates);
+    if (method === "DELETE") jobs.pop();
+    if (path.endsWith("/trigger"))
+      runs.unshift({ id: `trial-${runs.length}`, source: "cron", started_at: 1, ended_at: 2 });
+    if (path.endsWith("/runs")) return input.schema.parse({ runs });
+    if (path.endsWith("/messages"))
+      return input.schema.parse({ messages: [{ role: "assistant", content: "Nothing new." }] });
+    return input.schema.parse(jobs[1] ?? {});
+  };
+  const act = (op: "prepareTrial" | "runTrial" | "trial" | "endTrial") =>
+    executeRoutine(second, job.profile, { op, routineId: job.id });
+
+  assert.deepEqual(await act("prepareTrial"), { op: "prepareTrial", value: { id: "copy" } });
+  const copy = jobs[1];
+  assert.deepEqual(
+    [copy?.name, copy?.deliver, copy?.script, copy?.skills, copy?.context_from],
+    ["[novogent:trial:shared] Mail", "local", undefined, ["mail"], [job.id]],
+  );
+  const listed = await executeRoutine(second, job.profile, { op: "list" });
+  assert.ok(listed.op === "list");
+  assert.deepEqual(
+    listed.value.jobs.map((each) => each.job.id),
+    [job.id],
+  );
+
+  await act("runTrial");
+  const first = await act("trial");
+  assert.ok(first.op === "trial");
+  assert.equal(first.value?.running, true, "the second run began");
+  assert.deepEqual(copy?.context_from, ["self"]);
+  const both = await act("trial");
+  assert.ok(both.op === "trial");
+  assert.deepEqual(
+    [both.value?.running, both.value?.runs, both.value?.failed, both.value?.output],
+    [false, 2, null, "Nothing new."],
+  );
+  assert.deepEqual(await act("endTrial"), { op: "endTrial", value: { id: "copy" } });
+  assert.equal(jobs.length, 1);
+  assert.deepEqual(await act("trial"), { op: "trial", value: null });
+});
+
 test("a result kept as a card keeps word of a failed run out of the chat too", async (t) => {
   const { second } = await enrollmentFixture(t);
   const sent: unknown[] = [];

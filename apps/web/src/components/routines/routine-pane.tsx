@@ -6,6 +6,7 @@ import {
   useReviewOffered,
   useRoutineActions,
   useRoutineSentLine,
+  useRoutineTrial,
   useRoutineWords,
   useStopRun,
 } from "@novogent/core/queries";
@@ -14,7 +15,7 @@ import { Button } from "@novogent/ui/components/button";
 import { Switch } from "@novogent/ui/components/switch";
 import { cn } from "@novogent/ui/lib/utils";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronRight, Pencil, Play, Square, Trash2 } from "lucide-react";
+import { ChevronRight, FlaskConical, Pencil, Play, Square, Trash2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { BotFace } from "@/components/bot-face";
@@ -36,6 +37,7 @@ import { RoutineHookSection } from "./routine-hook";
 import { RoutineStart } from "./routine-start";
 import { RunHistory, RunStrip, Tile } from "./run-history";
 import { RoutineWorth } from "./routine-worth";
+import { TrialCard } from "./trial-card";
 import { NotifyChoice, ResultChoice } from "./when-fields";
 
 const sectionTitle = "mt-5.5 mb-2 text-footnote font-semibold text-ink-2 compact:text-subhead";
@@ -82,6 +84,7 @@ export function RoutinePane({
   });
   const resultWords = useResultWords(botName);
   const sent = useRoutineSentLine(routine);
+  const trying = useRoutineTrial(routine);
 
   const on = routine.status === "on";
   const state =
@@ -196,6 +199,16 @@ export function RoutinePane({
             {act.starting ? t("routines.detail.starting") : t("routines.detail.runNow")}
           </Button>
         )}
+        {trying.trial || routine.status === "done" ? null : (
+          <Button
+            data-action="try"
+            icon={<FlaskConical strokeWidth={2.25} aria-hidden />}
+            onClick={trying.start}
+            busy={trying.starting}
+          >
+            {t("routines.trial.try")}
+          </Button>
+        )}
         <Button
           data-action="edit"
           icon={<Pencil strokeWidth={2.25} aria-hidden />}
@@ -211,6 +224,16 @@ export function RoutinePane({
           {t("routines.detail.delete")}
         </Button>
       </div>
+
+      <TrialCard
+        routine={routine}
+        trying={trying}
+        heading={Heading}
+        onTurnOn={() => {
+          toggle.toggle(routine, true);
+          trying.end();
+        }}
+      />
 
       <section aria-labelledby="routine-does">
         <Heading id="routine-does" className={sectionTitle}>

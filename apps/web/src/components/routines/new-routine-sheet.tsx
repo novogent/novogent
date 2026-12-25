@@ -12,6 +12,7 @@ import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Input, Textarea } from "@novogent/ui/components/field";
 import { Skeleton, SkeletonGroup } from "@novogent/ui/components/skeleton";
+import { useNavigate } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
 
@@ -40,13 +41,20 @@ export function NewRoutineSheet({
   onCreated?: (routine: Routine) => void;
 }) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const form = useNewRoutine({
     botId,
     botName,
     open,
-    onCreated: (routine) => {
+    onCreated: (routine, tried) => {
       onOpenChange(false);
-      onCreated?.(routine);
+      // What a trial found, and the switch that turns the routine on, are on its own page.
+      if (tried)
+        void navigate({
+          to: "/bots/$botId/routines/$routineId",
+          params: { botId, routineId: routine.id },
+        });
+      else onCreated?.(routine);
     },
   });
   const { view, preset, loading, problem, failure } = form;
@@ -72,10 +80,20 @@ export function NewRoutineSheet({
           variant="primary"
           size="lg"
           onClick={form.submit}
-          disabled={Boolean(problem) || loading}
-          busy={form.pending}
+          disabled={Boolean(problem) || loading || form.trying}
+          busy={form.pending && !form.trying}
         >
-          {form.pending ? t("routines.form.adding") : t("routines.form.add")}
+          {form.pending && !form.trying ? t("routines.form.adding") : t("routines.form.add")}
+        </Button>
+        <Button
+          data-routine-try
+          size="lg"
+          onClick={form.tryFirst}
+          disabled={Boolean(problem) || loading || (form.pending && !form.trying)}
+          busy={form.trying}
+          className="mt-2"
+        >
+          {t("routines.trial.first")}
         </Button>
       </div>
     );

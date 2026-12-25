@@ -25,7 +25,7 @@ Check the rungs in order and use the first one that works ([ADR-006](../../decis
 
 - `plugin.yaml` names the plugin `novogent`, carries its version and lists its tools in `provides_tools` and its hooks in `provides_hooks`; `__init__.py` registers the tools in the `novogent` toolset, the system prompt sections `novogent.answer-style`, `novogent.conduct` and `novogent.operating-policy`, the read-only guide skill in `skills/` (`ctx.register_skill`) and the hooks below, in this order.
   - `pre_llm_call`: `authority.gate`, `budget.gate`, `standing.telling`, `guide.telling`, `facts.tell`, `rules.telling`, `own_notes.telling`, `onboarding.telling`, `chat.tell`, `readings.tell`, `reactions.announce`, `replies.check`, `work_place.tell`.
-  - `pre_tool_call`: `authority.gate`, `budget.gate`, `sends.gate`, `work.gate`, `messages.gate`, `connections.gate`, `apart.gate`, `reach.gate`, `work_place.gate`, `computer.own_screen`, `snapshots.hold_working_folder`.
+  - `pre_tool_call`: `authority.gate`, `budget.gate`, `trial.gate`, `sends.gate`, `work.gate`, `messages.gate`, `connections.gate`, `apart.gate`, `reach.gate`, `work_place.gate`, `computer.own_screen`, `snapshots.hold_working_folder`.
   - `post_tool_call`: `readings.remember`, `work.record`, `messages.record`, `actions.record`. `on_tool_start`: `actions.begin`. `on_steer_drained`: `actions.heard`.
   - `post_compaction`: `readings.moved`. `pre_approval_request`: `approvals.remember`. `post_approval_response`: `approvals.record`. `pre_transcription`: `voice.language`.
   - Middleware: `turns.tool_call` for `tool_execution`, `readings.watch` and `notes.keep` for `llm_request`.

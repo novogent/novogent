@@ -13,7 +13,7 @@ the card by the verdict it reported; the server says how (packages/api/src/compa
 
 import json
 
-from . import company, turns
+from . import company, trial, turns
 
 ROUTINES = "cronjob_manage"
 CARDS = "kanban_create"
@@ -107,7 +107,7 @@ def gate(tool_name="", args=None, session_id="", turn_id="", **_kwargs):
         return None
     try:
         root = company._root()
-        if not company.is_open(root):
+        if not company.is_open(root) or trial.holds(tool_name, args):
             return None
         run = turns.current_run()
         args = args if isinstance(args, dict) else {}

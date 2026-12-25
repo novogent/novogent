@@ -241,7 +241,8 @@ export function useNewRoutine({
   botId: string;
   botName: string;
   open: boolean;
-  onCreated: (routine: Routine) => void;
+  /** `tried` for one that was made turned off and runs as a trial now. */
+  onCreated: (routine: Routine, tried: boolean) => void;
 }) {
   const { t } = useTranslation();
   const { client, orpc, tell } = useApi();
@@ -255,15 +256,27 @@ export function useNewRoutine({
   const [draft, setDraft] = useState<RoutineDraft>(() => ownDraft(Date.now(), company));
   const [failure, setFailure] = useState<string | null>(null);
   const create = useMutation({
-    mutationFn: async (input: CreateRoutineInput) => {
+    mutationFn: async ({ input, tried }: { input: CreateRoutineInput; tried: boolean }) => {
       const made = await client.routines.create(input);
+      const ref = { botId, routineId: made.id };
       const check = checkInput(draft, made);
-      if (!check) return made;
-      return client.routines.setCheck(check).catch(async (error: unknown) => {
-        // Without its check it would wake the Bot on every run, so a refused check makes no routine.
-        await client.routines.remove({ botId, routineId: made.id }).catch(() => undefined);
+      try {
+        const checked = check ? await client.routines.setCheck(check) : made;
+        if (!tried) return checked;
+        const off = await client.routines.setOn({ ...ref, on: false });
+        // The routine is there by now, so its page offers a trial that could not start again.
+        await client.routines
+          .startTrial(ref)
+          .catch((error: unknown) =>
+            tell({ tone: "error", text: failureText(error, t("routines.trial.startFailed")) }),
+          );
+        return off;
+      } catch (error) {
+        // Without its check it would wake the Bot on every run, and one to be tried first must not
+        // run for real, so neither is left behind.
+        await client.routines.remove(ref).catch(() => undefined);
         throw error;
-      });
+      }
     },
   });
 
@@ -300,6 +313,31 @@ export function useNewRoutine({
       ? null
       : draftProblem(draft, { now: Date.now(), preset, needsInstruction: view.page === "own" });
   const when = draftWhen(draft);
+
+  const save = (tried: boolean) => {
+    if (problem || loading || create.isPending || view.page === "pick") return;
+    const input = createInput(draft, {
+      botId,
+      name: nameOf(),
+      ...(view.page === "preset" ? { preset: view.key } : {}),
+    });
+    if (!input) return;
+    setFailure(null);
+    create.mutate(
+      { input, tried },
+      {
+        onSuccess: (routine) => {
+          void queryClient.invalidateQueries({ queryKey: orpc.routines.key() });
+          tell({
+            tone: "success",
+            text: t(tried ? "routines.trial.created" : "routines.created", { name: botName }),
+          });
+          onCreated(routine, tried);
+        },
+        onError: (error) => setFailure(failureText(error, t("routines.addFailed"))),
+      },
+    );
+  };
 
   const nameOf = (): string => {
     if (view.page === "own")
@@ -357,24 +395,11 @@ export function useNewRoutine({
                 })
               : null,
     pending: create.isPending,
-    submit: () => {
-      if (problem || loading || create.isPending || view.page === "pick") return;
-      const input = createInput(draft, {
-        botId,
-        name: nameOf(),
-        ...(view.page === "preset" ? { preset: view.key } : {}),
-      });
-      if (!input) return;
-      setFailure(null);
-      create.mutate(input, {
-        onSuccess: (routine) => {
-          void queryClient.invalidateQueries({ queryKey: orpc.routines.key() });
-          tell({ tone: "success", text: t("routines.created", { name: botName }) });
-          onCreated(routine);
-        },
-        onError: (error) => setFailure(failureText(error, t("routines.addFailed"))),
-      });
-    },
+    /** Whether the routine under way is made to be tried first. */
+    trying: create.isPending && create.variables.tried,
+    submit: () => save(false),
+    /** Makes it turned off and runs it once as a trial, which sends and changes nothing. */
+    tryFirst: () => save(true),
   };
 }
 

@@ -142,6 +142,7 @@ export * as skills from "./skills";
 export * as toolsets from "./toolsets";
 export * as terminalBackends from "./terminal-backends";
 export * as routines from "./routines";
+export * as routineTrials from "./routine-trials";
 export * as routineHooks from "./routine-hooks";
 export * as hookRules from "./hook-rules";
 export * as routineChanges from "./routine-changes";

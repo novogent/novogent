@@ -186,6 +186,59 @@ test("bora starts with no routines; the gallery sets up a reminder, and its card
   await cleanUp(stack, cookies);
 });
 
+test("a new routine is tried first: its message is shown and not sent, and it turns on from there", async ({
+  page,
+  capture,
+  owner,
+  stack,
+}) => {
+  const cookies = await cookiesOf(owner);
+  const words = `Smoke numbers ${tag()}`;
+  try {
+    await openGallery(page);
+    await sheet(page).locator('[data-preset="own"]').click();
+    // The fake model writes to ada with Hermes's own tool.
+    await sheet(page).locator("textarea").first().fill(`[[scenario: message ada|${words}]]`);
+    await sheet(page).locator("[data-routine-try]").click();
+    await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.bora}/routines/[^/]+$`), {
+      timeout: 60_000,
+    });
+    const trial = page.locator("[data-trial]");
+    await expect(trial, "it runs twice, because it knows its last report").toHaveAttribute(
+      "data-trial",
+      "done",
+      { timeout: 180_000 },
+    );
+    await expect(trial.locator("[data-trial-send]")).toHaveCount(1);
+    await expect(trial.locator("[data-trial-send]")).toContainText(words);
+    const address = page.url();
+    await capture("routine-trial", async (each) => {
+      await each.goto(address);
+      await expect(each.locator('[data-trial="done"]')).toBeVisible({ timeout: 60_000 });
+    });
+
+    await page.locator('[data-action="trial-turn-on"]').click();
+    await expect(page.locator("article").getByRole("switch").first()).toHaveAttribute(
+      "aria-checked",
+      "true",
+      { timeout: 60_000 },
+    );
+    await expect(trial).toHaveCount(0, { timeout: 60_000 });
+    const list = (await rpc(stack, "routines/list", { botId: fixtures.bora }, cookies)) as {
+      routines: Made[];
+    };
+    expect(list.routines, "the trial left no routine behind").toHaveLength(1);
+    await rpc(
+      stack,
+      "routines/remove",
+      { botId: fixtures.bora, routineId: list.routines[0]?.id },
+      cookies,
+    );
+  } finally {
+    await cleanUp(stack, cookies);
+  }
+});
+
 test("something else: a time already past keeps Add off, and an hourly routine is added", async ({
   page,
   capture,

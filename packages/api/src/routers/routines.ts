@@ -40,6 +40,8 @@ import { CALLS_KEPT, countedCall, forgetCalls, listCalls } from "../routines/cal
 import { HOOK_PATH } from "../routines/hook-route";
 import { forgetHookSecret, recordHookSecret } from "../routines/hook-secrets";
 import { runsTooOften, TOO_OFTEN } from "../routines/least-interval";
+import { toTrial } from "../routines/trials";
+import { routineTrialSchema } from "../schemas/routine-trials";
 import {
   forgetResult,
   readResults,
@@ -660,6 +662,14 @@ async function standBehind(context: Context, botId: string, routineId: string): 
   await recordAuthority(context.db, { kind: "routine", botId, routineId }, standingOf(context));
 }
 
+/** Stops and deletes the routine's trial, if it has one. */
+async function endTrial(context: Context, botId: string, routineId: string, signal?: AbortSignal) {
+  const { value } = await request(context, botId, { op: "endTrial", routineId }, signal);
+  if (value.id !== null)
+    await forgetAuthority(context.db, { kind: "routine", botId, routineId: value.id });
+  return { ended: value.id !== null };
+}
+
 /** Does what a person asked of a routine, whose own word ends a wait; a failed try puts it back. */
 async function personTurns<T>(
   context: Context,
@@ -1006,6 +1016,54 @@ export const routinesRouter = {
     }),
 
   /**
+   * Runs the routine once as a trial, on or off: it reads as usual, and Novogent's plugin holds every
+   * message and every change. Its check, watched page or app start is left out, and commands, code,
+   * the browser and helpers do not run. A trial acts for whoever starts it and costs what a run
+   * costs. One before it is deleted.
+   */
+  startTrial: protectedProcedure
+    .input(routineRefSchema)
+    .output(z.object({ started: z.boolean() }))
+    .errors(errors)
+    .handler(async ({ context, input: { botId, routineId }, signal }) => {
+      if (context.bot && (await anothersRoutine(context, context.bot, botId, routineId)))
+        throw refusedToBot(ANOTHERS);
+      await endTrial(context, botId, routineId, signal);
+      const { value } = await request(context, botId, { op: "prepareTrial", routineId }, signal);
+      const behind = { kind: "routine", botId, routineId: value.id } as const;
+      try {
+        await recordAuthority(context.db, behind, standingOf(context));
+        await request(context, botId, { op: "runTrial", routineId }, signal);
+      } catch (error) {
+        await endTrial(context, botId, routineId).catch(() => undefined);
+        throw error;
+      }
+      return { started: true };
+    }),
+
+  /**
+   * How the routine's trial stands and what it would have sent and changed; null without one. Once
+   * the first run of a routine that reads its last report went well, this starts the second.
+   */
+  trial: protectedProcedure
+    .input(routineRefSchema)
+    .output(routineTrialSchema.nullable())
+    .errors(errors)
+    .handler(async ({ context, input: { botId, routineId }, signal }) => {
+      const { value } = await request(context, botId, { op: "trial", routineId }, signal);
+      return value && toTrial(value);
+    }),
+
+  /** Stops the routine's trial, or puts away what it found. */
+  endTrial: protectedProcedure
+    .input(routineRefSchema)
+    .output(z.object({ ended: z.boolean() }))
+    .errors(errors)
+    .handler(({ context, input: { botId, routineId }, signal }) =>
+      endTrial(context, botId, routineId, signal),
+    ),
+
+  /**
    * Stops a routine's run in flight; its schedule stays. Hermes ends the run at its next check, so
    * it may show as running for a moment longer. `stopped` is false when nothing was running.
    */
@@ -1026,6 +1084,7 @@ export const routinesRouter = {
     .errors(errors)
     .handler(async ({ context, input, signal }) => {
       const { botId, routineId } = input;
+      await endTrial(context, botId, routineId, signal).catch(() => undefined);
       const { value } = await request(context, botId, { op: "remove", routineId }, signal);
       await forgetResult(context.db, botId, routineId).catch(() => undefined);
       await forgetAuthority(context.db, { kind: "routine", botId, routineId });

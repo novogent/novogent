@@ -9,6 +9,7 @@ import {
   routineEvents,
   routineHooks,
   routines as hermesRoutines,
+  routineTrials,
   type HermesHub,
 } from "@novogent/hermes";
 import { z } from "zod";
@@ -99,6 +100,11 @@ export const routineAction = z.discriminatedUnion("op", [
     skipMissed: z.literal(true).optional(),
   }),
   z.strictObject({ op: z.literal("runNow"), routineId }),
+  /** Copies the routine for a trial, starts that copy, reads how it stands, and ends it. */
+  z.strictObject({ op: z.literal("prepareTrial"), routineId }),
+  z.strictObject({ op: z.literal("runTrial"), routineId }),
+  z.strictObject({ op: z.literal("trial"), routineId }),
+  z.strictObject({ op: z.literal("endTrial"), routineId }),
   z.strictObject({ op: z.literal("stop"), routineId }),
   z.strictObject({ op: z.literal("remove"), routineId }),
   createRoutineInputSchema
@@ -145,6 +151,23 @@ const blueprint = hermesRoutines.blueprintSchema.strict().extend({
   fields: z.array(hermesRoutines.blueprintSchema.shape.fields.element.strict()),
 });
 const runs = z.array(hermesRoutines.cronRunSchema);
+const trialReading = z.strictObject({
+  id: routineId,
+  running: z.boolean(),
+  startedAt: z.number().nullable(),
+  runs: z.number().int(),
+  twice: z.boolean(),
+  output: z.string().nullable(),
+  failed: z.string().nullable(),
+  held: z.array(
+    z.strictObject({
+      kind: z.enum(["send", "change"]),
+      tool: z.string(),
+      args: z.record(z.string(), z.unknown()),
+    }),
+  ),
+  untried: z.array(z.string()),
+});
 
 export const routineResult = z.discriminatedUnion("op", [
   z.strictObject({
@@ -173,6 +196,16 @@ export const routineResult = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("events"), value: z.array(routineCallSchema).max(50) }),
   z.strictObject({ op: z.literal("previewStart"), value: startPreviewSchema.strict() }),
   z.strictObject({ op: z.literal("runNow"), value: z.strictObject({ started: z.literal(true) }) }),
+  z.strictObject({ op: z.literal("prepareTrial"), value: z.strictObject({ id: routineId }) }),
+  z.strictObject({
+    op: z.literal("runTrial"),
+    value: z.strictObject({ started: z.literal(true) }),
+  }),
+  z.strictObject({ op: z.literal("trial"), value: trialReading.nullable() }),
+  z.strictObject({
+    op: z.literal("endTrial"),
+    value: z.strictObject({ id: routineId.nullable() }),
+  }),
   z.strictObject({ op: z.literal("stop"), value: z.strictObject({ stopped: z.boolean() }) }),
   z.strictObject({ op: z.literal("remove"), value: z.strictObject({ removed: z.literal(true) }) }),
   z.strictObject({ op: z.literal("runs"), value: runs.max(50) }),
@@ -442,6 +475,7 @@ async function applyRoutine(
   input: RoutineAction,
 ): Promise<RoutineResult> {
   const routines = new HermesRoutines(hub.api);
+  const trials = new routineTrials.HermesTrials(hub.api);
   const one = async (job: CronJob, expectedId?: string) => {
     if (expectedId !== undefined && job.id !== expectedId) throw new RoutineNotFoundError();
     const [item] = await jobsWithChecks(hub, profile, [job]);
@@ -534,6 +568,15 @@ async function applyRoutine(
     case "runNow":
       await routines.trigger(profile, input.routineId);
       return { op, value: { started: true } };
+    case "prepareTrial":
+      return { op, value: await trials.prepare(profile, input.routineId) };
+    case "runTrial":
+      await trials.run(profile, input.routineId);
+      return { op, value: { started: true } };
+    case "trial":
+      return { op, value: await trials.read(profile, input.routineId) };
+    case "endTrial":
+      return { op, value: { id: await trials.end(profile, input.routineId) } };
     case "stop":
       await routines.get(profile, input.routineId);
       return { op, value: { stopped: await routines.cancelRun(profile, input.routineId) } };
