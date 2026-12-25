@@ -5,6 +5,7 @@ import { cardChoice } from "@novogent/db/schema/work-plans";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 
+import { keepingMark, type Asker } from "../access/authority";
 import type { CardStatus, CardView } from "../schemas/board";
 import {
   cardChoiceSchema,
@@ -19,6 +20,8 @@ import { boardDesk, boardValue, CardGone, CardRefused } from "./board";
 import {
   cardFor,
   companyCard,
+  handTo,
+  linksFor,
   onBoard,
   refreshed,
   withCompanyCard,
@@ -105,7 +108,7 @@ async function stateOf(
       ? "changed"
       : choice.do === "give" && !source.access.may(choice.botId, "assign")
         ? "denied"
-        : choice.do === "give" && card.status === "running"
+        : choice.do === "give" && (card.status === "running" || card.maker)
           ? "busy"
           : choice.do === "later" && choice.until <= Date.now()
             ? "changed"
@@ -113,8 +116,9 @@ async function stateOf(
   return { state, routine: null };
 }
 
-const openParts = (card: CardView): string[] =>
-  card.links
+/** The card's open parts the caller may see, which go with it when it is cancelled. */
+const openParts = async (source: Reader, card: CardView): Promise<string[]> =>
+  (await linksFor(source, card)).links
     .filter(
       ({ relation, status }) =>
         relation === "splitInto" && status !== "done" && status !== "archived",
@@ -136,6 +140,9 @@ export async function choicesOn(
     .leftJoin(user, eq(user.id, cardChoice.pressedBy))
     .where(eq(cardChoice.cardId, cardId))
     .orderBy(asc(cardChoice.createdAt));
+  const parts = rows.some(({ row }) => row.choices.some((choice) => choice.do === "cancel"))
+    ? (await openParts(source, card)).length
+    : 0;
   return Promise.all(
     rows.map(async ({ row, by }) => ({
       id: row.id,
@@ -145,7 +152,7 @@ export async function choicesOn(
         choicesOf(row).map(async (choice) => ({
           choice,
           ...(await stateOf(source, card, row, choice, routines)),
-          parts: choice.do === "cancel" ? openParts(card).length : 0,
+          parts: choice.do === "cancel" ? parts : 0,
         })),
       ),
       pressed:
@@ -156,12 +163,16 @@ export async function choicesOn(
   );
 }
 
-/** Writes the Bot's comment and keeps the choices under it. */
+/**
+ * Writes the Bot's comment and keeps the choices under it. The card's worker reads a comment as an
+ * instruction, so the card runs with the rights of `asker` from then on, as after any comment.
+ */
 export async function offerChoices(
   source: Reader,
   botId: string,
   { id, text, choices }: { id: string; text: string; choices: CardChoice[] },
   routines: RoutineSwitch,
+  asker: Asker,
 ): Promise<{ id: string }> {
   const card = await cardFor(source, id);
   for (const choice of choices) {
@@ -178,6 +189,9 @@ export async function offerChoices(
       );
   }
   const commentAt = await withCompanyCard(source, id, async (home, native) => {
+    const work = { kind: "card", cardId: id } as const;
+    const behind = typeof asker === "string" ? await keepingMark(source.db, work, asker) : asker;
+    await handTo(source, home, { id, cardId: native }, behind);
     const said = await onBoard(source, home, {
       op: "comment",
       id: native,
@@ -262,19 +276,16 @@ async function changed(
   choice: Extract<CardChoice, { do: "done" | "start" | "cancel" | "give" }>,
   asking: Asking,
 ) {
-  const { cards } = await changeCards(
-    source,
+  const change =
     choice.do === "give"
-      ? { ids: [card.id], change: { kind: "give", botId: choice.botId } }
-      : {
-          ids: choice.do === "cancel" ? [card.id, ...openParts(card)] : [card.id],
-          change: { kind: "move", to: MOVES[choice.do] },
-        },
-    asking,
-  );
-  // The card itself comes first; a part that did not go stays on the board and shows there.
-  if (cards[0]?.id !== card.id) throw new CardRefused(card.id);
-  return cards;
+      ? ({ kind: "give", botId: choice.botId } as const)
+      : ({ kind: "move", to: MOVES[choice.do] } as const);
+  const parts = choice.do === "cancel" ? await openParts(source, card) : [];
+  // The parts go only once the card itself went; one that does not go stays on the board.
+  const { cards } = await changeCards(source, { ids: [card.id], change }, asking);
+  if (cards.length === 0) throw new CardRefused(card.id);
+  const { cards: gone } = await changeCards(source, { ids: parts, change }, asking);
+  return [...cards, ...gone];
 }
 
 type Back = z.infer<typeof undoCardsInputSchema>["cards"][number]["back"];

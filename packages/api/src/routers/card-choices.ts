@@ -83,7 +83,13 @@ export const cardChoicesRouter = {
     .output(z.object({ id: z.string() }))
     .handler(({ context, input }) => {
       if (context.actor.kind !== "bot") throw new ORPCError("FORBIDDEN");
-      return offerChoices(context, context.actor.id, input, routinesOf(context)).catch(refused);
+      return offerChoices(
+        context,
+        context.actor.id,
+        input,
+        routinesOf(context),
+        standingOf(context),
+      ).catch(refused);
     }),
 
   /** Carries one out for the signed-in person; the others under that comment close with it. */

@@ -4,6 +4,7 @@ import { test, type TestContext } from "node:test";
 import { call, ORPCError } from "@orpc/server";
 
 import { testAccess } from "../access/access.fixtures";
+import { authorityOf } from "../access/authority";
 import { offerChoices, type RoutineSwitch } from "../company/card-choices";
 import { planBoard } from "../company/plan-board.fixtures";
 import { appRouter } from "./index";
@@ -28,6 +29,7 @@ async function offered(t: TestContext) {
       choices: [{ do: "give", botId: bot("bora") }, { do: "done" }],
     },
     NO_ROUTINES,
+    mert.context.session?.user.id ?? null,
   );
   const list = () => call(appRouter.cardChoices.list, { id: card.id }, mert);
   return { ...board, mert, card, list };
@@ -51,6 +53,19 @@ test("a press gives the card to the other Bot, is kept with who pressed it, and 
   const [back] = await call(appRouter.cardChoices.undo, { id: set!.id }, mert);
   assert.equal(rows[0]?.assignee, "ada");
   assert.equal(back?.pressed, null);
+});
+
+test("a comment another person's Bot leaves makes the card run with that person's rights", async (t) => {
+  const { bot, source, card, person } = await offered(t);
+  const olga = (await person("olga", PEOPLE)).context.session?.user.id ?? null;
+  await offerChoices(
+    { ...source, access: testAccess(PEOPLE.map(bot)) },
+    bot("bora"),
+    { id: card.id, text: "Or close it?", choices: [{ do: "done" }] },
+    NO_ROUTINES,
+    olga,
+  );
+  assert.equal(await authorityOf(source.db, { kind: "card", cardId: card.id }), olga);
 });
 
 test("a choice under a card that changed since does nothing, and one it reached already says so", async (t) => {
