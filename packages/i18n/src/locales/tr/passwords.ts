@@ -90,7 +90,7 @@ export const passwords: Catalog["passwords"] = {
       login: "{{day}} tarihinden beri, kayıtlı girişle",
       person: "{{day}} tarihinden beri, bilgisayarında bir kişi açtı",
     },
-    waiting: "Bekliyor. Tarayıcı bir sonraki açılışında çıkış yapar.",
+    waiting: "Henüz çıkış yapılmadı. Bot bir sonraki sayfayı açmadan önce yapılır.",
     signOut: "Çıkış yap",
     signOutOf: "{{site}} oturumundan çık",
     ask: "Çıkış geri alınamaz. Bot’un bu siteyi kullanmak için yeniden oturum açması gerekir.",
@@ -98,7 +98,7 @@ export const passwords: Catalog["passwords"] = {
     alongMore_one: "Şunların oturumu da kapanır: {{sites}} ve {{count}} adres daha.",
     alongMore_other: "Şunların oturumu da kapanır: {{sites}} ve {{count}} adres daha.",
     ended: "{{site}} oturumu kapatıldı.",
-    willEnd: "Tarayıcı kapalı. Bir sonraki açılışında {{site}} oturumunu kapatır.",
+    willEnd: "{{site}} oturumu henüz kapanmadı. Bot bir sonraki sayfayı açmadan önce kapanır.",
     failed: "Çıkış yapılamadı. Tekrar dene.",
   },
   keys: {

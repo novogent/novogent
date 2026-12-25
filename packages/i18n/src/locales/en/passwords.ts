@@ -87,7 +87,7 @@ export const passwords = {
       login: "Since {{day}}, with a saved login",
       person: "Since {{day}}, by a person on its computer",
     },
-    waiting: "Waiting. It signs out when the browser starts next.",
+    waiting: "Not signed out yet. It happens before the Bot next opens a page.",
     signOut: "Sign out",
     signOutOf: "Sign out of {{site}}",
     ask: "Signing out can’t be undone. The Bot has to sign in again to use this site.",
@@ -95,7 +95,7 @@ export const passwords = {
     alongMore_one: "These go with it: {{sites}} and {{count}} more.",
     alongMore_other: "These go with it: {{sites}} and {{count}} more.",
     ended: "Signed out of {{site}}.",
-    willEnd: "The browser is off. It signs out of {{site}} when it starts next.",
+    willEnd: "Not signed out of {{site}} yet. It happens before the Bot next opens a page.",
     failed: "Couldn’t sign out. Try again.",
   },
   keys: {
