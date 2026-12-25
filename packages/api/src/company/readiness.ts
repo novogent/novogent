@@ -2,7 +2,7 @@ import { openOwner } from "@novogent/auth/people";
 import { user } from "@novogent/db/schema/auth";
 import { setup, type HermesHub } from "@novogent/hermes";
 import { readAccess } from "@novogent/installer/access";
-import { canBackUp, readBackupSettings } from "@novogent/installer/backup";
+import { canBackUp, readBackupSettings, restoreWay } from "@novogent/installer/backup";
 import { call } from "@orpc/server";
 
 import { freshBots } from "../bot-record";
@@ -295,7 +295,7 @@ async function backups(reads: Reads): Promise<Shape> {
     return {
       state: "unsupported",
       reason: "backupsUnavailable",
-      detail: "This server keeps no backups: it runs without Novogent's installer.",
+      detail: "This server keeps no backups: nothing tells it where the company's data is.",
     };
   const settings = readBackupSettings(home);
   const run = fix("backups.run", "none");
@@ -329,6 +329,14 @@ async function backups(reads: Reads): Promise<Shape> {
       reason: "backupsFailed",
       detail: `The last backup, at ${last.at}, failed (${last.problem}); backups.run tries again.`,
       fixes: [run],
+    };
+  if (restoreWay(home) === "restart" && !settings.s3)
+    return {
+      state: "attention",
+      reason: "backupsSameVolume",
+      detail:
+        "Backups run, but Novogent runs in a container and keeps them in the same volume as the company, so losing that volume loses them too. Copy them to S3-compatible storage with backups.setS3 (its secret key asked for with request_secret); until then the owner downloads one in Settings, Backups after each change that matters.",
+      fixes: [fix("backups.setS3", "key"), fix("backups.setFolder", "decision")],
     };
   if (!settings.folder && !settings.s3)
     return {

@@ -224,6 +224,36 @@ test("a member reads whether the owners' items are ready, and nothing of their p
   assert.ok(!shown.includes("test-secret-access-key"), "no key");
 });
 
+test("a container whose backups stay in its own volume is told to copy them out", async (t) => {
+  const home = installation();
+  rmSync(join(home, "install.json"));
+  const at = "2026-12-02T03:00:00.000Z";
+  const place = { folder: null, s3: null, on: true, recipient: "age1testrecipient" };
+  const last = {
+    at,
+    name: "novogent-backup-2026-12-02-030000.age",
+    size: 1,
+    missing: [],
+    folder: null,
+    s3: null,
+    problem: null,
+  };
+  writeFileSync(
+    join(home, "backup.json"),
+    JSON.stringify({ ...place, schedule: "0 3 * * *", keep: 7, last }),
+  );
+  const before = { NOVOGENT_HOME: process.env.NOVOGENT_HOME, HERMES_HOME: process.env.HERMES_HOME };
+  Object.assign(process.env, { NOVOGENT_HOME: home, HERMES_HOME: join(home, "hermes") });
+  t.after(() => {
+    for (const [name, value] of Object.entries(before))
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+  });
+  const silent = () => Promise.reject(new Error("Hermes is not running"));
+  const found = itemOf(await readiness(context(await signedIn(true), silent, home)), "backups");
+  assert.deepEqual([found.state, found.reason], ["attention", "backupsSameVolume"]);
+});
+
 test("with Hermes out of reach its items cannot be read, and the server's own still answer", async () => {
   const home = installation();
   const found = await readiness(

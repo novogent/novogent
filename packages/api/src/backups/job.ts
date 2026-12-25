@@ -109,7 +109,7 @@ export function nextBackup(home: string, now = new Date()): Date | null {
 
 /**
  * Checks every minute, the schedule's finest step, whether a backup is due and runs it; returns
- * the stop. A folder without an installation (a container's) schedules nothing.
+ * the stop. A server that cannot tell where its company's data is (development) schedules nothing.
  */
 export function scheduleBackups(
   home: string,

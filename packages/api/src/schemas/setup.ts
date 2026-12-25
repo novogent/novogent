@@ -95,6 +95,7 @@ export const READINESS_REASONS = [
   "backupsNotYet",
   "backupsFailed",
   "backupsOnlyHere",
+  "backupsSameVolume",
   "backupsCopyFailed",
   "backupsUnavailable",
   "phoneReady",

@@ -34,6 +34,8 @@ const REFUSALS: ReadonlySet<RestoreProblem> = new Set([
   "fetch",
   "wrongKey",
   "notABackup",
+  "otherVersion",
+  "otherAccess",
 ]);
 
 /** How long the page waits between its looks at a server the restore stopped. */

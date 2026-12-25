@@ -45,8 +45,9 @@ export interface RestoreOptions {
 /** Whether this server restores from the app, the stage of a restore running, and how the last ended. */
 export function restoreStatus(home: string): RestoreStatus {
   const running = runningRestore(home);
+  const way = restoreWay(home);
   return {
-    way: restoreWay(home) === "here" ? "here" : "noService",
+    way: way === "notInstalled" ? "noService" : way,
     running: running?.stage ?? null,
     last: running ? null : lastRestore(home),
   };
@@ -122,8 +123,8 @@ export async function* startOrFollowRestore(
 ): AsyncGenerator<RestoreEvent> {
   const home = context.installation;
   const way = home ? restoreWay(home) : "notInstalled";
-  if (!home || way !== "here") {
-    yield refused(way === "here" ? "notInstalled" : way);
+  if (!home || way === "noService" || way === "notInstalled") {
+    yield refused(way === "noService" ? way : "notInstalled");
     return;
   }
   if (!runningRestore(home)) {

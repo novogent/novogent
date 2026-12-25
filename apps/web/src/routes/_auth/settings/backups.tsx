@@ -107,6 +107,7 @@ function Backups({ status }: { status: BackupStatus }) {
         {missingMachines}
         {status.backups.length > 0 ? <Kept status={status} /> : null}
         <Restore status={status} />
+        <LeftOut />
         <Moving />
       </>
     );
@@ -144,6 +145,7 @@ function Backups({ status }: { status: BackupStatus }) {
           onClick={backups.turnOff}
         />
       </ListGroup>
+      <LeftOut />
       <Moving />
     </>
   );
@@ -226,6 +228,24 @@ function KeptRow({ backup }: { backup: KeptBackup }) {
         </a>
       }
     />
+  );
+}
+
+/** What no backup holds, so nobody counts on it after a restore. */
+function LeftOut() {
+  const { t } = useTranslation();
+  return (
+    <ListGroup title={t("settings.backups.leftOut.title")}>
+      {(["signIns", "downloads", "memory"] as const).map((part) => (
+        <li
+          key={part}
+          data-left-out={part}
+          className="px-4 py-3 text-subhead text-pretty not-first:separator-t"
+        >
+          {t(`settings.backups.leftOut.${part}`)}
+        </li>
+      ))}
+    </ListGroup>
   );
 }
 

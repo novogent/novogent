@@ -161,9 +161,9 @@ export const settings = {
     intro:
       "On your schedule, Novogent backs up the workspace’s records, accounts, working folder and memory. It also backs up the Bots, conversations and routines on each connected computer.",
     unavailable:
-      "This server runs without an installation folder, so it makes no backups. Back up the data folder of the place it runs in.",
+      "This server runs without an installation folder, so it makes no backups. Stop Novogent and copy its data folder yourself.",
     unavailableRestore:
-      "To go back to an earlier state, stop the container, put its data volume back from the backup the platform that runs it keeps (Docker, Coolify), and start it again.",
+      "To go back to an earlier state, stop Novogent, put the data folder back from your own copy, and start it again.",
     off: {
       title: "Back up the workspace on a schedule",
       body: "Each backup is encrypted with a recovery key that only you keep. Without the key nobody opens a backup, Novogent included.",
@@ -218,6 +218,18 @@ export const settings = {
     missingMemory:
       "Memory’s database isn’t in the last backup because memory’s service wasn’t running. Settings, Memory shows it.",
     missingHermesFiles: "Hermes left a few files out of the last backup; the rest is in it.",
+    missingMemoryElsewhere:
+      "Memory runs as a service of its own that Novogent can’t back up from here, so its database isn’t in the backup. Back it up where it runs. A restore leaves it as it is.",
+    sameVolume:
+      "Novogent runs in a container, and these backups are in the same volume as the workspace. If that volume is lost, so are they. Set up Copy to S3 storage below, or download a backup and keep it somewhere else.",
+    leftOut: {
+      title: "Not in a backup",
+      signIns:
+        "The sites Bots are signed in to in their browser. After a restore, sign them in again.",
+      downloads:
+        "What Bots’ tools can download again, such as local models, programs and caches. The first use after a restore takes longer.",
+      memory: "The database of a memory service that Novogent doesn’t run itself.",
+    },
     folderFailed: "The last backup couldn’t be copied into the folder.",
     s3Failed: "The last backup couldn’t be uploaded to the storage.",
     kept: {
@@ -304,6 +316,8 @@ export const settings = {
         "On each paired computer, open the Novogent desktop app. Use that computer’s own archive from the restored backup and a new pairing code from the workspace.",
       start: "Restore a backup",
       startHint: "From the server, the folder, the storage or a file on this device",
+      container:
+        "Novogent runs in a container here. A restore stops the container and puts the backup in place when it starts again. Docker and Coolify start it by themselves, unless its restart policy is off. Then start it yourself.",
       noService: {
         title: "This server can’t restart itself",
         body: "Novogent stops to put a backup in place, and here no service starts it again. Run novogent restore with the backup’s file on the server’s computer.",
@@ -334,7 +348,7 @@ export const settings = {
         "Novogent is back with the accounts of the backup. Sign in with one as it was then to see how the restore ended.",
       signInAction: "Sign in",
       notBack:
-        "Novogent hasn’t come back yet. Reload this page in a few minutes. If it stays away, start Novogent on the server’s computer.",
+        "Novogent hasn’t come back yet. Reload this page in a few minutes. If it stays away, start Novogent, or the container it runs in, on the server’s computer.",
       problems: {
         notInstalled: "This server has no installation to restore.",
         noService:
@@ -346,6 +360,10 @@ export const settings = {
           "The backup couldn’t be downloaded from the storage. Check Copy to S3 storage, then try again.",
         wrongKey: "This recovery key doesn’t open the backup.",
         notABackup: "Novogent couldn’t verify this backup. Choose another complete backup.",
+        otherVersion:
+          "Another version of Novogent or Hermes made this backup, so nothing was changed. Restore it with the version that made it, and update after that.",
+        otherAccess:
+          "The accounts or permissions here have changed since this backup, or it’s from another workspace, so nothing was changed. Restore it into a new, empty Novogent before anyone creates an account there.",
         undoPoint: "What’s here now couldn’t be backed up first, so nothing was restored.",
         hermesRefused:
           "Hermes refused the backup and restored nothing. This Novogent is unchanged.",
@@ -392,7 +410,7 @@ export const settings = {
     moving: {
       title: "Moving to another computer",
       steps:
-        "Make a complete backup and turn off the old server so the Bots run in only one place. Install Novogent on the new computer. In Settings, open Backups and upload the file or choose its folder or storage. Restore it with your recovery key.",
+        "Make a complete backup and turn off the old server so the Bots run in only one place. Install the same version of Novogent on the new computer. Before anyone creates an account there, run novogent restore with the backup’s file and your recovery key.",
     },
   },
   remoteAccess: {
@@ -789,13 +807,14 @@ export const settings = {
     },
     way: {
       container:
-        "This Novogent runs from a Docker image. Update the image where you host it to get new versions.",
+        "This Novogent runs from a Docker image. Before you update it, make a backup and download it or copy it to S3 storage. Then update the image where you host it.",
       noService:
         "This server has no background service, so it can’t restart itself. Run novogent update on the server to get new versions.",
       development: "This is a development copy. It gets new versions with its code.",
       workspace:
         "The first workspace on this server takes care of updates for all of them. Open its settings to see them.",
     },
+    backUpFirst: "Go to Backups",
     notes: "What changes",
     install: "Install now",
     postpone: "Put off a day",
@@ -834,7 +853,8 @@ export const settings = {
         shared:
           "Another Novogent on this computer uses the same Hermes, so it does not install by itself. Pick a good time and install it in Settings, Server.",
         off: "Automatic installation is off. Install it in Settings, Server.",
-        container: "This Novogent runs from a Docker image. Update the image where you host it.",
+        container:
+          "This Novogent runs from a Docker image. Make a backup in Settings, Backups first and download it. Then update the image where you host it.",
         noService: "Run novogent update on the server to install it.",
       },
       doneTitle: "Novogent {{version}} is installed",

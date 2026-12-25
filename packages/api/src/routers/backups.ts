@@ -14,6 +14,7 @@ import {
   readBackupSettings,
   recoveryKeyIn,
   restorableBackups,
+  restoreWay,
   S3Error,
   scheduleRuns,
 } from "@novogent/installer/backup";
@@ -72,6 +73,7 @@ function statusOf(installation: string | undefined): BackupStatus {
   if (!installation || !canBackUp(installation))
     return {
       available: false,
+      sameVolume: false,
       on: false,
       hasKey: false,
       schedule: DEFAULT_SCHEDULE,
@@ -91,6 +93,7 @@ function statusOf(installation: string | undefined): BackupStatus {
   const next = nextBackup(installation);
   return {
     available: true,
+    sameVolume: restoreWay(installation) === "restart",
     on: settings.on,
     hasKey: settings.recipient !== null,
     schedule: settings.schedule,

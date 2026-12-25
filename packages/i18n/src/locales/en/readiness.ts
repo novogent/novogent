@@ -92,6 +92,7 @@ export const readiness = {
     backupsNotYet: "On. None has run yet.",
     backupsFailed: "The last backup failed.",
     backupsOnlyHere: "Every copy stays on this machine.",
+    backupsSameVolume: "Every copy is in the container’s own volume and is lost with it.",
     backupsCopyFailed: "The last copy off this machine failed.",
     backupsUnavailable: "This server keeps no backups.",
     phoneReady_one: "An owner gets them on {{count}} device.",

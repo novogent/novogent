@@ -8,10 +8,24 @@ import {
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Switch } from "@novogent/ui/components/switch";
+import { Link } from "@tanstack/react-router";
 import { PackageCheck } from "lucide-react";
 
 import { ListGroup, NoteRow, Row, Tile } from "@/components/settings/list";
 import { ListSkeleton, LoadError } from "@/components/states";
+
+/** To the backups: a container's owner makes one before giving it a new image. */
+function BackUpFirst() {
+  const { t } = useTranslation();
+  return (
+    <Link
+      to="/settings/backups"
+      className="flex min-h-11 w-fit items-center text-subhead font-medium text-ink underline"
+    >
+      {t("settings.updates.backUpFirst")}
+    </Link>
+  );
+}
 
 /** The release that waits: what it changes, when it installs and what the owner may do with it. */
 function WaitingUpdate({
@@ -37,6 +51,7 @@ function WaitingUpdate({
         <p className="text-footnote text-ink-2">{urgency}</p>
       </div>
       {when ? <p className="text-subhead text-pretty">{when}</p> : null}
+      {way === "container" ? <BackUpFirst /> : null}
       <div>
         <p className="text-footnote font-medium text-ink-2">{t("settings.updates.notes")}</p>
         <p className="mt-0.5 text-subhead text-pretty break-words whitespace-pre-line">{notes}</p>
@@ -136,6 +151,7 @@ export function NovogentUpdatePanel() {
         ) : found.setUp && way !== "here" ? (
           <li className="px-4 py-3 text-footnote text-pretty text-ink-2 not-first:separator-t">
             {t(`settings.updates.way.${way}`)}
+            {way === "container" ? <BackUpFirst /> : null}
           </li>
         ) : null}
         {last ? (

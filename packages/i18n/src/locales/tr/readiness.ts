@@ -94,6 +94,7 @@ export const readiness: Catalog["readiness"] = {
     backupsNotYet: "Açık. Henüz hiç yedek alınmadı.",
     backupsFailed: "Son yedek alınamadı.",
     backupsOnlyHere: "Her kopya bu makinede kalıyor.",
+    backupsSameVolume: "Her kopya konteynerin kendi biriminde; birim giderse onlar da gider.",
     backupsCopyFailed: "Son yedeğin dışarıdaki kopyası alınamadı.",
     backupsUnavailable: "Bu sunucu yedek tutmuyor.",
     phoneReady_one: "Bir sahip bildirimleri {{count}} cihazda alıyor.",

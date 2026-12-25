@@ -157,9 +157,12 @@ export function useBackupTimes(status: BackupStatus) {
 
 type BackupNotice = { key: string; tone: "danger" | "warning" | "info"; text: string };
 
-/** What went wrong with the last backup, or is missing from it; `problem` is of a run just now. */
+/**
+ * What went wrong with the last backup, is missing from it or would lose it; `problem` is of a run
+ * just now.
+ */
 export function useBackupNotices(
-  { last }: BackupStatus,
+  { last, s3, sameVolume }: BackupStatus,
   problem: BackupProblem | null,
 ): BackupNotice[] {
   const { t } = useTranslation();
@@ -172,7 +175,15 @@ export function useBackupNotices(
       notices.push({ key: "memory", tone: "warning", text: t("settings.backups.missingMemory") });
     if (last.missing.includes("hermesFiles"))
       notices.push({ key: "files", tone: "info", text: t("settings.backups.missingHermesFiles") });
+    if (last.missing.includes("memoryElsewhere"))
+      notices.push({
+        key: "memoryElsewhere",
+        tone: "warning",
+        text: t("settings.backups.missingMemoryElsewhere"),
+      });
   }
+  if (sameVolume && !s3)
+    notices.push({ key: "sameVolume", tone: "warning", text: t("settings.backups.sameVolume") });
   if (last?.folder === "failed")
     notices.push({ key: "folder", tone: "warning", text: t("settings.backups.folderFailed") });
   if (last?.s3 === "failed")

@@ -232,6 +232,25 @@ test("a key that is no recovery key is the wrong key, and a server nothing resta
   assert.deepEqual(status.restore, { way: "noService", running: null, last: null });
 });
 
+test("a container's server backs up from its environment and says its backups share the company's volume", async (t) => {
+  const home = mkdtempSync(join(tmpdir(), "novogent-container-"));
+  homes.push(home);
+  const owner = { context: context(await signUp(), home) };
+  const outside = await call(appRouter.backups.status, undefined, owner);
+  assert.deepEqual([outside.available, outside.sameVolume], [false, false]);
+
+  const before = { NOVOGENT_HOME: process.env.NOVOGENT_HOME, HERMES_HOME: process.env.HERMES_HOME };
+  Object.assign(process.env, { NOVOGENT_HOME: home, HERMES_HOME: join(home, "hermes") });
+  t.after(() => {
+    for (const [name, value] of Object.entries(before))
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+  });
+  const status = await call(appRouter.backups.status, undefined, owner);
+  assert.deepEqual([status.available, status.sameVolume], [true, true]);
+  assert.deepEqual(status.restore, { way: "restart", running: null, last: null });
+});
+
 test("a restore's call ends once it is under way and its record tells the rest, and a second call follows it instead of starting another", async () => {
   const home = installation("systemd");
   const owner = { context: context(await signUp(), home) };

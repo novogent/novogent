@@ -5,6 +5,7 @@ import {
   backupFiles,
   canBackUp,
   isBackupName,
+  isIncomplete,
   backupSummarySchema,
   sidecarOf,
 } from "@novogent/installer/backup";
@@ -28,7 +29,7 @@ export function keptBackups(home: string): KeptBackup[] {
         at: manifest.createdAt,
         size: statSync(file).size,
         memory: manifest.honcho,
-        complete: manifest.missing.length === 0,
+        complete: !isIncomplete(manifest.missing),
         beforeRestore: name.endsWith("-before-restore.age"),
       });
     } catch {

@@ -60,11 +60,13 @@ export type S3Summary = z.infer<typeof s3SummarySchema>;
 
 /**
  * Restoring from the app. `way` is `here` where a service starts the server again after the
- * restore stopped it; `noService` where nothing does, so a restore runs with `novogent restore` on
- * the server's computer. `last` is how the last restore ended, read after the server's restart.
+ * restore stopped it; `restart` in a container, where the server ends and its next start carries the
+ * restore out, so the container has to start again; `noService` where nothing does, so a restore
+ * runs with `novogent restore` on the server's computer. `last` is how the last restore ended,
+ * read after the server's restart.
  */
 export const restoreStatusSchema = z.object({
-  way: z.enum(["here", "noService"]),
+  way: z.enum(["here", "restart", "noService"]),
   /** The stage a restore running now is at. */
   running: restoreStageSchema.nullable(),
   last: restoreEndSchema.nullable(),
@@ -72,8 +74,13 @@ export const restoreStatusSchema = z.object({
 export type RestoreStatus = z.infer<typeof restoreStatusSchema>;
 
 export const backupStatusSchema = z.object({
-  /** False where the server runs without an installation folder (development, containers). */
+  /** False where the server runs without an installation folder (development). */
   available: z.boolean(),
+  /**
+   * The backups kept here lie in the volume that holds the company (a container), so they are lost
+   * with it; only S3 storage, a folder outside that volume or a downloaded copy survives that.
+   */
+  sameVolume: z.boolean(),
   on: z.boolean(),
   /** A recovery key was made; without one nothing can be backed up. */
   hasKey: z.boolean(),

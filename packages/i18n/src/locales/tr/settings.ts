@@ -163,9 +163,9 @@ export const settings: Catalog["settings"] = {
     intro:
       "Novogent belirlediğin zamanlarda çalışma alanındaki kayıtları, hesapları, çalışma klasörünü ve belleği yedekler. Bağlı bilgisayarlardaki Bot’ları da konuşmaları ve rutinleriyle birlikte yedeğe alır.",
     unavailable:
-      "Bu sunucu bir kurulum klasörü olmadan çalışıyor, bu yüzden yedek almıyor. Çalıştığı yerin veri klasörünü yedekle.",
+      "Bu sunucu bir kurulum klasörü olmadan çalışıyor, bu yüzden yedek almıyor. Novogent’i durdurup veri klasörünü kendin kopyala.",
     unavailableRestore:
-      "Önceki bir duruma dönmek için konteyneri durdur, veri birimini onu çalıştıran platformun (Docker, Coolify) tuttuğu yedekten geri koy ve konteyneri yeniden başlat.",
+      "Önceki bir duruma dönmek için Novogent’i durdur, veri klasörünü kendi kopyandan geri koy ve yeniden başlat.",
     off: {
       title: "Çalışma alanını düzenli olarak yedekle",
       body: "Her yedek yalnızca senin tuttuğun bir kurtarma anahtarıyla şifrelenir. Anahtar olmadan, Novogent dahil kimse yedeği açamaz.",
@@ -220,6 +220,18 @@ export const settings: Catalog["settings"] = {
     missingMemory:
       "Belleğin servisi çalışmadığı için belleğin veritabanı son yedekte yok. Ayarlar, Bellek durumunu gösterir.",
     missingHermesFiles: "Hermes son yedekte birkaç dosyayı dışarıda bıraktı; geri kalanı yedekte.",
+    missingMemoryElsewhere:
+      "Bellek, Novogent’in buradan yedekleyemediği ayrı bir serviste çalışıyor; bu yüzden veritabanı yedekte yok. Onu çalıştığı yerde yedekle. Geri yükleme ona dokunmaz.",
+    sameVolume:
+      "Novogent bir konteynerde çalışıyor ve bu yedekler çalışma alanıyla aynı birimde duruyor. O birim kaybolursa yedekler de kaybolur. Aşağıdan S3 depolamaya kopyala bölümünü ayarla ya da bir yedeği indirip başka bir yerde sakla.",
+    leftOut: {
+      title: "Yedekte olmayanlar",
+      signIns:
+        "Bot’ların tarayıcılarında açtığı site oturumları. Geri yüklemeden sonra yeniden giriş yapmak gerekir.",
+      downloads:
+        "Yerel modeller, programlar ve önbellekler gibi araçların yeniden indirebildikleri. Geri yüklemeden sonraki ilk kullanım daha uzun sürer.",
+      memory: "Novogent’in kendisinin çalıştırmadığı bir bellek servisinin veritabanı.",
+    },
     folderFailed: "Son yedek klasöre kopyalanamadı.",
     s3Failed: "Son yedek depoya yüklenemedi.",
     kept: {
@@ -304,6 +316,8 @@ export const settings: Catalog["settings"] = {
         "Eşleştirilmiş her bilgisayarda Novogent masaüstü uygulamasını aç. Geri yüklenen yedekten o bilgisayara ait arşivi ve çalışma alanından alacağın yeni bir eşleştirme kodunu kullan.",
       start: "Bir yedeği geri yükle",
       startHint: "Sunucudan, klasörden, depolamadan ya da bu cihazdaki bir dosyadan",
+      container:
+        "Novogent burada bir konteynerde çalışıyor. Geri yükleme konteyneri durdurur ve yedeği konteyner yeniden başlarken yerine koyar. Yeniden başlatma ayarı kapalı değilse Docker ve Coolify onu kendiliğinden başlatır. Kapalıysa sen başlat.",
       noService: {
         title: "Bu sunucu kendini yeniden başlatamıyor",
         body: "Novogent bir yedeği yerine koymak için durur ve burada onu yeniden başlatan bir servis yok. Sunucunun bilgisayarında yedeğin dosyasıyla novogent restore komutunu çalıştır.",
@@ -334,7 +348,7 @@ export const settings: Catalog["settings"] = {
         "Novogent, yedekteki hesaplarla geri geldi. Geri yüklemenin nasıl bittiğini görmek için o zamanki hâliyle bir hesapla giriş yap.",
       signInAction: "Giriş yap",
       notBack:
-        "Novogent henüz geri gelmedi. Birkaç dakika sonra bu sayfayı yenile. Gelmezse Novogent’i sunucunun bilgisayarında başlat.",
+        "Novogent henüz geri gelmedi. Birkaç dakika sonra bu sayfayı yenile. Gelmezse Novogent’i ya da çalıştığı konteyneri sunucunun bilgisayarında başlat.",
       problems: {
         notInstalled: "Bu sunucuda geri yüklenecek bir kurulum yok.",
         noService:
@@ -346,6 +360,10 @@ export const settings: Catalog["settings"] = {
           "Yedek depolamadan indirilemedi. S3 depolamaya kopyala bölümünü kontrol edip tekrar dene.",
         wrongKey: "Bu kurtarma anahtarı yedeği açmıyor.",
         notABackup: "Novogent bu yedeği doğrulayamadı. Başka bir tam yedek seç.",
+        otherVersion:
+          "Bu yedeği Novogent’in ya da Hermes’in başka bir sürümü almış, bu yüzden hiçbir şey değiştirilmedi. Yedeği onu alan sürümle geri yükle, sonra güncelle.",
+        otherAccess:
+          "Buradaki hesaplar ya da izinler bu yedekten sonra değişmiş ya da yedek başka bir çalışma alanından; bu yüzden hiçbir şey değiştirilmedi. Yedeği yeni ve boş bir Novogent’e, orada kimse hesap oluşturmadan geri yükle.",
         undoPoint: "Buradakiler önce yedeklenemedi, bu yüzden hiçbir şey geri yüklenmedi.",
         hermesRefused:
           "Hermes yedeği reddetti ve hiçbir şeyi geri yüklemedi. Bu Novogent değişmedi.",
@@ -389,7 +407,7 @@ export const settings: Catalog["settings"] = {
     moving: {
       title: "Başka bir bilgisayara taşıma",
       steps:
-        "Tam bir yedek al. Bot’ların iki yerde birden çalışmaması için eski sunucuyu kapat. Yeni bilgisayara Novogent’i kur. Ayarlar’dan Yedekler’i açıp dosyayı yükle ya da yedeğin bulunduğu klasörü veya depoyu seç. Kurtarma anahtarınla yedeği geri yükle.",
+        "Tam bir yedek al. Bot’ların iki yerde birden çalışmaması için eski sunucuyu kapat. Yeni bilgisayara Novogent’in aynı sürümünü kur. Orada kimse hesap oluşturmadan önce, yedeğin dosyası ve kurtarma anahtarınla novogent restore komutunu çalıştır.",
     },
   },
   remoteAccess: {
@@ -790,13 +808,14 @@ export const settings: Catalog["settings"] = {
     },
     way: {
       container:
-        "Bu Novogent bir Docker imajından çalışıyor. Yeni sürümler için barındırdığın yerde imajı güncelle.",
+        "Bu Novogent bir Docker imajından çalışıyor. Güncellemeden önce bir yedek al ve onu indir ya da S3 depolamaya kopyala. Sonra barındırdığın yerde imajı güncelle.",
       noService:
         "Bu sunucunun arka plan hizmeti olmadığı için kendini yeniden başlatamaz. Yeni sürümler için sunucuda novogent update komutunu çalıştır.",
       development: "Bu bir geliştirme kopyası. Yeni sürümler koduyla birlikte gelir.",
       workspace:
         "Bu sunucudaki güncellemelerle bütün çalışma alanları için ilk çalışma alanı ilgilenir. Görmek için onun ayarlarını aç.",
     },
+    backUpFirst: "Yedekler’e git",
     notes: "Neler değişiyor",
     install: "Şimdi kur",
     postpone: "Bir gün ertele",
@@ -836,7 +855,7 @@ export const settings: Catalog["settings"] = {
           "Bu bilgisayardaki başka bir Novogent aynı Hermes’i kullandığı için kendiliğinden kurulmaz. Uygun bir zamanda Ayarlar, Sunucu sayfasından kur.",
         off: "Otomatik kurulum kapalı. Ayarlar, Sunucu sayfasından kur.",
         container:
-          "Bu Novogent bir Docker imajından çalışıyor. Barındırdığın yerde imajı güncelle.",
+          "Bu Novogent bir Docker imajından çalışıyor. Önce Ayarlar, Yedekler sayfasında bir yedek alıp indir. Sonra barındırdığın yerde imajı güncelle.",
         noService: "Kurmak için sunucuda novogent update komutunu çalıştır.",
       },
       doneTitle: "Novogent {{version}} kuruldu",
