@@ -139,30 +139,31 @@ export function CallSurface({
           >
             {status}
           </p>
-          <div className="min-h-24 max-w-120">
+          {/* One reserved place for all that comes and goes, so the face above holds still. */}
+          <div className="flex min-h-24 max-w-120 shrink-0 flex-col items-center gap-4">
             {state.spoken && state.phase === "speaking" ? (
               <SpokenSentence key={state.spoken.id} text={state.spoken.text} call={call} />
             ) : null}
-          </div>
-          {problem ? (
-            <Problem text={t(CALL_PROBLEM_TEXT[problem], { name })}>
-              {problem === "notSetUp" ? (
-                <Button onClick={() => setVoiceOpen(true)}>{t("call.chooseVoice")}</Button>
-              ) : isMicProblem(problem) ? (
-                <Button onClick={call.retry}>{t("call.tryAgain")}</Button>
-              ) : problem === "liveFailed" ? (
-                <div className="flex flex-wrap justify-center gap-2">
+            {problem ? (
+              <Problem text={t(CALL_PROBLEM_TEXT[problem], { name })}>
+                {problem === "notSetUp" ? (
+                  <Button onClick={() => setVoiceOpen(true)}>{t("call.chooseVoice")}</Button>
+                ) : isMicProblem(problem) ? (
                   <Button onClick={call.retry}>{t("call.tryAgain")}</Button>
-                  <Button variant="quiet" onClick={call.turnByTurn}>
-                    {t("call.turnByTurn")}
-                  </Button>
-                </div>
-              ) : null}
-            </Problem>
-          ) : state.phase === "waiting" ? (
-            <Button onClick={onOpenChat}>{t("call.openChat")}</Button>
-          ) : null}
-          {state.asking ? <Button onClick={call.here}>{t("call.here")}</Button> : null}
+                ) : problem === "liveFailed" ? (
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <Button onClick={call.retry}>{t("call.tryAgain")}</Button>
+                    <Button variant="quiet" onClick={call.turnByTurn}>
+                      {t("call.turnByTurn")}
+                    </Button>
+                  </div>
+                ) : null}
+              </Problem>
+            ) : state.phase === "waiting" ? (
+              <Button onClick={onOpenChat}>{t("call.openChat")}</Button>
+            ) : null}
+            {state.asking ? <Button onClick={call.here}>{t("call.here")}</Button> : null}
+          </div>
         </div>
 
         <Jobs call={call} />

@@ -135,8 +135,8 @@ export function CallHalo({
   }, [active, motion, faceSize]);
 
   return (
-    // A short phone gives the rings less room, never the words under them.
-    <div className="relative grid size-[min(20rem,42dvh)] shrink-0 place-items-center sm:size-[min(24rem,46dvh)]">
+    // The rings give way to the words and buttons under them on a short screen, down to the face.
+    <div className="relative grid aspect-square h-[min(20rem,42dvh)] min-h-32 place-items-center sm:h-[min(24rem,46dvh)]">
       <canvas ref={canvas} aria-hidden className="absolute inset-0 size-full text-ink" />
       {children}
     </div>
