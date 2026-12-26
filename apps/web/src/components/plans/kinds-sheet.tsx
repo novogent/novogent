@@ -109,6 +109,7 @@ function KindList({
               <Button
                 size="sm"
                 data-action="edit-kind"
+                disabled={!kind.changeable}
                 aria-label={t("work.kinds.editLabel", { title: kind.title })}
                 onClick={() => onView({ at: "edit", kind })}
               >
@@ -118,6 +119,7 @@ function KindList({
                 size="sm"
                 variant="quietDanger"
                 data-action="remove-kind"
+                disabled={!kind.changeable}
                 aria-label={t("work.kinds.removeLabel", { title: kind.title })}
                 onClick={() => onRemove(kind)}
               >

@@ -93,7 +93,7 @@ export const work = {
     remove: "Kaldır",
     removeLabel: "“{{title}}” türünü kaldır",
     removed: "“{{title}}” kaldırıldı",
-    notYours: "Bir adımı iş veremediğin bir Bot’ta, bu yüzden başlatamazsın.",
+    notYours: "Bir adımı iş veremediğin bir Bot’ta, bu yüzden başlatamaz ve değiştiremezsin.",
     apart: "Art arda gelen adımların Bot’ları aynı bilgisayarda olmalı.",
     workName: "Konu ne?",
     workNamePlaceholder: "Bahar teklifi",

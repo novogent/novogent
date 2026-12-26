@@ -78,4 +78,16 @@ test("a person who may not give one of the Bots work starts nothing", async (t) 
     ORPCError,
   );
   assert.equal(board.rows.length, 0);
+  assert.equal(seen?.changeable, false);
+  const own = ["Write", "Check"].map((name) => ({
+    name,
+    botId: board.bot("ada"),
+    instruction: "Do mine.",
+  }));
+  await assert.rejects(call(appRouter.workKinds.remove, { id }, olga), { code: "FORBIDDEN" });
+  await assert.rejects(call(appRouter.workKinds.save, { id, title: "Mine", steps: own }, olga), {
+    code: "FORBIDDEN",
+  });
+  assert.equal((await call(appRouter.workKinds.list, undefined, mert))[0]?.title, "Blog post");
+  assert.deepEqual(await call(appRouter.workKinds.remove, { id }, mert), []);
 });

@@ -94,7 +94,7 @@ export const work = {
     remove: "Remove",
     removeLabel: "Remove “{{title}}”",
     removed: "“{{title}}” removed",
-    notYours: "It has a step for a Bot you can’t give work, so you can’t start it.",
+    notYours: "It has a step for a Bot you can’t give work, so you can’t start or change it.",
     apart: "Steps that follow each other need Bots on the same computer.",
     workName: "What is it about?",
     workNamePlaceholder: "Spring offer",

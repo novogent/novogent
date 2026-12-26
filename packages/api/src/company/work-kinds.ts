@@ -6,7 +6,7 @@ import { workKind } from "@novogent/db/schema/work-plans";
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import type { z } from "zod";
 
-import type { Access } from "../access/access";
+import { notAllowed, type Access } from "../access/access";
 import type { Asker } from "../access/authority";
 import type { saveKindInputSchema, WorkKind, WorkPlan } from "../schemas/work-plans";
 import type { Reader } from "./company-board";
@@ -55,7 +55,12 @@ const shown = (access: Access, row: KindRow, names: ReadonlyMap<string, string>)
     botId: access.may(step.botId, "assign") ? step.botId : null,
   })),
   startable: row.steps.every(({ botId }) => access.may(botId, "assign")),
+  changeable: mayChange(access, row),
 });
+
+/** Every step's Bot is one the caller may give work; an owner may also change one whose Bot is gone. */
+const mayChange = (access: Access, row: KindRow): boolean =>
+  access.owner || row.steps.every(({ botId }) => access.may(botId, "assign"));
 
 export async function workKinds(source: Reader): Promise<WorkKind[]> {
   const rows = await source.db
@@ -80,11 +85,9 @@ export async function saveKind(
   { id, title, projectId, steps }: z.output<typeof saveKindInputSchema>,
 ): Promise<string> {
   if (id) {
-    const known = await source.db
-      .select({ id: workKind.id })
-      .from(workKind)
-      .where(eq(workKind.id, id));
-    if (known.length === 0) throw new KindGone(id);
+    const [known] = await source.db.select().from(workKind).where(eq(workKind.id, id));
+    if (!known) throw new KindGone(id);
+    if (!mayChange(source.access, known)) throw notAllowed();
   }
   const kept = id ?? `kind-${randomBytes(6).toString("hex")}`;
   await source.db.transaction(
@@ -96,6 +99,7 @@ export async function saveKind(
 
 export async function removeKind(source: Reader, actor: Actor, id: string): Promise<void> {
   const row = await liveKind(source, id);
+  if (!mayChange(source.access, row)) throw notAllowed();
   await source.db.transaction(
     (tx) => writeKindIn(tx, actor, id, { ...kindValuesOf(row), archived: true }),
     { behavior: "immediate" },

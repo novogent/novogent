@@ -1,9 +1,9 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
-import { goalIdSchema } from "./goals";
-import { cardIdSchema } from "./hub";
-import { kindStepSchema, kindValuesSchema } from "./kind-values";
+import { botIdSchema } from "./bots.ts";
+import { goalIdSchema } from "./goals.ts";
+import { cardIdSchema } from "./hub.ts";
+import { kindStepSchema, kindValuesSchema } from "./kind-values.ts";
 
 // Work handed over in parts, and kinds of work with fixed steps (ADR-024).
 
@@ -89,6 +89,8 @@ export const workKindSchema = z.object({
   steps: z.array(z.object({ ...kindStepSchema.shape, botId: botIdSchema.nullable() })),
   /** The reader may give every step's Bot work, and so start it. */
   startable: z.boolean(),
+  /** The reader may change it or take it away. */
+  changeable: z.boolean(),
 });
 export type WorkKind = z.infer<typeof workKindSchema>;
 

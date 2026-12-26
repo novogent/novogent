@@ -32,7 +32,7 @@ export type BotNeed = BotRight | "talk" | "see";
 /** The answer for a Bot the caller may not know of: the same as for a Bot that does not exist. */
 export const noSuchBot = () => new ORPCError("NOT_FOUND", { message: "No such Bot." });
 
-const notAllowed = () =>
+export const notAllowed = () =>
   new ORPCError("FORBIDDEN", { message: "Your access to this Bot does not cover this." });
 
 const NO_CHAT =
