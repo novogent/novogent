@@ -404,7 +404,10 @@ export async function restoreOpened(
     const known = closeEndedAccess(next, database);
     const closed = closeEndedSenders(staged, known ? hermesHome : null);
     if (closed) recordClosedSenders(next, closed);
-    if (held)
+    if (held) {
+      // Linked after the switch, which knows only the entries that were there when it began.
+      if (manifest.hermes.links.default?.length)
+        mkdirSync(join(staged, "plugins"), { recursive: true, mode: 0o700 });
       changes.push(
         ...homeEntries(
           hermesHome,
@@ -413,6 +416,7 @@ export async function restoreOpened(
           nestedFolders(hermesHome, [home, state.workspace]),
         ),
       );
+    }
     for (const suffix of ["-wal", "-shm", "-journal"]) omit(database + suffix);
     const secret = target(layout.secret);
     copyFileSync(part(PARTS.secret), secret);
