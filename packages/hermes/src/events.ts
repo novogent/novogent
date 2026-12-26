@@ -319,11 +319,21 @@ const refusedRepeat = z.object({
     count: z.number().int().min(2),
   }),
 });
+/** What its file tools answer for the same search or read again; the count holds the refused call. */
+const refusedLookup = z.object({
+  guardrail_refusal: z.literal(true),
+  already_searched: z.number().int().min(2).optional(),
+  already_read: z.number().int().min(2).optional(),
+});
 
 /** How often the call was made before it was refused; null when it was not refused as a repeat. */
 function repeatFrom(result: unknown): number | null {
-  const read = refusedRepeat.safeParse(typeof result === "string" ? safeJson(result) : result);
-  return read.success ? read.data.guardrail.count - 1 : null;
+  const said = typeof result === "string" ? safeJson(result) : result;
+  const read = refusedRepeat.safeParse(said);
+  if (read.success) return read.data.guardrail.count - 1;
+  const lookup = refusedLookup.safeParse(said);
+  const count = lookup.data?.already_searched ?? lookup.data?.already_read;
+  return count === undefined ? null : count - 1;
 }
 
 const toolComplete = z.object({

@@ -228,25 +228,28 @@ test("a live escalate step carries its decision, a refused one none, and a deliv
 });
 
 test("a call Hermes refused as a repeat says how often it was made, and a limit on searches does not", () => {
-  const complete = (code: string) => {
+  const complete = (refusal: Record<string, unknown>) => {
     const event = normalizeEvent({
       type: "tool.complete",
       session_id: "s",
       payload: {
         tool_id: "t",
         name: "web_extract",
-        result: { error: "Not run again", guardrail: { action: "steer", code, count: 6 } },
+        result: { error: "Not run again", ...refusal },
       },
     });
     assert.ok(event?.type === "tool.complete");
-    return toChatEvent(event, 0);
+    const end = toChatEvent(event, 0);
+    assert.ok(end?.type === "step.end");
+    return [end.ok, end.repeated];
   };
-  const refused = complete("idempotent_no_progress_steer");
-  assert.ok(refused?.type === "step.end");
-  assert.deepEqual([refused.ok, refused.repeated], [false, 5]);
-  const limited = complete("loop_web_search_cap");
-  assert.ok(limited?.type === "step.end");
-  assert.equal(limited.repeated, undefined);
+  const steer = (code: string) => complete({ guardrail: { action: "steer", code, count: 6 } });
+  assert.deepEqual(steer("idempotent_no_progress_steer"), [false, 5]);
+  assert.deepEqual(steer("loop_web_search_cap"), [false, undefined]);
+  // The file tools refuse the same search or read themselves, with a count of their own.
+  assert.deepEqual(complete({ guardrail_refusal: true, already_searched: 4 }), [false, 3]);
+  assert.deepEqual(complete({ guardrail_refusal: true, already_read: 3 }), [false, 2]);
+  assert.deepEqual(complete({ guardrail_refusal: true }), [false, undefined]);
 });
 
 test("a send held to look again says so live and in the history, without the Bot's instructions", () => {

@@ -62,6 +62,19 @@ class RepeatTest(unittest.TestCase):
             self.assertIsNone(actions.repeat_of("plugin_block", body("idempotent_no_progress_steer"), "t1"))
             self.assertIsNone(actions.repeat_of("guardrail_block", "no json", "t1"))
 
+    def test_a_search_or_read_its_tool_refused_counts_and_an_ordinary_failure_does_not(self):
+        def tries(**said):
+            found = actions.repeat_of("tool_error", json.dumps({"error": "BLOCKED", **said}), "t1")
+            return found and found["tries"]
+
+        with mock.patch.object(actions.turns, "current_run", return_value=None):
+            self.assertEqual(tries(guardrail_refusal=True, already_searched=4), 3)
+            self.assertEqual(tries(guardrail_refusal=True, already_read=3), 2)
+            self.assertIsNone(tries(guardrail_refusal=True))
+            self.assertIsNone(tries(already_read=3))
+            self.assertIsNone(tries())
+            self.assertIsNone(actions.repeat_of("tool_error", '["a list"]', "t1"))
+
 
 class RecorderTest(unittest.TestCase):
     def test_queued_actions_go_out_per_profile_and_a_failed_send_is_dropped(self):
@@ -110,6 +123,22 @@ class CardRunTest(unittest.TestCase):
         self.assertEqual([(kind, each["card"]) for kind, each in kept],
                          [("steps", "t_1"), ("read", "t_1"), ("actions", "t_1")])
         self.assertEqual(kept[1][1]["text"], "- Ece: Not Ankara, Izmir")
+
+    def test_the_comments_a_run_reads_on_its_own_card_count_as_read_and_another_cards_do_not(self):
+        def body(card, *said):
+            return json.dumps({"task": {"id": card}, "comments": [{"author": "Ece", "body": each} for each in said]})
+
+        kept = []
+        company = importlib.import_module("novogent_plugin.company")
+        card = {"kind": "card", "id": "t_1"}
+        with mock.patch.object(actions._recorder, "add", lambda _profile, each, kind="actions": kept.append((kind, each))), \
+                mock.patch.object(company, "_profile", return_value="ada"), \
+                mock.patch.object(actions.turns, "current_run", side_effect=[card, card, None]):
+            actions.record("kanban_show", {}, result=body("t_1", "x" * actions.READ_MAX, "Near the sea.\n"))
+            actions.record("kanban_show", {"task_id": "t_2"}, result=body("t_2", "Not mine"))
+            actions.record("kanban_show", {"task_id": "t_1"}, result=body("t_1", "From a chat"))
+        self.assertEqual([each for kind, each in kept if kind == "read"],
+                         [{"card": "t_1", "text": "- Ece: Near the sea."}])
 
 
 if __name__ == "__main__":

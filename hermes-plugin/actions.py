@@ -89,13 +89,20 @@ _REPEATS = frozenset({
 
 def repeat_of(error_type, result, turn_id) -> dict | None:
     """How often a call was made before Hermes refused to run it again; None for any other call."""
-    if error_type != "guardrail_block" or not turn_id:
+    if error_type not in ("guardrail_block", "tool_error") or not turn_id:
         return None
     try:
-        guard = json.loads(result)["guardrail"]
-        if guard["code"] not in _REPEATS:
+        said = json.loads(result)
+        if error_type == "tool_error":
+            # The file tools refuse the same search or read themselves and count the refused call.
+            if said["guardrail_refusal"] is not True:
+                return None
+            count = said["already_searched"] if "already_searched" in said else said["already_read"]
+        elif said["guardrail"]["code"] in _REPEATS:
+            count = said["guardrail"]["count"]
+        else:
             return None
-        tries = int(guard["count"]) - 1
+        tries = int(count) - 1
     except (KeyError, TypeError, ValueError):
         return None
     return {"tries": max(1, tries), "turn": str(turn_id)[:256], "run": turns.current_run()}
@@ -191,6 +198,20 @@ def heard(text="", **_kwargs):
     _recorder.add(_profile(), {"card": card, "text": str(text)[:READ_MAX]}, "read")
 
 
+def shown(card: str, result) -> str:
+    """The comments a run read by looking at its own card, as Hermes words new ones; the newest that fit."""
+    try:
+        found = json.loads(result)
+        if found["task"]["id"] != card:
+            return ""
+        lines = [f"- {each['author']}: {str(each['body']).strip()}" for each in found["comments"]]
+    except (KeyError, TypeError, ValueError):
+        return ""
+    while lines and len("\n".join(lines)) > READ_MAX:
+        lines.pop(0)
+    return "\n".join(lines)
+
+
 def record(tool_name="", args=None, status=None, duration_ms=0, session_id="", tool_call_id="",
            error_message=None, error_type=None, result=None, turn_id="", **_kwargs):
     """Hermes calls this after each tool returns; it only queues the record."""
@@ -202,6 +223,10 @@ def record(tool_name="", args=None, status=None, duration_ms=0, session_id="", t
     from .company import _profile
 
     run = turns.current_run()
+    card = _card(run)
+    # Hermes steers only comments newer than the run's first look, so that look tells of the earlier ones.
+    if card and tool_name == "kanban_show" and (text := shown(card, result)):
+        _recorder.add(_profile(), {"card": card, "text": text}, "read")
     _recorder.add(
         _profile(),
         {
@@ -214,7 +239,7 @@ def record(tool_name="", args=None, status=None, duration_ms=0, session_id="", t
             "session": session_id or None,
             "call": tool_call_id or None,
             "unattended": run is not None,
-            "card": _card(run),
+            "card": card,
             "repeat": repeat_of(error_type, result, turn_id),
         },
     )
