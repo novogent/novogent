@@ -722,6 +722,26 @@ test("a backup goes to S3 storage under its prefix, and refused keys say why", a
   for (const { name } of await listS3(target)) await deleteFromS3(target, name);
   assert.equal(bucket.objects.size, 0);
 
+  const endless = createServer((request, response) => {
+    if (request.headers.range)
+      response.writeHead(206, { "content-range": "bytes 0-0/9000000000000" }).end("x");
+    else
+      response.end(
+        "<IsTruncated>true</IsTruncated><NextContinuationToken>1</NextContinuationToken>",
+      );
+  });
+  await new Promise<void>((resolve) => endless.listen(0, "127.0.0.1", resolve));
+  t.after(() => endless.close());
+  const { port } = endless.address() as AddressInfo;
+  await assert.rejects(
+    listS3({ ...target, endpoint: `http://127.0.0.1:${port}` }),
+    (error) => error instanceof S3Error && error.code === "ListingWithoutEnd",
+  );
+  await assert.rejects(
+    downloadFromS3({ ...target, endpoint: `http://127.0.0.1:${port}` }, "a", join(folder, "a")),
+    (error) => error instanceof S3Error && error.code === "WrongPart",
+  );
+
   await assert.rejects(
     checkS3({ ...target, bucket: "someone-else" }),
     (error) => error instanceof S3Error && error.status === 403 && error.code === "AccessDenied",

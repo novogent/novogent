@@ -1,7 +1,9 @@
 import { open, stat } from "node:fs/promises";
+import { dirname } from "node:path";
 
 import { AwsClient } from "aws4fetch";
 
+import { freeBytes, requireRoom } from "./archive";
 import type { S3Target } from "./schemas";
 
 // Backups go to any S3-compatible storage by its path-style address (`<endpoint>/<bucket>/<key>`),
@@ -43,7 +45,9 @@ export class S3Error extends Error {
 async function call(aws: AwsClient, url: string, init: RequestInit): Promise<Response> {
   const answer = await aws.fetch(url, { ...init, signal: AbortSignal.timeout(10 * 60_000) });
   if (answer.ok) return answer;
-  const text = await answer.text().catch(() => "");
+  const text = await readUpTo(answer, REFUSAL_BYTES)
+    .then((bytes) => new TextDecoder().decode(bytes))
+    .catch(() => "");
   throw new S3Error(answer.status, /<Code>([^<]+)<\/Code>/.exec(text)?.[1] ?? null);
 }
 
@@ -73,7 +77,9 @@ export async function uploadToS3(target: S3Target, file: string, name: string): 
     return;
   }
   const started = await call(aws, objectUrl(target, key, "?uploads"), { method: "POST" });
-  const uploadId = /<UploadId>([^<]+)<\/UploadId>/.exec(await started.text())?.[1];
+  const uploadId = /<UploadId>([^<]+)<\/UploadId>/.exec(
+    new TextDecoder().decode(await readUpTo(started, REFUSAL_BYTES)),
+  )?.[1];
   if (!uploadId) throw new S3Error(started.status, "NoUploadId");
   const id = encodeURIComponent(uploadId);
   try {
@@ -103,6 +109,23 @@ export async function uploadToS3(target: S3Target, file: string, name: string): 
   }
 }
 
+/** A listing's page of 1000 names is far smaller, and no place keeps this many pages of backups. */
+const LISTING_BYTES = 8 * 1024 * 1024;
+const LISTING_PAGES = 100;
+const REFUSAL_BYTES = 64 * 1024;
+
+/** The answer's bytes, refused past `most`: a storage, or whoever answers for it, could send no end. */
+async function readUpTo(answer: Response, most: number): Promise<Uint8Array> {
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for await (const part of answer.body ?? []) {
+    size += part.byteLength;
+    if (size > most) throw new S3Error(answer.status, "AnswerTooLarge");
+    parts.push(part);
+  }
+  return Buffer.concat(parts);
+}
+
 /** An object or file of a place backups are kept in, by its name there. */
 export interface StoredFile {
   name: string;
@@ -117,15 +140,18 @@ export async function listS3(target: S3Target): Promise<StoredFile[]> {
   const aws = client(target);
   const files: StoredFile[] = [];
   let token: string | null = null;
+  let pages = 0;
   do {
+    if (++pages > LISTING_PAGES) throw new S3Error(200, "ListingWithoutEnd");
     const query = `?list-type=2&prefix=${encodeURIComponent(target.prefix)}${
       token ? `&continuation-token=${encodeURIComponent(token)}` : ""
     }`;
     const answer = await call(aws, objectUrl(target, "", query).replace(/\/\?/, "?"), {
       method: "GET",
     });
-    const text = await answer.text();
-    for (const [, entry = ""] of text.matchAll(/<Contents>(.*?)<\/Contents>/gs)) {
+    const text = new TextDecoder().decode(await readUpTo(answer, LISTING_BYTES));
+    for (const piece of text.split("<Contents>").slice(1)) {
+      const entry = piece.split("</Contents>", 1)[0] ?? "";
       const key = (/<Key>([^<]+)<\/Key>/.exec(entry)?.[1] ?? "").replaceAll("&amp;", "&");
       const size = Number(/<Size>(\d+)<\/Size>/.exec(entry)?.[1] ?? 0);
       if (key && key.startsWith(target.prefix))
@@ -140,7 +166,7 @@ export async function listS3(target: S3Target): Promise<StoredFile[]> {
 
 /**
  * Downloads `<prefix><name>` into `file`, in the parts an upload sends, so a large backup is never
- * held whole in memory and each call keeps its own time limit.
+ * held whole in memory and each call keeps its own time limit. It ends before the disk is full.
  */
 export async function downloadFromS3(target: S3Target, name: string, file: string): Promise<void> {
   const aws = client(target);
@@ -152,11 +178,17 @@ export async function downloadFromS3(target: S3Target, name: string, file: strin
         method: "GET",
         headers: { range: `bytes=${start}-${start + PART_SIZE - 1}` },
       });
-      const part = new Uint8Array(await answer.arrayBuffer());
-      await out.write(part);
+      let got = 0;
+      for await (const piece of answer.body ?? []) {
+        requireRoom(freeBytes(dirname(file)));
+        await out.writeFile(piece);
+        got += piece.byteLength;
+      }
       // A storage that ignores the range answers with the whole object at once.
-      const whole = /\/(\d+)$/.exec(answer.headers.get("content-range") ?? "")?.[1];
-      size = whole ? Number(whole) : start + part.byteLength;
+      if (answer.status !== 206 && start === 0) break;
+      size = Number(/\/(\d+)$/.exec(answer.headers.get("content-range") ?? "")?.[1] ?? start + got);
+      if (answer.status !== 206 || got !== Math.min(PART_SIZE, size - start))
+        throw new S3Error(answer.status, "WrongPart");
     }
   } finally {
     await out.close();
