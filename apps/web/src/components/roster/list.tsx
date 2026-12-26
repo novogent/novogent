@@ -317,6 +317,7 @@ function FacesList({
   blocks: RosterBlock[];
   selectedGroup: string | null;
 }) {
+  const { t } = useTranslation();
   const { roster, selectedId } = useShell();
   const machines = useContext(RosterMachines);
   const title = (row: RosterRow) => {

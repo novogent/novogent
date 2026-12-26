@@ -29,13 +29,14 @@ export class SeenDesk {
     const rows = marks.map(({ chat, at }) => ({ userId, chat, seen: at }));
     const insert = this.db.insert(chatSeen).values(rows);
     // A mark set back by hand is below every other, so opening the conversation clears it.
-    const done = met
-      ? insert.onConflictDoNothing()
-      : insert.onConflictDoUpdate({
-          target: [chatSeen.userId, chatSeen.chat],
-          set: { seen: sql`max(${chatSeen.seen}, excluded.seen)` },
-        });
-    const written = await done.returning({ chat: chatSeen.chat });
+    const written = met
+      ? await insert.onConflictDoNothing().returning({ chat: chatSeen.chat })
+      : await insert
+          .onConflictDoUpdate({
+            target: [chatSeen.userId, chatSeen.chat],
+            set: { seen: sql`max(${chatSeen.seen}, excluded.seen)` },
+          })
+          .returning({ chat: chatSeen.chat });
     if (written.length > 0) this.changed(userId);
   }
 

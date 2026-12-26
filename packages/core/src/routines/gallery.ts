@@ -148,7 +148,8 @@ export const IDEAS = [
  */
 export type RunGroup =
   | { kind: "run"; run: RoutineRun }
-  | { kind: "quiet" | "skipped"; runs: RoutineRun[] }
+  | { kind: "quiet"; runs: RoutineRun[] }
+  | { kind: "skipped"; runs: RoutineRun[] }
   | { kind: "failed"; runs: RoutineRun[]; reason: string | null };
 
 /** Folds back-to-back quiet runs, skipped ones and failures, newest first as given. */

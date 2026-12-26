@@ -129,7 +129,7 @@ function AtWork({ request }: { request: ReceivedRequest }) {
     return <p className="text-subhead text-pretty text-ink-2">{t("colleagues.mine.closed")}</p>;
   return (
     <div className="flex items-center gap-3 rounded-xl bg-fill-1 px-3.5 py-3">
-      <BotFace botId={bot.id} hue={bot.bot.hue ?? hueForBot(bot.id)} size={32} />
+      <BotFace botId={bot.id} hue={hueForBot(bot.bot)} size={32} />
       <p className="min-w-0 flex-1 text-subhead text-pretty">
         {t("colleagues.mine.working", { bot: bot.bot.name, name: from.name })}
       </p>

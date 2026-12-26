@@ -75,7 +75,7 @@ export async function earlierSends(
     const outcome = ends.find((end) => end.call === call && end.botId === botId)?.outcome;
     // Something else refused the call after it was let through, so nothing went out.
     if (outcome === "blocked") return [];
-    return [{ to, words: words ?? "", at, ended: outcome === "ok" ? "sent" : "open" }];
+    return [{ to: to ?? "", words: words ?? "", at, ended: outcome === "ok" ? "sent" : "open" }];
   });
 }
 

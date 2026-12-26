@@ -26,7 +26,7 @@ import { useNotificationChoices } from "@/components/notifications/use-choices";
 
 import { useRoutineToggle } from "./actions";
 import { EditRoutineSheet } from "./edit-routine-sheet";
-import { CheckerChoice, FailingNote, ReportNote, WaitNote } from "./parts";
+import { CheckerChoice, FailingNote, GroupNote, ReportNote, WaitNote } from "./parts";
 import {
   AfterChangesChoice,
   IfMissedChoice,

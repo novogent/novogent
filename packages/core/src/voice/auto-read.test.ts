@@ -28,7 +28,7 @@ test("the reply to a message sent here is read once it is finished", () => {
 });
 
 test("a message that never went out leaves no later reply to read", () => {
-  const failed = chatReducer(sent(initialChatState, 1_000), { type: "failed", id: "m1" });
+  const failed = chatReducer(sent(initialChatState, 1_000), { type: "sendFailed", id: "m1" });
   assert.equal(look(failed, 1_000), null);
 });
 

@@ -93,7 +93,7 @@ test("the helpers of a Bot get a model a connected service offers, or the Bot's 
   const rest = { carryOn: false, budgeted: false };
   assert.deepEqual(await helpers(), { pick: null, ...rest });
   await set({ service: "local", model: "left" });
-  assert.deepEqual(saved, { provider: "local", model: "left", base_url: "" });
+  assert.deepEqual<unknown>(saved, { provider: "local", model: "left", base_url: "" });
   for (const pick of [
     { service: "local", model: "gone" },
     { service: "absent", model: "same" },
@@ -104,7 +104,7 @@ test("the helpers of a Bot get a model a connected service offers, or the Bot's 
     );
   assert.deepEqual(await helpers(), { pick: { service: "local", model: "left" }, ...rest });
   await set(null);
-  assert.deepEqual(saved, { provider: "", model: "", base_url: "" });
+  assert.deepEqual<unknown>(saved, { provider: "", model: "", base_url: "" });
 
   // Nobody watches a run that goes on by itself, so only a Bot under a budget may have it.
   const carryOn = (on: boolean) =>

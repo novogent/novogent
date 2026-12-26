@@ -62,6 +62,7 @@ export function useHostedSignIn({
       const isMine = () => turn.current === mine;
       let result: HostedConnectResult | null = first;
       let shown: "no" | "yes" | "blocked" = window ? "no" : "yes";
+      let accountId: string | null = null;
       let open: OpenSignIn | null = null;
       for (;;) {
         if (!isMine()) {
@@ -71,10 +72,8 @@ export function useHostedSignIn({
         if (result && result.state !== "waiting") break;
         if (result) {
           const { url } = result;
-          open = {
-            operationId: result.operationId,
-            accountId: result.accountId ?? open?.accountId ?? null,
-          };
+          accountId = result.accountId ?? accountId;
+          open = { operationId: result.operationId, accountId };
           if (url && shown === "no") {
             shown = window?.show(url) ? "yes" : "blocked";
             setAttempt({ phase: shown === "yes" ? "waiting" : "blocked", open, url });

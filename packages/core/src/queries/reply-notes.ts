@@ -1,6 +1,11 @@
 import type { ReplyFact, ReplyNote } from "@novogent/api/schemas/memory";
 import { useTranslation } from "@novogent/i18n";
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+  type UseQueryResult,
+} from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import { notesByReply, type NotesOfReply, type ReplySpan } from "../chat/reply-notes.ts";
@@ -123,7 +128,7 @@ export function useUndoWrote(onLate: () => void) {
 export function useReplyFacts(reply: string, notes: readonly string[]) {
   const { orpc } = useApi();
   const context = useContext(ReplyNotesContext);
-  const facts = useQuery({
+  const facts: UseQueryResult<{ facts: ReplyFact[] }> = useQuery({
     ...orpc.memory.replyFacts.queryOptions({ input: { notes: [...notes] } }),
     staleTime: 0,
     meta: { ownErrorState: true },

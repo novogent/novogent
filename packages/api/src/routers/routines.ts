@@ -36,7 +36,7 @@ import { forgetWorth, noteOpening, setWorth, worthOf } from "../company/worth";
 import { CorrectedEnough, NoOpenReport, settleReport } from "../company/routine-reports";
 
 import type { Context } from "../context";
-import { protectedProcedure, superadminProcedure } from "../index";
+import { protectedProcedure, superadminProcedure, type Caller } from "../index";
 import { notifierFor } from "../push/notifier";
 import { CALLS_KEPT, countedCall, forgetCalls, listCalls } from "../routines/calls";
 import { HOOK_PATH } from "../routines/hook-route";
@@ -599,7 +599,7 @@ async function current(context: CompanySource, botId: string, id: string, signal
  * Whoever its runs act for stays the same.
  */
 export async function undoRoutineEdit(
-  context: Context,
+  context: Context & Caller,
   id: string,
   signal?: AbortSignal,
 ): Promise<boolean> {
@@ -632,7 +632,7 @@ async function requireOwnLook(context: Context, botId: string, routineId: string
 
 /** Makes or changes a routine, which from then on runs with the rights of whoever asked for it. */
 export async function change(
-  context: Context,
+  context: Context & Caller,
   botId: string,
   action: Extract<RoutineAction, { op: "create" | "update" | "setOn" }>,
   signal?: AbortSignal,

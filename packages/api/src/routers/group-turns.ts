@@ -12,7 +12,7 @@ import { companyBot } from "../company/identity";
 import { inRoom, noSuchGroup } from "../company/rooms";
 import { AUDIENCE_ERROR, sameAudience } from "../company/shared";
 import { refuseTypedFiles } from "../files/refs";
-import { protectedProcedure, signedInProcedure } from "../index";
+import { protectedProcedure, signedInProcedure, type Caller } from "../index";
 import { groupLive, seatBotId, toGroupStatus } from "../live/group-live";
 import { botIdSchema } from "../schemas/bots";
 import {
@@ -65,7 +65,7 @@ async function correct(
 
 /** Lets the quiet Bots a message names speak again, before it reaches them. */
 export async function letSpeak(
-  context: Context,
+  context: Context & Pick<Caller, "access">,
   hub: HermesHub,
   room: groups.HermesRoom,
   handles: readonly string[],

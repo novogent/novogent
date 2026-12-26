@@ -391,7 +391,7 @@ test("a new address is refused until the change gives the saved credential again
 /** An email account whose mail server's name Novogent's plugin finds, or does not. */
 async function withMail(t: TestContext, name: string | null) {
   const mail = await withPlatform(t, { id: "email", enabled: true });
-  const { request } = mail.hub.api;
+  const request = mail.hub.api.request.bind(mail.hub.api);
   const searches: unknown[] = [];
   mail.hub.api.request = async (method, path, input) => {
     if (path === "/api/plugins/novogent/email/receiver") {
@@ -400,7 +400,7 @@ async function withMail(t: TestContext, name: string | null) {
     }
     if (path === "/api/messaging/platforms/email/test")
       return input.schema.parse({ ok: true, state: "connected", auth_posture: "allowlist" });
-    return request.call(mail.hub.api, method, path, input);
+    return request(method, path, input);
   };
   const check = async () => {
     const action = { op: "check", channel: "email", canManage: true };

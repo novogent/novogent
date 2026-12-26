@@ -241,7 +241,7 @@ test("a reply that finishes is told under the Bot's name with what it wrote", ()
   w.event("ada", start);
   w.event("ada", { type: "text", text: "Done." });
   w.event("ada", end("Done."));
-  assert.deepEqual(w.told, [
+  assert.deepEqual<unknown>(w.told, [
     {
       kind: "note",
       eventId: "turn:ada:1",
@@ -303,7 +303,7 @@ test("a reply a routine's result started is told with that routine, and another 
   w.event("ada", start);
   w.event("ada", end("Hello.", "complete", 9));
   await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.deepEqual(w.told, [
+  assert.deepEqual<unknown>(w.told, [
     {
       kind: "note",
       fact: {
@@ -332,7 +332,7 @@ test("a reply to another Bot is not told, and the next reply to a person is", as
   w.event("ada", start);
   w.event("ada", end("Hello.", "complete", 9));
   await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.deepEqual(w.told, [
+  assert.deepEqual<unknown>(w.told, [
     {
       kind: "note",
       fact: { kind: "reply", botId: "ada", botName: "Ada", text: "Hello.", rowId: 9 },
@@ -353,7 +353,7 @@ test("a reply's note opens the chat at the reply's own stored row, before the me
     assistantRowId: 14,
   });
   await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.deepEqual(w.told, [
+  assert.deepEqual<unknown>(w.told, [
     {
       kind: "note",
       fact: { kind: "reply", botId: "ada", botName: "Ada", text: "Done.", rowId: 14 },
@@ -367,7 +367,7 @@ test("a Bot idle all along, or an ending never seen running, is never told", () 
   w.roster([{ id: "ada", name: "Ada" }]);
   w.event("ada", { type: "info", model: "fake" });
   w.event("ada", end("old reply"));
-  assert.deepEqual(w.told, []);
+  assert.equal(w.told.length, 0);
   w.watch.stop();
 });
 
@@ -376,10 +376,10 @@ test("a turn that failed by itself is told with why, and one a person stopped is
   w.roster([{ id: "ada", name: "Ada" }]);
   w.event("ada", start);
   w.event("ada", end("partial", "interrupted"));
-  assert.deepEqual(w.told, []);
+  assert.equal(w.told.length, 0);
   w.event("ada", start);
   w.event("ada", { type: "turn.end", status: "error", text: "", error: "Out of credit" });
-  assert.deepEqual(w.told, [
+  assert.deepEqual<unknown>(w.told, [
     {
       kind: "note",
       eventId: "turn:ada:1",
@@ -429,7 +429,7 @@ test("a Bot's reply in a group is told once, and what was there at the first loo
   w.groups([said(1)]);
   w.groups([said(1), said(2)]);
   w.groups([said(1), said(2)]);
-  assert.deepEqual(w.told, [
+  assert.deepEqual<unknown>(w.told, [
     {
       kind: "note",
       eventId: '["g-1","m2"]',
@@ -690,7 +690,7 @@ test("routines: runs before the first look are old news; a new one with words is
   w.roster([{ id: "ada", name: "Ada" }]);
   w.setRoutines([routine({ id: "r1", ...landed(1_000, "ok") })]);
   await w.watch.lookAtRoutines();
-  assert.deepEqual(w.told, []);
+  assert.equal(w.told.length, 0);
   w.setRoutines([routine({ id: "r1", ...landed(2_000, "ok") })]);
   w.setRun("ada", "r1", {
     id: "run-2",
@@ -703,7 +703,7 @@ test("routines: runs before the first look are old news; a new one with words is
   });
   await w.watch.lookAtRoutines();
   await w.watch.lookAtRoutines();
-  assert.deepEqual(w.told, [
+  assert.deepEqual<unknown>(w.told, [
     {
       kind: "note",
       eventId: '["run","ada","r1","run-2"]',
@@ -763,7 +763,7 @@ test("routines: a quiet run, and a result sent to the Bot Chat or a messaging ap
     });
   }
   await w.watch.lookAtRoutines();
-  assert.deepEqual(w.told, []);
+  assert.equal(w.told.length, 0);
   w.watch.stop();
 });
 
@@ -818,7 +818,7 @@ test("routines: a failure that a repair stands for is not told, and a run that c
     }),
   ]);
   await w.watch.lookAtRoutines();
-  assert.deepEqual(w.told, []);
+  assert.equal(w.told.length, 0);
 
   w.repaired.clear();
   for (const at of [3, 4]) {
@@ -860,7 +860,7 @@ test("routines: one failing already at the first look is not told until it fails
     }),
   ]);
   await w.watch.lookAtRoutines();
-  assert.deepEqual(w.told, []);
+  assert.equal(w.told.length, 0);
   w.watch.stop();
 });
 

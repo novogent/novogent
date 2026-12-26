@@ -98,7 +98,7 @@ export const looksRouter = {
       const routine = { botId, routineId: made.id };
       try {
         // It runs often and only sorts, so it thinks as little as its model allows.
-        const lighter = { op: "update", routineId: made.id, thinking: "low" } as const;
+        const lighter = { op: "update", routineId: made.id, thinking: "quick" } as const;
         await change(context, botId, lighter, signal);
         if (!(await recordLook(db, userId, routine))) {
           // Two devices started one at the same moment: the first stands, and this one goes.

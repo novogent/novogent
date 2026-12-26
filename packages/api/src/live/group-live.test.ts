@@ -84,7 +84,7 @@ test("the roster, lead, pending work and history keep the original Bot after its
   assert.equal(reply?.item.kind, "reply");
   assert.equal(reply.item.botId, ada);
 
-  const event = (seq: number, kind: string, payload: object) => ({
+  const event = (seq: number, kind: string, payload: Record<string, unknown>) => ({
     event_id: `e${seq}`,
     seq,
     kind,

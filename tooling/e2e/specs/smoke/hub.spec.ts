@@ -225,9 +225,9 @@ test("what waits is answered in place in a phone's Hub, and a card a Bot blocked
     await each.goto(`/waiting?open=card:${card}`);
     await expect(each.locator(`#for-you-card-${card}`)).toContainText(need, { timeout: 60_000 });
   });
-  const waiting = opened.locator('[data-later-work="3"]');
-  await waiting.locator("summary").click();
-  await expect(waiting.locator("a")).toHaveCount(later.length);
+  const laterWork = opened.locator('[data-later-work="3"]');
+  await laterWork.locator("summary").click();
+  await expect(laterWork.locator("a")).toHaveCount(later.length);
   // Later puts it off for this person alone: it folds under the list and comes back when they say so.
   const under = page.locator(`[data-later-for="card:${card}"]`);
   await under.locator('[data-action="postpone"]').click();

@@ -56,7 +56,9 @@ async function tellPerson(
   const { t } = await loadFixedT(
     await personLanguage(db, forUser, installationLanguage(source.installation)),
   );
-  const { task } = await nativeCard(source, id);
+  const {
+    detail: { task },
+  } = await nativeCard(source, id);
   const shown = await cardDesk(source).raise(
     botId,
     {

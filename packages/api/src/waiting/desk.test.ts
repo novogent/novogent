@@ -330,7 +330,7 @@ test("one lost sign-in is one item for whoever connected it, told twice at most,
     });
   }
   await w.later(MINUTE);
-  assert.deepEqual(w.told, []);
+  assert.equal(w.told.length, 0);
 
   // The sign-in was noted on the real clock, which is past the desk's own.
   w.world.connection = "signIn";
@@ -364,7 +364,7 @@ test("a lost sign-in to an everyday app is one item, holds what reads it, and a 
   await w.readGmail("follow");
   await w.later(MINUTE);
   assert.equal(w.world.appsAsked, 1);
-  assert.deepEqual(w.told, []);
+  assert.equal(w.told.length, 0);
 
   w.world.apps = [{ id: "c1", app: "gmail", state: "ended" }];
   await w.later(60 * MINUTE);
@@ -776,5 +776,5 @@ test("a run due before the limit ends waits for it, and one a person skipped is 
   assert.equal(await w.desk.skip(BOT, "r2", true), true);
   await w.later(3 * 60 * MINUTE);
   assert.deepEqual(w.switched.slice(2).toSorted(), ["r1 on", "r2 on later"]);
-  assert.deepEqual(w.told, []);
+  assert.equal(w.told.length, 0);
 });

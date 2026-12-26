@@ -87,13 +87,13 @@ const learnedSchema = z.union([
 
 type Api = Pick<HermesApi, "request">;
 
-const ask = <T extends z.ZodType>(
+const ask = <T>(
   api: Api,
   name: string,
   profile: string,
   body: object,
-  schema: T,
-): Promise<z.infer<T>> =>
+  schema: z.ZodType<T>,
+): Promise<T> =>
   api.request("POST", `/api/plugins/${PLUGIN}/mail/${name}`, {
     body: { profile, ...body },
     schema,

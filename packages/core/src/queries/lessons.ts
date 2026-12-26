@@ -9,13 +9,14 @@ import {
 } from "@novogent/api/schemas/lessons";
 import type { RuleScope } from "@novogent/api/schemas/rules";
 import { joinList, useTranslation } from "@novogent/i18n";
-import { isDefinedError, ORPCError } from "@orpc/client";
+import { ORPCError } from "@orpc/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 
 import { asQuote, checkAttachments, fileSize, readableName, type StagedFile } from "../index.ts";
 import { stagedInput, type MarkMessage } from "../react/use-bot-chat.ts";
 import { useApi } from "./api.ts";
+import { errorCodeOf } from "./error-key.ts";
 import { useRefreshTopics } from "./topics.ts";
 
 /** The open chat a lesson is handed over in, with that chat's own way to send. */
@@ -248,7 +249,7 @@ export function useLesson(id: string, botId: string) {
       tell({
         tone: "error",
         text: t(
-          isDefinedError(error) && error.code === "CHANGED_SINCE"
+          errorCodeOf(error) === "CHANGED_SINCE"
             ? "lessons.card.changedSince"
             : "lessons.card.undoFailed",
         ),

@@ -55,6 +55,7 @@ const ended = (call: string, outcome: "ok" | "error" | "blocked") =>
           session: "first",
           call,
           unattended: true,
+          repeat: null,
         },
       ],
     },

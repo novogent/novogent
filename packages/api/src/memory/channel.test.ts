@@ -125,7 +125,7 @@ const save = (
   runMemoryTool(
     server(),
     ada,
-    { name: "memory_save", args: { memory, fact: "Ships on Fridays." } },
+    { name: "memory_save", args: { memory, fact: "Ships on Fridays.", guessed: false } },
     { id, title },
     behind,
   );

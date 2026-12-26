@@ -29,7 +29,10 @@ export type Moment =
       kind: "note";
       /** Stable across subscriptions for a result that has no stored chat row. */
       eventId?: string;
-      fact: Exclude<NoteFact, { kind: AskKind }>;
+      /** An open decision is told as an ask; only the reminder before its deadline is a note. */
+      fact:
+        | Exclude<NoteFact, { kind: AskKind }>
+        | (Extract<NoteFact, { kind: "decision" }> & { reminder: { silence: string | null } });
     }
   /**
    * Open until answered: a Bot's question, what a Bot in a group waits for, an escalation waiting

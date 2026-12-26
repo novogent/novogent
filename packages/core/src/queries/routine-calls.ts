@@ -87,6 +87,6 @@ export function useRoutineCalls({
     more: calls.length > FIRST_CALLS,
     all,
     setAll,
-    reread: () => list.refetch(),
+    reread: () => void list.refetch(),
   };
 }

@@ -53,7 +53,10 @@ test("a wait on a task goes on with the chat once, one ends at its deadline, and
     });
     await ask(page, on(list, met));
     await expect(waiting(page, met)).toBeVisible({ timeout: 120_000 });
-    await capture("chat-waits");
+    await capture("chat-waits", async (each) => {
+      await each.goto(`/bots/${fixtures.ada}`);
+      await expect(waiting(each, met)).toBeVisible({ timeout: 60_000 });
+    });
 
     await ask(page, on(plan, left));
     await expect(waiting(page, left)).toBeVisible({ timeout: 120_000 });

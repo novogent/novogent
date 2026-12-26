@@ -517,7 +517,7 @@ test("whoever answers is reminded once before the deadline, also across a restar
     await first.answer({ kind: "person", id: "u1" }, { id: String(answered.id), choice: "1" });
     now.at += 20 * 60_000;
     await first.catchUp();
-    assert.deepEqual(heard, [], "a quarter of the time is not left yet");
+    assert.equal(heard.length, 0, "a quarter of the time is not left yet");
     now.at += 5 * 60_000;
     await first.catchUp();
     await first.idle();

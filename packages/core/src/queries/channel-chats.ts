@@ -1,6 +1,11 @@
-import type { ChannelPeer } from "@novogent/api/schemas/channel-chats";
+import type { ChannelPage, ChannelPeer } from "@novogent/api/schemas/channel-chats";
 import { useTranslation } from "@novogent/i18n";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import {
+  type InfiniteData,
+  type UseInfiniteQueryResult,
+  useInfiniteQuery,
+  useQuery,
+} from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 
 import { channelRows, closedByPlatform, everyChat, platformName } from "../index.ts";
@@ -83,7 +88,7 @@ export function useChannelChats(botId: string) {
 export function useChannelChat(botId: string, chatId: string) {
   const { orpc } = useApi();
   const { name } = useBotOf(botId);
-  const query = useInfiniteQuery({
+  const query: UseInfiniteQueryResult<InfiniteData<ChannelPage>> = useInfiniteQuery({
     ...orpc.channelChats.read.infiniteOptions({
       input: (cursor: string | undefined) => ({
         botId,

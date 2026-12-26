@@ -86,12 +86,12 @@ const HOURS = { hour: "numeric", minute: "2-digit" } as const;
 /** When it is, on the reader's clock; the year only where it is not this one. */
 export function eventWhen({ when }: CalendarEvent, locale: string, now: number): string {
   const first = when.allDay ? when.first : dayKey(when.start);
-  const day = {
+  const day: Intl.DateTimeFormatOptions = {
     weekday: "short",
     day: "numeric",
     month: "long",
     ...(first.slice(0, 4) === dayKey(now).slice(0, 4) ? {} : { year: "numeric" }),
-  } as const;
+  };
   if (!when.allDay)
     return dateFormat(locale, { ...day, ...HOURS }).formatRange(when.start, when.end);
   // A whole day is the same day in every zone.

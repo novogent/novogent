@@ -186,7 +186,7 @@ export function useDayName(): (day: string) => string {
 }
 
 /** The facts of a memory whose last day has passed; no Bot is given them. */
-export function useEndedFacts(memory: string) {
+export function useEndedFacts(memory: string): UseQueryResult<{ facts: LearnedFact[] }> {
   const { orpc } = useApi();
   return useQuery({
     ...orpc.memory.endedFacts.queryOptions({ input: { memory } }),

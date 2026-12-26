@@ -5,7 +5,10 @@ import type { TranscriptRow } from "@novogent/hermes";
 
 import { askedIn, headingsOf, linksOf, pagesOf } from "./chat-finds";
 
-const row = (rowId: number, fields: Partial<TranscriptRow>): TranscriptRow => ({
+const row = (
+  rowId: number,
+  fields: Partial<TranscriptRow> & Pick<TranscriptRow, "role">,
+): TranscriptRow => ({
   row_id: rowId,
   timestamp: rowId * 100,
   ...fields,

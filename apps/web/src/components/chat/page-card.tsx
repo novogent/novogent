@@ -50,6 +50,7 @@ import {
   SquareKanban,
   Store,
   Target,
+  Trash2,
   Users,
   UserRound,
   Wallet,

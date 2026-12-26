@@ -303,7 +303,7 @@ async function replyFacts(
 
 /** The last day a person sets, which ends the fact without asking anybody. */
 const endBy = (until: string | null | undefined): FactEnd | null | undefined =>
-  until ? { until, guessed: false, asks: false } : until;
+  until ? { until, guessed: false, asks: false } : until === undefined ? undefined : null;
 
 /** The models as the settings screen shows them, with what Honcho is set up with to reach them. */
 function modelView(context: Pick<Context, "serverPort">, row: ModelRow): MemoryModel {

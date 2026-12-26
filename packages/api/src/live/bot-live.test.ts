@@ -110,7 +110,7 @@ test("the chat knows what its model costs to read, and drops the price of anothe
     belongsTo: () => true,
     open: () => Promise.reject(new Error("not opened in this test")),
     openAsks: () => [],
-    chatInfo: async () => null,
+    chatInfo: async () => ({}),
     queueState: async () => ({ running: false, queued: [], started: [], lost: [] }),
     readControl: async () => ({ goal: null, loop: null }),
     resolveLost: async () => undefined,

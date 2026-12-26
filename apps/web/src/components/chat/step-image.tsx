@@ -51,7 +51,7 @@ export function StepImage({
   const { t } = useTranslation();
   const download = useChatFileDownload(botId);
   const [localGone, setLocalGone] = useState(false);
-  const image = useQuery({
+  const image = useQuery<Blob>({
     queryKey: chatImageKey(botId, path),
     queryFn: ({ signal }) => readChatFile("image", botId, path, signal),
     // A newer version is read under a key of its own; the copy at hand shows until it is here.

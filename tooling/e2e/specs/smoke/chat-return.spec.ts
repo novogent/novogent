@@ -68,7 +68,10 @@ test("a Bot comes back to a topic with its history, unless somebody writes or ca
       next: `[[scenario: earlier ${label("harbour")}]]`,
     });
     await expect(card(page, "waiting", kept)).toBeVisible({ timeout: 60_000 });
-    await capture("chat-return");
+    await capture("chat-return", async (each) => {
+      await each.goto(`/bots/${fixtures.ada}?topic=${topic}`);
+      await expect(card(each, "waiting", kept)).toBeVisible({ timeout: 60_000 });
+    });
     await expect(page.locator('[data-wake="wait"]').filter({ hasText: kept })).toHaveCount(1, {
       timeout: 180_000,
     });

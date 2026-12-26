@@ -23,7 +23,7 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const chat = { botId: "ada", topic: null };
 const turn = { ...chat, userId: "user-1" };
-const card = { kind: "card" as const, cardId: "t-1", states: ["done"] };
+const card = { kind: "card" as const, cardId: "t-1", states: ["done" as const] };
 
 let store: TestDatabase;
 let at: number;

@@ -11,4 +11,7 @@ export function createDb(env: DatabaseConfig) {
   return drizzle({ client, relations });
 }
 
-export type Database = ReturnType<typeof createDb>;
+type Connected = ReturnType<typeof createDb>;
+
+/** An interface, because an emitted type that holds a database names it instead of writing out every table. */
+export interface Database extends Connected {}

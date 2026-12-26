@@ -20,8 +20,8 @@ test("what was put off leaves the list until its time or until it asks something
   const off = putOffsOf([
     { item: "card:t-1", until: NOW + HOUR, mark: cardStanding(cards[0]!).mark, since: NOW },
   ]);
-  const ids = (list: { id: string }[], now = NOW) => {
-    const { here, away } = splitPutOff(list as typeof cards, cardStanding, off, now);
+  const ids = (list: typeof cards, now = NOW) => {
+    const { here, away } = splitPutOff(list, cardStanding, off, now);
     return [here.map((each) => each.id), away.map(({ item }) => item.id)];
   };
   assert.deepEqual(ids(cards), [["t-2"], ["t-1"]]);

@@ -835,7 +835,7 @@ async function runTool(
       });
     case "raise_card": {
       // What a person's own look raises is theirs alone, whatever card it names.
-      const looker = await lookRaising(options, profile, input.run);
+      const looker = await lookRaising(options, profile, input.run ?? undefined);
       const { forUser } = await origin(call.args.card_id);
       return cardDesk(options).raiseByBot(
         profile,

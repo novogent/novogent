@@ -952,6 +952,7 @@ export function EscalationCard({
   const offered = useOffered(view);
   const heading = view ? words.title(view) : (title ?? t("company.decisions.detailTitle"));
   const sum = view ? words.amount(view) : null;
+  const deadline = view ? words.deadline(view) : null;
   const named = initial !== undefined && view?.bot ? words.botName(view.bot) : null;
 
   return (
@@ -1039,7 +1040,7 @@ export function EscalationCard({
           ) : offered.some((option) => option.id === FROM_NOW_ON) ? (
             <Small>{words.alwaysOnPage(view)}</Small>
           ) : null}
-          {view.deadline !== null ? <Small>{words.deadline(view)}</Small> : null}
+          {deadline ? <Small>{deadline}</Small> : null}
         </View>
       ) : null}
     </View>

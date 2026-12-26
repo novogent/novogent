@@ -9,7 +9,7 @@ export interface HookRule {
   field?: string | undefined;
   test: "has" | "is" | "not";
   /** Any one of them is enough, for `not` none may be there. */
-  values: readonly string[];
+  values: string[];
 }
 
 /** A field's path as a condition may name it. */

@@ -26,7 +26,7 @@ const message = (id: string, text: string, given: Partial<TakenMessage> = {}): T
 const words = { attached: "Attached:", locale: "en" };
 
 test("takes what people and the Bot said, never a step, a wake or a message on its way", () => {
-  const user = { kind: "user", at: null, attachments: [] } as const;
+  const user = { kind: "user" as const, at: null, attachments: [] };
   const entries: TimelineEntry[] = [
     { ...user, id: "u1", rowId: 1, text: "The offer", author: { id: "person:2", name: "Cem" } },
     { kind: "wake", id: "w", origin: "command", at: null },

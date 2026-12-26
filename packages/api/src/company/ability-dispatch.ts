@@ -62,7 +62,7 @@ async function atBot(
         ? result.value.jobs
         : result.op === "recentRuns"
           ? result.value
-          : result.op !== "error" && "job" in result.value
+          : result.op !== "error" && result.value && "job" in result.value
             ? [result.value]
             : [];
     if (jobs.some(({ job }) => job.profile !== target.bot.profile.name))
