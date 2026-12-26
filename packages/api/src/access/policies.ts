@@ -302,7 +302,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     removeKey: manage,
   },
   pins: { list: chat, add: chat, remove: chat },
-  drafts: { get: account, save: account },
+  drafts: { get: filtered(OWN_RECORD), save: account },
   seen: { read: account, unread: account },
   roster: {
     refresh: account,
@@ -371,7 +371,13 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     remove: account,
     restore: account,
   },
-  saved: { list: account, save: account, change: account, order: account, remove: account },
+  saved: {
+    list: filtered(OWN_RECORD),
+    save: filtered(OWN_RECORD),
+    change: account,
+    order: account,
+    remove: account,
+  },
   carryOn: { goOn: chat, end: chat },
   following: { list: FOLLOWED, history: FOLLOWED },
   waits: {
