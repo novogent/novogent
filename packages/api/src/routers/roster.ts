@@ -58,7 +58,8 @@ async function sectionWrite<T>(
   }
 }
 
-const toMs = (seconds: number | null) => (seconds === null ? null : Math.round(seconds * 1000));
+/** Rounded down, so that a search `before` a message's own time leaves the message out. */
+const toMs = (seconds: number | null) => (seconds === null ? null : Math.floor(seconds * 1000));
 
 interface Reader {
   id: string;
