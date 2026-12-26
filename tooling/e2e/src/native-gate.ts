@@ -5,6 +5,8 @@ import { connect } from "node:net";
 /** What the stand-in says of Novogent's own update; the release channel is never asked. */
 const NEXT = "99.0.0";
 const HOUR = 3_600_000;
+/** The test server restarts in under a second; a real installation takes longer, and the page shows it. */
+const INSTALLING_MS = 8_000;
 
 export interface Gate {
   readonly url: string;
@@ -75,7 +77,8 @@ export async function closedGate(): Promise<Gate> {
       request.resume();
       if (pathname.endsWith("install") && stage === "waiting") {
         stage = "running";
-        void way.restart().then(() => (stage = "done"));
+        const installed = new Promise((wake) => setTimeout(wake, INSTALLING_MS));
+        void Promise.all([way.restart(), installed]).then(() => (stage = "done"));
       }
       response
         .writeHead(200, { "content-type": "application/json" })
