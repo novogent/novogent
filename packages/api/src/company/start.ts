@@ -174,12 +174,12 @@ export function startCompany(
       const newBots = followNewBots(options, hub, { log: options.log });
       const lookForDepartures = followDepartures(options, options.log);
       const lookAtTrash = followTrash(options, options.log);
+      const lookAtTopics = followQuietTopics(options, options.log);
       const lookAtRoutines = followRoutineReports(options, options.log);
       const postToGroups = followGroupPosts(options, options.log);
       const waiting = repairDesk(options);
       const lookAtData = followData(options, options.log);
       const lookForOverdue = followOverdue(options, options.log);
-      const lookAtTopics = followQuietTopics(options, options.log);
       const lookForFinished = followFinished(options, options.log);
       const lookAtPlans = followPlans(options, options.log);
       const writePrompts = async () => {
@@ -304,14 +304,14 @@ export function startCompany(
           await lookAtTrash().catch((error: unknown) => {
             options.log(`company: what was deleted was not looked at (${String(error)})`);
           });
+          await lookAtTopics().catch((error: unknown) => {
+            options.log(`company: quiet topics were not looked at (${String(error)})`);
+          });
           await waiting.look().catch((error: unknown) => {
             options.log(`company: what waits was not looked at (${String(error)})`);
           });
           await lookAtRoutines();
           await postToGroups();
-          await lookAtTopics().catch((error: unknown) => {
-            options.log(`company: quiet topics were not looked at (${String(error)})`);
-          });
           await lookAtData();
           await lookForOverdue();
           await lookForFinished();
