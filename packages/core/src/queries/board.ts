@@ -22,9 +22,9 @@ import {
   cardMoves,
   checkAttachments,
   type CheckDraft,
-  checkInput,
   dateFormat,
   dayKey,
+  doneInput,
   fileSize,
   findIn,
   MAX_ATTACHMENT_BYTES,
@@ -541,7 +541,7 @@ export function useEditCard(id: string, onSaved: () => void) {
       body: string;
       handling?: CardHandling;
       check?: CheckDraft;
-    }) => save.mutate({ id, ...words, ...(check ? checkInput(check) : {}) }),
+    }) => save.mutate({ id, ...words, ...(check ? doneInput(check) : {}) }),
   };
 }
 
@@ -784,7 +784,7 @@ export function useCreateCard(onCreated: (id: string) => void, sender?: BoardCli
         body: draft.body.trim(),
         botId: draft.botId || null,
         goalMode: draft.goalMode,
-        ...(draft.check ? checkInput(draft.check) : {}),
+        ...(draft.check ? doneInput(draft.check) : {}),
         ...(priority === "normal" ? {} : { priority }),
         ...(draft.handling ? { handling: draft.handling } : {}),
         ...(until ? { until } : {}),

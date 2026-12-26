@@ -73,7 +73,7 @@ function useWaitActions(at: Place) {
 }
 
 /** What the Bot waits for in this chat, in words, and what its person may do about each. */
-export function useWaits({ botId, topic, name }: Place & { name: string }) {
+export function useChatWaits({ botId, topic, name }: Place & { name: string }) {
   const { orpc } = useApi();
   const words = usePlacedWaitWords();
   const actions = useWaitActions({ botId, topic });

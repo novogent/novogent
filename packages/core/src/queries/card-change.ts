@@ -3,7 +3,7 @@ import type { CardEvent, CardHandling, CardView } from "@novogent/api/schemas/bo
 import { useTranslation } from "@novogent/i18n";
 import { useMutation } from "@tanstack/react-query";
 
-import { checkInput, type CheckDraft } from "../company/card-check.ts";
+import { doneInput, type CheckDraft } from "../company/card-check.ts";
 import { useApi } from "./api.ts";
 import { useCheckProblem } from "./board-check.ts";
 import { useCardChange } from "./board.ts";
@@ -50,7 +50,7 @@ export function useChangeTask(id: string, bot: Bot | undefined, onChanged: () =>
       body: string;
       handling: CardHandling;
       check?: CheckDraft;
-    }) => save.mutate({ id, ...words, ...(check ? checkInput(check) : {}) }),
+    }) => save.mutate({ id, ...words, ...(check ? doneInput(check) : {}) }),
   };
 }
 

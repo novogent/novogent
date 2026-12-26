@@ -54,7 +54,7 @@ export function usePlansOnlyEffect(enabled: boolean): string | null {
 }
 
 /** A plan with what the owner pays for it each month, or null while nobody said. */
-export interface PlanLine {
+export interface PricedPlan {
   service: string;
   name: string;
   price: PlanPrice | null;
@@ -70,7 +70,7 @@ const isPlan = (service: Service) =>
  * The plans Bots use and what each costs a month, for whoever may change budgets. Only an owner sets
  * a price, and sees a plan without one.
  */
-export function usePlanPrices(): { plans: PlanLine[]; canEdit: boolean } {
+export function usePlanPrices(): { plans: PricedPlan[]; canEdit: boolean } {
   const { i18n } = useTranslation();
   const { orpc } = useApi();
   const { may, owner: canEdit } = useAccessStatus();
@@ -88,7 +88,7 @@ export function usePlanPrices(): { plans: PlanLine[]; canEdit: boolean } {
       enabled: canEdit,
     })),
   });
-  const lines = new Map<string, PlanLine>();
+  const lines = new Map<string, PricedPlan>();
   const language = i18n.resolvedLanguage ?? i18n.language;
   for (const price of prices.data ?? []) {
     const money = new Intl.NumberFormat(language, { style: "currency", currency: price.currency });
@@ -123,7 +123,7 @@ function useCurrencies() {
 }
 
 /** Setting what a plan costs each month; an empty amount takes the price away. */
-export function usePlanPriceForm(plan: PlanLine, onDone: () => void) {
+export function usePlanPriceForm(plan: PricedPlan, onDone: () => void) {
   const { t } = useTranslation();
   const { client, orpc, tell } = useApi();
   const queryClient = useQueryClient();

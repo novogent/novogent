@@ -1,7 +1,7 @@
 import { serviceIdSchema } from "@novogent/api/schemas/accounts";
 import type { Repair } from "@novogent/api/schemas/repairs";
 import { repairStanding } from "@novogent/core";
-import { useRepair, useRepairTitle, useRunAgain } from "@novogent/core/queries";
+import { useRepairTitle, useRunAgain, useWaitingRepair } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { Link } from "@tanstack/react-router";
@@ -38,10 +38,13 @@ export function RepairTitle({ repair }: { repair: Repair }) {
 function RepairCard({ repair }: { repair: Repair }) {
   const { t } = useTranslation();
   const again = useRunAgain();
-  const { title, lines, asked, signIn, checking, check, dismissing, dismiss } = useRepair(repair, {
-    returnOrigin: window.location.origin,
-    openWindow: openSignInWindow,
-  });
+  const { title, lines, asked, signIn, checking, check, dismissing, dismiss } = useWaitingRepair(
+    repair,
+    {
+      returnOrigin: window.location.origin,
+      openWindow: openSignInWindow,
+    },
+  );
   return (
     <Notice
       tone={repair.fixed ? "info" : "warning"}

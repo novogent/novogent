@@ -49,7 +49,7 @@ export function useRepairTitle(repair: Repair): string {
 }
 
 /** One repair in words, with its check, its sign-in and the end of its offer. */
-export function useRepair(
+export function useWaitingRepair(
   repair: Repair,
   {
     returnOrigin,

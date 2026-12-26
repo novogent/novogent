@@ -1,5 +1,5 @@
 import { waitMaxMs, type Wait } from "@novogent/api/schemas/waits";
-import { useWaits } from "@novogent/core/queries";
+import { useChatWaits } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { AlertCircle, Clock, Hourglass } from "lucide-react";
@@ -22,7 +22,7 @@ export function WaitCards({
   name: string;
 }) {
   const { t } = useTranslation();
-  const { waits, move, cancel, bringBack, busy } = useWaits({ botId, topic, name });
+  const { waits, move, cancel, bringBack, busy } = useChatWaits({ botId, topic, name });
   const [moving, setMoving] = useState<Pick<Wait, "id" | "kind"> | null>(null);
   if (waits.length === 0) return null;
   const hint = t(moving?.kind === "time" ? "chat.waits.hintTime" : "chat.waits.hint");

@@ -1,4 +1,4 @@
-import { usePlanPriceForm, usePlanPrices, type PlanLine } from "@novogent/core/queries";
+import { usePlanPriceForm, usePlanPrices, type PricedPlan } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Select } from "@novogent/ui/components/select";
@@ -55,7 +55,7 @@ export function PlanPrices({ className }: { className?: string }) {
   );
 }
 
-function PriceForm({ plan, onDone }: { plan: PlanLine; onDone: () => void }) {
+function PriceForm({ plan, onDone }: { plan: PricedPlan; onDone: () => void }) {
   const { t } = useTranslation();
   const form = usePlanPriceForm(plan, onDone);
   const field = useId();

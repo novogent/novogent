@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { checkInput, checkStory, doneLines, doneProblem } from "./card-check.ts";
+import { checkStory, doneInput, doneLines, doneProblem } from "./card-check.ts";
 
 test("the typed points become one line each, and a card without one is checked by nobody", () => {
   assert.deepEqual(doneLines("- Every total is there\n\n2. The file opens \n3 pages"), [
@@ -9,11 +9,11 @@ test("the typed points become one line each, and a card without one is checked b
     "The file opens",
     "3 pages",
   ]);
-  assert.deepEqual(checkInput({ text: "It opens", checker: "bora" }), {
+  assert.deepEqual(doneInput({ text: "It opens", checker: "bora" }), {
     doneWhen: ["It opens"],
     checkedBy: "bora",
   });
-  assert.deepEqual(checkInput({ text: " \n", checker: "bora" }), { doneWhen: [], checkedBy: null });
+  assert.deepEqual(doneInput({ text: " \n", checker: "bora" }), { doneWhen: [], checkedBy: null });
 });
 
 test("more points than a card holds, or a very long one, are named before they are sent", () => {

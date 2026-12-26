@@ -34,7 +34,7 @@ export function doneProblem(text: string): "tooMany" | "tooLong" | null {
 }
 
 /** What a form sends. Without a point there is nothing to check, so nobody checks it. */
-export function checkInput({ text, checker }: CheckDraft): {
+export function doneInput({ text, checker }: CheckDraft): {
   doneWhen: string[];
   checkedBy: string | null;
 } {
