@@ -10,12 +10,15 @@ they forwarded. The mailbox itself changes only when an owner deletes a mail.
 import email
 import imaplib
 import importlib.util
+import logging
+import os
 import re
 import smtplib
 from collections.abc import Iterator
+from datetime import datetime, timedelta, timezone
 from email import policy
 from email.message import EmailMessage, Message
-from email.utils import formataddr, formatdate, getaddresses
+from email.utils import formataddr, formatdate, getaddresses, parsedate_to_datetime
 from pathlib import Path
 from typing import Annotated, Literal, Optional
 
@@ -23,6 +26,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 router = APIRouter(prefix="/mail")
+logger = logging.getLogger(__name__)
 
 LOOKED_AT_ONCE = 25
 LARGEST = 25 * 1024 * 1024
@@ -32,6 +36,8 @@ HEAD = 64 * 1024
 WORDS, MATERIAL, WHOLE = 2500, 1500, 1500
 FILES = 10
 THREAD = 20
+# Shorter than the server remembers the mails it worked on, so that no old one starts work again.
+OLDEST = timedelta(days=60)
 
 ID = re.compile(r"<[^<>\s]{1,300}>")
 ADDRESSED = ("To", "Cc", "Delivered-To", "X-Original-To", "Envelope-To", "X-Forwarded-To")
@@ -198,6 +204,8 @@ def _addresses(mail: Message, headers: tuple[str, ...]) -> set[str]:
     from plugins.platforms.email.adapter import _ASCII_LOWER
 
     lines = [str(line)[: 16 * 1024] for header in headers for line in mail.get_all(header) or []]
+    # The parser calls itself for every comment inside a comment, and a stranger wrote these.
+    lines = [line for line in lines if line.count("(") <= 64]
     return {address.strip().translate(_ASCII_LOWER) for _, address in getaddresses(lines) if address}
 
 
@@ -244,13 +252,29 @@ def is_proven(mail: Message, sender: str, receiver: str) -> bool:
 
 
 def is_meant(mail: Message, sender: str, receiver: str, address: str) -> bool:
-    """Whether the writer sent a proven mail to this address. Whoever got a signed mail can send the same
-    one on with its signature whole, but changes neither its signed To nor the server it comes from."""
-    from plugins.platforms.email.adapter import _ar_clauses, _verify_sender_authentication
+    """Whether the writer sent a proven mail to this address now. Whoever got a signed mail can send the
+    same one on with its signature whole, but changes neither the people it names nor its date, nor the
+    mailbox it comes from. A line of a header the signature does not name may be the resender's."""
+    from plugins.platforms.email.adapter import _ASCII_LOWER, _ar_clauses, _auth_props, _verify_sender_authentication
 
-    if len(mail.get_all("To") or []) == 1 and address in _addresses(mail, ("To",)):
+    if len(mail.get_all("Message-ID") or []) > 1 or not _is_recent(mail):
+        return False
+    if any(
+        len(mail.get_all(line) or []) == 1 and _is_signed(mail, line) and address in _addresses(mail, (line,))
+        for line in ("To", "Cc")
+    ):
         return True
+    back = "".join(str(mail.get("Return-Path", "")).split()).strip("<>").translate(_ASCII_LOWER)
     first = _ar_clauses(" ".join(str(mail.get_all("Authentication-Results")[0]).split())) or [""]
+    for clause in first[1:]:
+        for name, value in _auth_props(clause):
+            if name not in ("smtp.mailfrom", "smtp.from", "envelope-from"):
+                continue
+            # Others have mailboxes at the same provider. Some servers name the domain alone.
+            named = value.strip("<>").translate(_ASCII_LOWER)
+            named = named if named.rpartition("@")[0] else back
+            if named and named != sender:
+                return False
     straight = Message()
     straight["Authentication-Results"] = ";".join(
         [first[0], *(clause for clause in first[1:] if re.match(r"\s*spf\s*=", clause, re.IGNORECASE))]
@@ -258,11 +282,35 @@ def is_meant(mail: Message, sender: str, receiver: str, address: str) -> bool:
     return _verify_sender_authentication(straight, sender, authserv_id=receiver.strip().lower())[0]
 
 
+def _is_signed(mail: Message, header: str) -> bool:
+    """Whether every signature of the mail covers the header; one without any came straight from its writer."""
+    for signature in mail.get_all("DKIM-Signature") or []:
+        tags = (tag.partition("=") for tag in "".join(str(signature).split()).split(";"))
+        if not any(name == "h" and header.lower() in value.lower().split(":") for name, _, value in tags):
+            return False
+    return True
+
+
+def _is_recent(mail: Message) -> bool:
+    dates = mail.get_all("Date") or []
+    if not dates:
+        return True
+    try:
+        sent = parsedate_to_datetime(str(dates[0]))
+    except ValueError:
+        return False
+    # A date without a zone is in UTC.
+    sent = sent if sent.tzinfo else sent.replace(tzinfo=timezone.utc)
+    return len(dates) == 1 and datetime.now(timezone.utc) - sent < OLDEST
+
+
 def _line(value: object, most: int) -> str:
+    """The header on one line, at most `most` long as the server counts: some characters are two."""
     from plugins.platforms.email.adapter import _decode_header_value
 
     text = _decode_header_value(str(value or ""))
-    return " ".join("".join(char if char.isprintable() else " " for char in text).split())[:most]
+    line = " ".join("".join(char if char.isprintable() else " " for char in text).split())
+    return line.encode("utf-16-le", "ignore")[: most * 2].decode("utf-16-le", "ignore")
 
 
 def _head(uid: int, size: int, mail: Message, asked: Look, mailbox: str) -> dict:
@@ -271,14 +319,14 @@ def _head(uid: int, size: int, mail: Message, asked: Look, mailbox: str) -> dict
     sender = _extract_email_address(str(mail.get("From", "")))[:320]
     own = ID.search(str(mail.get("Message-ID", "")))
     before = ID.findall(f"{mail.get('References', '')} {mail.get('In-Reply-To', '')}")
-    name = _line(mail.get("From"), 300).split("<")[0].strip().strip('"')
+    name = _line(_line(mail.get("From"), 300).split("<")[0].strip().strip('"'), 120)
     return {
         "uid": uid,
         "size": size,
         "id": own.group(0) if own else None,
         "thread": list(dict.fromkeys(before))[-THREAD:],
         "from": sender,
-        "name": name[:120] if name and name != sender else None,
+        "name": name if name and name != sender else None,
         "subject": _line(mail.get("Subject"), 300),
         "automated": is_automated(mail, sender),
         "proven": is_proven(mail, sender, asked.receiver)
@@ -294,7 +342,7 @@ def _look(asked: Look) -> dict:
         if asked.after is None or asked.validity != inbox.validity:
             # Mail from before the address was the Bot's is nobody's request to it.
             last = inbox.next - 1 if inbox.next else max(inbox.uids("ALL"), default=0)
-            return {"trouble": None, "validity": inbox.validity, "last": last, "mails": []}
+            return {"trouble": None, "validity": inbox.validity, "last": last, "more": False, "mails": []}
         # A search from past the end answers with the last mail again.
         new = [uid for uid in inbox.uids("UID", f"{asked.after + 1}:*") if uid > asked.after]
         mails, last = [], asked.after
@@ -304,19 +352,26 @@ def _look(asked: Look) -> dict:
             size = re.search(rb"RFC822\.SIZE (\d+)", said)
             if not head or not size:
                 continue
-            mail = email.message_from_bytes(head)
-            found = _head(uid, int(size.group(1)), mail, asked, mailbox)
-            # What the Bot itself sent comes back in some mailboxes.
-            if found["from"] in (mailbox, address) or not for_bot(mail, address, mailbox):
+            try:
+                mail = email.message_from_bytes(head)
+                found = _head(uid, int(size.group(1)), mail, asked, mailbox)
+                # What the Bot itself sent comes back in some mailboxes.
+                if found["from"] in (mailbox, address) or not for_bot(mail, address, mailbox):
+                    continue
+            except Exception as error:
+                # Anybody may write a mail that cannot be read; the ones behind it still arrive.
+                logger.warning("A mail could not be read (%s)", type(error).__name__)
                 continue
             mails.append(found)
-    return {"trouble": None, "validity": inbox.validity, "last": last, "mails": mails}
+    more = len(new) > LOOKED_AT_ONCE
+    return {"trouble": None, "validity": inbox.validity, "last": last, "more": more, "mails": mails}
 
 
 # ── What the person wrote, and what they forwarded ──────────────────────────────────────────────
 
 FORWARDED_SUBJECT = re.compile(
-    r"^\s*(?:(?:re|aw|ynt|yan|sv|vs|antw)\s*:\s*)*(?:fwd?|wg|tr|rv|enc|i|i\u0307?lt|vb|doorst)\s*:", re.IGNORECASE
+    r"^\s*(?:(?:re|aw|ynt|yan|sv|vs|antw)\s*:\s*)*(?:fwd?|wg|tr|rv|enc|i|i\u0307?lt|vb|doorst"
+    r"|vl|továbbítás|πρθ|转发|轉寄|転送|전달)\s*[:：]", re.IGNORECASE
 )
 _FROM = r"(?:from|kimden|gönderen|von|de|da|van|från|fra|od|от)"
 _SUBJECT = r"(?:subject|konu|betreff|objet|asunto|oggetto|onderwerp|assunto|ämne|emne|temat|тема)"
@@ -333,6 +388,32 @@ OPENS_MATERIAL = re.compile(
 )
 
 
+# The lines above a forwarded mail in a language the words above lack: what it is, and its value.
+LABELLED = re.compile(r"^[\s>*]*[^\s:：][^:：]{0,40}[:：]\s*(.*\S)\s*$")
+ONE_ADDRESS = re.compile(r"[^\s@<>]@[^\s@<>]+\.\w")
+MOMENT = re.compile(r"(?=.*\b\d{4}\b).*\b\d{1,2}[:.]\d{2}\b(?![.\d])")
+PREFIX = re.compile(r"^[^\s:：]{1,20}\s*[:：]\s*")
+
+
+def opens_forwarded(lines: list[str], subject: str) -> bool:
+    """Whether these lines begin as a mail program copies a mail's head: three or more names with a
+    value, among them the mail's own subject, or its writer's address first and a date with a time."""
+    values = []
+    for line in filter(str.strip, lines):
+        found = LABELLED.match(line[:1000])
+        if not found:
+            break
+        values.append(" ".join(found.group(1).strip("* ").split()).casefold())
+    subjects, rest = set(), " ".join(subject.split()).casefold()
+    while len(rest) > 2 and rest not in subjects:
+        subjects.add(rest)
+        rest = PREFIX.sub("", rest, count=1)
+    return len(values) >= 3 and (
+        not subjects.isdisjoint(values)
+        or (bool(ONE_ADDRESS.search(values[0])) and any(map(MOMENT.search, values)))
+    )
+
+
 WROTE_BEGINS = re.compile(r"^\s*(?:on|am|le|el|il|op|em)\b|^.*\btarihinde\b", re.IGNORECASE)
 
 
@@ -347,6 +428,7 @@ def split_words(text: str, subject: str) -> tuple[str, str]:
         # A mail program may break "On … wrote:" in two.
         after = lines[index + 1] if index + 1 < len(lines) and WROTE_BEGINS.match(line[:1000]) else ""
         block = FROM_LINE.match(line) and any(SUBJECT_LINE.match(each) for each in lines[index + 1 : index + 9])
+        block = block or (LABELLED.match(line[:1000]) and opens_forwarded(lines[index : index + 9], subject))
         if block or any(OPENS_MATERIAL.match(each[:1000]) for each in (line, f"{line} {after}")):
             return "\n".join(lines[:index]).strip(), "\n".join(lines[index:]).strip()
     whole = "\n".join(lines).strip()
@@ -392,7 +474,7 @@ def _files(mail: Message) -> Iterator[tuple[str, bytes]]:
         if not name and part.get_content_disposition() != "attachment":
             continue
         if data := part.get_payload(decode=True):
-            yield _line(name, 120) or f"file.{part.get_content_subtype()}", data
+            yield _line(name, 120) or _line(f"file.{part.get_content_subtype()}", 120), data
 
 
 def _keep(name: str, data: bytes) -> dict:
@@ -400,7 +482,10 @@ def _keep(name: str, data: bytes) -> dict:
     from gateway.platforms.base import cache_document_from_bytes
     from terminal_backends.credential_files import to_agent_visible_cache_path
 
-    path = cache_document_from_bytes(data, name.replace("/", "_").replace("\\", "_"))
+    stem, end = os.path.splitext(name.replace("/", "_").replace("\\", "_"))
+    # A file's name holds 255 bytes, with what Hermes puts before it.
+    stem = stem.encode()[:150].decode(errors="ignore")
+    path = cache_document_from_bytes(data, stem + end.encode()[:40].decode(errors="ignore"))
     return {"name": name, "path": to_agent_visible_cache_path(path, host_spill=True) or path}
 
 

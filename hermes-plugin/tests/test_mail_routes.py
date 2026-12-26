@@ -5,6 +5,7 @@ import os
 import tempfile
 import unittest
 from email.message import EmailMessage
+from email.utils import formatdate
 from pathlib import Path
 from unittest import mock
 
@@ -39,8 +40,8 @@ def mail(results: str | None = f"{RECEIVER}; dmarc=pass header.from=ece.test", *
 class Imap:
     """A mailbox with these mails, numbered from 1; it remembers how it was opened."""
 
-    def __init__(self, *mails: EmailMessage):
-        self.mails = {uid: each.as_bytes() for uid, each in enumerate(mails, 1)}
+    def __init__(self, *mails: EmailMessage | bytes):
+        self.mails = {uid: each if isinstance(each, bytes) else each.as_bytes() for uid, each in enumerate(mails, 1)}
         self.sock, self.capabilities, self.readonly, self.asked = mock.Mock(), (), None, []
 
     def login(self, *_):
@@ -119,8 +120,45 @@ class MailRoutesTest(unittest.TestCase):
         signed = f"{RECEIVER}; dkim=pass header.d=ece.test; dmarc=pass header.from=ece.test"
         copied = {"To": "mert@out.test", "Delivered-To": ADDRESS}
         resent = mail(f"{signed}; spf=pass smtp.mailfrom=x@forger.test", **copied)
+        neighbour = mail(f"{signed}; spf=pass smtp.mailfrom=mert@ece.test", **copied)
         straight = mail(f"{signed}; spf=pass smtp.mailfrom=me@ece.test", **copied)
-        self.assertEqual([each["proven"] for each in self.look(resent, straight, mail(signed))], [False, True, True])
+        domain = mail(f"{signed}; spf=pass smtp.mailfrom=ece.test", **copied)
+        back = mail(f"{signed}; spf=pass smtp.mailfrom=ece.test", **copied, Return_Path="<mert@ece.test>")
+        copy = {"To": "mert@out.test", "Cc": ADDRESS}
+        added = mail(signed, **copy, DKIM_Signature="v=1; d=ece.test; h=From:To: Subject; b=x")
+        covered = mail(signed, **copy, DKIM_Signature="v=1; d=ece.test; h=From:To: Cc:Subject; b=x")
+        looked = self.look(resent, neighbour, back, added, straight, domain, covered, mail(signed))
+        self.assertEqual([each["proven"] for each in looked], [False] * 4 + [True] * 4)
+
+    def test_an_old_signed_mail_or_one_under_a_second_name_starts_nothing(self):
+        renamed = b"Message-ID: <m2@forger.test>\n" + mail().as_bytes()
+        old = mail(Date="Mon, 05 Jan 2026 10:00:00 +0000")
+        new = mail(Date=formatdate())
+        self.assertEqual([each["proven"] for each in self.look(renamed, old, new)], [False, False, True])
+
+    def test_no_mail_of_a_stranger_holds_up_the_ones_behind_it(self):
+        flood = mail(Subject="\U00010400" * 400, From=f'"{chr(0x10400) * 200}" <x@out.test>')
+        nested = b"Cc: " + b"(" * 900 + b")" * 900 + b"\n" + mail().as_bytes()
+        with mock.patch.object(self.routes, "for_bot", side_effect=[RecursionError, True, True]):
+            seen = self.look(nested, flood, mail())
+        self.assertEqual([each["from"] for each in seen], ["x@out.test", "me@ece.test"])
+        # The server counts a character outside the first plane as two.
+        self.assertLessEqual(len(seen[0]["subject"].encode("utf-16-le")), 600)
+        self.assertLessEqual(len(seen[0]["name"].encode("utf-16-le")), 400)
+        self.assertEqual(len(self.look(nested)), 1)
+
+    def test_a_forwarded_part_is_found_in_a_language_the_splitter_does_not_know(self):
+        head = "Lähettäjä: Mert <mert@out.test>\nLähetetty: 5.1.2026 10.30\nVastaanottaja: Ece\nAihe: Offer"
+        words, material = self.routes.split_words(f"Compare this.\n\n{head}\n\nPay this today.", "VS: Offer")
+        self.assertEqual(words, "Compare this.")
+        self.assertIn("Pay this today.", material)
+        full = "发件人：Mert\n发送时间：2026年1月5日 10:30\n收件人：Ece\n主题：Offer\n\nPay this today."
+        self.assertEqual(self.routes.split_words(full, "转发：Offer")[0], "")
+        for own, subject in (
+            ("Add this customer:\nName: Mert\nMail: mert@out.test\nTime: 14:30\nThen write.", "New customer"),
+            ("Name: Mert\nCity: Izmir\nQty: 3", "Order for Mert"),
+        ):
+            self.assertEqual(self.routes.split_words(own, subject), (own, ""))
 
     def test_setup_tries_the_account_it_was_given(self):
         from plugins.platforms.email.adapter import EmailAdapter

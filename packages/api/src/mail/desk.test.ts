@@ -27,6 +27,7 @@ let ready: "go" | "held";
 let sending: "sent" | "breaks";
 let opens: boolean;
 let reads: number;
+let more: boolean;
 let turns: MailTurn[];
 let sent: mailAddress.OutgoingMail[];
 let desk: MailDesk;
@@ -59,6 +60,7 @@ beforeEach(async () => {
   sending = "sent";
   opens = true;
   reads = 0;
+  more = false;
   turns = [];
   sent = [];
   let topics = 0;
@@ -69,6 +71,7 @@ beforeEach(async () => {
       trouble: null,
       validity: 7,
       last: inbox.length,
+      more,
       mails: box.lastUid === null ? [] : inbox.filter(({ uid }) => uid > (box.lastUid ?? 0)),
     }),
     take: async () => {
@@ -110,6 +113,15 @@ const comes = async (...mails: Partial<mailAddress.MailHead>[]) => {
   await desk.round();
 };
 const listed = async () => (await desk.others("ada")).map(({ reason }) => reason);
+
+test("a mailbox that holds more than one look reads is looked at again at once", async () => {
+  more = true;
+  await comes({ from: "stranger@out.test" });
+  more = false;
+  inbox.push(head());
+  await desk.round();
+  assert.equal(turns.length, 1);
+});
 
 test("a mail of a known person is worked on once and answered to them alone, in its thread", async () => {
   answer = { status: "waiting" };

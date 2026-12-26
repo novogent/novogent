@@ -46,6 +46,8 @@ export const mailLookSchema = z.union([
     /** The mailbox's numbering: with another one the numbers known before mean nothing. */
     validity: z.number().int().nonnegative(),
     last: z.number().int().nonnegative(),
+    /** More mail waits than one look reads; an older plugin does not say. */
+    more: z.boolean().default(false),
     mails: z.array(mailHeadSchema).max(25),
   }),
   troubled,

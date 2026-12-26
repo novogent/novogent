@@ -121,6 +121,8 @@ export class MailDesk {
   private readonly now: () => number;
   private readonly listeners = new Set<() => void>();
   private readonly busy = new Set<string>();
+  /** Bots whose last look left mail behind, looked at again without the minute's wait. */
+  private readonly behind = new Set<string>();
   /** When links went out, by the person they were for. */
   private readonly links = new Map<string, number[]>();
   private timer: ReturnType<typeof setTimeout> | null = null;
@@ -183,7 +185,8 @@ export class MailDesk {
     if (this.busy.has(box.botId)) return;
     this.busy.add(box.botId);
     try {
-      const due = this.now() - (box.lookedAt?.getTime() ?? 0) >= LOOK_MS;
+      const due =
+        this.behind.has(box.botId) || this.now() - (box.lookedAt?.getTime() ?? 0) >= LOOK_MS;
       if (due) await this.look(box);
       const open = await this.db
         .select()
@@ -223,6 +226,8 @@ export class MailDesk {
         this.sources.log?.(`mail: ${String(error)}`);
         return { trouble: "unreachable" as const };
       });
+    if (looked.trouble === null && looked.more) this.behind.add(box.botId);
+    else this.behind.delete(box.botId);
     const same = eq(botMailbox.botId, box.botId);
     if (looked.trouble !== null) {
       await this.db.update(botMailbox).set({ lookedAt, trouble: looked.trouble }).where(same);
