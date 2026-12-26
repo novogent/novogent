@@ -10,7 +10,7 @@ import { ReviewLines } from "@/components/bring-over/review-lines";
 import { LastImport } from "@/components/bring-over/last-import";
 import { Page } from "@/components/page";
 import { useShell } from "@/components/shell/shell-context";
-import { LoadError } from "@/components/states";
+import { ListSkeleton, LoadError } from "@/components/states";
 import { useSentFrom } from "@/lib/sent-from";
 
 export const Route = createFileRoute("/_auth/bring-over")({
@@ -62,6 +62,8 @@ function BringOverScreen() {
           onTaker={setPicked}
           sorter={sorter ?? null}
         />
+      ) : state.isPending ? (
+        <ListSkeleton />
       ) : (
         <>
           <AskCard />
