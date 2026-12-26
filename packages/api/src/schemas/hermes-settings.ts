@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
+import { botIdSchema } from "./bots.ts";
 
 /** A setting of a Bot's Hermes config by its dotted key, as Hermes's schema names it. */
 export const settingKeySchema = z
@@ -104,7 +104,7 @@ export const settingSetResultSchema = z.object({
 
 /** A setting's value as the change log records it before and after a change. */
 export const settingRecordSchema = z.object({
-  value: z.unknown(),
+  value: z.unknown().optional(),
   /** A repair took this value out because Hermes found fault with it. */
   repaired: z.literal(true).optional(),
 });

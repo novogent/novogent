@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { budgetRule } from "@novogent/db/schema/budget";
 import type { HermesHub } from "@novogent/hermes";
 import { call, ORPCError } from "@orpc/server";
+import type { z } from "zod";
 
 import { appRouter } from "../routers/index";
 import { enrollmentFixture } from "./enrollment.fixtures";
@@ -67,10 +68,14 @@ test("the helpers of a Bot get a model a connected service offers, or the Bot's 
     base_url: "http://127.0.0.1:9/v1",
   };
   Object.assign(hub.api, {
-    request: async (method: string, path: string, request: { body?: unknown; profile: string }) => {
+    request: async (
+      method: string,
+      path: string,
+      request: { body?: unknown; profile: string; schema: z.ZodType },
+    ) => {
       assert.equal(path, "/api/config");
       assert.equal(request.profile, "default");
-      if (method === "GET") return { delegation: { ...saved } };
+      if (method === "GET") return request.schema.parse({ delegation: { ...saved } });
       const { config } = request.body as { config: { delegation: typeof saved } };
       Object.assign(saved, config.delegation);
       return { ok: true };

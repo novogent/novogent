@@ -132,6 +132,7 @@ test("a trial is one run of a copy no list shows, and a routine that knows its l
     if (path === "/api/cron/jobs" && method === "POST") {
       const made = {
         ...body,
+        schedule: { kind: "interval", minutes: 60 },
         id: "copy",
         profile: job.profile,
         created_at: new Date().toISOString(),
@@ -232,8 +233,9 @@ test("a routine that repeats reads its last report, and a deleted source leaves 
     return input.schema.parse(method === "GET" ? [held, { ...job, id: "nightly" }] : held);
   };
   const run = async (action: RoutineAction) => {
+    sent.length = 0;
     await executeRoutine(second, job.profile, action);
-    const body = JSON.stringify(sent.at(-1));
+    const body = JSON.stringify(sent);
     return /"context_from":(\[[^\]]*\])/.exec(body)?.[1];
   };
   assert.equal(await run(create), '["self"]');

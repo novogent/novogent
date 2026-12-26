@@ -129,7 +129,9 @@ export async function forgetTrouble(
   const file = join(folder, besideOf(script));
   const text = await readFile(file, "utf8").catch(() => null);
   if (text === null) return;
-  const { trouble, ...held } = z.looseObject({ trouble: z.unknown() }).parse(JSON.parse(text));
+  const { trouble, ...held } = z
+    .looseObject({ trouble: z.unknown().optional() })
+    .parse(JSON.parse(text));
   if (trouble) await writeFile(file, JSON.stringify(held));
 }
 

@@ -75,9 +75,9 @@ const messagesSchema = z.object({
   messages: z.array(
     z.object({
       role: z.string(),
-      content: z.unknown(),
+      content: z.unknown().optional(),
       tool_call_id: text,
-      tool_calls: z.unknown(),
+      tool_calls: z.unknown().optional(),
     }),
   ),
 });

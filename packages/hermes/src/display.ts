@@ -67,7 +67,7 @@ const installLogSchema = z.object({ profile_key: z.string(), line: z.string() })
 const installDoneSchema = z.object({
   profile_key: z.string(),
   code: z.number(),
-  status: z.unknown(),
+  status: z.unknown().optional(),
 });
 const sudoSchema = z.object({ profile_key: z.string() });
 const refusalSchema = z.object({ data: z.object({ code: z.string() }) });

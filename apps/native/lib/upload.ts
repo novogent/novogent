@@ -89,7 +89,7 @@ const carriesFile = (input: unknown) =>
 const serializer = new StandardRPCJsonSerializer();
 type Serialized = ReturnType<StandardRPCJsonSerializer["serialize"]>;
 const answerSchema = z.object({
-  json: z.unknown(),
+  json: z.unknown().optional(),
   meta: z.custom<Serialized[1]>(Array.isArray).default([]),
 });
 

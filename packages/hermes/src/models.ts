@@ -134,7 +134,7 @@ const helpersSchema = z.object({
     .object({
       provider: z.string().nullish(),
       model: z.string().nullish(),
-      auto_resume: z.unknown(),
+      auto_resume: z.unknown().optional(),
     })
     .nullish()
     .transform((set) => ({
