@@ -511,6 +511,12 @@ function PolicyForm({
     </Button>
   );
 
+  const discardButton = (
+    <Button data-action="discard-policy" onClick={form.discard}>
+      {t("company.policy.discard")}
+    </Button>
+  );
+
   return (
     <Page
       title={t("company.policy.title")}
@@ -541,6 +547,7 @@ function PolicyForm({
             >
               {status}
             </span>
+            {canEdit && changed ? discardButton : null}
             {canEdit ? saveButton : null}
           </>
         ) : undefined
@@ -642,9 +649,7 @@ function PolicyForm({
                 </span>
                 {changed ? (
                   <>
-                    <Button data-action="discard-policy" onClick={form.discard}>
-                      {t("company.policy.discard")}
-                    </Button>
+                    {discardButton}
                     {saveButton}
                   </>
                 ) : (

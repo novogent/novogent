@@ -25,7 +25,8 @@ for (const width of [390, 1280])
     await box.fill("");
     await page.locator('[data-composer="add"]').click();
     await page.locator('[data-composer="saved"]').click();
-    const row = sheet(page).locator("li", { hasText: words });
+    // A notice is a list item of the dialog too, so the row is looked for in the list.
+    const row = sheet(page).locator("[data-saved-messages] li", { hasText: words });
     await row.locator("[data-saved-menu]").click({ timeout: 60_000 });
     await page.locator('[data-action="edit-saved"]').click();
 
