@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { PutOffTimeRefused } from "../company/put-off";
 import { requireRoom } from "../company/rooms";
-import { inChat, sameAudience } from "../company/shared";
+import { inNamedChat, sameAudience } from "../company/shared";
 import { signedInProcedure } from "../index";
 import {
   LaterFileGone,
@@ -81,12 +81,7 @@ export const laterRouter = {
       const place = conversationPlace(input.chat);
       if (place?.kind === "group") await requireRoom(context, place.groupId);
       // A person's first message to a Bot may wait too, before they have a conversation with it.
-      else if (
-        !place ||
-        !(place.topic === null
-          ? context.access.may(place.botId, "message")
-          : await inChat(context.db, context.access, { ...place, userId }))
-      )
+      else if (!place || !(await inNamedChat(context.db, context.access, { ...place, userId })))
         throw new ORPCError("NOT_FOUND", { message: "No such conversation." });
       const shared = place.kind === "group" ? place.groupId : place.topic;
       if (!(await sameAudience(context.db, shared, input.audience, userId)))

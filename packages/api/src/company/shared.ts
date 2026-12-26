@@ -73,6 +73,18 @@ export async function inChat(
   return access.may(botId, "message") && isInConversation(db, botId, userId, topic);
 }
 
+/**
+ * Whether the caller may act on the chat a client named. Without a topic that is their main chat
+ * with the Bot, whichever session holds it, and it may not have begun yet.
+ */
+export async function inNamedChat(
+  db: Database,
+  access: Access,
+  place: { botId: string; topic: string | null; userId: string },
+): Promise<boolean> {
+  return place.topic === null ? access.may(place.botId, "message") : inChat(db, access, place);
+}
+
 /** The people besides `except` who may be brought into a conversation with every one of the Bots. */
 export async function peopleFor(
   db: Pick<Database, "select" | "selectDistinct">,

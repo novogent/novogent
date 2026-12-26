@@ -4,7 +4,7 @@ import { z } from "zod";
 import { reminderDesk, ReminderNotFound, TooManyReminders } from "../company/reminders";
 import { PutOffTimeRefused } from "../company/put-off";
 import { requireRoom } from "../company/rooms";
-import { inChat } from "../company/shared";
+import { inNamedChat } from "../company/shared";
 import { signedInProcedure } from "../index";
 import { conversationPlace } from "../schemas/conversation";
 import {
@@ -48,7 +48,10 @@ export const remindersRouter = {
       if (place?.kind === "group") await requireRoom(context, place.groupId);
       else if (
         !place ||
-        !(await inChat(context.db, context.access, { ...place, userId: context.session.user.id }))
+        !(await inNamedChat(context.db, context.access, {
+          ...place,
+          userId: context.session.user.id,
+        }))
       )
         throw new ORPCError("NOT_FOUND", { message: "No such conversation." });
       return refused(reminderDesk(context.db).set(context.session.user.id, input));

@@ -62,6 +62,18 @@ test("a reminder is its person's alone, moves on, closes and comes back", async 
   assert.equal((await call(reminders.list, undefined, deniz)).reminders.length, 1);
 });
 
+test("a person whose main chat is a session of their own is reminded there, one without the right is not", async () => {
+  const { reminders } = appRouter;
+  await testPerson(store.db, "deniz", { on: [ada] });
+  await testConversation(store.db, "deniz", ada);
+  const mert = as(await testPerson(store.db, "mert", { on: [ada] }));
+  await testConversation(store.db, "mert", ada, "20261225_101010_abcdef", true);
+  const { id } = await call(reminders.set, of(ada), mert);
+  assert.equal((await call(reminders.list, undefined, mert)).reminders[0]?.id, id);
+  const ece = as(await testPerson(store.db, "ece"));
+  await assert.rejects(call(reminders.set, of(ada), ece), refusedAs("NOT_FOUND"));
+});
+
 test("a chat the person is not in and a time past a month are refused", async () => {
   const { reminders } = appRouter;
   const deniz = as(await testPerson(store.db, "deniz", { on: [ada] }));
