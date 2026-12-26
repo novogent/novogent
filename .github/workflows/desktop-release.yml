@@ -13,7 +13,9 @@ name: Desktop release
 # The `novogent` package that installed servers update to is not built here. `pnpm release:package`
 # builds and signs it on the maintainer's machine, and a draft release of the version holds both
 # files before this starts. The release key never reaches GitHub, so nobody with this repository or
-# its secrets alone can make an installation run code. A release without a valid signature stops.
+# its secrets alone can make a server run code. A release without a valid signature stops. The key
+# does not cover the desktop app: macOS and Windows check its publisher's certificate where one
+# signed it, and a Linux app trusts what this repository's release holds.
 
 on:
   workflow_dispatch:
