@@ -27,7 +27,7 @@ import { useRoutineWords } from "./routines.ts";
 const NONE: Repair[] = [];
 
 /** What waits for this owner to put it right, oldest first; empty for anyone else. */
-export function useRepairs(): { repairs: Repair[]; unread: boolean; reread: () => void } {
+export function useRepairs(): Repair[] {
   const { orpc } = useApi();
   const { owner } = useAccessStatus();
   const list = useQuery({
@@ -35,11 +35,7 @@ export function useRepairs(): { repairs: Repair[]; unread: boolean; reread: () =
     enabled: owner,
     meta: { ownErrorState: true },
   });
-  return {
-    repairs: list.data ?? NONE,
-    unread: list.isError,
-    reread: () => void list.refetch(),
-  };
+  return list.data ?? NONE;
 }
 
 /** What is wrong, in one line, for a repair that is not made yet. */

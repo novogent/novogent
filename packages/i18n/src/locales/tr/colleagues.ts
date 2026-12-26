@@ -76,6 +76,7 @@ export const colleagues: Catalog["colleagues"] = {
   restored: "İş arkadaşların isteği yeniden görüyor",
   mine: {
     label: "İş arkadaşların senden istiyor",
+    loadFailed: "İş arkadaşlarının senden istedikleri yüklenemedi.",
     settled: "Yanıtladıkların",
     asks: "{{name}} senden istiyor",
     due: "son zaman {{when}}",

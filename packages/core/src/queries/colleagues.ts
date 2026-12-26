@@ -51,7 +51,12 @@ export function useColleagues() {
 }
 
 /** What colleagues ask of the person: `open` waits for them, `settled` is what they answered. */
-export function useAskedOfMe(): { open: ReceivedRequest[]; settled: ReceivedRequest[] } {
+export function useAskedOfMe(): {
+  open: ReceivedRequest[];
+  settled: ReceivedRequest[];
+  failed: boolean;
+  reread: () => void;
+} {
   const { orpc } = useApi();
   const list = useQuery({
     ...orpc.colleagues.received.queryOptions(),
@@ -59,12 +64,15 @@ export function useAskedOfMe(): { open: ReceivedRequest[]; settled: ReceivedRequ
   });
   const all = list.data?.requests ?? NONE;
   const readAt = list.dataUpdatedAt;
+  const { isError: failed, refetch } = list;
   return useMemo(
     () => ({
+      failed,
+      reread: () => void refetch(),
       open: all.filter((request) => toAnswer(request, readAt)),
       settled: all.filter(({ state }) => state === "answered" || state === "declined"),
     }),
-    [all, readAt],
+    [all, readAt, failed, refetch],
   );
 }
 

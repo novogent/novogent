@@ -74,6 +74,7 @@ export const colleagues = {
   restored: "Your colleagues see the request again",
   mine: {
     label: "Colleagues ask you",
+    loadFailed: "Couldn’t load what colleagues ask of you.",
     settled: "What you answered",
     asks: "{{name}} asks you",
     due: "by {{when}}",

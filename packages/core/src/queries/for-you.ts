@@ -11,6 +11,7 @@ import { groupWaits } from "../groups/asks.ts";
 import type { GroupsState } from "../groups/use-groups.ts";
 import type { RosterState } from "../react/use-roster.ts";
 import { useApi } from "./api.ts";
+import { useUnread } from "./failures.ts";
 import { useHubBoard } from "./hub-board.ts";
 import { usePutOffs } from "./put-off.ts";
 
@@ -19,6 +20,28 @@ export interface WaitingShell {
   roster: RosterState;
   groups: Pick<GroupsState, "groups">;
   access: AccessRequestsState;
+}
+
+/**
+ * Whether something For you shows around its list could not be read, so that the page does not say
+ * that nothing waits, with the press that reads it again.
+ */
+export function useForYouUnread(): { unread: boolean; reread: () => void } {
+  const { orpc } = useApi();
+  return useUnread([
+    orpc.repairs.list.key(),
+    orpc.budget.limits.key(),
+    orpc.budget.pleas.key(),
+    orpc.budget.missed.key(),
+    orpc.actions.repeats.key(),
+    orpc.company.sendTrust.key(),
+    orpc.routineOffers.list.key(),
+    orpc.memory.newShares.key(),
+    orpc.reminders.list.key(),
+    orpc.later.list.key(),
+    orpc.colleagues.received.key(),
+    orpc.mail.notices.key(),
+  ]);
 }
 
 /**

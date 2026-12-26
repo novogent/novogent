@@ -126,10 +126,11 @@ export function ForYouScreen({ open }: { open?: string }) {
     unsent,
     mail,
     asked,
-    stands,
     removed,
   } = waiting;
-  const { repairsUnread, rereadRepairs } = waiting;
+  const { unread, reread } = waiting;
+  // What could not be read may wait too, so the page does not say that nothing does.
+  const stands = waiting.stands || unread;
   const [filter, setFilter] = useState<Filter>("all");
 
   // An ask answered here stays in the list as answered, so today's answers leave it out.
@@ -206,12 +207,12 @@ export function ForYouScreen({ open }: { open?: string }) {
         <DueReminders reminders={reminders.due} />
         <UnsentMessages messages={unsent} />
         <MailNotices notices={mail} />
-        {decisions.isError || repairsUnread ? (
+        {decisions.isError || unread ? (
           <LoadError
             message={t("company.hub.waitingError")}
             onRetry={() => {
               if (decisions.isError) void decisions.refetch();
-              if (repairsUnread) rereadRepairs();
+              if (unread) reread();
             }}
           />
         ) : null}
@@ -223,7 +224,7 @@ export function ForYouScreen({ open }: { open?: string }) {
         {loading && items.length === 0 ? (
           <ListSkeleton rows={3} />
         ) : nothing ? (
-          decisions.isError || repairsUnread || boardUnread || stands ? null : (
+          decisions.isError || boardUnread || stands ? null : (
             <NothingWaits />
           )
         ) : wide ? (

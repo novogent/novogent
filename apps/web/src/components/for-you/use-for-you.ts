@@ -1,6 +1,7 @@
 import { limitStanding, pleaStanding, repairStanding } from "@novogent/core";
 import {
   useAskedOfMe,
+  useForYouUnread,
   useLaterMessages,
   useMailNotices,
   useMissedRoutines,
@@ -27,8 +28,8 @@ import { useShell } from "@/components/shell/shell-context";
  */
 function useWithOwn<T extends { count: number }>(waiting: T) {
   const { split } = usePutOffs();
-  const { repairs: found, unread: repairsUnread, reread: rereadRepairs } = useRepairs();
-  const { here: repairs, away: repairsAway } = split(found, repairStanding);
+  const { unread, reread } = useForYouUnread();
+  const { here: repairs, away: repairsAway } = split(useRepairs(), repairStanding);
   const open = repairs.filter((repair) => !repair.fixed).length;
   const { here: limits, away: limitsAway } = split(useReachedLimits(), limitStanding);
   const { here: pleas, away: pleasAway } = split(useWorkPleas(), pleaStanding);
@@ -59,8 +60,9 @@ function useWithOwn<T extends { count: number }>(waiting: T) {
     /** Whether a card of these stands on the page, a repair that works again included. */
     stands: own > 0 || repairs.length > 0,
     repairs,
-    repairsUnread,
-    rereadRepairs,
+    /** Something of these could not be read. */
+    unread,
+    reread,
     limits,
     pleas,
     missed,

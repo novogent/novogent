@@ -14,7 +14,7 @@ import { SettledRequests } from "@/components/colleagues/settled-requests";
 import { IconDisc } from "@/components/icon-disc";
 import { Page } from "@/components/page";
 import { useWide } from "@/components/shell/browser";
-import { EmptyState, Loaded } from "@/components/states";
+import { EmptyState, Loaded, LoadError } from "@/components/states";
 
 export const Route = createFileRoute("/_auth/colleagues")({
   validateSearch: (search: Record<string, unknown>): { open?: string } => ({
@@ -74,6 +74,9 @@ function ColleaguesScreen() {
       }
     >
       <AskedOfMe requests={mine.open} />
+      {mine.failed && !sent.isError ? (
+        <LoadError message={t("colleagues.mine.loadFailed")} onRetry={mine.reread} />
+      ) : null}
       <Loaded query={sent} failed={t("colleagues.loadFailed")}>
         {() =>
           requests.length > 0 ? (
