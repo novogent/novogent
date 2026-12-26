@@ -238,7 +238,7 @@ export function useSpeechWords() {
   const count = words.data?.length;
   return {
     words: words.data,
-    failed: words.isError && !words.data,
+    failed: words.isError,
     save,
     detail:
       count === undefined

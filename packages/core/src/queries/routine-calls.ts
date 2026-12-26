@@ -79,7 +79,7 @@ export function useRoutineCalls({
   return {
     /** Undefined until they were read. */
     calls: list.data ? (all ? calls : calls.slice(0, FIRST_CALLS)) : undefined,
-    failed: list.isError && !list.data,
+    failed: list.isError,
     /** Whether the hour had its most runs at the newest call, which a narrower condition would end. */
     full: calls[0]?.outcome === "limited",
     /** What came for a start at an app waits for room, a webhook's call does not. */

@@ -1,5 +1,5 @@
 import { ORPCError } from "@orpc/client";
-import { onlineManager, QueryClient } from "@tanstack/react-query";
+import { onlineManager, QueryCache, QueryClient } from "@tanstack/react-query";
 
 const online = () => onlineManager.isOnline();
 
@@ -17,9 +17,20 @@ export const isRefusal = (error: unknown): boolean =>
  * network is back and then happens unasked, and a server on this computer, which needs no network,
  * is never reached. Here a request always goes out and fails in words, and what a page already
  * shows stays until the network is back.
+ *
+ * What was read once also outlives a read that fails later. The library calls such a query failed
+ * and a page would put an error over its content and drop a form half filled in; here it stays read,
+ * out of date, and `useQueryFailures` says so. A refusal still fails it: the person may no longer
+ * see it, or it is gone.
  */
 export const workspaceQueryClient = () =>
   new QueryClient({
+    queryCache: new QueryCache({
+      onError: (error, query) => {
+        if (query.state.data === undefined || isRefusal(error)) return;
+        query.setState({ status: "success", error: null });
+      },
+    }),
     defaultOptions: {
       queries: {
         networkMode: "always",

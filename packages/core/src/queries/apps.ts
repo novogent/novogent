@@ -199,7 +199,7 @@ export function useAppProblems(app: AppSummary) {
   return {
     isPending: used.isPending,
     /** Reading them failed, so none in `seen` does not mean there were none. */
-    failed: used.isError && !used.data,
+    failed: used.isError,
     retry: () => void used.refetch(),
     seen: (used.data ?? []).map((problem) => ({
       key: `${problem.kind}:${problem.message}`,

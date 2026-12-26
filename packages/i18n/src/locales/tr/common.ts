@@ -3,6 +3,7 @@ import type { Catalog } from "../en";
 export const common: Catalog["common"] = {
   retry: "Tekrar dene",
   loadFailed: "Sayfanın bir kısmı yüklenemedi.",
+  refreshFailed: "Yenilenemedi. Gördüklerin güncel olmayabilir.",
   ownerOnly: "Bunu yalnızca bir sahip açabilir. İhtiyacın varsa bir sahipten iste.",
   loading: "Yükleniyor…",
   refreshing: "Sayfa yeniden yükleniyor…",

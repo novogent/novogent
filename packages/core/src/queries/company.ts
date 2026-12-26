@@ -175,9 +175,9 @@ export function useCompanySummary() {
     open,
     /** What could not be read, so its figure is said to be unknown rather than on its way. */
     failed: {
-      budget: budget.isError && !budget.data,
-      decisions: decisions.isError && !decisions.data,
-      goals: goals.isError && !goals.data,
+      budget: budget.isError,
+      decisions: decisions.isError,
+      goals: goals.isError,
     },
     rising: open?.filter((goal) => goalTrend(goal) === "up").length ?? 0,
     /** How many judged goals are on track; null while no goal has a state. */

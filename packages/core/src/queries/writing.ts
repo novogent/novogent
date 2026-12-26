@@ -87,8 +87,7 @@ export function useWritingPage() {
   const trouble = learning?.state === "failed" ? learning.trouble : null;
   return {
     pending: page.isPending,
-    // What was read stays when reading it again fails.
-    failed: page.isLoadingError,
+    failed: page.isError,
     retry: () => void page.refetch(),
     lines: page.data?.lines ?? "",
     learning,
@@ -154,7 +153,7 @@ export function useMailboxChoice() {
         : null;
   return {
     pending: found.isPending,
-    failed: found.isLoadingError,
+    failed: found.isError,
     retry: () => void found.refetch(),
     connects: found.data?.connects ?? false,
     /** Whether some Bots' accounts could not be read, so that one may be missing. */

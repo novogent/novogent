@@ -40,7 +40,7 @@ export function useHelperSteps(chat: HelperChat, helper: Helper, open: boolean) 
     steps,
     more: data?.more ?? false,
     loading: ref !== null && query.isPending,
-    failed: query.isError && !data,
+    failed: query.isError,
     /** Hermes keeps nothing of it any more. */
     gone: ref === null || (data === null && !helperOut(helper)),
     retry: () => void query.refetch(),
