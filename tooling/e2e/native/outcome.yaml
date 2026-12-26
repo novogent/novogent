@@ -53,6 +53,24 @@ appId: com.novogent.bot
     element:
       id: "decision-reverse"
 - takeScreenshot: outcome-settled
+
+# The other answer takes its place in a decision of its own, which the first one leads to.
+- scrollUntilVisible:
+    element:
+      text: ".*Move to a cheaper host.*"
+- tapOn:
+    text: ".*Move to a cheaper host.*"
+- extendedWaitUntil:
+    visible:
+      id: "see-reversal"
+    timeout: 20000
+- tapOn:
+    id: "see-reversal"
+- extendedWaitUntil:
+    visible:
+      text: "(?s)Move to a cheaper host.*"
+    timeout: 20000
+- takeScreenshot: outcome-reversed
 - runScript:
     file: elsewhere.js
     env:

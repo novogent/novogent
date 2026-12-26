@@ -808,7 +808,7 @@ function Outcome({ view, bot }: { view: DecisionView; bot: string }) {
           <Text size="footnote" className="min-w-32 flex-1">
             {t("company.decisions.reversedLater")}
           </Text>
-          <Button size="sm" onPress={() => go(decisionPath(later))}>
+          <Button testID="see-reversal" size="sm" onPress={() => go(decisionPath(later))}>
             {t("company.decisions.seeReversal")}
           </Button>
         </View>

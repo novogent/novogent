@@ -31,6 +31,7 @@ export function LanguageChoice() {
   return (
     <View className="px-4 py-2">
       <Select<Language>
+        testID="settings-language"
         label={t("settings.language.title")}
         value={parseLanguage(i18n.language, languages)}
         onChange={(value) => void speak(value)}

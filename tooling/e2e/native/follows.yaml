@@ -33,6 +33,57 @@ appId: com.novogent.bot
 - assertTrue: ${output.lookout !== output.before}
 - tapOn:
     id: "settings-lookout"
+
+# The language goes with the person to their other devices, and what they choose there comes back.
+- scrollUntilVisible:
+    element:
+      id: "settings-language"
+    centerElement: true
+- tapOn:
+    id: "settings-language"
+- scrollUntilVisible:
+    element:
+      id: "option-tr"
+- tapOn:
+    id: "option-tr"
+- scrollUntilVisible:
+    element:
+      text: "Hesap"
+    direction: UP
+- takeScreenshot: follows-turkish
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: person
+- assertTrue: ${output.language === "tr"}
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: look
+      LOOK: '{"language":"en","timeZone":"Asia/Tokyo"}'
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "roster"
+    timeout: 20000
+- openLink: novogent://settings/profile
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      text: "Account"
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: "(?s).*Tokyo.*"
+- takeScreenshot: follows-elsewhere
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: look
+      LOOK: '{"timeZone":null}'
 - openLink: novogent://settings/security
 - tapOn:
     text: "Open|Aç"

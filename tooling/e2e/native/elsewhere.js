@@ -15,7 +15,8 @@
 // `often` waits for BOT's routine TEXT and runs it every minute, which only a person may choose;
 // `handOver` has BOT give bora the task TEXT for the goal, `scan` has it bring a code to scan; `room` opens a conversation of ada
 // and bora with nobody else; `place` puts a file at PATH that holds TEXT, or media's file FROM, and
-// `found` says where the working folder has files named TEXT; `person` reads the owner's own settings;
+// `found` says where the working folder has files named TEXT; `person` reads the owner's own settings
+// and `look` changes those that LOOK names; `level` sets which notes of BOT they hear to LEVEL;
 // `dataset` puts data named TEXT, which BOT keeps, on the list of what the workspace relies on.
 const call = (path, input) => {
   const answer = http.post(`${PEOPLE}/rpc/${path}`, { body: JSON.stringify({ input }) });
@@ -172,9 +173,16 @@ const acts = {
       .entries.map(({ path }) => path)
       .join(",");
   },
+  level() {
+    call("notifications/setBot", { botId: bot(BOT), level: LEVEL });
+  },
+  look() {
+    call("settings/setAppearance", JSON.parse(LOOK));
+  },
   person() {
     const appearance = call("settings/appearance");
     output.lookout = appearance.lookout;
+    output.language = appearance.language;
   },
   dataset() {
     const made = call("data/save", {

@@ -28,6 +28,13 @@ appId: com.novogent.bot
     timeout: 40000
 - takeScreenshot: closed-signed-up
 
+# Only what needs the person: the Bot's reply would lie over its decision in the same stack.
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: level
+      BOT: ada
+      LEVEL: needs
 - stopApp
 - pressKey: home
 - evalScript: ${output.title = "Plan " + Date.now()}
@@ -41,11 +48,11 @@ appId: com.novogent.bot
 - swipe:
     start: "50%,0%"
     end: "50%,85%"
-- takeScreenshot: closed-note
 - extendedWaitUntil:
     visible:
       text: "(?s).*${output.title}.*"
     timeout: 40000
+- takeScreenshot: closed-note
 
 # A press opens what the note is about.
 - tapOn:
@@ -55,3 +62,50 @@ appId: com.novogent.bot
       text: ".*Renew for a year.*"
     timeout: 40000
 - takeScreenshot: closed-opened
+
+# The next one is answered from the note itself, and the server has the answer once.
+- stopApp
+- pressKey: home
+- evalScript: ${output.title = "Answer " + Date.now()}
+- evalScript: ${output.decision = undefined}
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: raise
+      BOT: ada
+      TEXT: ${output.title}
+- swipe:
+    start: "50%,0%"
+    end: "50%,85%"
+- extendedWaitUntil:
+    visible:
+      text: "(?s).*${output.title}.*"
+    timeout: 40000
+- longPressOn:
+    text: "(?s).*${output.title}.*"
+- extendedWaitUntil:
+    visible:
+      text: "Renew for a year"
+    timeout: 20000
+- takeScreenshot: closed-buttons
+- tapOn:
+    text: "Renew for a year"
+- repeat:
+    times: 20
+    while:
+      true: ${output.waiting !== 0}
+    commands:
+      - runScript:
+          file: elsewhere.js
+          env:
+            DO: waiting
+            TEXT: ${output.title}
+      - waitForAnimationToEnd:
+          timeout: 1000
+- assertTrue: ${output.waiting === 0}
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: level
+      BOT: ada
+      LEVEL: all
