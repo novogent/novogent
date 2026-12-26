@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
-import { secret } from "./secret";
-import { topicIdSchema } from "./topics";
+import { botIdSchema } from "./bots.ts";
+import { secret } from "./secret.ts";
+import { topicIdSchema } from "./topics.ts";
 
 // A Bot asks a person for a secret with its `request_secret` tool; the chat shows a card where the
 // call was made, and the person's own device sends what they type. The request itself is the tool
@@ -57,6 +57,7 @@ export const SECRET_ACTIONS = [
   "backups.setS3",
   "computer.answerSetup",
   "connections.addByAddress",
+  "mail.setUp",
   "memory.addLinkedSpace",
   "memory.connect",
   "messaging.savePlatform",

@@ -60,6 +60,7 @@ export const asks = {
       },
       computer: { answerSetup: "Gives the server’s password to the computer setup" },
       connections: { addByAddress: "Adds a connection to a Bot by its address" },
+      mail: { setUp: "Gives a Bot a mail address of its own" },
       memory: {
         addLinkedSpace: "Links a memory workspace from another computer",
         connect: "Connects memory to a service",

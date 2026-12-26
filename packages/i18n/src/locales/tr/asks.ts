@@ -61,6 +61,7 @@ export const asks: Catalog["asks"] = {
       },
       computer: { answerSetup: "Sunucunun parolasını bilgisayar kurulumuna verir" },
       connections: { addByAddress: "Bir Bot’a adresiyle bağlantı ekler" },
+      mail: { setUp: "Bir Bot’a kendi e-posta adresini verir" },
       memory: {
         addLinkedSpace: "Başka bir bilgisayardan bir bellek alanı bağlar",
         connect: "Belleği bir hizmete bağlar",
