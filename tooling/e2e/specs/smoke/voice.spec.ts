@@ -496,8 +496,11 @@ test("a call nobody talks on asks once, stays for an answer, and else ends and s
   await expect(here).toHaveCount(0);
   await page.clock.fastForward(60_000);
   await expect(here, "the clock began again").toHaveCount(0);
-  await page.clock.fastForward(62_000);
-  await expect(here).toBeVisible();
+  // A sound still being heard adds up to a minute, so the time passes in steps until it asks.
+  await expect(async () => {
+    await page.clock.fastForward(10_000);
+    await expect(here).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 60_000 });
   await page.clock.fastForward(31_000);
   await expect(surface).toHaveCount(0, { timeout: 30_000 });
   await expect(

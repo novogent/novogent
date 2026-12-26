@@ -75,6 +75,8 @@ test("Escape ends the choosing and leaves the chat as it was", async ({ page }) 
   await reply.locator("[data-message-menu]").click({ timeout: 120_000 });
   await page.locator('[data-action="take-select"]').click();
   await expect(page.locator("[data-take-bar]")).toBeVisible();
+  // The menu takes the key for itself until it is gone.
+  await expect(page.getByRole("menu")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(page.locator("[data-take-bar]")).toHaveCount(0);
   await expect(page.locator("[data-take]")).toHaveCount(0);

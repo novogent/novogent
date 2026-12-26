@@ -49,9 +49,10 @@ test("a question between two Bots shows on its task and in the company's list", 
     await page.keyboard.press("Escape");
     await page.locator("a#company-activity").click();
     await expect(page).toHaveURL(/\/company\/activity/);
-    // The task's run is on its Bot's line, which opens to the task with its time.
+    // The task's run is on its Bot's line, which opens to the task with its time. The page reads again
+    // after a minute what Hermes had not recorded yet.
     const worked = page.locator(`#who-worked li[data-worked="${from}"]`);
-    await expect(worked.locator('[data-bar="card"]').first()).toBeAttached({ timeout: 60_000 });
+    await expect(worked.locator('[data-bar="card"]').first()).toBeAttached({ timeout: 90_000 });
     await worked.locator("summary").focus();
     await page.keyboard.press("Enter");
     await expect(worked.locator(`a[href="/board/${id}"]`).first()).toBeVisible();

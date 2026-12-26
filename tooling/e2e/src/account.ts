@@ -257,6 +257,9 @@ export async function rpc(
     return lastEvent(await response.text());
   const body: unknown = await response.json().catch(() => null);
   const payload = payloadOf(body);
+  // The Bot's last reply ended as the message arrived, and nothing was sent: the next one starts a turn.
+  if (path === "bots/send" && payloadCode(payload) === "NOT_TAKEN")
+    return rpc(urls, path, input, cookies, timeoutMs);
   if (!response.ok) throw new Refused(response.status, payloadCode(payload));
   return payload;
 }

@@ -215,7 +215,8 @@ test("a task is made with its priority, date, waits and files, and its page chan
   });
 
   // The page changes what the form set.
-  await priority(page, "low").check({ force: true });
+  // `check` looks for the new state in the same moment, before the page shows what it saves.
+  await priority(page, "low").click({ force: true });
   await expect(priority(page, "low")).toBeChecked();
   await page.locator('#card-links-waitsOn [data-action="remove-wait"]').click();
   await expect(page.locator(`#card-links-waitsOn li[data-link="${first}"]`)).toHaveCount(0);
