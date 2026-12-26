@@ -32,6 +32,21 @@ function gateway(hub: HermesHub, marker: string) {
   Object.defineProperty(hub, "api", {
     value: {
       request: async (method: string, path: string, input: { profile: string }) => {
+        if (path === "/api/plugins/novogent/search/passages")
+          return {
+            passages: [
+              {
+                id: "equal-id",
+                title: "Bot Chat",
+                source: "tui",
+                snippet: "found >>>" + marker + "<<<",
+                role: "assistant",
+                at: 1_800_000_000,
+                start: "found",
+                submissions: [],
+              },
+            ],
+          };
         assert.equal(method, "GET");
         assert.equal(input.profile, "default");
         if (path === "/api/sessions") return { sessions: [] };

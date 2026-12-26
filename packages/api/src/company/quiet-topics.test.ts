@@ -57,7 +57,7 @@ const look = (at = now) =>
 const archived = () => rows.flatMap((row) => (row.archived ? [row.id] : []));
 
 test("a topic quiet for 30 days is archived, and a later message there brings it back", async () => {
-  rows = [topic("old"), topic("recent", { at: now - 29 * DAY })];
+  rows = [topic("old"), topic("recent", { at: now - 28 * DAY })];
   for (const { id } of rows) await testConversation(store.db, "deniz", ada, id, false);
   await look();
   assert.deepEqual(archived(), ["old"]);

@@ -51,6 +51,8 @@ function cron(hub: HermesHub, jobs: Job[]) {
           schedule: z.string(),
           timezone: z.string(),
           deliver: z.string(),
+          catch_up: z.boolean(),
+          context_from: z.array(z.string()),
         })
         .parse(input.body);
       const job: Job = {

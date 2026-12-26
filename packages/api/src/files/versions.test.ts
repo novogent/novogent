@@ -161,6 +161,7 @@ test("a deleted topic closes its versions until it is restored, and a Bot elsewh
     label: "Studio",
     address: "studio",
     version: "1",
+    admittedAt: new Date(),
     lastSeenAt: new Date(),
   });
   assert.equal((await read()).canUse, false);

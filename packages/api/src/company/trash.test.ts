@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 
 import { meetingNote } from "@novogent/db/schema/meetings";
@@ -19,10 +22,12 @@ import { followTrash } from "./trash";
 async function setup(t: TestContext) {
   const store = createTestDatabase();
   const { db } = store;
-  const hub = new HermesHub({ install: { home: "/unused", agentDir: "unused", bin: "unused" } });
+  const home = await mkdtemp(join(tmpdir(), "novogent-trash-"));
+  const hub = new HermesHub({ install: { home, agentDir: "unused", bin: "unused" } });
   t.after(async () => {
     await hub.close();
     store.close();
+    await rm(home, { recursive: true, force: true });
   });
   await bindTestProfiles(db, hub, ["default", "ada"]);
   const ada = botIdOf(hub, "ada");
@@ -42,7 +47,8 @@ async function setup(t: TestContext) {
   const topics = [row];
   const hermes = { busy: false, topics };
   Object.assign(hub.bot("ada"), {
-    listTopics: async ({ archived = false } = {}) => topics.filter((r) => r.archived === archived),
+    listTopics: async ({ archived = false } = {}) =>
+      topics.filter((r) => r.archived === archived).map((r) => ({ ...r })),
     archiveTopic: async (_: string, archived: boolean) => {
       row.archived = archived;
     },

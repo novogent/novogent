@@ -2,9 +2,12 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
 
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
+import { HermesHub } from "@novogent/hermes";
 import { call } from "@orpc/server";
 
 import { testPerson } from "../access/access.fixtures";
+import { botIdOf } from "../company/identity";
+import { bindTestProfiles } from "../company/identity.fixtures";
 import type { ServerContext } from "../context";
 import { appRouter } from "../routers";
 import type { BroughtLine } from "../schemas/bring-over";
@@ -12,12 +15,19 @@ import type { BroughtLine } from "../schemas/bring-over";
 // The company's memory is off here, so facts go to a guide only the person has.
 
 let store: TestDatabase;
-beforeEach(() => {
+let hub: HermesHub;
+let ada: string;
+beforeEach(async () => {
   store = createTestDatabase();
+  hub = new HermesHub({ install: { home: "unused", agentDir: "unused", bin: "unused" } });
+  await bindTestProfiles(store.db, hub, ["default", "ada"]);
+  ada = botIdOf(hub, "ada");
 });
-afterEach(() => store.close());
+afterEach(async () => {
+  await hub.close();
+  store.close();
+});
 
-const ada = `b~${"a".repeat(32)}`;
 const server = (): ServerContext => ({
   db: store.db,
   trustedOrigins: [],

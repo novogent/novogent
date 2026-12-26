@@ -65,11 +65,11 @@ test("a webhook's secret reaches Hermes's own file and never a command line", as
 
 test("a webhook's conditions stand on its route as Hermes's filters", async (t) => {
   const { hub, argv, held } = await subscriber(t);
-  const rules = [{ field: "status", test: "is" as const, values: ["paid"] }];
+  const rules = [{ field: "status", test: "is" as const, values: ["done"] }];
   await saveHook(hub, "ada", "job1", { signer: "github", events: [], rules, perHour: 4 });
   assert.match(await argv(), /--batch-window\n5\n--batch-max\n20/);
   const route = (await held())["ada-job1"];
-  assert.deepEqual(route?.filters, [{ field: "status", regex: "(?i)^\\s*(?:paid)\\s*$" }]);
+  assert.deepEqual(route?.filters, [{ field: "status", regex: "(?i)^\\s*(?:done)\\s*$" }]);
   assert.deepEqual(route?.novogent, { rules, perHour: 4 });
   assert.equal(route?.secret, "made");
 });

@@ -84,6 +84,7 @@ test("a lost reply keeps both accounts reserved until the owning Bot confirms a 
   const reads: Record<string, unknown> = {
     "/api/config": KEPT_APART_CONFIG,
     "/api/messaging/platforms": { platforms: [] },
+    "/api/plugins/novogent/email/receiver": { state: "set", name: null },
   };
   first.api.request = async (_method, path, input) => {
     if (reads[path]) return input.schema.parse(reads[path]);

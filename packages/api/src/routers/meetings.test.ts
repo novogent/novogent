@@ -62,6 +62,10 @@ async function company(t: TestContext) {
     cost_usd: 0.02,
   };
   hub.api.request = async (_method, path, input) => {
+    if (path === "/api/profiles")
+      return input.schema.parse({
+        profiles: [{ name: "default", is_default: true, path: folder }],
+      });
     const name = path.split("/").at(-1) ?? "";
     asked.push(name);
     if (path.endsWith("/kanban/tasks")) {
@@ -78,6 +82,16 @@ async function company(t: TestContext) {
         },
       });
     }
+    const card = cards[Number(/\/tasks\/t-(\d+)$/.exec(path)?.[1]) - 1];
+    if (card)
+      return input.schema.parse({
+        task: { ...card, assignee: null, id: name, status: "todo", created_at: 1_800_000_000 },
+        events: [],
+        comments: [],
+        links: { parents: [], children: [] },
+        link_tasks: [],
+        runs: [],
+      });
     if (name === "leave") state = { ...state, state: "ended", reason: "left" };
     const answers: Record<string, unknown> = {
       state,

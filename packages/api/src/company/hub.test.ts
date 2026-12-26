@@ -69,7 +69,7 @@ function board(
       }
       if (method === "GET" && !card) throw new HermesApiError("no such task", 404);
       return request.schema.parse({
-        task: card ?? null,
+        task: card ? { ...card, created_at: at } : null,
         events: (events[id] ?? []).map((event, index) => ({ id: index + 1, ...Object(event) })),
         comments: [],
         links: { parents: [], children: children[id] ?? [] },

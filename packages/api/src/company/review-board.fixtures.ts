@@ -1,5 +1,6 @@
 import type { TestContext } from "node:test";
 
+import { botBinding } from "@novogent/db/schema/installations";
 import { createTestDatabase } from "@novogent/db/testing";
 import { HermesApiError, HermesHub, type kanban } from "@novogent/hermes";
 import { z } from "zod";
@@ -147,6 +148,8 @@ export async function reviewBoard(t: TestContext) {
     return input.schema.parse(card);
   };
   await bindTestProfiles(store.db, hub, ["default", "ada", "bora"]);
+  // The board's clock starts ten minutes ago, and its Bots were there before.
+  await store.db.update(botBinding).set({ boundAt: new Date(0) });
 
   return {
     db: store.db,

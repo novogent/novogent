@@ -14,6 +14,7 @@ import { eq } from "drizzle-orm";
 import { testPerson } from "../access/access.fixtures";
 import { botIdOf } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
+import { startNotifications } from "../push/notifier";
 import { routinesRouter } from "../routers/routines";
 import { postResults } from "./group-posts";
 
@@ -23,7 +24,15 @@ async function company(t: TestContext) {
   const store = createTestDatabase();
   const root = await mkdtemp(join(tmpdir(), "novogent-group-posts-"));
   const hub = new HermesHub({ install: { home: root, agentDir: "unused", bin: "unused" } });
+  const notifier = startNotifications({
+    db: store.db,
+    hermes: () => Promise.reject(new Error("The watcher is a stand-in here")),
+    compose: () => null,
+    subject: "https://novogent.test",
+    watch: async () => ({ stop() {} }),
+  });
   t.after(async () => {
+    notifier.stop();
     await hub.close();
     store.close();
     await rm(root, { recursive: true, force: true });

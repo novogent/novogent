@@ -55,6 +55,10 @@ async function company(t: TestContext) {
   let reading: unknown = { state: "reading" };
   let whileItBegins = async () => {};
   hub.api.request = async (_method, path, input) => {
+    if (path === "/api/profiles")
+      return input.schema.parse({
+        profiles: [{ name: "default", is_default: true, path: "/unused" }],
+      });
     const name = path.split("/").at(-1) ?? "";
     if (name === "learn") await whileItBegins();
     asked.push({ path: name, body: { ...(input.body as object) } });

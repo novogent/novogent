@@ -49,7 +49,7 @@ const request = (people: string[], due = Date.now() + 48 * HOUR) => ({
 
 test("two answer, one declines, and only what they sent reaches the author", async () => {
   const { colleagues } = appRouter;
-  const author = await testPerson(store.db, "deniz");
+  const author = await testPerson(store.db, "deniz", { on: [ada] });
   const deniz = as(author);
   const mert = as(await testPerson(store.db, "mert", { on: [ada] }));
   const ece = as(await testPerson(store.db, "ece"));

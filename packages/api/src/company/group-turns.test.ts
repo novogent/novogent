@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 
+import { audienceOf } from "@novogent/auth/shared-conversations";
 import { groupHold } from "@novogent/db/schema/shared";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import { HermesHub, ROOM_SOURCE } from "@novogent/hermes";
@@ -11,7 +12,7 @@ import { call, ORPCError } from "@orpc/server";
 
 import { testGrant, testPerson } from "../access/access.fixtures";
 import type { Context } from "../context";
-import { roomMemberId } from "../live/group-live";
+import { groupLive, roomMemberId } from "../live/group-live";
 import { appRouter } from "../routers/index";
 import { MARKED_UNREAD } from "../schemas/seen";
 import { KEPT_APART_CONFIG } from "./apart.fixtures";
@@ -21,6 +22,8 @@ import { seenDesk } from "./seen";
 import { openShared } from "./shared";
 
 // Deniz and Ece with ada and bora in one group, on a hub that keeps the room's log as Hermes does.
+
+const READERS = audienceOf(["deniz", "ece"]);
 
 let store: TestDatabase;
 let hub: HermesHub;
@@ -127,6 +130,10 @@ beforeEach(async () => {
   });
 });
 afterEach(async () => {
+  // The group is read again on its own; that must be over before the database closes.
+  const live = groupLive(hub, "g-1", as(deniz).context);
+  await live.refresh();
+  live.close();
   store.close();
   await rm(root, { recursive: true, force: true });
 });
@@ -142,7 +149,7 @@ const as = (session: Context["session"]) => ({
 const code = (wanted: string) => (error: unknown) =>
   error instanceof ORPCError && error.code === wanted;
 const send = (id: string, text: string) =>
-  call(appRouter.groups.send, { groupId: "g-1", id, text }, as(deniz));
+  call(appRouter.groups.send, { groupId: "g-1", id, text, audience: READERS }, as(deniz));
 const items = async () =>
   (await call(appRouter.groups.history, { groupId: "g-1" }, as(deniz))).items;
 const holds = async () =>
@@ -216,7 +223,11 @@ test("a stop of a turn that only just starts holds it back", async () => {
 
 test("a message joins a Bot's running turn, and nothing is kept once the turn is over", async () => {
   const tell = (id: string) =>
-    call(appRouter.groups.tell, { groupId: "g-1", botId: ada, id, text: "Friday" }, as(deniz));
+    call(
+      appRouter.groups.tell,
+      { groupId: "g-1", botId: ada, id, text: "Friday", audience: READERS },
+      as(deniz),
+    );
   running = ada;
   await tell("message-0001");
   assert.deepEqual(corrected, [{ method: "session.steer", text: "[deniz] Friday" }]);

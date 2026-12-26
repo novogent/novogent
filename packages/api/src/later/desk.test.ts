@@ -80,6 +80,8 @@ test("a message that cannot go stays with the reason, and waits again with a new
     files: [],
     sendAt: START + HOUR,
   });
+  // What setting it began is over before the clock moves.
+  await desk.start();
   clock.now = START + HOUR;
   await desk.start();
   const [kept] = await desk.list("deniz");
@@ -89,6 +91,7 @@ test("a message that cannot go stays with the reason, and waits again with a new
 
   outcome = { kind: "sent" };
   await desk.change("deniz", id, { sendAt: clock.now + HOUR });
+  await desk.start();
   clock.now += HOUR;
   await desk.start();
   desk.stop();

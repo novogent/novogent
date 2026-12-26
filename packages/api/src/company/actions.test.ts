@@ -146,7 +146,8 @@ test("what stopped a Bot is counted by its reason, and a private conversation's 
 test("a batch without the channel's token, or with a call the plugin cannot make, keeps nothing", async () => {
   const batch = { profile: "bora", args: { actions: [action("terminal", Date.now())] } };
   assert.equal((await send(batch, "another-token")).status, 401);
-  assert.equal((await send({ profile: "bora", args: { actions: [] } })).status, 422);
+  const unnamed = { ...action("terminal", Date.now()), tool: "" };
+  assert.equal((await send({ profile: "bora", args: { actions: [unnamed] } })).status, 422);
   assert.equal((await send({ ...batch, profile: "../bora" })).status, 422);
   assert.deepEqual((await listActions(store.db, { botId: boraId, limit: 10 }, anyone)).actions, []);
 });

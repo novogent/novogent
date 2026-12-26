@@ -267,6 +267,8 @@ test("after a step that may have reached somebody outside only a person has it g
 test("a reply cut off long ago waits for a person, and one a person stopped does not go on", async () => {
   await desk.wrote(chat);
   begins();
+  // The start is kept before the clock moves on.
+  await pause(20);
   cut("row-1", HOUR);
   await until(() => state() === "offered");
   await desk.wrote(chat);

@@ -21,7 +21,10 @@ async function boardOf(t: TestContext, titles: readonly string[]) {
     );
   const finished = (id: string, days: number) => {
     work.finish(id, "Sent the July numbers");
-    detail(id).task.completed_at = ago(days);
+    Object.assign(detail(id).task, {
+      completed_at: ago(days),
+      latest_summary: "Sent the July numbers",
+    });
   };
   const statusOf = async (id: string) => (await companyCard(source, id)).status;
   const look = followFinished(source, () => undefined);

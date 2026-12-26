@@ -4,10 +4,13 @@ import { afterEach, beforeEach, test } from "node:test";
 import type { Session } from "@novogent/auth";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import { lesson } from "@novogent/db/schema/lessons";
+import { HermesHub } from "@novogent/hermes";
 import { call } from "@orpc/server";
 import { eq } from "drizzle-orm";
 
 import { testPerson } from "../access/access.fixtures";
+import { botIdOf } from "../company/identity";
+import { bindTestProfiles } from "../company/identity.fixtures";
 import type { ServerContext } from "../context";
 import { appRouter } from "../routers";
 import { LESSON_RULES_MAX } from "../schemas/lessons";
@@ -15,12 +18,19 @@ import { LESSON_RULES_MAX } from "../schemas/lessons";
 // Without Hermes and with the company's memory off: rules, refusals and who may see a lesson.
 
 let store: TestDatabase;
-beforeEach(() => {
+let hub: HermesHub;
+let ada: string;
+beforeEach(async () => {
   store = createTestDatabase();
+  hub = new HermesHub({ install: { home: "unused", agentDir: "unused", bin: "unused" } });
+  await bindTestProfiles(store.db, hub, ["default", "ada"]);
+  ada = botIdOf(hub, "ada");
 });
-afterEach(() => store.close());
+afterEach(async () => {
+  await hub.close();
+  store.close();
+});
 
-const ada = `b~${"a".repeat(32)}`;
 const server = (): ServerContext => ({
   db: store.db,
   trustedOrigins: [],
