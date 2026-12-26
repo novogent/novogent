@@ -11,6 +11,7 @@ import { Activity, AlarmClock, Folder, Info, Link2, MessageSquareText, Pin, X } 
 import {
   lazy,
   Suspense,
+  useEffect,
   useId,
   useRef,
   useState,
@@ -358,6 +359,19 @@ function PanelTabs({
     (each) => (each !== "files" || company.may("files")) && (each !== "routines" || may("assign")),
   );
   const tab = shownTabs.includes(asked) ? asked : "info";
+  const tabRow = useRef<HTMLDivElement>(null);
+  // The open tab comes to the middle of a row too narrow for all, which shows the ones beside it.
+  useEffect(() => {
+    // A frame later, because the drawer opens after its children's effects and has no size before.
+    const frame = requestAnimationFrame(() => {
+      const row = tabRow.current;
+      const open = row?.querySelector('[aria-selected="true"]')?.getBoundingClientRect();
+      if (!row || !open) return;
+      const { left, width } = row.getBoundingClientRect();
+      row.scrollBy({ left: open.left + open.width / 2 - left - width / 2 });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [tab]);
   const navigate = useNavigate();
   const chatPlace = useChatPlace();
   const label: Record<PanelTab, string> = {
@@ -388,16 +402,15 @@ function PanelTabs({
         )}
       >
         {/* Icons share the row evenly and the open one has its name beside it where there is room; a
-            wide panel keeps them together at its start. */}
+            wide panel keeps them together at its start. Where they do not all fit, the row scrolls
+            sideways, so each tab keeps its size and none lies under the close button. */}
         <div
+          ref={tabRow}
           role="tablist"
           aria-label={t("chat.panel.label")}
           className={cn(
-            "me-auto flex max-w-120 min-w-0 flex-1 gap-0.5",
-            // On a phone the row scrolls sideways, so each tab keeps the size a finger needs.
-            drag
-              ? "touch-pan-x overflow-x-auto [scrollbar-width:none] pointer-coarse:*:min-w-11"
-              : "justify-between",
+            "scroll-fade-x me-auto flex max-w-120 min-w-0 flex-1 gap-0.5 overflow-x-auto [scrollbar-width:none]",
+            drag ? "touch-pan-x pointer-coarse:*:min-w-11" : "justify-between",
           )}
         >
           {shownTabs.map((each) => {
@@ -420,7 +433,7 @@ function PanelTabs({
                   onTab(each);
                 }}
                 className={cn(
-                  "flex h-9 items-center justify-center gap-2 rounded-full text-footnote font-medium transition-colors duration-100 pointer-coarse:h-11 island-top:h-(--ng-bar-control)",
+                  "flex h-9 items-center justify-center gap-2 rounded-full text-footnote font-medium transition-colors duration-100 focus-visible:-outline-offset-2 pointer-coarse:h-11 island-top:h-(--ng-bar-control)",
                   open
                     ? "min-w-7 flex-initial bg-fill-2 px-4 text-ink"
                     : cn(

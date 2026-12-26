@@ -55,12 +55,18 @@ export function MessageMenuPopup({
   const taking = useContext(TakingContext);
   const takeId = useContext(TakeIdContext);
   const [question, setQuestion] = useState<number | null>(null);
+  // Set as the menu opens: choosing a message changes both, and the menu would change as it closes.
+  const [offers, setOffers] = useState({ select: false, range: false });
   const notes = useContext(ReplyNotesContext);
   const again = role === "assistant" && notes?.again?.reply === takeId ? notes.again : null;
   useLayoutEffect(() => {
     if (open && rowId !== null && role === "assistant")
       setQuestion(place.questionOf?.(rowId) ?? null);
   }, [open, rowId, role, place]);
+  useLayoutEffect(() => {
+    if (open && taking && takeId !== null)
+      setOffers({ select: !taking.picked.has(takeId), range: taking.to !== null });
+  }, [open]);
   const remindAt = (at: number) =>
     remind.set({
       chat: place.chat,
@@ -124,7 +130,7 @@ export function MessageMenuPopup({
               {t("chat.take.task")}
             </MenuItem>
           ) : null}
-          {taking && takeId !== null && !taking.picked.has(takeId) ? (
+          {taking && takeId !== null && offers.select ? (
             <MenuItem
               data-action="take-select"
               icon={<ListChecks aria-hidden />}
@@ -133,7 +139,7 @@ export function MessageMenuPopup({
               {t("chat.take.select")}
             </MenuItem>
           ) : null}
-          {taking?.to && takeId !== null ? (
+          {taking && takeId !== null && offers.range ? (
             <MenuItem
               data-action="take-range"
               icon={<ListEnd aria-hidden />}
