@@ -6,7 +6,7 @@ import { test } from "node:test";
 
 import { strToU8, zipSync } from "fflate";
 
-import { missingPictures } from "./office-zip";
+import { missingPictures, slideWords } from "./office-zip";
 import { drawSlides } from "./slides";
 
 const RELATIONS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
@@ -81,6 +81,20 @@ test(
     });
   },
 );
+
+test("a slide named again and again is read once, and no deck is read without end", () => {
+  const again = zipSync({
+    "ppt/presentation.xml": strToU8('<p:sldId id="256" r:id="rId1"/>'.repeat(100)),
+    "ppt/_rels/presentation.xml.rels": strToU8(
+      `<Relationships>${relation("rId1", "slide", "slides/slide1.xml")}</Relationships>`,
+    ),
+    "ppt/slides/slide1.xml": strToU8("<a:t>x</a:t></a:p>".repeat(50_000)),
+  });
+  assert.deepEqual(
+    slideWords(again, 100)?.map((lines) => lines.length),
+    [20_000],
+  );
+});
 
 test("a picture a slide names and the file lacks is found on the slide a reader sees", () => {
   assert.deepEqual(missingPictures(deck("Launch")), [{ page: 1, target: "ppt/media/image1.png" }]);

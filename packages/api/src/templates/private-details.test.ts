@@ -102,4 +102,10 @@ test("a sentence about a password is no key", () => {
   assert.equal(holdsKey("API_KEY=placeholder"), false);
   assert.equal(holdsKey(`token: ${"x7".repeat(12)}`), true);
   assert.equal(holdsKey("https://books:placeholder@example.test"), true);
+  assert.equal(holdsKey(`use sk-${"proj-x7".repeat(5)}`), true);
+  assert.equal(holdsKey(`use prod-AKIA${"IOSFODNN7EXAMPLE"}`), true);
+  // A stranger's template is read with the same patterns.
+  const begun = performance.now();
+  for (const run of ["sk-", "-eyJaaaaaaaaaa"]) assert.equal(holdsKey(run.repeat(60_000)), false);
+  assert.ok(performance.now() - begun < 1000);
 });

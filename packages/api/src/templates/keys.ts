@@ -3,11 +3,14 @@ import { templates } from "@novogent/hermes";
 // Keys and passwords in a template's text. A real one never enters or leaves with a template; what
 // only looks like one ("password: ask Ayla") is a question for the owner who shares it.
 
-/** Shapes only a credential has. */
+/**
+ * Shapes only a credential has. A stranger's template is read with them, and a long run is tried
+ * again after every hyphen, so a try that can fail looks only so far ahead.
+ */
 const REAL = [
   /-----BEGIN [A-Z0-9 ]{0,40}PRIVATE KEY-----(?:\r?\n[A-Za-z0-9+/=]{16,})*(?:\r?\n-----END [A-Z0-9 ]{0,40}PRIVATE KEY-----)?/gi,
   new RegExp(templates.PRIVATE_KEY.source, "gi"),
-  /\b(?:(?:sk|pk|rk|whsec|ntn|shpat|npm|hf|gsk|xai|glpat|github_pat|gh[opusr]|xox[abeoprs])[-_](?=[\w-]*\d)[\w-]{16,}|(?:AKIA|ASIA)[0-9A-Z]{16}|AIza[\w-]{30,}|ya29\.[\w-]{20,}|eyJ[\w-]{10,}\.[\w-]{10,}[\w.-]*)/g,
+  /\b(?:(?:sk|pk|rk|whsec|ntn|shpat|npm|hf|gsk|xai|glpat|github_pat|gh[opusr]|xox[abeoprs])[-_](?=[\w-]{0,200}\d)[\w-]{16,}|(?:AKIA|ASIA)[0-9A-Z]{16}|AIza[\w-]{30,}|ya29\.[\w-]{20,}|eyJ[\w-]{10,2000}\.[\w-]{10,}[\w.-]*)/g,
   // The password inside an address.
   /(?<=:\/\/[^\s/:@]{1,100}:)[^\s/@]{1,200}(?=@)/g,
 ];

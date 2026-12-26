@@ -9,6 +9,9 @@ import { unzipSync } from "fflate";
 const PART_BYTES = 20 * 1024 * 1024;
 const TOTAL_BYTES = 80 * 1024 * 1024;
 const PARTS = 5_000;
+/** The slides' XML and the lines read from them, far above a real deck's. */
+const SLIDE_TEXT = 16 * 1024 * 1024;
+const SLIDE_LINES = 20_000;
 
 export interface OfficeParts {
   names: ReadonlySet<string>;
@@ -93,30 +96,40 @@ function relations(parts: OfficeParts, part: string): Relation[] {
   });
 }
 
-/** The slides of a PowerPoint file, in the order they are shown. */
+/** The slides of a PowerPoint file, in the order they are shown; each once, however often it is named. */
 function slideNames(parts: OfficeParts): string[] {
   const main = "ppt/presentation.xml";
   const targets = new Map(relations(parts, main).map(({ id, target }) => [id, target]));
-  return [...(parts.text(main) ?? "").matchAll(/<p:sldId\s[^<>]*>/g)].flatMap(([tag]) => {
+  const named = [...(parts.text(main) ?? "").matchAll(/<p:sldId\s[^<>]*>/g)].flatMap(([tag]) => {
     const target = targets.get(attribute(tag, "r:id") ?? "");
     return target && parts.names.has(target) ? [target] : [];
   });
+  return [...new Set(named)];
 }
 
-/** The lines of each slide of a `.pptx`, or null for a file that is not one. */
+/**
+ * The lines of each slide of a `.pptx`, or null for a file that is not one. What stands behind more
+ * text than a deck holds is left out.
+ */
 export function slideWords(bytes: Uint8Array, most: number): string[][] | null {
   const parts = officeParts(bytes);
   const names = parts ? slideNames(parts) : [];
   if (!parts || names.length === 0) return null;
-  return names.slice(0, most).map((name) =>
-    (parts.text(name) ?? "").split("</a:p>").flatMap((paragraph) => {
+  let text = SLIDE_TEXT;
+  let lines = SLIDE_LINES;
+  return names.slice(0, most).map((name) => {
+    const slide = (parts.text(name) ?? "").slice(0, text);
+    text -= slide.length;
+    const read = slide.split("</a:p>", lines).flatMap((paragraph) => {
       const line = [...paragraph.matchAll(/<a:t(?:\s[^<>]*)?>([^<]*)<\/a:t>|<a:br\b/g)]
         .map(([, words]) => (words === undefined ? " " : unescape(words)))
         .join("")
         .trim();
       return line ? [line] : [];
-    }),
-  );
+    });
+    lines -= read.length;
+    return read;
+  });
 }
 
 /**
