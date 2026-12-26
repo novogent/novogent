@@ -173,6 +173,25 @@ test("a failing streak is one failure with its count and a reason a person can r
     outcome: "failed",
   });
 
+  const refused = job({
+    last_status: "error",
+    last_run_at: "2026-07-26T09:00:00Z",
+    last_error:
+      "RuntimeError: Every tool call in this run was refused before it ran (by a plugin).",
+  });
+  const drafted = (heldAt: number) =>
+    toRoutine(
+      botId,
+      refused,
+      undefined,
+      new Map([
+        [`${botId}\n${refused.id}`, { result: "card", reportsTo: null, report: null, heldAt }],
+      ]),
+    );
+  const ended = Date.parse("2026-07-26T09:00:00Z");
+  assert.equal(drafted(ended - 5000).failing, null, "its send waits as a draft");
+  assert.equal(drafted(ended - 5000).lastRun?.outcome, "ok");
+  assert.equal(drafted(ended - 24 * 60 * 60_000).failing?.kind, "run", "an earlier run's draft");
   const undelivered = toRoutine(
     botId,
     job({

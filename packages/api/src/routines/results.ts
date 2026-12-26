@@ -1,7 +1,7 @@
 import type { Database } from "@novogent/db";
 import { decision } from "@novogent/db/schema/company";
 import { routineReport, routineSetting } from "@novogent/db/schema/routines";
-import { and, asc, eq, gte, inArray, isNull, lte, ne } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lte, max, ne, sql } from "drizzle-orm";
 
 import { sentAtOnce } from "../company/standing-permissions";
 import type { Routine, RoutineResult, RoutineRun, RunDecision } from "../schemas/routines";
@@ -10,6 +10,8 @@ import { routineWaits } from "../waiting/holds";
 /** What Novogent keeps of a routine: how its results show, who checks them and why it waits. */
 interface Stored extends Pick<Routine, "reportsTo" | "report" | "waits" | "group"> {
   result: "card" | "list";
+  /** When a run of it last had a send kept as a draft for a person (ms). */
+  heldAt?: number;
 }
 export type StoredResults = ReadonlyMap<string, Stored>;
 
@@ -18,10 +20,21 @@ const key = (botId: string, routineId: string) => `${botId}\n${routineId}`;
 
 /** What is kept of every routine that is not on the defaults. */
 export async function readResults(db: Database): Promise<StoredResults> {
-  const [settings, reports, waits] = await Promise.all([
+  const workId = sql<string>`json_extract(${decision.data}, '$.sentIn.id')`;
+  const [settings, reports, waits, held] = await Promise.all([
     db.select().from(routineSetting),
     db.select().from(routineReport).where(ne(routineReport.status, "clear")),
     routineWaits(db),
+    db
+      .select({ botId: decision.botId, routineId: workId, at: max(decision.createdAt) })
+      .from(decision)
+      .where(
+        and(
+          eq(decision.kind, "draft"),
+          sql`json_extract(${decision.data}, '$.sentIn.kind') = 'routine'`,
+        ),
+      )
+      .groupBy(decision.botId, workId),
   ]);
   const stored = new Map<string, Stored>();
   for (const { botId, routineId, result, reportsTo, groupId, groupMiss } of settings)
@@ -37,12 +50,35 @@ export async function readResults(db: Database): Promise<StoredResults> {
       stored.set(at, { ...(stored.get(at) ?? DEFAULTS), report: { status, by: reviewer, note } });
   }
   for (const [at, wait] of waits) stored.set(at, { ...(stored.get(at) ?? DEFAULTS), waits: wait });
+  for (const { botId, routineId, at: heldAt } of held) {
+    if (!botId || !heldAt) continue;
+    const at = key(botId, routineId);
+    stored.set(at, { ...(stored.get(at) ?? DEFAULTS), heldAt: heldAt.getTime() });
+  }
   return stored;
 }
 
 /** Why Novogent keeps the routine from running; undefined while nothing does. */
 export const waitOf = (stored: StoredResults, botId: string, routineId: string) =>
   stored.get(key(botId, routineId))?.waits;
+
+/** Hermes's reason for a run in which every call was refused, which a send kept as a draft is too. */
+const ALL_REFUSED = "Every tool call in this run was refused before it ran";
+/** Longer than the run that wrote the draft takes; Hermes dates a run by its end. */
+const RUN_MS = 60 * 60_000;
+
+/** Whether the run Hermes calls failed did its work: its send waits as a draft for a person. */
+export function leftDraft(
+  stored: StoredResults,
+  botId: string,
+  routineId: string,
+  { reason, at }: { reason: string; at: number | null },
+): boolean {
+  const heldAt = stored.get(key(botId, routineId))?.heldAt;
+  return (
+    heldAt !== undefined && at !== null && reason.startsWith(ALL_REFUSED) && heldAt >= at - RUN_MS
+  );
+}
 
 /** Who checks a routine's results and where that stands. */
 export function reportOf(

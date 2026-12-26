@@ -48,6 +48,7 @@ import { routineTrialSchema } from "../schemas/routine-trials";
 import {
   forgetResult,
   groupOf,
+  leftDraft,
   readResults,
   reportOf,
   resultOf,
@@ -222,14 +223,18 @@ export function toRoutine(
         : "on";
   const reads = hermesRoutines.readsFirst(job);
   const lastAt = ms(job.last_run_at);
-  const lastStatus = job.last_status ?? "";
+  const reason = plainReason(job.last_failure?.detail ?? job.last_error);
+  const lastStatus =
+    job.last_status === "error" && leftDraft(stored, botId, job.id, { reason, at: lastAt })
+      ? "ok"
+      : (job.last_status ?? "");
   let failing: Routine["failing"] = null;
   if (lastStatus === "error" || lastStatus === "blocked_config") {
     failing = {
       kind: "run",
       at: ms(job.last_failure?.at) ?? lastAt,
       times: Math.max(1, Math.round(job.failure_streak ?? 1)),
-      reason: plainReason(job.last_failure?.detail ?? job.last_error),
+      reason,
     };
   } else if (lastStatus === "delivery_failed") {
     failing = {

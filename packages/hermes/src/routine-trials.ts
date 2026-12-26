@@ -160,8 +160,16 @@ export function heldCalls(
   return [...held.values()];
 }
 
-const failureOf = (run: CronRun): string | null => {
+/**
+ * Hermes counts a run as failed when every call in it was refused, and a trial refuses what it holds:
+ * a run whose turn ended with a reply and a held call did its work.
+ */
+export const failureOf = (
+  run: Pick<CronRun, "turnError" | "outcome" | "output">,
+  held: boolean,
+): string | null => {
   if (run.turnError !== null) return run.turnError;
+  if (held && run.outcome === "failed" && run.output) return null;
   return run.outcome === "failed" || run.outcome === "cancelled" ? "" : null;
 };
 
@@ -248,7 +256,9 @@ export class HermesTrials {
     const [newest] = ended;
     let running = Boolean(job.live_execution) || ended.length < runs.length;
     if (!running && !newest) running = now - Date.parse(job.created_at ?? "") < BEGINS_MS;
-    if (!running && newest && twice && failureOf(newest) === null && ended.length === 1) {
+    const read = !running && newest ? await this.heldIn(profile, newest.id) : [];
+    const failed = newest ? failureOf(newest, read.length > 0) : "";
+    if (!running && newest && twice && failed === null && ended.length === 1) {
       if (!own) {
         await this.change(profile, job.id, {
           context_from: ["self", ...others.filter((id) => id !== routineId)],
@@ -258,7 +268,7 @@ export class HermesTrials {
       } else running = now - (newest.endedAt ?? 0) * 1000 < BEGINS_MS;
     }
     const done = !running && newest !== undefined;
-    const calls = done ? await this.heldIn(profile, newest.id) : [];
+    const calls = done ? read : [];
     return {
       id: job.id,
       running,
@@ -266,7 +276,7 @@ export class HermesTrials {
       runs: ended.length,
       twice,
       output: done ? newest.output : null,
-      failed: running ? null : newest ? failureOf(newest) : "",
+      failed: running ? null : failed,
       held: calls
         .flatMap((call) => (call.kind === "untried" ? [] : [{ ...call, kind: call.kind }]))
         .slice(0, HELD_MAX),

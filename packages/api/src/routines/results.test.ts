@@ -7,6 +7,7 @@ import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import type { RoutineRun } from "../schemas/routines";
 import {
   forgetResult,
+  leftDraft,
   readResults,
   reportOf,
   resultOf,
@@ -48,6 +49,26 @@ test("a routine shows its results as cards unless Hermes hands them to the Bot o
   await saveResult(db, ada, "r4", "list");
   await forgetResult(db, ada, "r4");
   assert.equal((await readResults(db)).size, 0);
+});
+
+test("a run whose only send waits as a draft did its work, also where Hermes calls it refused", async () => {
+  const { db } = store;
+  const createdAt = new Date(10_000);
+  const sentIn = { kind: "routine", id: "r1", session: "s1", call: "c1", at: 10_000 };
+  await db.insert(decision).values({
+    id: "draft",
+    kind: "draft",
+    actorKind: "bot",
+    botId: ada,
+    status: "pending",
+    data: { sentIn },
+    createdAt,
+  });
+  const stored = await readResults(db);
+  const reason = "Every tool call in this run was refused before it ran (by a plugin).";
+  assert.equal(leftDraft(stored, ada, "r1", { reason, at: 12_000 }), true);
+  assert.equal(leftDraft(stored, ada, "r1", { reason: "No credit", at: 12_000 }), false);
+  assert.equal(leftDraft(stored, ada, "r2", { reason, at: 12_000 }), false);
 });
 
 const run = (
