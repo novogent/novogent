@@ -92,7 +92,9 @@ export function foundWords(
   const label = readLabel(said);
   const words = label && label.name.replace(/>>>|<<</g, "") === name ? label.text : said;
   if (wroteIt(hit.writer, reader)) return { from: "you", parts: snippetParts(words) };
-  return { from: "unknown", parts: snippetParts(name ? `${name}: ${words}` : words) };
+  // The mark of a cut start stands inside the line once the name is before it.
+  const cut = words.replace(/^\s*\.\.\.\s*/, "…");
+  return { from: "unknown", parts: snippetParts(name ? `${name}: ${cut}` : cut) };
 }
 
 /**
