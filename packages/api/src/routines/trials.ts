@@ -4,6 +4,12 @@ import { draftOf } from "../company/decisions";
 import { FAILED_MARK, isSilent, plainReason } from "../routers/routines";
 import type { RoutineTrial } from "../schemas/routine-trials";
 
+/** The field that names the teammate in the tools a Bot writes one with. */
+const TEAMMATE_FIELDS: Record<string, string> = {
+  ask_teammate: "teammate",
+  message_agent: "target",
+};
+
 const ms = (seconds: number | null) => (seconds === null ? null : Math.round(seconds * 1000));
 
 /** A trial as every client shows it. Its messages read as the drafts a person would send. */
@@ -25,12 +31,12 @@ export function toTrial(reading: routineTrials.TrialReading): RoutineTrial {
     held: reading.held.map(({ kind, tool, args }) => {
       const short = shortArgs(tool, args);
       const { to, words } = draftOf(tool, args);
+      const teammate = args[TEAMMATE_FIELDS[tool] ?? ""];
       return {
         kind,
         tool,
         ...(short ? { args: short } : {}),
-        // Hermes's message to another Bot names it as `target`.
-        to: tool === "message_agent" && typeof args.target === "string" ? args.target : to,
+        to: typeof teammate === "string" ? teammate : to,
         words,
       };
     }),

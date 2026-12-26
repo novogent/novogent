@@ -37,3 +37,12 @@ test("a trial says when its Bot had nothing to report or could not do the work, 
     reason: "No access to the mail",
   });
 });
+
+test("a message to a teammate is shown with its receiver and its words", () => {
+  const args = { teammate: "ada", message: "The numbers are in" };
+  const { held } = toTrial(reading({ held: [{ kind: "send", tool: "ask_teammate", args }] }));
+  assert.deepEqual(
+    held.map(({ kind, to, words }) => ({ kind, to, words })),
+    [{ kind: "send", to: "ada", words: "The numbers are in" }],
+  );
+});

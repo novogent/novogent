@@ -32,6 +32,8 @@ READS = frozenset({
     "memory_search", "memory_ask", "memory_sessions", "memory_read_session",
     "find_precedent", "find_novogent_action",
 })
+# A teammate reads what these carry: Novogent's tool in a routine, Hermes's in a Bot Chat.
+TEAMMATES = frozenset({"ask_teammate", "message_agent"})
 UNSEEN = frozenset({"terminal", "process", "process_manage", "execute_code", "computer_use", "delegate_task"})
 
 # The words by which a connection's tool only reads, and those beside which it does more.
@@ -101,7 +103,7 @@ def verdict(tool_name: str, args: dict) -> str | None:
     """What a trial answers the call with; None for one that only reads."""
     if tool_name in UNSEEN or tool_name.startswith("browser"):
         return UNTRIED + WITHOUT
-    if sends.is_send(tool_name, args) or tool_name == "message_agent":
+    if sends.is_send(tool_name, args) or tool_name in TEAMMATES:
         return SEND + GO_ON
     return None if reads(tool_name, args) else CHANGE + GO_ON
 

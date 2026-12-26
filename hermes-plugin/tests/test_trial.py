@@ -38,6 +38,8 @@ class TrialTest(unittest.TestCase):
     def test_it_holds_what_sends_and_what_changes(self):
         mail = self.blocked("connectors__gmail__GMAIL_SEND_EMAIL", {"to": "a@b.example"})
         self.assertTrue(mail.startswith(trial.SEND))
+        asked = self.blocked("ask_teammate", {"teammate": "bora", "message": "Hello"})
+        self.assertTrue(asked.startswith(trial.SEND))
         for tool, args in [
             ("write_file", {"path": "a.md"}),
             ("mcp__shop__get_or_create_order", {}),
