@@ -1,5 +1,5 @@
 import { CARD_ID } from "./card-id.ts";
-import { botIdSchema } from "./bots";
+import { botIdSchema } from "./bots.ts";
 import { z } from "zod";
 
 /** Hermes's card ids are short words; anything else never reaches a route. */

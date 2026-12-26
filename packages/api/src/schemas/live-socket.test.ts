@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { traverseContractProcedures } from "@orpc/server";
 
 import { appRouter } from "../routers/index";
-import { LIVE_STREAMS } from "./live-socket";
+import { LIVE_STREAMS } from "./live-socket.ts";
 
 /** The API's streams by dotted path: an event iterator is the one schema of oRPC's own vendor. */
 function streamsOf(): Set<string> {

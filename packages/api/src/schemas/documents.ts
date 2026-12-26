@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { extensionOf } from "./file-kinds";
-import { folderPathSchema } from "./files";
+import { extensionOf } from "./file-kinds.ts";
+import { folderPathSchema } from "./files.ts";
 
 /** The largest file Novogent draws. */
 export const DRAWN_MAX_BYTES = 50 * 1024 * 1024;

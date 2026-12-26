@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { failureFix } from "./turn-failure";
+import { failureFix } from "./turn-failure.ts";
 
 test("a failed reply's cause names what helps, and a rejected key is not a sign-in", () => {
   const fix = (code: string, signsIn?: boolean) => failureFix({ layer: "provider", code, signsIn });

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { toolArgsSchema } from "./chat";
+import { toolArgsSchema } from "./chat.ts";
 
 /** Something a trial held: a message with its receiver and words, or a change by the tool it needs. */
 export const heldCallSchema = z.object({

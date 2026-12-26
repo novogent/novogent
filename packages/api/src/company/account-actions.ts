@@ -14,7 +14,6 @@ import {
   saveServerInputSchema,
   serverFoundSchema,
   serviceDetailSchema,
-  serviceIdSchema,
   helperModelSchema,
   setBackupsInputSchema,
   setPlanOverageInputSchema,
@@ -38,6 +37,7 @@ import {
   type SignInStart,
   type TerminalSignIn,
 } from "../schemas/accounts";
+import { serviceIdSchema } from "../schemas/service-id";
 import { setModelResult, setModelResultSchema } from "../schemas/models";
 
 const okSchema = z.object({ ok: z.boolean() });

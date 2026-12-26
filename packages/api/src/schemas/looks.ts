@@ -1,9 +1,9 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
-import { cardRatingSchema, cardReasonSchema, cardSourceSchema } from "./cards";
-import { routineIdSchema, routineNameSchema } from "./routines";
-import { timezoneSchema } from "./time-zone";
+import { botIdSchema } from "./bots.ts";
+import { cardRatingSchema, cardReasonSchema, cardSourceSchema } from "./cards.ts";
+import { routineIdSchema, routineNameSchema } from "./routines.ts";
+import { timezoneSchema } from "./time-zone.ts";
 
 /** What a look or the morning brief keeps of what it did not raise. */
 export const LEFT_OUT_MAX = 10;

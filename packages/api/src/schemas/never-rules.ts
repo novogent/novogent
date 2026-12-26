@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
-import { connectionNameSchema, connectionToolNameSchema } from "./connections";
+import { botIdSchema } from "./bots.ts";
+import { connectionNameSchema, connectionToolNameSchema } from "./connections.ts";
 
 // What Bots never do, whatever they read or decide (ADR-024): one action, or one recipient.
 

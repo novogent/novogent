@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { memoryKeySchema } from "./memory";
-import { cardAnswerInputSchema } from "./secret-requests";
+import { memoryKeySchema } from "./memory.ts";
+import { cardAnswerInputSchema } from "./secret-requests.ts";
 
 // A Bot asks a person whether others may know one sentence they said, with its `memory_share` tool
 // (ADR-026). The chat shows a card where the call was made, and only the person's own yes puts the

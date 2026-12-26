@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { secretValues } from "./secret";
+import { secretValues } from "./secret.ts";
 
 /** A connection's name in Hermes (one Novogent offers by name or one added by its address). */
 export const connectionNameSchema = z.string().regex(/^[a-z0-9][a-z0-9_.-]{0,63}$/);

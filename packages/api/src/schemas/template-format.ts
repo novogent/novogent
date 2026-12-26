@@ -9,7 +9,7 @@ import {
   newProfileNameSchema,
   profileNameSchema,
   templateLookSchema,
-} from "./bots";
+} from "./bots.ts";
 import {
   adviceSchema,
   budgetLimitSchema,
@@ -19,17 +19,17 @@ import {
   MEMBER_KEEPS_MAX,
   sourceFileSchema,
   warnPercentSchema,
-} from "./company";
-import { GROUP_MAX_MEMBERS, GROUP_MIN_MEMBERS, GROUP_NAME_MAX } from "./groups";
+} from "./company.ts";
+import { GROUP_MAX_MEMBERS, GROUP_MIN_MEMBERS, GROUP_NAME_MAX } from "./groups.ts";
 import {
   instructionSchema,
   routineCheckSchema,
   routineNameSchema,
   routineResultSchema,
   whenSchema,
-} from "./routines";
-import { STARTERS_MAX, startersSchema } from "./starters";
-import { VIEW_TITLE_MAX, VIEW_USE_MAX, viewNameSchema, viewSchemaSchema } from "./views";
+} from "./routines.ts";
+import { STARTERS_MAX, startersSchema } from "./starters.ts";
+import { VIEW_TITLE_MAX, VIEW_USE_MAX, viewNameSchema, viewSchemaSchema } from "./views.ts";
 
 // The template format (templates/README.md): what a folder's template.json holds once its `t:` texts
 // are read in a language. A company's draft has the same shape with the texts written out, so one

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
-import { topicIdSchema } from "./topics";
+import { botIdSchema } from "./bots.ts";
+import { topicIdSchema } from "./topics.ts";
 
 /** How many minutes a question may wait before it rings; 0 rings at once. */
 export const CALL_WAITS = [0, 2, 5, 15] as const;

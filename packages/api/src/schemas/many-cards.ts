@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-import { cardStatusSchema, CARD_MOVES } from "./board";
-import { botIdSchema } from "./bots";
-import { cardIdSchema } from "./hub";
+import { cardStatusSchema, CARD_MOVES } from "./board.ts";
+import { botIdSchema } from "./bots.ts";
+import { cardIdSchema } from "./hub.ts";
 
 /** The most cards one change takes. */
 export const MANY_CARDS = 100;

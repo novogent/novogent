@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { WorkspacePurpose } from "./setup";
+import type { WorkspacePurpose } from "./setup.ts";
 
 /** Stable page names shared by clients and Bots. Chats and the menu controls are always reachable. */
 export const MENU_PAGES = [

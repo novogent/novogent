@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { memberKeepsSchema, memberKeySchema, memberTitleSchema } from "./company";
-import { pictureSchema } from "./picture";
+import { memberKeepsSchema, memberKeySchema, memberTitleSchema } from "./company.ts";
+import { pictureSchema } from "./picture.ts";
 
 export {
   MEMBER_KEEPS_MAX,
@@ -9,8 +9,8 @@ export {
   memberKeySchema,
   memberTitleSchema,
   memberValuesSchema,
-} from "./company";
-export type { MemberValues } from "./company";
+} from "./company.ts";
+export type { MemberValues } from "./company.ts";
 
 /**
  * One member of the organization chart: a person with their account's name and the title set

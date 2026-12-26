@@ -1,9 +1,9 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
-import { chatEventSchema, historyItemSchema, type Ask } from "./chat";
+import { botIdSchema } from "./bots.ts";
+import { chatEventSchema, historyItemSchema, type Ask } from "./chat.ts";
 import { GROUP_ID_PATTERN } from "./group-id.ts";
-import { audienceSchema, pickedPeopleSchema } from "./shared";
+import { audienceSchema, pickedPeopleSchema } from "./shared.ts";
 
 /** A group holds 2 to 6 Bots, which can change while none of them works; its people only leave. */
 export const GROUP_MIN_MEMBERS = 2;

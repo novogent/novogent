@@ -1,4 +1,4 @@
-import { installationChoiceSchema } from "./enrollment";
+import { installationChoiceSchema } from "./enrollment.ts";
 import { z } from "zod";
 
 import {
@@ -7,15 +7,15 @@ import {
   botIdSchema,
   newProfileNameSchema,
   templateLookSchema,
-} from "./bots";
-import { adviceSchema, budgetLimitSchema, warnPercentSchema } from "./company";
-import { routineResultSchema, whenSchema } from "./routines";
-import { startersSchema } from "./starters";
+} from "./bots.ts";
+import { adviceSchema, budgetLimitSchema, warnPercentSchema } from "./company.ts";
+import { routineResultSchema, whenSchema } from "./routines.ts";
+import { startersSchema } from "./starters.ts";
 import {
   templateAccountSchema,
   templateLanguageSchema,
   templateSlugSchema,
-} from "./template-format";
+} from "./template-format.ts";
 
 // Ready-made templates and a company's plan as people and Bots read them. The folder they come from
 // is described in ./template-format.

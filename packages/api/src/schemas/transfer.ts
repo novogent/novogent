@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { botIdSchema, profileNameSchema } from "./bots";
+import { botIdSchema, profileNameSchema } from "./bots.ts";
 import {
   budgetLimitSchema,
   goalAimSchema,
@@ -8,7 +8,7 @@ import {
   memberKeepsSchema,
   operatingPolicySchema,
   warnPercentSchema,
-} from "./company";
+} from "./company.ts";
 
 /** What a settings file says it is, so another file is refused before anything is written. */
 export const SETTINGS_FILE_KIND = "novogent-settings";

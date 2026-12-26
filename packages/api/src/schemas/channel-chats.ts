@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
-import { snippetPartSchema } from "./roster";
+import { botIdSchema } from "./bots.ts";
+import { snippetPartSchema } from "./roster.ts";
 
 // What people write to a Bot in messaging apps, to read only (ADR-029). A conversation is named by
 // the id Hermes stores it under.

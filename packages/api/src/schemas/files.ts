@@ -1,11 +1,11 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
-import { deliverableSchema } from "./chat";
-import { FILE_CATEGORIES } from "./file-kinds";
-import { fileRefSchema } from "./file-ref";
-import { heldVersionsSchema } from "./file-versions";
-import { FOLDER_PATH_MAX, isFolderPath } from "./folder-path";
+import { botIdSchema } from "./bots.ts";
+import { deliverableSchema } from "./chat.ts";
+import { FILE_CATEGORIES } from "./file-kinds.ts";
+import { fileRefSchema } from "./file-ref.ts";
+import { heldVersionsSchema } from "./file-versions.ts";
+import { FOLDER_PATH_MAX, isFolderPath } from "./folder-path.ts";
 
 /**
  * The folder of the working folder each Bot keeps its files under, as `bots/<botId>/`. Novogent's

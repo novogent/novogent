@@ -1,16 +1,13 @@
 import { z } from "zod";
 
-import { profileNameSchema } from "./bots";
-import { confirmedSchema } from "./models";
-import { ownKey, secret } from "./secret";
+import { profileNameSchema } from "./bots.ts";
+import { confirmedSchema } from "./models.ts";
+import { ownKey, secret } from "./secret.ts";
+import { serviceIdSchema } from "./service-id.ts";
 
 // The model accounts Bots think with: connected services, the main Bot's model and the ways to
 // connect another service. Hermes's provider words do not reach clients; a service id is the
 // provider slug Hermes names it by, opaque to clients.
-
-export const serviceIdSchema = z
-  .string()
-  .regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/, "A service id is a Hermes provider slug");
 
 /** How a service was connected, which is also how it is disconnected. */
 export const SERVICE_KINDS = ["account", "key", "server", "local", "other"] as const;

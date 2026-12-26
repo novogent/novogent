@@ -13,7 +13,7 @@ import { HERMES_MIN_VERSION } from "@novogent/hermes/install";
 import { call } from "@orpc/server";
 
 import { testConversation, testPerson } from "../access/access.fixtures";
-import type { RequestChat } from "../bot-calls";
+import type { RequestChat } from "../request-card";
 import type { Run } from "../company/callbacks";
 import { ToolRefusal } from "../company/desk";
 import { botIdOf } from "../company/identity";

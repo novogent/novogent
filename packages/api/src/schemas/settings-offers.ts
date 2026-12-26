@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-import { ANSWER_LENGTHS, ANSWER_TONES } from "./bots";
-import { adviceSchema } from "./company";
-import { cardAnswerInputSchema } from "./secret-requests";
+import { ANSWER_LENGTHS, ANSWER_TONES } from "./bots.ts";
+import { adviceSchema } from "./company.ts";
+import { cardAnswerInputSchema } from "./secret-requests.ts";
 
 // A Bot offers settings with its `offer_settings` tool: the chat shows one card where the call was
 // made, with the Bot's suggestion chosen for each, and the person applies, changes or declines them

@@ -1,10 +1,10 @@
 import { z } from "zod";
 
-import { boardCardSchema, cardEventSchema } from "./board";
-import { botIdSchema } from "./bots";
-import { cardIdSchema } from "./hub";
-import { routineIdSchema, routineRunSchema, routineSchema } from "./routines";
-import { endedWaitSchema, placedWaitSchema } from "./waits";
+import { boardCardSchema, cardEventSchema } from "./board.ts";
+import { botIdSchema } from "./bots.ts";
+import { cardIdSchema } from "./hub.ts";
+import { routineIdSchema, routineRunSchema, routineSchema } from "./routines.ts";
+import { endedWaitSchema, placedWaitSchema } from "./waits.ts";
 
 /** How far back the looks are counted and what ended is still listed. */
 export const FOLLOWING_DAYS = 7;

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { cardStatusSchema } from "./board";
-import { cardIdSchema } from "./hub";
+import { cardStatusSchema } from "./board.ts";
+import { cardIdSchema } from "./hub.ts";
 
 /** How many things one Bot may wait for at the same time, over all its chats. */
 export const WAITS_MAX = 10;

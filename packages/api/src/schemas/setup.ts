@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-import { interfaceLanguageSchema } from "./appearance";
-import { botIdSchema, botSchema } from "./bots";
-import { STARTER_KINDS } from "./starters";
+import { interfaceLanguageSchema } from "./appearance.ts";
+import { botIdSchema, botSchema } from "./bots.ts";
+import { STARTER_KINDS } from "./starters.ts";
 
 // What a new installation still needs before its people can work with Bots, read by the welcome
 // and by the home's check that sends a fresh installation there. Facts only; which step comes next

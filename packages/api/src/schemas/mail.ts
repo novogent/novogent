@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
-import { secret } from "./secret";
-import { topicIdSchema } from "./topics";
+import { botIdSchema } from "./bots.ts";
+import { secret } from "./secret.ts";
+import { topicIdSchema } from "./topics.ts";
 
 /** How many addresses one person may have. */
 export const MY_MAIL_MAX = 5;

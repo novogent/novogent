@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-import { modelChoiceSchema } from "./accounts";
-import { botIdSchema } from "./bots";
-import { secret } from "./secret";
+import { modelChoiceSchema } from "./accounts.ts";
+import { botIdSchema } from "./bots.ts";
+import { secret } from "./secret.ts";
 
 /**
  * What a Bot remembers: Hermes's built-in memory of the Bot's profile, one entry per note. `work`

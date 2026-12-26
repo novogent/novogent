@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { isZone, zonedInstant } from "./time-zone";
+import { isZone, zonedInstant } from "./time-zone.ts";
 
 // What a held send does, read from its call, so a person judges an invitation by looking at an
 // invitation. The call comes from any tool, so nothing here guesses: an argument with no place in

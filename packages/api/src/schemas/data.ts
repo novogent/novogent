@@ -1,11 +1,11 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
-import { datasetValuesSchema } from "./company";
+import { botIdSchema } from "./bots.ts";
+import { datasetValuesSchema } from "./company.ts";
 
 // The data the company relies on: where it lives, who keeps it and how old it may get.
 
-export type { DatasetValues } from "./company";
+export type { DatasetValues } from "./company.ts";
 
 export const datasetIdSchema = z.string().regex(/^data-[a-f0-9]{8,32}$/, "A dataset's id");
 

@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
-import { routineIdSchema } from "./routines";
-import { workLineSchema } from "./work-cost";
+import { botIdSchema } from "./bots.ts";
+import { routineIdSchema } from "./routines.ts";
+import { workLineSchema } from "./work-cost.ts";
 
 // Work that costs and nobody uses (ADR-024): the short list "Worth a look" on the usage page.
 

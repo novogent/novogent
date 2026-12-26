@@ -1,15 +1,15 @@
 import { languages } from "@novogent/i18n/languages";
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
-import { callChoicesSchema, callSettingsSchema } from "./calls";
-import type { Ask } from "./chat";
-import type { LaterProblem } from "./later";
+import { botIdSchema } from "./bots.ts";
+import { callChoicesSchema, callSettingsSchema } from "./calls.ts";
+import type { Ask } from "./chat.ts";
+import type { LaterProblem } from "./later.ts";
 import { conversationSchema } from "./conversation.ts";
-import type { Repair } from "./repairs";
-import { routineIdSchema } from "./routines";
-import type { RuleScope } from "./rules";
-import { isZone, wallClock } from "./time-zone";
+import type { Repair } from "./repairs.ts";
+import { routineIdSchema } from "./routines.ts";
+import type { RuleScope } from "./rules.ts";
+import { isZone, wallClock } from "./time-zone.ts";
 
 const base64url = (bytes: number) =>
   z

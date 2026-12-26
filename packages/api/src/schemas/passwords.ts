@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
-import { ownKey, secret } from "./secret";
+import { botIdSchema } from "./bots.ts";
+import { ownKey, secret } from "./secret.ts";
 
 /** A saved login, card or address as the list shows it: never a secret. */
 export const passwordItemSchema = z.object({

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
+import { botIdSchema } from "./bots.ts";
 import {
   goalKindSchema,
   goalNumberSchema,
@@ -10,9 +10,9 @@ import {
   goalUnitSchema,
   sourceFileSchema,
   ACTOR_KINDS,
-} from "./company";
+} from "./company.ts";
 import { GOAL_ID_PATTERN } from "./goal-id.ts";
-import { goalStandingSchema } from "./goal-state";
+import { goalStandingSchema } from "./goal-state.ts";
 
 export {
   goalNumberSchema,
@@ -21,8 +21,8 @@ export {
   goalValuesSchema,
   projectValuesSchema,
   sourceFileSchema,
-} from "./company";
-export type { GoalKind, GoalRhythm, GoalState, GoalValues, ProjectValues } from "./company";
+} from "./company.ts";
+export type { GoalKind, GoalRhythm, GoalState, GoalValues, ProjectValues } from "./company.ts";
 
 /** A goal's or project's id, as Bots name it in their tools. */
 export const goalIdSchema = z.string().regex(GOAL_ID_PATTERN, "A goal or project id");

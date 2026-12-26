@@ -7,7 +7,7 @@ import { readScanRequest, startScan, type ScanLook } from "../bot-calls";
 import { signedInProcedure } from "../index";
 import { scanRequestSchema, scanStartSchema } from "../schemas/scan-requests";
 import { cardAnswerInputSchema, requestCallInputSchema } from "../schemas/secret-requests";
-import { requestChat } from "./secrets";
+import { requestChat } from "./request-chat";
 
 /**
  * The Bot's link as the server follows it. A WhatsApp code is read without keeping it alive: only a

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { BOT_PICTURE, isPicture, MARK_PICTURE } from "./picture";
+import { BOT_PICTURE, isPicture, MARK_PICTURE } from "./picture.ts";
 
 // A 1 px PNG, as a client sends a picture after drawing it at 128 px.
 const PNG =

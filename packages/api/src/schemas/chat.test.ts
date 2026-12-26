@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { leadingCommand } from "./chat";
+import { leadingCommand } from "./chat.ts";
 
 test("a command is named as Hermes reads it, and a message or a path is none", () => {
   for (const text of [

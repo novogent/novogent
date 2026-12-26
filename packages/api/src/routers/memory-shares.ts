@@ -20,7 +20,7 @@ import {
 } from "../schemas/memory-shares";
 import { requestCallInputSchema } from "../schemas/secret-requests";
 import { memoryOff, openable, withMemory } from "./memory-service";
-import { requestChat } from "./secrets";
+import { requestChat } from "./request-chat";
 
 const shares = z.object({ shares: z.array(sharedFactSchema) });
 const shareId = z.string().min(1).max(100);

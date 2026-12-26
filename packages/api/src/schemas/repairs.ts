@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
+import { botIdSchema } from "./bots.ts";
 
 /**
  * Why a routine waits. `account`: its AI account cannot be used. `connection`: one it reads is

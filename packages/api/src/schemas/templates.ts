@@ -1,9 +1,9 @@
 import { z } from "zod";
 
-import { answerStyleSchema, botDraftSchema, botIdSchema, newProfileNameSchema } from "./bots";
-import { installationChoiceSchema } from "./enrollment";
-import { startersSchema } from "./starters";
-import { templateLanguageSchema } from "./template-format";
+import { answerStyleSchema, botDraftSchema, botIdSchema, newProfileNameSchema } from "./bots.ts";
+import { installationChoiceSchema } from "./enrollment.ts";
+import { startersSchema } from "./starters.ts";
+import { templateLanguageSchema } from "./template-format.ts";
 
 // Bot templates shared by link: a Bot's instructions, skills and routines as a Hermes profile
 // distribution, never its files, memory, chats or keys. A link is another Novogent's

@@ -1,21 +1,21 @@
 import { z } from "zod";
 
-import { backupReplySchema } from "./backup-replies";
-import { botIdSchema, busyInputSchema } from "./bots";
-import { carryOnSchema } from "./carry-on";
-import { connectionOperationSchema } from "./connections";
-import { previewRefSchema } from "./file-ref";
-import { heldVersionsSchema } from "./file-versions";
-import { cardIdSchema } from "./hub";
-import { lookoutNoteSchema } from "./lookout";
-import { memoryStandingSchema, missingPartSchema } from "./missing-parts";
-import { thinkingSchema } from "./models";
-import { scanEndSchema } from "./scan-requests";
-import { offerAnswerSchema } from "./settings-offers";
-import { waitEndSchema } from "./wait-end";
-import { planEndSchema } from "./plan-end";
-import { mailCameSchema } from "./mail-came";
-import { turnFailureSchema } from "./turn-failure";
+import { backupReplySchema } from "./backup-replies.ts";
+import { botIdSchema, busyInputSchema } from "./bots.ts";
+import { carryOnSchema } from "./carry-on.ts";
+import { connectionOperationSchema } from "./connections.ts";
+import { previewRefSchema } from "./file-ref.ts";
+import { heldVersionsSchema } from "./file-versions.ts";
+import { cardIdSchema } from "./hub.ts";
+import { lookoutNoteSchema } from "./lookout.ts";
+import { memoryStandingSchema, missingPartSchema } from "./missing-parts.ts";
+import { thinkingSchema } from "./models.ts";
+import { scanEndSchema } from "./scan-requests.ts";
+import { offerAnswerSchema } from "./settings-offers.ts";
+import { waitEndSchema } from "./wait-end.ts";
+import { planEndSchema } from "./plan-end.ts";
+import { mailCameSchema } from "./mail-came.ts";
+import { turnFailureSchema } from "./turn-failure.ts";
 
 /** A tool call's arguments as the step shows them: scalar values only, cut to a readable length. */
 export const toolArgsSchema = z.record(

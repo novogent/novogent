@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-import { speechLanguageSchema, type SpeechLanguage } from "./appearance";
-import { botIdSchema } from "./bots";
-import { ownKey, secret } from "./secret";
+import { speechLanguageSchema, type SpeechLanguage } from "./appearance.ts";
+import { botIdSchema } from "./bots.ts";
+import { ownKey, secret } from "./secret.ts";
 
 // How Bots hear and speak: Hermes's own speech settings per Bot, the voices Novogent offers to pick
 // from, the audio of one turn, and the voice socket a call hears and speaks through. Hermes's

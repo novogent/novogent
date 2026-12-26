@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
-import { topicIdSchema } from "./topics";
+import { botIdSchema } from "./bots.ts";
+import { topicIdSchema } from "./topics.ts";
 
 /** How long a deleted Bot or topic can be restored before it is deleted for good. */
 export const TRASH_DAYS = 30;

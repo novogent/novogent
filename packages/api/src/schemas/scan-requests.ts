@@ -1,4 +1,4 @@
-import { cardAnswerInputSchema } from "./secret-requests";
+import { cardAnswerInputSchema } from "./secret-requests.ts";
 import { z } from "zod";
 
 import { botIdSchema } from "./bots.ts";
@@ -11,7 +11,7 @@ import {
   whatsAppModeSchema,
   type TelegramSetup,
   type WhatsAppLink,
-} from "./messaging";
+} from "./messaging.ts";
 
 // A Bot asks a person to scan a code with their phone with its `request_scan` tool: linking
 // WhatsApp to a Bot, or making a Bot its own Telegram bot. The chat shows a card where the call was

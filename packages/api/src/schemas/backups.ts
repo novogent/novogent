@@ -9,8 +9,8 @@ import {
 } from "@novogent/installer/backup/schemas";
 import { z } from "zod";
 
-import { UPLOAD_CHUNK_BYTES } from "./files";
-import { secret } from "./secret";
+import { UPLOAD_CHUNK_BYTES } from "./files.ts";
+import { secret } from "./secret.ts";
 
 // The installation's backups (Settings, Backups): every client reads these, so they hold only zod;
 // the installer's backup settings (`@novogent/installer/backup`) are the server's side of them.

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { serviceIdSchema } from "./accounts";
+import { serviceIdSchema } from "./service-id.ts";
 
 // What an owner pays each month for a plan (ADR-024). It stands beside the spend and counts in no
 // budget, because a plan costs the same however much of it Bots use.

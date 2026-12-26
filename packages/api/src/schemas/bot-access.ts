@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
-import { botRightsSchema, chatReachSchema } from "./company";
+import { botIdSchema } from "./bots.ts";
+import { botRightsSchema, chatReachSchema } from "./company.ts";
 
 /** What a person may do with a Bot; a pair that is not listed has no right. */
 export const accessGrantSchema = z.object({

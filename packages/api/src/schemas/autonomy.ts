@@ -1,9 +1,9 @@
 import { z } from "zod";
 
-import { budgetScopeSchema } from "./budget";
-import { autonomyLevelSchema } from "./company";
+import { budgetScopeSchema } from "./budget.ts";
+import { autonomyLevelSchema } from "./company.ts";
 
-export { AUTONOMY_LEVELS, type AutonomyLevel } from "./company";
+export { AUTONOMY_LEVELS, type AutonomyLevel } from "./company.ts";
 
 /** Whose level: one Bot's, a team's by its lead, or the company's (both null), as budgets name it. */
 export const autonomyScopeSchema = budgetScopeSchema;

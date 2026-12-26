@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { pinChatSchema } from "./pins";
+import { pinChatSchema } from "./pins.ts";
 
 /** A snapshot, by the git hash Hermes names it with. */
 export const checkpointIdSchema = z.string().regex(/^[0-9a-f]{7,64}$/);

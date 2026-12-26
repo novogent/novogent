@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
-import { cardIdSchema, stuckSchema } from "./hub";
+import { botIdSchema } from "./bots.ts";
+import { cardIdSchema, stuckSchema } from "./hub.ts";
 
 /** The board's columns, in Hermes's workflow order. */
 export const BOARD_COLUMNS = [

@@ -1,9 +1,9 @@
 import { z } from "zod";
 
-import { cardStatusSchema } from "./board";
-import { botIdSchema } from "./bots";
-import { cardIdSchema } from "./hub";
-import { routineIdSchema } from "./routines";
+import { cardStatusSchema } from "./board.ts";
+import { botIdSchema } from "./bots.ts";
+import { cardIdSchema } from "./hub.ts";
+import { routineIdSchema } from "./routines.ts";
 
 // Choices a Bot puts under its comment on a card, each of which carries itself out (ADR-024).
 

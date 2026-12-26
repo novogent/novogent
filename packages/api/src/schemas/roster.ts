@@ -1,13 +1,13 @@
 import { z } from "zod";
 
-import { boardCardSchema } from "./board";
-import { botIdSchema, botSchema } from "./bots";
-import { askSchema } from "./chat";
-import { botRightsSchema } from "./company";
-import { reviewKindSchema } from "./reports";
+import { boardCardSchema } from "./board.ts";
+import { botIdSchema, botSchema } from "./bots.ts";
+import { askSchema } from "./chat.ts";
+import { botRightsSchema } from "./company.ts";
+import { reviewKindSchema } from "./reports.ts";
 import { sectionIdSchema } from "./section-id.ts";
-import { drawnIconSchema } from "./icons";
-import { topicIdSchema } from "./topics";
+import { drawnIconSchema } from "./icons.ts";
+import { topicIdSchema } from "./topics.ts";
 
 /** What a Bot is doing in its Bot Chat right now, for the roster's live line. */
 export const rosterActivitySchema = z.discriminatedUnion("kind", [

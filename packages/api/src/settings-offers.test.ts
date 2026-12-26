@@ -7,7 +7,7 @@ import { HermesHub, type TranscriptRow } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 
 import { testPerson } from "./access/access.fixtures";
-import type { RequestChat } from "./bot-calls";
+import type { RequestChat } from "./request-card";
 import { botIdOf } from "./company/identity";
 import { bindTestProfiles } from "./company/identity.fixtures";
 import { readRecord, startRecord } from "./company/onboarding-record";

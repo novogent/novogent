@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
-import { memberKeySchema } from "./company";
+import { botIdSchema } from "./bots.ts";
+import { memberKeySchema } from "./company.ts";
 
 /**
  * How hard a Bot thinks before it answers. `auto` is Hermes's own default; the others ask for

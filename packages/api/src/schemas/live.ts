@@ -1,13 +1,13 @@
 import { z } from "zod";
 
-import { appCollectionSchema, appNameSchema } from "./apps";
-import { callNoteSchema, ringingCallSchema } from "./calls";
-import { companyChangeSchema } from "./company";
-import { groupsEventSchema } from "./groups";
-import { accessRequestsSchema } from "./messaging";
-import { pageProofIdSchema } from "./pages";
-import { callerRosterSchema } from "./roster";
-import { seenMarksSchema } from "./seen";
+import { appCollectionSchema, appNameSchema } from "./apps.ts";
+import { callNoteSchema, ringingCallSchema } from "./calls.ts";
+import { companyChangeSchema } from "./company.ts";
+import { groupsEventSchema } from "./groups.ts";
+import { accessRequestsSchema } from "./messaging.ts";
+import { pageProofIdSchema } from "./pages.ts";
+import { callerRosterSchema } from "./roster.ts";
+import { seenMarksSchema } from "./seen.ts";
 
 /**
  * One event of `live.watch`, the stream every open app follows: the person's roster, their list

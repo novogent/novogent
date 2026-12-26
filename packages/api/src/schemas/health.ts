@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
-import { installationChoiceSchema } from "./enrollment";
-import { settingValueSchema } from "./hermes-settings";
+import { botIdSchema } from "./bots.ts";
+import { installationChoiceSchema } from "./enrollment.ts";
+import { settingValueSchema } from "./hermes-settings.ts";
 
 /** Existing company status checks ask about the primary. */
 export const healthInputSchema = z.object({ home: installationChoiceSchema }).optional();

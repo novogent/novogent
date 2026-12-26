@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
-import { costlyWorkSchema } from "./work-cost";
+import { botIdSchema } from "./bots.ts";
+import { costlyWorkSchema } from "./work-cost.ts";
 
 /** How far back "Who worked when" looks: the last day or the last week. */
 export const WORKED_DAYS = [1, 7] as const;

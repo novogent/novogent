@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
-import { connectionNameSchema, connectionToolNameSchema } from "./connections";
+import { botIdSchema } from "./bots.ts";
+import { connectionNameSchema, connectionToolNameSchema } from "./connections.ts";
 
 // What an owner says one use of a connection's tools costs (ADR-024). Hermes knows no such price.
 

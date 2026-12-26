@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
-import { hostedAccountIdSchema } from "./hosted-apps";
+import { botIdSchema } from "./bots.ts";
+import { hostedAccountIdSchema } from "./hosted-apps.ts";
 
 /** The person's own words on how they write: a page of a few lines. */
 export const STYLE_MAX = 2000;

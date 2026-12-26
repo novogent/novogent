@@ -1,10 +1,10 @@
 import { z } from "zod";
 
-import { newSkillNameSchema, skillNameSchema, skillSavedSchema } from "./abilities";
-import { botIdSchema } from "./bots";
-import { folderPathSchema } from "./files";
-import { factUntilSchema, learnedFactTextSchema, memoryKeySchema } from "./memory";
-import { RULE_CHARS, ruleInputSchema, ruleScopeSchema, ruleTextSchema } from "./rules";
+import { newSkillNameSchema, skillNameSchema, skillSavedSchema } from "./abilities.ts";
+import { botIdSchema } from "./bots.ts";
+import { folderPathSchema } from "./files.ts";
+import { factUntilSchema, learnedFactTextSchema, memoryKeySchema } from "./memory.ts";
+import { RULE_CHARS, ruleInputSchema, ruleScopeSchema, ruleTextSchema } from "./rules.ts";
 
 // What a person hands a Bot to learn from, and what the Bot takes from it: a method becomes a
 // skill, a fact goes to memory, and a statement about how work is done is a rule that waits for the

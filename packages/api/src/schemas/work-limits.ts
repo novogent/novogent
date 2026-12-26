@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
-import { memberKeySchema } from "./company";
-import { limitAmountSchema, limitPeriodSchema } from "./limit-values";
+import { botIdSchema } from "./bots.ts";
+import { memberKeySchema } from "./company.ts";
+import { limitAmountSchema, limitPeriodSchema } from "./limit-values.ts";
 
 // Limits on work rather than on money (ADR-024): how often work starts without a person, and how
 // much a Bot, a team or the workspace uses in a day or a week. They hold on a plan too, whose use

@@ -1,12 +1,12 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
-import { usageLineSchema, usageWindowSchema } from "./budget";
-import { goalIdSchema } from "./goals";
-import { groupIdSchema } from "./groups";
-import { cardIdSchema } from "./hub";
-import { routineIdSchema } from "./routines";
-import { topicIdSchema } from "./topics";
+import { botIdSchema } from "./bots.ts";
+import { usageLineSchema, usageWindowSchema } from "./budget.ts";
+import { goalIdSchema } from "./goals.ts";
+import { groupIdSchema } from "./groups.ts";
+import { cardIdSchema } from "./hub.ts";
+import { routineIdSchema } from "./routines.ts";
+import { topicIdSchema } from "./topics.ts";
 
 // What one piece of work cost (ADR-024), from the record Novogent keeps of each Hermes session.
 

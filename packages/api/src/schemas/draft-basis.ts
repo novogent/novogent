@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { cardSourceSchema } from "./cards";
+import { cardSourceSchema } from "./cards.ts";
 
 /** What a Bot says a held message's facts come from; `link` where the source can be opened. */
 const draftSourceSchema = z.object({

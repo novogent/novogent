@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { botIdSchema } from "./bots.ts";
 
-import { goalAimSchema, goalIdSchema, measurementSchema } from "./goals";
+import { goalAimSchema, goalIdSchema, measurementSchema } from "./goals.ts";
 
 /** The weekly review, the nightly review, or any other report a Bot publishes. */
 export const reportKindSchema = z.enum(["weekly_review", "nightly_review", "report"]);

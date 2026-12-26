@@ -1,14 +1,14 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
-import { cronFields, isMonthDay } from "./cron-line";
+import { botIdSchema } from "./bots.ts";
+import { cronFields, isMonthDay } from "./cron-line.ts";
 import { GROUP_ID_PATTERN } from "./group-id.ts";
-import { previewRefSchema } from "./file-ref";
-import { modelPickSchema, thinkingSchema } from "./models";
-import { routineWaitSchema } from "./repairs";
-import { startsWhenSchema, startTroubleSchema } from "./routine-starts";
-import { secret } from "./secret";
-import { timezoneSchema } from "./time-zone";
+import { previewRefSchema } from "./file-ref.ts";
+import { modelPickSchema, thinkingSchema } from "./models.ts";
+import { routineWaitSchema } from "./repairs.ts";
+import { startsWhenSchema, startTroubleSchema } from "./routine-starts.ts";
+import { secret } from "./secret.ts";
+import { timezoneSchema } from "./time-zone.ts";
 
 /** A day of the week as cron counts it: 0 is Sunday, 6 is Saturday. */
 export const weekdaySchema = z.number().int().min(0).max(6);

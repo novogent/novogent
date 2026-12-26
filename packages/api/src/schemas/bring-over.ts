@@ -1,10 +1,10 @@
 import { z } from "zod";
 
-import { newSkillNameSchema, skillWrittenSchema } from "./abilities";
-import { botIdSchema } from "./bots";
-import { learnedFactTextSchema } from "./memory";
-import { instructionSchema, routineIdSchema, routineNameSchema, whenSchema } from "./routines";
-import { ruleTextSchema } from "./rules";
+import { newSkillNameSchema, skillWrittenSchema } from "./abilities.ts";
+import { botIdSchema } from "./bots.ts";
+import { learnedFactTextSchema } from "./memory.ts";
+import { instructionSchema, routineIdSchema, routineNameSchema, whenSchema } from "./routines.ts";
+import { ruleTextSchema } from "./rules.ts";
 
 // What a person brings from another assistant: its answer to one question, read into lines of four
 // kinds. Nothing is remembered, followed or run before the person ticks it.

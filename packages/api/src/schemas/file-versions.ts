@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
+import { botIdSchema } from "./bots.ts";
 
 /** The most versions kept of one file, and for how many days each. */
 export const VERSIONS_MAX = 10;

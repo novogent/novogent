@@ -1,9 +1,9 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
+import { botIdSchema } from "./bots.ts";
 import { GROUP_ID_PATTERN } from "./group-id.ts";
 import { participantSchema } from "./participant.ts";
-import { TOPIC_ID_PATTERN } from "./topic-id";
+import { TOPIC_ID_PATTERN } from "./topic-id.ts";
 
 /** A conversation with chosen participants: a group's id, or a shared topic's session. */
 export const sharedIdSchema = z.union([

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
-import { ownKey, secret, secretValues } from "./secret";
+import { botIdSchema } from "./bots.ts";
+import { ownKey, secret, secretValues } from "./secret.ts";
 
 // A Bot's messaging channels (Telegram, WhatsApp) and who may message it there, in Novogent's own
 // terms: no Hermes field names, no credentials, no codes.

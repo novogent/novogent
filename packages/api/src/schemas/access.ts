@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
-import { botRightsSchema } from "./company";
-import { permissionsSchema } from "./people";
+import { botIdSchema } from "./bots.ts";
+import { botRightsSchema } from "./company.ts";
+import { permissionsSchema } from "./people.ts";
 
 // A constants-only module: it imports nothing, so clients may load it with the schemas.
 export {

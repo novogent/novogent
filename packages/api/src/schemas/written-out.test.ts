@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { writtenOut } from "./written-out";
+import { writtenOut } from "./written-out.ts";
 
 test("text a person could not see is written out", () => {
   assert.equal(writtenOut("pay\u200b now"), "pay\\u200b now");

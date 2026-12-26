@@ -1,4 +1,4 @@
-import { serviceIdSchema } from "@novogent/api/schemas/accounts";
+import { serviceIdSchema } from "@novogent/api/schemas/service-id";
 import type { Repair } from "@novogent/api/schemas/repairs";
 import { repairStanding } from "@novogent/core";
 import { useRepairTitle, useRunAgain, useWaitingRepair } from "@novogent/core/queries";

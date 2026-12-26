@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
+import { botIdSchema } from "./bots.ts";
 
 /** A Bot's way of sending: a tool's name, or `terminal:` and the kind of sending command. */
 const sendWaySchema = z.string().min(1).max(256);

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { copyKeyOf, heldActionOf, shellWords } from "./held-action";
+import { copyKeyOf, heldActionOf, shellWords } from "./held-action.ts";
 
 const terminal = (command: string) => ({ tool: "terminal", args: { command } });
 

@@ -16,7 +16,7 @@ import {
   storedCall,
   type RequestChat,
   type SignedInContext,
-} from "../bot-calls";
+} from "../request-card";
 import { memoryShareArgs, type ShareAsk, type ShareOutcome } from "../schemas/memory-shares";
 import { dropOwnNote, inCharge, shareable, shareSentence, sharesChanged } from "./sharing";
 import { writesNow } from "./writes";

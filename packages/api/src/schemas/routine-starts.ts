@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
+import { botIdSchema } from "./bots.ts";
 
 // What can start a routine besides a time and a webhook: something new at an app its Bot is
 // connected to. Novogent reads the app every few minutes without a model.

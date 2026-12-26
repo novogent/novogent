@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { conversationSchema } from "./conversation.ts";
-import { audienceRevisionSchema } from "./shared";
+import { audienceRevisionSchema } from "./shared.ts";
 
 /** How many messages one person may have waiting for their time. */
 export const LATER_MAX = 50;

@@ -5,8 +5,8 @@ import {
   MAX_BACKUPS,
   type ModelChoice,
   type Service,
-  serviceIdSchema,
 } from "@novogent/api/schemas/accounts";
+import { serviceIdSchema } from "@novogent/api/schemas/service-id";
 import { planSummary, prettyModel } from "@novogent/core";
 import {
   useAccountsOverview,

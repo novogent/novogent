@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
+import { botIdSchema } from "./bots.ts";
 
 /** People who ask the owners to let a stopped Bot work again; `botId` null for a paused workspace. */
 export const workPleaSchema = z.object({

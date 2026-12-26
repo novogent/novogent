@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
+import { botIdSchema } from "./bots.ts";
 import { GOAL_ID_PATTERN } from "./goal-id.ts";
 
 /** The most steps a kind of work has. */

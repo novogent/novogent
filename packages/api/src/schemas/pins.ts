@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
-import { topicIdSchema } from "./topics";
+import { botIdSchema } from "./bots.ts";
+import { topicIdSchema } from "./topics.ts";
 
 /** A Bot's chat: one of its topics, or the Bot Chat when `topic` is absent or null. */
 export const pinChatSchema = z.object({ botId: botIdSchema, topic: topicIdSchema.nullish() });

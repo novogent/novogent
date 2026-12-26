@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
-import { topicIdSchema } from "./topics";
+import { botIdSchema } from "./bots.ts";
+import { topicIdSchema } from "./topics.ts";
 
 // The lookout: after a Bot's longer work for a person, a side check of the chat (the Bot's own
 // model on its own conversation, with no tools) may note one thing the person would be sorry to

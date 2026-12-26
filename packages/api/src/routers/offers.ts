@@ -6,7 +6,7 @@ import {
   settingsOfferSchema,
 } from "../schemas/settings-offers";
 import { answerOffer, readOffer } from "../settings-offers";
-import { requestChat } from "./secrets";
+import { requestChat } from "./request-chat";
 
 /**
  * The settings a Bot offers with its `offer_settings` tool. Only a person's own device calls these:

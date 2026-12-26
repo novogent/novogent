@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
-import { workPlaceValueSchema } from "./work-place";
+import { botIdSchema } from "./bots.ts";
+import { workPlaceValueSchema } from "./work-place.ts";
 
 // What a person's desktop app and the server say to each other about work on that computer (ADR-031).
 

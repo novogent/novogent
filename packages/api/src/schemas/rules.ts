@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
-import { memberKeySchema } from "./company";
+import { botIdSchema } from "./bots.ts";
+import { memberKeySchema } from "./company.ts";
 
 // Working rules (ADR-030): how people want Bots to work, for everyone, a team, one Bot or one person.
 

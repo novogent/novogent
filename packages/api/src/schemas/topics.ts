@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-import { drawnIconSchema } from "./icons";
-import { audienceSchema } from "./shared";
-import { TOPIC_ID_PATTERN, TOPIC_TITLE_MAX } from "./topic-id";
+import { drawnIconSchema } from "./icons.ts";
+import { audienceSchema } from "./shared.ts";
+import { TOPIC_ID_PATTERN, TOPIC_TITLE_MAX } from "./topic-id.ts";
 
 /** A topic: one of a Bot's conversations besides its Bot Chat, named by the id Hermes stores it under. */
 export const topicIdSchema = z.string().regex(TOPIC_ID_PATTERN);

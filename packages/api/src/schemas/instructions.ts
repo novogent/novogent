@@ -1,4 +1,4 @@
-import type { AnswerStyle } from "./bots";
+import type { AnswerStyle } from "./bots.ts";
 
 // How a Bot's instructions (its SOUL.md) begin, the same wherever a Bot is made: the editor, a
 // template and a company's plan.

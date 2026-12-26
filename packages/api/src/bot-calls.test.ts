@@ -1,7 +1,7 @@
 import { confirmedSubmission, rowsToNewestMessage, turnAuthor, turnPerson } from "./company/turn";
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { afterEach, beforeEach, test } from "node:test";
 
 import { createAuth, type Session } from "@novogent/auth";
@@ -31,9 +31,9 @@ import {
   runAction,
   runActionArgs,
   startScan,
-  type RequestChat,
   type ScanLook,
 } from "./bot-calls";
+import { type RequestChat } from "./request-card";
 import { testGrant, testRouter } from "./access/access.fixtures";
 import { enrollmentFixture } from "./company/enrollment.fixtures";
 import { openShared } from "./company/shared";
@@ -450,12 +450,10 @@ test("a secret an action returns reaches the Bot hidden, and a recovery key is n
 
 test("the API reference covers every mounted action, including those a Bot cannot run", () => {
   const documented: string[] = [];
-  for (const area of ["bots", "company", "installation"]) {
-    const file = new URL(
-      `../../../.agents/skills/novogent/references/api/procedures-${area}.md`,
-      import.meta.url,
-    );
-    for (const row of readFileSync(file, "utf8").split("\n")) {
+  const folder = new URL("../../../.agents/skills/novogent/references/api/", import.meta.url);
+  for (const file of readdirSync(folder)) {
+    if (!file.startsWith("procedures-")) continue;
+    for (const row of readFileSync(new URL(file, folder), "utf8").split("\n")) {
       if (!row.startsWith("| `")) continue;
       const cell = row.split("|")[1] ?? "";
       const [first, ...others] = [...cell.matchAll(/`([\w.]+)`/g)].map(([, name]) => name);

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
-import { cardIdSchema } from "./cards";
+import { botIdSchema } from "./bots.ts";
+import { cardIdSchema } from "./cards.ts";
 
 /** How long the words of a call are kept for the person who asked. */
 export const MEETING_WORDS_DAYS = 30;

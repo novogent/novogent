@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
-import { routineIdSchema, routineNameSchema, scheduleSchema, whenSchema } from "./routines";
-import { timezoneSchema } from "./time-zone";
+import { botIdSchema } from "./bots.ts";
+import { routineIdSchema, routineNameSchema, scheduleSchema, whenSchema } from "./routines.ts";
+import { timezoneSchema } from "./time-zone.ts";
 
 export const routineOfferIdSchema = z.string().regex(/^[\w-]{1,64}$/);
 

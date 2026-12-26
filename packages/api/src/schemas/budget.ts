@@ -1,10 +1,10 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
-import { budgetLimitSchema, memberKeySchema, warnPercentSchema } from "./company";
+import { botIdSchema } from "./bots.ts";
+import { budgetLimitSchema, memberKeySchema, warnPercentSchema } from "./company.ts";
 
-export { budgetLimitSchema, budgetValuesSchema, warnPercentSchema } from "./company";
-export type { BudgetValues } from "./company";
+export { budgetLimitSchema, budgetValuesSchema, warnPercentSchema } from "./company.ts";
+export type { BudgetValues } from "./company.ts";
 
 /**
  * Whose budget: one Bot's (`botId`), a team's (`team`, the organization member whose Bots it
