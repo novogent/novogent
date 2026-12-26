@@ -27,9 +27,9 @@
   <img src="../screenshots/chat-light.webp" alt="负责管理的 Bot Morgan 用表格列出本月目标，并指出今天需要所有者处理的三件事。">
 </picture>
 
-https://github.com/user-attachments/assets/47743971-3c80-4e4d-b98e-2470a6aad261
+https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 
-影片记录了一家拥有十二个 Bot 的示例公司的一个工作日，时长 75 秒，没有声音。图片展示的是同一家公司。对话由真实模型生成，公司的历史记录为示例数据。每张图片会跟随你的浅色或深色主题。
+影片记录了一家拥有十二个 Bot 的示例公司的一个工作日，时长 74 秒，配有英文旁白。图片展示的是同一家公司。对话由真实模型生成，公司的历史记录为示例数据。每张图片会跟随你的浅色或深色主题。
 
 ## 它能做什么
 

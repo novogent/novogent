@@ -27,9 +27,9 @@ Cada Bot tiene una función, un presupuesto y un responsable. Se pasan el trabaj
   <img src="../screenshots/chat-light.webp" alt="Morgan, el Bot de dirección, muestra los objetivos del mes en una tabla y las tres cosas que hay que atender hoy.">
 </picture>
 
-https://github.com/user-attachments/assets/47743971-3c80-4e4d-b98e-2470a6aad261
+https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 
-El video sigue a una agencia de ejemplo con doce Bots durante un día de trabajo, en 75 segundos y sin sonido. Las imágenes muestran la misma agencia. Modelos reales escribieron sus conversaciones y su historial son datos de ejemplo. Cada imagen sigue tu tema claro u oscuro.
+El video sigue a una agencia de ejemplo con doce Bots durante un día de trabajo, en 74 segundos y con narración en inglés. Las imágenes muestran la misma agencia. Modelos reales escribieron sus conversaciones y su historial son datos de ejemplo. Cada imagen sigue tu tema claro u oscuro.
 
 ## Qué puedes hacer con él
 

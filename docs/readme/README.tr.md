@@ -27,9 +27,9 @@ Her Botun bir görevi, bütçesi ve yöneticisi var. İşi birbirlerine devreder
   <img src="../screenshots/chat-light.webp" alt="Genel müdür Bot Morgan, şirket sahibine ayın hedeflerini bir tabloda ve bugün ilgilenmesi gereken üç konuyu yazıyor.">
 </picture>
 
-https://github.com/user-attachments/assets/47743971-3c80-4e4d-b98e-2470a6aad261
+https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 
-Film, on iki Botu olan örnek bir ajansın bir iş gününü 75 saniyede anlatır, sesi yoktur. Görsellerde de aynı ajans var. Konuşmaları gerçek modeller yazdı, ajansın geçmişi ise örnek veri. Görseller açık ya da koyu temanıza uyar.
+Film, on iki Botu olan örnek bir ajansın bir iş gününü 74 saniyede anlatır, anlatımı İngilizcedir. Görsellerde de aynı ajans var. Konuşmaları gerçek modeller yazdı, ajansın geçmişi ise örnek veri. Görseller açık ya da koyu temanıza uyar.
 
 ## Onunla neler yapabilirsiniz
 

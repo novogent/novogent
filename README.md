@@ -25,9 +25,9 @@ Every Bot has a role, a budget and a manager. They hand work to each other, keep
   <img src="docs/screenshots/chat-light.webp" alt="Morgan, the managing director Bot, answers the owner with the month's goals in a table and the three things that need the owner today.">
 </picture>
 
-https://github.com/user-attachments/assets/47743971-3c80-4e4d-b98e-2470a6aad261
+https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 
-The film follows a sample agency with twelve Bots through a working day, in 75 seconds and without sound. The pictures show the same agency. Real models wrote its conversations, and its history is sample data. Each picture follows your light or dark theme.
+The film follows a sample agency with twelve Bots through a working day, in 74 seconds and with English narration. The pictures show the same agency. Real models wrote its conversations, and its history is sample data. Each picture follows your light or dark theme.
 
 ## What you can do with it
 

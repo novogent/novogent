@@ -27,9 +27,9 @@ Chaque Bot a un rôle, un budget et un responsable. Les Bots se confient du trav
   <img src="../screenshots/chat-light.webp" alt="Morgan, le Bot de direction, présente les objectifs du mois dans un tableau et les trois sujets à traiter aujourd’hui.">
 </picture>
 
-https://github.com/user-attachments/assets/47743971-3c80-4e4d-b98e-2470a6aad261
+https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 
-Le film suit une agence d’exemple de douze Bots pendant une journée de travail, en 75 secondes et sans son. Les images montrent la même agence. De vrais modèles ont écrit ses conversations, et son historique est fait de données d’exemple. Chaque image suit votre thème clair ou sombre.
+Le film suit une agence d’exemple de douze Bots pendant une journée de travail, en 74 secondes et avec une narration en anglais. Les images montrent la même agence. De vrais modèles ont écrit ses conversations, et son historique est fait de données d’exemple. Chaque image suit votre thème clair ou sombre.
 
 ## Ce que vous pouvez en faire
 

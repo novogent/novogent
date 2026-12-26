@@ -27,9 +27,9 @@ Jeder Bot hat eine Rolle, ein Budget und eine Leitung. Die Bots geben Arbeit unt
   <img src="../screenshots/chat-light.webp" alt="Morgan, der Bot für die Geschäftsführung, zeigt die Monatsziele in einer Tabelle und nennt drei Dinge, die heute anstehen.">
 </picture>
 
-https://github.com/user-attachments/assets/47743971-3c80-4e4d-b98e-2470a6aad261
+https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 
-Der Film begleitet eine Beispielagentur mit zwölf Bots durch einen Arbeitstag, in 75 Sekunden und ohne Ton. Die Bilder zeigen dieselbe Agentur. Ihre Gespräche haben echte Modelle geschrieben, ihre Vorgeschichte besteht aus Beispieldaten. Jedes Bild folgt deinem hellen oder dunklen Design.
+Der Film begleitet eine Beispielagentur mit zwölf Bots durch einen Arbeitstag, in 74 Sekunden und mit englischem Sprechertext. Die Bilder zeigen dieselbe Agentur. Ihre Gespräche haben echte Modelle geschrieben, ihre Vorgeschichte besteht aus Beispieldaten. Jedes Bild folgt deinem hellen oder dunklen Design.
 
 ## Was du damit tun kannst
 
