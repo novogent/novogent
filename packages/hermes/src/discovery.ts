@@ -53,6 +53,14 @@ export async function profileDirectory(
   return { path, proof: `${stat.dev}:${stat.ino}:${stat.birthtimeNs}` };
 }
 
+/** Hermes's own marker in the folder of a profile its shared gateway does not serve. */
+export const PARKED = "gateway.parked";
+export const isParked = (path: string): Promise<boolean> =>
+  lstat(join(path, PARKED)).then(
+    () => true,
+    () => false,
+  );
+
 const historySchema = z.object({ previous_names: z.array(z.string()).nullish() }).nullish();
 
 /** The names Hermes records a profile had before; its shared gateway leaves them off the roster. */

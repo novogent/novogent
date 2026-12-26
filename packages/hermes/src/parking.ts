@@ -1,11 +1,12 @@
 import { execFile } from "node:child_process";
-import { rm, stat, writeFile } from "node:fs/promises";
+import { rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
 import { z } from "zod";
 
 import { profileHome } from "./budget";
+import { isParked, PARKED } from "./discovery";
 import { unseatMember } from "./groups";
 import type { HermesHub } from "./hub";
 import { hermesProcessEnv } from "./install";
@@ -14,7 +15,6 @@ import { hermesProcessEnv } from "./install";
 // gateway stop` writes. The shared gateway serves no chat, messaging app or routine of a profile that
 // holds it, and keeps everything in the profile's folder.
 
-const PARKED = "gateway.parked";
 const STOP_MS = 60_000;
 /** Hermes's own command waits up to 30 s for the shared gateway to serve the profile again. */
 const START_WAIT_MS = 40_000;
@@ -38,17 +38,11 @@ export async function parkProfile(hub: HermesHub, profile: string): Promise<void
   hub.retire(profile);
 }
 
-const parked = (path: string) =>
-  stat(path).then(
-    () => true,
-    () => false,
-  );
-
 /** Has Hermes serve the profile again. One no gateway answers for now is served at its next start. */
 export async function unparkProfile(hub: HermesHub, profile: string): Promise<void> {
   const { home } = await profileHome(hub, profile);
   const marker = join(home, PARKED);
-  if (await parked(marker)) {
+  if (await isParked(home)) {
     // Refused while no shared gateway runs; the command alone would then start one for this profile.
     const asked = await hub.api
       .request("POST", "/api/gateway/start", {
@@ -60,7 +54,7 @@ export async function unparkProfile(hub: HermesHub, profile: string): Promise<vo
         () => false,
       );
     for (const until = Date.now() + START_WAIT_MS; asked && Date.now() < until;) {
-      if (!(await parked(marker))) break;
+      if (!(await isParked(home))) break;
       await new Promise((resolve) => setTimeout(resolve, 500));
     }
     await rm(marker, { force: true });

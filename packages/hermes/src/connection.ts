@@ -60,7 +60,7 @@ import {
   type GatewayGrant,
   type RawServerRequest,
 } from "./gateway-module";
-import { profileDirectory } from "./discovery";
+import { isParked, profileDirectory } from "./discovery";
 import { hermesProcessEnv, hermesRoot, type HermesInstall } from "./install";
 import { assertProfileName } from "./profile-name";
 import {
@@ -2069,6 +2069,10 @@ export class BotConnection {
   /** Runs `hermes gateway attach --json` for this profile and returns its single-use grant. */
   private async attach(start: boolean, recover: boolean): Promise<GatewayGrant> {
     try {
+      // Hermes waits a minute for a gateway that never serves a parked profile. Refused here, such an
+      // attach takes no place in the queue from the Bots people wait for.
+      if (await isParked(await this.verifyProfile()))
+        throw new AttachUnavailable(`Hermes does not serve the stopped profile ${this.profile}`);
       return await this.options.attaches.run(
         this.profile,
         () => this.runAttach(start, recover),

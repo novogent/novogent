@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
@@ -31,6 +31,21 @@ test("a parked profile keeps its folder and the mark goes when it returns withou
   assert.ok((await files()).includes("gateway.parked"));
   await unparkProfile(hub, "ada");
   assert.ok(!(await files()).includes("gateway.parked"));
+});
+
+test("a parked profile's attach is refused at once, without a Hermes process", async (t) => {
+  const home = await realpath(await mkdtemp(join(tmpdir(), "novogent-parking-")));
+  const hub = new HermesHub({ install: { home, bin: "unused", agentDir: "unused" } });
+  t.after(async () => {
+    await hub.close();
+    await rm(home, { recursive: true, force: true });
+  });
+  await mkdir(join(home, "profiles", "ada"), { recursive: true });
+  await writeFile(join(home, "profiles", "ada", "gateway.parked"), "");
+  const bot = hub.bot("ada");
+  const attach: unknown = Reflect.get(bot, "attach");
+  assert.ok(typeof attach === "function");
+  await assert.rejects(attach.call(bot, true, false), /stopped profile ada/);
 });
 
 test("the main Bot's profile is never parked", async (t) => {
