@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 import { user } from "./auth";
 
@@ -63,6 +63,20 @@ export const personalLook = sqliteTable("personal_look", {
   routineId: text("routine_id").notNull(),
   startedAt: integer("started_at", { mode: "timestamp_ms" }).default(now).notNull(),
 });
+
+/**
+ * Every routine that ever was a person's look. The records of its runs outlive the look and the
+ * account, and their words stay that person's.
+ */
+export const everLook = sqliteTable(
+  "ever_look",
+  {
+    botId: text("bot_id").notNull(),
+    routineId: text("routine_id").notNull(),
+    userId: text("user_id").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.botId, table.routineId] })],
+);
 
 /**
  * What a look or the morning brief saw and did not raise, with the reason. Only the newest ten of a

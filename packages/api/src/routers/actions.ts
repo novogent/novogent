@@ -9,6 +9,7 @@ import { betweenBots } from "../company/between-bots";
 import { BindingError } from "../company/bindings";
 import { companyCard, moveCard } from "../company/company-board";
 import { conversationFor, ownSessions } from "../company/conversations";
+import { othersLooksAmong } from "../company/others-looks";
 import { runMessage } from "../company/chat-dispatch";
 import { whoWorked } from "../company/who-worked";
 import { repeatDesk } from "../company/repeats";
@@ -90,7 +91,12 @@ export const actionsRouter = {
     .input(actionsInputSchema)
     .output(actionsPageSchema)
     .handler(({ context, input }) =>
-      listActions(context.db, input, (sessions) => readableBy(context)(input.botId, sessions)),
+      listActions(
+        context.db,
+        input,
+        (sessions) => readableBy(context)(input.botId, sessions),
+        (rows) => othersLooksAmong(context, rows),
+      ),
     ),
 
   /** What stopped the Bots the caller manages, counted by reason, for a review to remove. */
@@ -101,7 +107,9 @@ export const actionsRouter = {
       const { access } = context;
       if (botId) access.require(botId, "manage");
       const bots = botId ? [botId] : [...access.bots("manage")];
-      return listObstacles(context.db, { bots, days }, readableBy(context));
+      return listObstacles(context.db, { bots, days }, readableBy(context), (rows) =>
+        othersLooksAmong(context, rows),
+      );
     }),
 
   /**

@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 
 import type { Database } from "@novogent/db";
 import { botCard } from "@novogent/db/schema/cards";
-import { leftOut, personalLook } from "@novogent/db/schema/routine-help";
+import { everLook, leftOut, personalLook } from "@novogent/db/schema/routine-help";
 import { and, desc, eq, isNotNull, isNull, notInArray } from "drizzle-orm";
 import type { z } from "zod";
 
@@ -96,12 +96,19 @@ export async function recordLook(
   userId: string,
   look: Omit<Look, "startedAt">,
 ): Promise<boolean> {
-  const kept = await db
-    .insert(personalLook)
-    .values({ userId, ...look })
-    .onConflictDoNothing()
-    .returning({ userId: personalLook.userId });
-  return kept.length > 0;
+  return db.transaction(async (tx) => {
+    const kept = await tx
+      .insert(personalLook)
+      .values({ userId, ...look })
+      .onConflictDoNothing()
+      .returning({ userId: personalLook.userId });
+    if (kept.length === 0) return false;
+    await tx
+      .insert(everLook)
+      .values({ userId, ...look })
+      .onConflictDoNothing();
+    return true;
+  });
 }
 
 type Line = typeof leftOut.$inferSelect;
@@ -205,6 +212,7 @@ export class LookDesk extends CompanyDesk {
     const userId = await lookerOf(this.db, botId, routineId);
     if (userId === null) return;
     await this.db.transaction(async (tx) => {
+      await tx.insert(everLook).values({ botId, routineId, userId }).onConflictDoNothing();
       await tx.delete(personalLook).where(eq(personalLook.userId, userId));
       await tx.delete(leftOut).where(eq(leftOut.forUser, userId));
     });

@@ -1,8 +1,5 @@
-import { personalLook } from "@novogent/db/schema/routine-help";
-import { workUsage } from "@novogent/db/schema/work-usage";
 import type { teammates } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
-import { inArray } from "drizzle-orm";
 
 import type { Access } from "../access/access";
 import { seesCard } from "../access/filters";
@@ -14,6 +11,7 @@ import { CardGone } from "./board";
 import { cardFor, companyCard } from "./company-board";
 import { ownSessions } from "./conversations";
 import { directoryParts, type CompanySource } from "./installations";
+import { othersLooksAmong } from "./others-looks";
 import { cardSessions } from "./work-cost";
 import { refreshWorkUsage } from "./work-usage";
 
@@ -143,32 +141,6 @@ async function talksOfCard(source: Reader, id: string, now: number): Promise<Bet
 }
 
 type Call = Awaited<ReturnType<typeof teammateCalls>>["rows"][number];
-
-/**
- * Whether a run was another person's look, whose words come from their mail. A run the record does
- * not name yet counts as one while its Bot has such a look.
- */
-async function othersLooksAmong(
-  source: Reader,
-  rows: readonly Call[],
-): Promise<(row: Call) => boolean> {
-  const { access, db } = source;
-  const looks = (await db.select().from(personalLook)).filter(
-    ({ userId }) => userId !== access.person?.id,
-  );
-  const sessions = rows.flatMap(({ botId, session, card }) =>
-    session && !card && looks.some((look) => look.botId === botId) ? [session] : [],
-  );
-  if (sessions.length === 0) return () => false;
-  await refreshWorkUsage(source);
-  const runs = await db.select().from(workUsage).where(inArray(workUsage.sessionId, sessions));
-  return ({ botId, session }) => {
-    const run = runs.find((each) => each.botId === botId && each.sessionId === session);
-    return looks.some(
-      (look) => look.botId === botId && (run === undefined || run.workId === look.routineId),
-    );
-  };
-}
 
 /** Which calls the reader may see: a card's by the card, a routine's by its Bot, a chat's own. */
 function placesFor(source: Reader) {

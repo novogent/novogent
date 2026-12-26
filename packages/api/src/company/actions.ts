@@ -159,6 +159,10 @@ export async function markFailedSteps(
 
 const OBSTACLES_MAX = 40;
 
+type ActionRow = typeof botAction.$inferSelect;
+/** Finds the runs of `rows` nobody was at whose words are another person's. */
+type OthersAmong = (rows: readonly ActionRow[]) => Promise<(row: ActionRow) => boolean>;
+
 /**
  * What stopped `bots` lately: each refused call, and each failed one that says why, counted once per
  * reason. A command that only ended with an error code is ordinary work and carries no reason.
@@ -168,6 +172,7 @@ export async function listObstacles(
   db: Database,
   { bots, days }: { bots: readonly string[]; days: number },
   readable: (botId: string, sessions: ReadonlySet<string>) => Promise<ReadonlySet<string>>,
+  othersAmong: OthersAmong,
   now = Date.now(),
 ): Promise<Obstacles> {
   const rows = await db
@@ -187,10 +192,13 @@ export async function listObstacles(
       sessions.set(botId, (sessions.get(botId) ?? new Set()).add(session));
   const open = new Map<string, ReadonlySet<string>>();
   for (const [botId, own] of sessions) open.set(botId, await readable(botId, own));
+  const ofOthers = await othersAmong(rows.filter(({ unattended }) => unattended));
   const found = new Map<string, Obstacles["obstacles"][number]>();
   for (const row of rows) {
     if (row.outcome === "ok") continue;
-    const shown = row.unattended || (row.session && open.get(row.botId)?.has(row.session));
+    const shown = row.unattended
+      ? !ofOthers(row)
+      : row.session && open.get(row.botId)?.has(row.session);
     const action =
       row.tool === "run_novogent_action"
         ? (/^action: ([\w.]+)/.exec(row.summary)?.[1] ?? null)
@@ -259,12 +267,13 @@ function before(cursor: string | undefined) {
 /**
  * A Bot's actions within the retention, newest first, one page at a time. A summary repeats a few
  * words of what a conversation is about, so `readable` picks the sessions it may be shown from; a
- * routine's and a card's are the Bot's own work.
+ * routine's and a card's are the Bot's own work, but for another person's look.
  */
 export async function listActions(
   db: Database,
   input: { botId: string; cursor?: string; limit: number },
   readable: (sessions: ReadonlySet<string>) => Promise<ReadonlySet<string>>,
+  othersAmong: OthersAmong,
   now = Date.now(),
 ): Promise<{ actions: BotAction[]; next: string | null }> {
   const rows = await db
@@ -284,13 +293,15 @@ export async function listActions(
   const open = await readable(
     new Set(page.flatMap(({ session, unattended }) => (session && !unattended ? [session] : []))),
   );
+  const ofOthers = await othersAmong(page.filter(({ unattended }) => unattended));
+  const shown = (row: ActionRow) =>
+    row.unattended ? !ofOthers(row) : row.session !== null && open.has(row.session);
   return {
     actions: page.map((row) => ({
       id: row.id,
       tool: row.tool,
       outcome: row.outcome,
-      summary:
-        row.unattended || (row.session !== null && open.has(row.session)) ? row.summary : null,
+      summary: shown(row) ? row.summary : null,
       durationMs: row.durationMs,
       at: row.at,
     })),

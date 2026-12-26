@@ -6,6 +6,7 @@ import type { Access } from "../access/access";
 import { BOT_ACTION_DAYS, type Repeat } from "../schemas/actions";
 import type { ActionArgs } from "./actions";
 import { CompanyDesk } from "./desk";
+import { othersLooks } from "./others-looks";
 import type { WorkNamer } from "./work-cost";
 
 // A Bot that makes the same call over and over (ADR-024). Hermes refuses the call and tells the Bot
@@ -15,7 +16,7 @@ import type { WorkNamer } from "./work-cost";
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 
-type Rights = Pick<Access, "sees" | "may">;
+type Rights = Pick<Access, "sees" | "may" | "person">;
 type Row = typeof botRepeat.$inferSelect;
 type Action = ActionArgs["actions"][number];
 
@@ -117,7 +118,8 @@ export class RepeatDesk extends CompanyDesk {
 
   /**
    * What the caller may read of them. A routine's and a card's are for whoever may give the Bot
-   * work; a conversation's only for the person it is with, as `readable` picks the sessions.
+   * work, but for another person's look; a conversation's only for the person it is with, as
+   * `readable` picks the sessions.
    */
   async list(
     access: Rights,
@@ -126,10 +128,12 @@ export class RepeatDesk extends CompanyDesk {
     topicOf: (botId: string, session: string) => Promise<string | null>,
   ): Promise<Repeat[]> {
     const found: Repeat[] = [];
+    const looks = await othersLooks(this.db, access);
     for (const row of await this.open(access)) {
       const { botId, turn, tool, summary, tries, refusals, kind, workId, session } = row;
       const shown = { botId, turn, tool, summary, tries, refusals, at: row.at.getTime() };
       if (kind && workId) {
+        if (looks.some((look) => look.botId === botId && look.routineId === workId)) continue;
         const work = await named({ botId, kind, workId });
         if (work.state === "open" && access.may(botId, "assign"))
           found.push({ ...shown, work: { kind, id: work.id, name: work.name }, topic: null });

@@ -48,6 +48,7 @@ function send(body: unknown, token = channel.token) {
 }
 
 const anyone = async (sessions: ReadonlySet<string>) => sessions;
+const noLook = async () => () => false;
 
 const action = (tool: string, at: number, outcome = "ok") => ({
   tool,
@@ -74,7 +75,7 @@ test("a Bot's tool calls from the plugin read back newest first, a page at a tim
   assert.equal(sent.status, 200);
   await send({ profile: "ada", args: { actions: [action("todo", now)] } });
 
-  const first = await listActions(store.db, { botId: boraId, limit: 2 }, anyone);
+  const first = await listActions(store.db, { botId: boraId, limit: 2 }, anyone, noLook);
   assert.deepEqual(
     first.actions.map((each) => [each.tool, each.outcome]),
     [
@@ -87,6 +88,7 @@ test("a Bot's tool calls from the plugin read back newest first, a page at a tim
     store.db,
     { botId: boraId, limit: 2, cursor: first.next },
     anyone,
+    noLook,
   );
   assert.deepEqual(
     second.actions.map((each) => each.tool),
@@ -131,7 +133,7 @@ test("what stopped a Bot is counted by its reason, and a private conversation's 
   ];
   assert.equal((await send({ profile: "bora", args: { actions } })).status, 200);
   const bots = { bots: [boraId], days: 7 };
-  const { obstacles, more } = await listObstacles(store.db, bots, async () => new Set());
+  const { obstacles, more } = await listObstacles(store.db, bots, async () => new Set(), noLook);
   assert.equal(more, 0);
   assert.deepEqual(
     obstacles.map((each) => [each.action, each.reason, each.times]),
@@ -149,7 +151,10 @@ test("a batch without the channel's token, or with a call the plugin cannot make
   const unnamed = { ...action("terminal", Date.now()), tool: "" };
   assert.equal((await send({ profile: "bora", args: { actions: [unnamed] } })).status, 422);
   assert.equal((await send({ ...batch, profile: "../bora" })).status, 422);
-  assert.deepEqual((await listActions(store.db, { botId: boraId, limit: 10 }, anyone)).actions, []);
+  assert.deepEqual(
+    (await listActions(store.db, { botId: boraId, limit: 10 }, anyone, noLook)).actions,
+    [],
+  );
 });
 
 test("a conversation's summaries stay with whoever may open it; a routine's are the Bot's own work", async () => {
@@ -160,7 +165,12 @@ test("a conversation's summaries stay with whoever may open it; a routine's are 
     action("todo", now),
   ];
   assert.equal((await send({ profile: "bora", args: { actions } })).status, 200);
-  const page = await listActions(store.db, { botId: boraId, limit: 10 }, async () => new Set());
+  const page = await listActions(
+    store.db,
+    { botId: boraId, limit: 10 },
+    async () => new Set(),
+    noLook,
+  );
   assert.deepEqual(
     page.actions.map((each) => [each.tool, each.summary]),
     [
@@ -168,5 +178,16 @@ test("a conversation's summaries stay with whoever may open it; a routine's are 
       ["read_file", "read_file summary"],
       ["web_search", null],
     ],
+  );
+  const looked = await listActions(
+    store.db,
+    { botId: boraId, limit: 10 },
+    async () => new Set(),
+    async () => (row) => row.session === "routine-run",
+  );
+  assert.deepEqual(
+    looked.actions.map((each) => each.summary),
+    [null, null, null],
+    "another person's look keeps its words",
   );
 });

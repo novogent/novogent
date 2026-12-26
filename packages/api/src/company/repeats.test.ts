@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 
+import { user } from "@novogent/db/schema/auth";
+import { personalLook } from "@novogent/db/schema/routine-help";
 import { createTestDatabase } from "@novogent/db/testing";
 
 import { actionArgs } from "./actions";
@@ -33,12 +35,12 @@ async function setup(t: TestContext) {
   const desk = new RepeatDesk(store.db, () => now);
   const read = (own: readonly string[], rights: readonly string[] = ["assign", "message"]) =>
     desk.list(
-      { sees: () => true, may: (_bot, right) => rights.includes(right) },
+      { person: null, sees: () => true, may: (_bot, right) => rights.includes(right) },
       async ({ workId }) => ({ id: workId, name: "Price check", review: null, state: "open" }),
       async (_bot, sessions) => new Set([...sessions].filter((id) => own.includes(id))),
       async () => null,
     );
-  return { desk, read, later: (ms: number) => (now += ms) };
+  return { db: store.db, desk, read, later: (ms: number) => (now += ms) };
 }
 
 test("a chat shows the first refusal once and brings a person in only when it happens again", async (t) => {
@@ -54,7 +56,7 @@ test("a chat shows the first refusal once and brings a person in only when it ha
 });
 
 test("a routine's repeat is one item for whoever gives the Bot work, and not again within the hour", async (t) => {
-  const { desk, read, later } = await setup(t);
+  const { db, desk, read, later } = await setup(t);
   const run = { kind: "routine", id: "r1" } as const;
   await desk.note(BOT, refused("t1", run));
   await desk.note(BOT, refused("t1", run));
@@ -66,4 +68,7 @@ test("a routine's repeat is one item for whoever gives the Bot work, and not aga
     [["t1", "Price check"]],
   );
   assert.deepEqual(await read([], []), []);
+  await db.insert(user).values({ id: "ece", name: "Ece", email: "ece@example.test" });
+  await db.insert(personalLook).values({ userId: "ece", botId: BOT, routineId: "r1" });
+  assert.deepEqual(await read([]), [], "another person's look is theirs alone");
 });
