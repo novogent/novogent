@@ -61,6 +61,13 @@ test("a choice the device made while the account's first answer was on its way s
   );
 });
 
+test("an account with no choice yet takes one made here, and not the device's own setting", () => {
+  assert.equal(settleChoice<Theme>(null, "system", null, "system"), null);
+  const agreed = { account: null, device: "system" } as const;
+  assert.equal(settleChoice<Theme>(null, "system", agreed, "system"), null);
+  assert.equal(settleChoice<Theme>(null, "dark", agreed, "system"), "save");
+});
+
 test("appearance saves go one at a time, so the account ends at the last choice", async () => {
   const sent: AppearancePatch[] = [];
   const answers: (() => void)[] = [];

@@ -62,10 +62,11 @@ export const rootFontPercent = (size: TextSize): string => `${Math.round(TEXT_SC
  * account's on the device, `save` puts the device's in the account. The side that moved since they
  * last `agreed` wins, the account when both moved. Before they first agree the account wins unless
  * the device moved since the visit began (`visit`): a choice made in this browser, in this tab or
- * another, while the account's answer was on its way is newer than that answer.
+ * another, while the account's answer was on its way is newer than that answer. An account that holds
+ * nothing yet takes a choice made here and gives none.
  */
 export function settleChoice<T extends string>(
-  account: T,
+  account: T | null,
   device: T,
   agreed: { account: T | null; device: T } | null,
   visit: T,
@@ -74,5 +75,6 @@ export function settleChoice<T extends string>(
   const deviceMoved = agreed
     ? agreed.account === account && agreed.device !== device
     : device !== visit;
-  return deviceMoved ? "save" : "apply";
+  if (deviceMoved) return "save";
+  return account === null ? null : "apply";
 }

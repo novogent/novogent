@@ -17,12 +17,12 @@ export function useSynced<T extends string>(
     if (!loaded) return;
     const before = agreed.current;
     agreed.current = { account, device };
-    if (account === null) {
-      if (latest.current.adopt?.() ?? true) latest.current.save(device);
+    if (account === null && (latest.current.adopt?.() ?? true)) {
+      latest.current.save(device);
       return;
     }
     const settled = settleChoice(account, device, before, visit.current);
     if (settled === "save") latest.current.save(device);
-    if (settled === "apply") latest.current.apply(account);
+    if (settled === "apply" && account !== null) latest.current.apply(account);
   }, [loaded, account, device]);
 }
