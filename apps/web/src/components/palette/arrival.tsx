@@ -55,8 +55,10 @@ function showSetting([own, ...standIns]: readonly [string, ...string[]]): () => 
 
   const show = (id: string): boolean => {
     const mark = document.getElementById(id);
-    // Under an open dialog nothing takes focus, and the closing one gives it back first.
-    if (!mark || document.querySelector("dialog[open]")) return false;
+    // Nothing takes focus while its page keeps it hidden (`Settled`) or under an open dialog, and
+    // the closing dialog gives the focus back first.
+    if (!mark?.checkVisibility({ visibilityProperty: true })) return false;
+    if (document.querySelector("dialog[open]")) return false;
     lit = rowOf(mark);
     lit.scrollIntoView({ block: "center" });
     lit.setAttribute("data-arrived", "");

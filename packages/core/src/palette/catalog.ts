@@ -127,6 +127,8 @@ export interface PaletteCatalogInput {
 
 /** Ranks the Bot on screen above every other Bot's matching command. */
 const HERE = 12;
+/** Ranks Stop above the Bot's screens, whose titles start with its name and so score up to 30 more. */
+const STOP = 32;
 
 /** Every page and command, for this person on this device. */
 export function paletteCatalog(input: PaletteCatalogInput): PaletteCommand[] {
@@ -257,7 +259,7 @@ export function paletteCatalog(input: PaletteCatalogInput): PaletteCommand[] {
       section: "commands",
       target: { kind: "stop", botId: bot.id },
       botName: bot.name,
-      ...(suggested === undefined ? { boost: 4 } : { suggested, boost: HERE + 4 }),
+      ...(suggested === undefined ? { boost: STOP } : { suggested, boost: HERE + STOP }),
     };
   }
 }

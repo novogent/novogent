@@ -177,6 +177,19 @@ test("a query shows each section's matches in the palette's order, and found pas
   assert.deepEqual(topics?.items[0]?.marks, [[0, 4]]);
 });
 
+test("a busy Bot's name offers its Stop ahead of its many screens", () => {
+  const titled = paletteCatalog(input({ superadmin: true })).map((item) =>
+    entry(
+      item.id,
+      item.section,
+      item.id.startsWith("stop:") ? `Stop ${item.botName}` : `${item.botName}’s page`,
+      item.boost === undefined ? {} : { boost: item.boost },
+    ),
+  );
+  const [commands] = paletteResults(prepareRankable(titled), "ada", []);
+  assert.equal(commands?.items[0]?.entry.id, "stop:ada");
+});
+
 test("the highlight stays on its entry while the list changes, and arrows wrap", () => {
   assert.equal(paletteKeep(["a", "b", "c"], "b"), "b");
   assert.equal(paletteKeep(["a", "c"], "b"), "a");
