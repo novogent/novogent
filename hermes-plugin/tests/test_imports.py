@@ -19,16 +19,19 @@ HERMES_PROVIDES = {
     "gateway",
     "hermes_cli",
     "hermes_constants",
+    "hermes_time",
     "hermes_yaml",
     "persistence",
     "persistence_assembly",
     "plugins",
+    "providers",
     "psutil",
     "pydantic",
     "speech",
     "terminal_backends",
     "tools",
     "tui_gateway",
+    "websockets",
 }
 
 

@@ -23,6 +23,18 @@ PROVIDERS = {
 }
 
 
+TOOLS = [
+    {
+        "type": "function",
+        "function": {
+            "name": "terminal",
+            "description": "Runs a command.",
+            "parameters": {"type": "object", "properties": {}},
+        },
+    }
+]
+
+
 def steps(count, output="done"):
     """A turn's tool calls, each with a long result."""
     rows = []
@@ -58,7 +70,8 @@ def request(api_mode, rows):
             for row in rows
         ),
     ]
-    return get_transport(api_mode).build_kwargs(PROVIDERS[api_mode], sent, None)
+    # Hermes writes the tool history as plain text in a request that declares no tool.
+    return get_transport(api_mode).build_kwargs(PROVIDERS[api_mode], sent, TOOLS)
 
 
 class NotesTest(unittest.TestCase):

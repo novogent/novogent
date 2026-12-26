@@ -141,7 +141,7 @@ class MemoryModelTest(unittest.TestCase):
             completions = Completions()
             client = SimpleNamespace(chat=SimpleNamespace(completions=completions), base_url="https://x")
             with self.resolving(client):
-                load_routes().complete(
+                load_routes()._load("memory_model").complete(
                     "nous", "m", {"messages": [{"role": "user", "content": "hi"}]}, data_use=data_use)
             return completions.calls[0].get("extra_body", {}).get("provider")
 
