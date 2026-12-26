@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { differenceParts } from "./lessons.ts";
+import { differenceParts } from "./lesson-difference.ts";
 
 const same = (text: string) => ({ is: "same" as const, text });
 

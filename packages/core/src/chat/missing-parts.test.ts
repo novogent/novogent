@@ -3,8 +3,9 @@ import { test } from "node:test";
 
 import type { HistoryItem } from "@novogent/api/schemas/chat";
 
-import { chatReducer, initialChatState, timeline } from "../index.ts";
+import { chatReducer, initialChatState } from "../chat.ts";
 import { missingGroups } from "./missing-parts.ts";
+import { timeline } from "./timeline.ts";
 
 const down = { kind: "connection", name: "gmail", why: "failed" } as const;
 const memory = { kind: "memory", name: null, why: "failed" } as const;

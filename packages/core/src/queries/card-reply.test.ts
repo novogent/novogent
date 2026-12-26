@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { cardReplyMessage, sourceLine, sourceList } from "./card-reply.ts";
+import { cardReplyMessage, sourceLine, sourceList } from "./card-reply-text.ts";
 
 test("sources in one line link where they have an address, and a name alone stays plain text", () => {
   assert.equal(

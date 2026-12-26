@@ -1069,7 +1069,7 @@ test("a wait that ended shows as an event before the reply it began", () => {
     { kind: "message", id: "1", rowId: 1, role: "user", text: "", at: 1000, via: "wait", wait },
     reply("2", 1001),
   ]);
-  const [first, second] = timeline(state);
+  const [first, second] = timeline(state).filter(({ kind }) => kind !== "time");
   assert.ok(first?.kind === "wake");
   assert.deepEqual([first.origin, first.wait, second?.kind], ["wait", wait, "turn"]);
 });
