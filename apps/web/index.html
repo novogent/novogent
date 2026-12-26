@@ -4,6 +4,47 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Novogent</title>
+    <script>
+      // The browser drops every load under way when the device changes network, and an app whose
+      // first code was dropped would stay a blank page: it is loaded again, waiting longer each time.
+      (function () {
+        var key = "novogent-start-again";
+        var waiting = false;
+        var blank = function () {
+          var app = document.getElementById("app");
+          return !app || app.childElementCount === 0;
+        };
+        var again = function () {
+          if (waiting || !blank()) return;
+          var tries = 0;
+          try {
+            var last = JSON.parse(sessionStorage.getItem(key) || "null");
+            if (last && Date.now() - last.at < 60000) tries = last.tries;
+            if (tries > 5) return;
+            sessionStorage.setItem(key, JSON.stringify({ tries: tries + 1, at: Date.now() }));
+          } catch (error) {
+            // Without a count the page could load without end.
+            return;
+          }
+          waiting = true;
+          setTimeout(
+            function () {
+              waiting = false;
+              if (blank()) location.reload();
+            },
+            1000 * Math.pow(2, tries),
+          );
+        };
+        addEventListener(
+          "error",
+          function (event) {
+            // The window's own error is the code failing to load what it starts with, as its words.
+            if (event.target === window || event.target instanceof HTMLScriptElement) again();
+          },
+          true,
+        );
+      })();
+    </script>
   </head>
 
   <body>
