@@ -99,6 +99,8 @@ export async function pageMicrophone(page: Page) {
       for (const track of mic.stream.getAudioTracks()) {
         const stop = track.stop.bind(track);
         track.stop = () => {
+          // As with a real microphone, stopping it a second time does nothing.
+          if (track.readyState === "ended") return;
           stop();
           void context.close();
         };

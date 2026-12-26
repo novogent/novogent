@@ -398,11 +398,19 @@ test("what a person saves in their chat stays theirs until they share a sentence
   const call = async (view: Page, tool: string, args: Record<string, unknown>, answer: RegExp) => {
     await view.goto(`/bots/${botId}`);
     await expect(view.locator("#composer")).toBeVisible({ timeout: 60_000 });
+    const asked = `Do it ${randomBytes(4).toString("hex")}`;
     await view
       .locator("#composer")
-      .fill(`Do it [[scenario: call ${tool}|${JSON.stringify(args)}]]`);
+      .fill(`${asked} [[scenario: call ${tool}|${JSON.stringify(args)}]]`);
     await view.locator("#composer").press("Enter");
-    const said = view.getByRole("log").getByText(answer).last();
+    // Only an answer below this message is its answer; an earlier search reads the same.
+    const said = view
+      .getByRole("log")
+      .locator('[data-role="user"]')
+      .filter({ hasText: asked })
+      .locator("xpath=following::article")
+      .getByText(answer)
+      .last();
     await expect(said).toBeVisible({ timeout: 120_000 });
     // The reply is written word by word; its JSON reads only once all of it is there.
     let whole = "";

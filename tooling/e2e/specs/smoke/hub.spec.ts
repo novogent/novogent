@@ -204,12 +204,11 @@ test("what waits is answered in place in a phone's Hub, and a card a Bot blocked
     [],
   );
 
-  // The Bot escalates, then blocks the card on the person; then it asks, which waits in its chat.
+  // The Bot escalates, then blocks the card on the person.
   await send(stack, cookies, `[[scenario: escalate ${title}|30]]`);
   const decision = await pendingTitled(stack, cookies, title);
   await send(stack, cookies, `[[scenario: block ${card}|${need}]]`);
   await expect.poll(() => cardNow(card).status, { timeout: 120_000 }).toBe("blocked");
-  await send(stack, cookies, "[[scenario: question]]");
 
   // From 900 px the blocked card waits on For you beside the rest, and is answered there by
   // keyboard: a comment in the person's name, then ready.
@@ -306,6 +305,9 @@ test("what waits is answered in place in a phone's Hub, and a card a Bot blocked
   await expect(kept).toBeVisible({ timeout: 60_000 });
   await kept.locator('[data-action="let-go"]').click();
   await expect(kept).toHaveCount(0);
+
+  // Now the Bot asks in its chat; a message sent to it after this would close the question.
+  await send(stack, cookies, "[[scenario: question]]");
 
   // On a phone the Hub answers the rest in place.
   const wide = page.viewportSize();

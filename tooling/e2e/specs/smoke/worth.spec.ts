@@ -71,31 +71,35 @@ test("a person marks a routine as needed and sees the time its opened results sa
   await capture("routine-worth", open);
 
   let slowed = true;
-  await page.route(/\/rpc\/routines\/(?:list|all)(?:\?|$)/, async (route) => {
-    const response = await route.fetch();
-    const body = (await response.json()) as { json: { routines: { id: string }[] } };
-    if (slowed)
-      body.json.routines = body.json.routines.map((routine) =>
-        routine.id === made.id
-          ? {
-              ...routine,
-              nextRunAt: null,
-              waits: {
-                cause: "unread",
-                name: "",
-                since: Date.UTC(2026, 11, 3, 9),
-                until: Date.now() + 86_400_000,
-                dueAt: Date.now() + 86_400_000,
-                skip: true,
-                times: null,
-                reason: null,
-              },
-            }
-          : routine,
-      );
-    await route.fulfill({ response, json: body });
-  });
+  const answerSlowed = (each: typeof page) =>
+    each.route(/\/rpc\/routines\/(?:list|all)(?:\?|$)/, async (route) => {
+      const response = await route.fetch();
+      const body = (await response.json()) as { json: { routines: { id: string }[] } };
+      if (slowed)
+        body.json.routines = body.json.routines.map((routine) =>
+          routine.id === made.id
+            ? {
+                ...routine,
+                nextRunAt: null,
+                waits: {
+                  cause: "unread",
+                  name: "",
+                  since: Date.UTC(2026, 11, 3, 9),
+                  until: Date.now() + 86_400_000,
+                  dueAt: Date.now() + 86_400_000,
+                  skip: true,
+                  times: null,
+                  reason: null,
+                },
+              }
+            : routine,
+        );
+      await route.fulfill({ response, json: body });
+    });
+  await answerSlowed(page);
   const slow = async (each: typeof page) => {
+    // A capture opens a page of its own, which needs the same answer.
+    if (each !== page) await answerSlowed(each);
     await each.goto(`/bots/${fixtures.bora}/routines/${made.id}`);
     await expect(each.locator('div[data-waits="unread"]')).toBeVisible({ timeout: 60_000 });
   };

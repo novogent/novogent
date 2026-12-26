@@ -229,20 +229,13 @@ test("words selected in a reply are quoted with a comment, and sent above the me
   await box.fill("What does this mean?");
   const card = page.getByRole("log").locator("[data-reply-card]").last();
   await expect(card).toBeVisible({ timeout: 60_000 });
-  const words = await card.evaluate((element) => {
-    element.scrollIntoView({ block: "center" });
-    const text = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-    let node = text.nextNode();
-    while (node && (node.textContent ?? "").trim().length < 8) node = text.nextNode();
-    if (!node) throw new Error("no words to select");
-    const range = document.createRange();
-    const from = (node.textContent ?? "").search(/\S/);
-    range.setStart(node, from);
-    range.setEnd(node, from + 8);
-    document.getSelection()?.removeAllRanges();
-    document.getSelection()?.addRange(range);
-    return range.toString().trim();
-  });
+  await expect(log(page)).not.toHaveAttribute("aria-busy", "true", { timeout: 60_000 });
+  // With the pointer, as a person does: it takes the focus out of the message box, which otherwise
+  // takes the selection back whenever it draws itself again.
+  const line = card.locator("p").first();
+  await line.scrollIntoViewIfNeeded();
+  const words = await dragSelect(page, line);
+  expect(words, "the drag selects words of the reply").not.toBe("");
   const quote = page.locator('[data-action="quote-selection"]');
   await quote.click();
   await expect(quote, "the offer goes with the selection").toHaveCount(0);
@@ -286,8 +279,8 @@ test("pasted Markdown and pasted formatting show as formatted words in the messa
       },
       { plain, html },
     );
-  await box.fill("");
   await expect(page.locator("[data-rich-field] #composer")).toBeVisible({ timeout: 30_000 });
+  await box.fill("");
   await box.focus();
   await paste("## Plan\n\n- **Ship** it", "");
   await expectWritten(box, "Plan\n\n•Ship it");

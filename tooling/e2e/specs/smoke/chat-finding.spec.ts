@@ -131,13 +131,26 @@ test("a topic marked as unread stays marked after a reload and until it is opene
   const mark = page.locator(`[data-topic-unread="${topic}"]`);
   await open();
   await page.locator(`[data-topic-menu="${topic}"]:visible`).last().click({ timeout: 60_000 });
+  // The page writes a mark behind what it shows, so leaving it waits until the server has the mark.
+  const written = (call: string) =>
+    page.waitForResponse(
+      (response) =>
+        response.url().includes(`/rpc/seen/${call}`) &&
+        response.ok() &&
+        (response.request().postData() ?? "").includes(topic),
+      { timeout: 60_000 },
+    );
+  const marked = written("unread");
   await page.locator('[data-action="mark-unread"]').click();
   await expect(mark.first()).toBeAttached({ timeout: 60_000 });
+  await marked;
 
   await open();
   await expect(mark.first()).toBeAttached({ timeout: 60_000 });
+  const read = written("read");
   await page.goto(`/bots/${botId}?topic=${topic}`);
   await expect(page.locator("#composer")).toBeVisible({ timeout: 60_000 });
+  await read;
   await open();
   await expect(page.locator(`[data-topic-menu="${topic}"]`).first()).toBeAttached();
   await expect(mark).toHaveCount(0);

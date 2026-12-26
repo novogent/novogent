@@ -21,7 +21,8 @@ const SEARCH = /\/rpc\/roster\/search/;
 const ROUTINES = /\/rpc\/routines\/all/;
 
 const dialog = (page: Page) => page.locator("dialog[data-palette-layer][open]");
-const field = (page: Page) => dialog(page).getByRole("combobox");
+// The palette's own field: the filters under it are comboboxes too.
+const field = (page: Page) => dialog(page).locator('input[role="combobox"][enterkeyhint="go"]');
 const option = (page: Page, id: string) => dialog(page).locator(`[data-palette-option="${id}"]`);
 const group = (page: Page, index: number) => dialog(page).getByRole("group").nth(index);
 const composer = (page: Page) => page.locator("#composer");

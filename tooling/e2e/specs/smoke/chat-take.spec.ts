@@ -68,8 +68,11 @@ test("a range goes to another Bot, a reply becomes a task that leads back", asyn
 
 test("Escape ends the choosing and leaves the chat as it was", async ({ page }) => {
   await page.goto(`/bots/${botId}`);
-  const reply = page.locator("article[data-entry]").last();
-  await reply.locator("[data-message-menu]").click({ timeout: 60_000 });
+  const words = `Check the lights ${tag}`;
+  await page.locator("#composer").fill(words, { timeout: 60_000 });
+  await page.keyboard.press("Enter");
+  const reply = page.locator("article[data-entry]", { hasText: words }).last();
+  await reply.locator("[data-message-menu]").click({ timeout: 120_000 });
   await page.locator('[data-action="take-select"]').click();
   await expect(page.locator("[data-take-bar]")).toBeVisible();
   await page.keyboard.press("Escape");

@@ -93,11 +93,14 @@ test("a routine set up in the window's chat runs on time, and its result arrives
   test.setTimeout(360_000);
   const cookies = (await owner.session()).cookies;
   const name = `Desktop routine ${Date.now().toString(36)}`;
-  const removeMine = async () => {
+  const mineOf = async () => {
     const list = (await rpc(stack, "routines/all", undefined, cookies, 60_000)) as {
       routines: { id: string; name: string; botId: string }[];
     };
-    for (const { botId, id } of list.routines.filter((each) => each.name === name))
+    return list.routines.filter((each) => each.name === name);
+  };
+  const removeMine = async () => {
+    for (const { botId, id } of await mineOf())
       await rpc(stack, "routines/remove", { botId, routineId: id }, cookies);
   };
   try {
@@ -111,12 +114,23 @@ test("a routine set up in the window's chat runs on time, and its result arrives
     await expect(page).toHaveURL(`${stack.web}/bots/${fixtures.bora}`);
     const composer = page.locator("#composer");
     await expect(composer).toHaveAccessibleName(/bora/i, { timeout: 60_000 });
-    await composer.fill(`Every minute, please [[scenario: routine-soon ${name}]]`);
+    await composer.fill(`Every quarter of an hour, please [[scenario: routine-soon ${name}]]`);
     await composer.press("Enter");
     const log = page.getByRole("log");
     await expect(
       log.locator("article").filter({ hasText: `I set up the routine ${name}` }),
     ).toBeVisible({ timeout: 90_000 });
+    // A Bot sets no more than four runs an hour; the person may choose every minute.
+    const mine = (await mineOf()).at(0);
+    if (!mine) throw new Error("The Bot set no routine up");
+    const often = { kind: "every", minutes: 1 };
+    await rpc(
+      stack,
+      "routines/update",
+      { botId: mine.botId, routineId: mine.id, when: often },
+      cookies,
+      60_000,
+    );
     // Hermes's scheduler checks every minute; the result is written into the chat with no turn.
     await expect(
       log

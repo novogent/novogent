@@ -262,16 +262,8 @@ test("a company starts with sends going out, each recorded; the owner holds them
   received.length = 0;
 
   await openPolicy(page);
-  await expect(holdSwitch(page)).toHaveAttribute("aria-checked", "false");
-  await holdSwitch(page).focus();
-  await page.keyboard.press("Space");
-  await expect(holdSwitch(page)).toHaveAttribute("aria-checked", "true");
-  await page.locator('button[type="submit"][form="policy"]').click();
-  await expect(page.locator('[data-policy-status="saved"]')).toBeVisible({ timeout: 30_000 });
-  expect((await policyNow(stack, cookies)).policy).toEqual({ ...initial, holdSends: true });
-  expect(holdFile()).toEqual({ hold: true });
-
-  // The check of what a send names is a switch of its own, off until an owner wants it.
+  // The check of what a send names is a switch of its own, off until an owner wants it. A save
+  // leaves the open part of the policy where it is, so the next switch is pressed right after.
   const saveCheck = async (on: boolean) => {
     await checkSwitch(page).click();
     await expect(checkSwitch(page)).toHaveAttribute("aria-checked", String(on));
@@ -282,6 +274,16 @@ test("a company starts with sends going out, each recorded; the owner holds them
   expect(checkFile()).toEqual({ check: false });
   await saveCheck(true);
   await saveCheck(false);
+
+  // Held last: only the policy's latest change can be undone in the change log below.
+  await expect(holdSwitch(page)).toHaveAttribute("aria-checked", "false");
+  await holdSwitch(page).focus();
+  await page.keyboard.press("Space");
+  await expect(holdSwitch(page)).toHaveAttribute("aria-checked", "true");
+  await page.locator('button[type="submit"][form="policy"]').click();
+  await expect(page.locator('[data-policy-status="saved"]')).toBeVisible({ timeout: 30_000 });
+  expect((await policyNow(stack, cookies)).policy).toEqual({ ...initial, holdSends: true });
+  expect(holdFile()).toEqual({ hold: true });
   unreached(
     info,
     "chat-step-looks-again",

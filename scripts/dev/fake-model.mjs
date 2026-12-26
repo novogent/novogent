@@ -33,8 +33,8 @@
 //   deliver    hands over the files named after the scenario ("[[scenario: deliver /abs/a.png
 //              /abs/b.csv]]"): a picture as a MEDIA line, any other file as a bare path
 //   routine    sets up a routine named after the scenario for Monday mornings, then replies
-//   routine-soon  sets up a routine named after the scenario that runs every minute, whose
-//              results the Bot reviews in its chat
+//   routine-soon  sets up a routine named after the scenario that runs every 15 minutes, the
+//              shortest a Bot may set, whose results the Bot reviews in its chat
 //   set-up     as a Bot made by chat, becomes the Bot after the scenario ("[[scenario: set-up
 //              Scout|Watches the news|quill]]": name, title, a word its instructions hold) with
 //              set_up_bot, sets up a routine "<name> digest", then says it is ready
@@ -1062,10 +1062,10 @@ function scenario(
       const name = arg ?? "Minute summary";
       return [
         newRoutine(system, name, `Write a one-line summary for ${name}.`, {
-          when: { kind: "every", minutes: 1 },
+          when: { kind: "every", minutes: 15 },
           result: "review",
         }),
-        { text: `I set up the routine ${name}; it runs every minute.` },
+        { text: `I set up the routine ${name}; it runs every 15 minutes.` },
       ];
     }
     default:

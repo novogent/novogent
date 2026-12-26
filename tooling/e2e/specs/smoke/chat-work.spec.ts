@@ -88,7 +88,8 @@ test("steps fold into one past-tense line that opens the list of steps, and the 
   // This message's reply, not an earlier run's with the same words: while the history is held the
   // message stays pending, and its reply is drawn after it under one key from start to end.
   const mine = log(page)
-    .locator('[data-role="user"][data-pending] ~ div > article')
+    .locator('[data-role="user"][data-pending]')
+    .locator("xpath=following::article")
     .filter({ hasText: "Here is what I found." });
   await expect(mine).toHaveCount(1, { timeout: 60_000 });
   const reply = log(page).locator(`article[data-entry="${await mine.getAttribute("data-entry")}"]`);
@@ -319,7 +320,7 @@ test("a helper that fails says so beside the ones that came back", async ({ page
   // Hermes tells of the failure at once and of all three when the last one is back.
   const lines = log(page)
     .locator('[data-role="user"]', { hasText: tag })
-    .locator('xpath=following-sibling::*//button[@aria-expanded][.//*[@data-wake="helpers"]]');
+    .locator('xpath=following::button[@aria-expanded][.//*[@data-wake="helpers"]]');
   await expect(lines).toHaveCount(2, { timeout: 90_000 });
   const back = lines.last();
   await expect(log(page).locator('article[aria-busy="true"]')).toHaveCount(0, { timeout: 60_000 });
@@ -341,7 +342,7 @@ test("thinking streams before the reply and folds into one line", async ({ page 
   // Its own reply, not an earlier run's with the same words: the turn drawn right after its message.
   const reply = log(page)
     .locator('[data-role="user"]', { hasText: tag })
-    .locator("xpath=following-sibling::div[1]/article");
+    .locator("xpath=following::article[1]");
   await expect(reply).toContainText("after a moment of thought", { timeout: 60_000 });
   await expect(reply.locator("button[aria-expanded]").first()).toBeVisible();
 });

@@ -38,7 +38,7 @@ appId: com.novogent.bot
     timeout: 60000
 - takeScreenshot: duty-goal
 
-# Set for every minute, it runs by itself and its page says when.
+# Set by a Bot and shortened to every minute by the person, it runs by itself and its page says when.
 - runScript:
     file: elsewhere.js
     env:
@@ -50,7 +50,13 @@ appId: com.novogent.bot
     env:
       DO: say
       BOT: ada
-      TEXT: "Every minute [[scenario: routine-soon Phone minute]]"
+      TEXT: "Every quarter of an hour [[scenario: routine-soon Phone minute]]"
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: often
+      BOT: ada
+      TEXT: Phone minute
 - openLink: novogent://routines
 - tapOn:
     text: "Open|Aç"

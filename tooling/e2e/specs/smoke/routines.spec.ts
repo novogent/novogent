@@ -52,7 +52,8 @@ async function cleanUp(stack: StackUrls, cookies: StateCookie[]): Promise<void> 
     routines: Made[];
   };
   for (const routine of list.routines) {
-    if (routine.name.startsWith("Smoke")) {
+    // One made with a scenario alone is named after it, with the word inside.
+    if (routine.name.includes("Smoke")) {
       await rpc(stack, "routines/remove", { botId: fixtures.bora, routineId: routine.id }, cookies);
     }
   }
@@ -197,8 +198,8 @@ test("a new routine is tried first: its message is shown and not sent, and it tu
   try {
     await openGallery(page);
     await sheet(page).locator('[data-preset="own"]').click();
-    // The fake model writes to ada with Hermes's own tool.
-    await sheet(page).locator("textarea").first().fill(`[[scenario: message ada|${words}]]`);
+    // The fake model writes to ada with Novogent's tool; Hermes's own exists only in a Bot Chat.
+    await sheet(page).locator("textarea").first().fill(`[[scenario: ask ada|${words}]]`);
     await sheet(page).locator("[data-routine-try]").click();
     await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.bora}/routines/[^/]+$`), {
       timeout: 60_000,
@@ -994,7 +995,7 @@ test("a routine set up in chat runs at its time, and its result shows in the Bot
     await settleChat(page, fixtures.bora);
     // The Bot sets it up with Novogent's own action and reviews each result in its chat.
     const composer = page.locator("#composer");
-    await composer.fill(`Every minute, please [[scenario: routine-soon ${name}]]`);
+    await composer.fill(`Every quarter of an hour, please [[scenario: routine-soon ${name}]]`);
     await composer.press("Enter");
     await expect(
       log.locator("article").filter({ hasText: `I set up the routine ${name}` }),
@@ -1038,6 +1039,14 @@ test("a routine set up in chat runs at its time, and its result shows in the Bot
       });
     }
 
+    // A Bot sets no more than four runs an hour; the person may choose every minute.
+    await rpc(
+      stack,
+      "routines/update",
+      { botId: made.botId, routineId: made.id, when: { kind: "every", minutes: 1 } },
+      cookies,
+      60_000,
+    );
     // Hermes's scheduler checks every minute; the first run comes within two.
     await expect
       .poll(async () => (await find())?.lastRun?.outcome ?? null, {

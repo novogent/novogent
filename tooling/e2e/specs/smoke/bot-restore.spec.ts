@@ -42,7 +42,7 @@ test("a deleted Bot comes back with its chat and a paused routine", async ({
 
   await rpc(stack, "botAdmin/delete", { botId }, cookies, 300_000);
   await page.goto("/bots");
-  await expect(page.locator("main h1").first()).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator("[data-bot-card]").first()).toBeVisible({ timeout: 60_000 });
   await expect(page.locator(`a[href="/bots/${botId}"]`)).toHaveCount(0);
 
   const row = page.locator('[id^="deleted-"]').filter({ hasText: name });

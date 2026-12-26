@@ -12,6 +12,7 @@
 // `goal` makes the goal TEXT, `card` a task on nobody and `settled` archives it;
 // `count` says how many decisions and cards wait for a person; `say` writes TEXT to BOT;
 // `rest` deletes BOT's routines named TEXT, which an earlier run may have left behind;
+// `often` waits for BOT's routine TEXT and runs it every minute, which only a person may choose;
 // `handOver` has BOT give bora the task TEXT for the goal, `scan` has it bring a code to scan; `room` opens a conversation of ada
 // and bora with nobody else; `place` puts a file at PATH that holds TEXT, or media's file FROM, and
 // `found` says where the working folder has files named TEXT; `person` reads the owner's own settings;
@@ -136,6 +137,15 @@ const acts = {
     const botId = bot(BOT);
     for (const { id, name } of call("routines/list", { botId }).routines)
       if (name === TEXT) call("routines/remove", { botId, routineId: id });
+  },
+  often() {
+    const botId = bot(BOT);
+    const until = Date.now() + 60000;
+    let found;
+    while (!found && Date.now() < until)
+      found = call("routines/list", { botId }).routines.find((each) => each.name === TEXT);
+    if (!found) throw new Error("The routine never came");
+    call("routines/update", { botId, routineId: found.id, when: { kind: "every", minutes: 1 } });
   },
   handOver() {
     say(`Hand it over [[scenario: hand-off ${bot("bora")}|${TEXT}|${output.goal}]]`);

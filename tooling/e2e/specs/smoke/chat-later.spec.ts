@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 
 import { createBot, rpc } from "../../src/account.ts";
+import { expectWritten } from "../../src/chat.ts";
 import { expect, test } from "../../src/test.ts";
 
 // A message a person writes now and has sent later: it waits over the message box, changes there,
@@ -46,7 +47,7 @@ test("a message set for later waits with its file, changes, and is sent as it st
 
   const waiting = page.locator('[data-later] [data-state="waiting"]');
   await expect(waiting).toContainText(words, { timeout: 60_000 });
-  await expect(box).toHaveText("");
+  await expectWritten(box, "");
   await expect(page.locator('[data-role="user"]', { hasText: words })).toHaveCount(0);
 
   const menu = waiting.locator('[data-action="later-menu"]');
@@ -77,7 +78,7 @@ test("a command is not kept for later and stays in the box", async ({ page }) =>
   await box.fill("/goal ship it", { timeout: 60_000 });
   await page.locator("#chat-send-menu").click();
   await page.locator('[data-send-later="tomorrow"]').click();
-  await expect(box).toHaveText("/goal ship it");
+  await expectWritten(box, "/goal ship it");
   await expect(page.locator("[data-later]")).toHaveCount(0);
   await box.fill("");
 });

@@ -88,7 +88,10 @@ const keep = async (file) => {
 };
 at("pick").onchange = () => keep(at("pick").files[0]);
 at("photo").onclick = () => novogent.capture("photo").then(keep);
-at("voice").onclick = () => novogent.capture("audio").then(keep);
+at("voice").onclick = () => {
+  document.body.dataset.heard = "voice";
+  novogent.capture("audio").then(keep, (error) => { at("kept").textContent = error.code; });
+};
 novogent.ready.then(() => novogent.capture("photo")).catch((error) => { document.body.dataset.unpressed = error.code; });
 novogent.ready.then(() => novogent.send("Not asked for")).then(() => "sent", (error) => error.code).then((outcome) => console.info("on load: " + outcome));
 at("shape").onclick = () => answer("shaped", novogent.ask("Sort this", { schema: { type: "object" } }));
@@ -195,15 +198,22 @@ test("an app of one page opens beside the chat, follows its records, asks a mode
   await expect(camera).toHaveCount(0);
   await expect(frame.locator("#kept")).toHaveText("image/jpeg 2", { timeout: 30_000 });
   await expect.poll(drawn).toBeGreaterThan(100);
-  await frame.locator("#voice").click();
+  // A press the frame heard opens the recorder; the browser may drop one just after a dialog closed.
+  await expect(async () => {
+    await frame.locator("#voice").click({ timeout: 5_000 });
+    await expect(frame.locator("body")).toHaveAttribute("data-heard", "voice", { timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
   const voice = page.locator('[data-app-capture="audio"]');
+  await expect(voice, "a press inside the app opens the recorder").toBeVisible();
+  await expect(frame.locator("#kept"), "it was not refused").toHaveText("image/jpeg 2");
   await voice.locator('[data-action="capture-start"]').click();
   await voice.locator('[data-action="capture-stop"]').click({ timeout: 30_000 });
   await voice.locator('[data-action="capture-use"]').click({ timeout: 30_000 });
   await expect(frame.locator("#kept")).toHaveText(/^audio\/\w+ 3$/, { timeout: 30_000 });
   await frame.locator("#photo").click();
   await expect(camera).toBeVisible();
-  await page.keyboard.press("Escape");
+  // Into the dialog itself: the frame keeps the browser's focus for a moment after the press.
+  await page.locator("dialog[open]").press("Escape");
   await expect(frame.locator("#kept")).toHaveText("nothing");
 
   // A new version waits while words typed in the page are not saved, then takes over.

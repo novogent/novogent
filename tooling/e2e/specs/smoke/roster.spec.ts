@@ -287,7 +287,9 @@ test("offline, the roster keeps the Bots it knew and says the device is offline"
   await capture("home-offline", async (page) => {
     await openHome(page);
     // The page alone goes offline, as the device's network dropping tells it; the capture's other
-    // pages share the browser context and still need the stack.
+    // pages share the browser context and still need the stack. The app asks the server itself
+    // before it says it is offline, so that question gets no answer either.
+    await page.route(/\/api\/health/, (route) => route.abort());
     await page.evaluate(() => {
       Object.defineProperty(navigator, "onLine", { configurable: true, get: () => false });
       window.dispatchEvent(new Event("offline"));

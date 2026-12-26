@@ -6,7 +6,7 @@ import { expect, test, useDevelopmentBots } from "../../src/test.ts";
 const fixtures = useDevelopmentBots();
 
 // A Bot that makes the same call over and over. The fake model's `again` scenario searches for the
-// same file; Hermes refuses the sixth search. One refusal is one quiet line in the chat; a routine
+// same file; Hermes refuses the fourth search and every one after it. One refusal is one quiet line in the chat; a routine
 // that does the same is one item in For you, which a person can close.
 
 test.describe.configure({ mode: "serial", timeout: 300_000 });
@@ -30,7 +30,7 @@ test("a chat shows once that the Bot changes its approach, also after a reload",
   await expect(composer).toBeVisible({ timeout: 60_000 });
   const lines = page.getByRole("log").locator('[data-event="repeat"]');
   const before = await lines.count();
-  await composer.fill(`${tag} [[scenario: again 6]]`);
+  await composer.fill(`${tag} [[scenario: again 4]]`);
   await composer.press("Enter");
   await expect(lines).toHaveCount(before + 1, { timeout: 120_000 });
   await expect(page.getByRole("log").locator('article[aria-busy="true"]')).toHaveCount(0, {

@@ -485,11 +485,12 @@ test("letting the Bot work again or raising its budget lifts the stop, and its w
     .poll(
       async () => {
         const runs = await rpc(stack, "routines/runs", { botId: testBotId, routineId }, cookies);
-        return Array.isArray(runs) ? runs.length : 0;
+        return Array.isArray(runs) && runs.some((run) => isRecord(run) && run.endedAt !== null);
       },
       { timeout: 180_000, message: "the routine runs once the Bot works again" },
     )
-    .toBeGreaterThan(0);
+    .toBe(true);
+  // Hermes interrupts a job removed as its turn ends, and that can refuse a later turn's first tool.
   await rpc(stack, "routines/remove", { botId: testBotId, routineId }, cookies);
   routines.pop();
 

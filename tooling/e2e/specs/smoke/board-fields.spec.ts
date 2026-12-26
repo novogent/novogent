@@ -59,8 +59,11 @@ test("a task says when it is done and who checks it, and its page changes both",
   await points.fill(`- Every total is there ${tag}\n- The file opens`);
   const way = (value: string) => `label:has(> input[type="radio"][value="${value}"])`;
   await sheet.locator(way("plan")).click();
+  // The closed list of the Bots stays mounted, so the option is looked up in the list this one opens.
   await checker.click();
-  const bot = page.locator('[role="option"][data-value^="b~"]').first();
+  await expect(checker).toHaveAttribute("aria-expanded", "true");
+  const list = (await checker.getAttribute("aria-controls")) ?? "";
+  const bot = page.locator(`[id="${list}"] [role="option"][data-value^="b~"]`).first();
   const id = (await bot.getAttribute("data-value")) ?? "";
   await bot.click();
   await sheet.locator('button[type="submit"]').click();

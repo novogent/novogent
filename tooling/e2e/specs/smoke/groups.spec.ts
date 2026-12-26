@@ -67,7 +67,7 @@ async function send(page: Page, text: string): Promise<void> {
   await composer(page).press("Enter");
   // A mention shows as the Bot's face and name, without the "@".
   await expect(log(page).locator('[data-role="user"]').last()).toContainText(
-    text.replace(/^@/, "").slice(0, 12),
+    text.replace(/(^|\s)@/g, "$1").slice(0, 12),
   );
 }
 
@@ -226,23 +226,26 @@ test("the group's notes are written, reach the next member's request and go back
     await each.goto(`/groups/${groupId}?view=notes`);
     await expect(each.locator('[data-action="edit-notes"]')).toBeVisible({ timeout: 60_000 });
   };
+  // A word only the notes hold: Hermes also reads every AGENTS.md above its workspace, whose lines
+  // would answer an ordinary one.
+  const event = `launch-${tag}`;
   await openNotes(page);
   await capture("group-notes-empty", openNotes);
   await page.locator('[data-action="edit-notes"]').click();
-  await page.locator("#group-notes-editor").fill("## Decided\n\n- The launch is on Friday");
+  await page.locator("#group-notes-editor").fill(`## Decided\n\n- The ${event} is on Friday`);
   await page.locator('[data-action="save-notes"]').click();
   const notes = page.locator("[data-group-notes]");
-  await expect(notes).toContainText("The launch is on Friday");
+  await expect(notes).toContainText(`The ${event} is on Friday`);
   await capture("group-notes", openNotes);
   await page.locator('[data-action="edit-notes"]').click();
-  await page.locator("#group-notes-editor").fill("## Decided\n\n- The launch is on Monday");
+  await page.locator("#group-notes-editor").fill(`## Decided\n\n- The ${event} is on Monday`);
   await page.locator('[data-action="save-notes"]').click();
   await expect(notes).toContainText("Monday");
   await page.locator('[data-action="undo-notes"]').click();
   await expect(notes).toContainText("Friday");
   await openGroup(page);
-  await send(page, "@Ada when is it? [[scenario: recall launch]]");
-  await expect(log(page).getByText("The launch is on Friday").last()).toBeVisible({
+  await send(page, `@ada when is it? [[scenario: recall ${event}]]`);
+  await expect(log(page).getByText(`The ${event} is on Friday`).last()).toBeVisible({
     timeout: 60_000,
   });
 });

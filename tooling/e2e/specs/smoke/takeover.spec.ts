@@ -254,11 +254,21 @@ test("a Bot's login step reaches the person, who takes the computer over, does i
         },
       )
       .toContain(`Back on my computer after \\"${SIGN_IN}\\". Carrying on from there.`);
+    // Only a browser on the server itself keeps its sign-ins; one in a sandbox has no list.
     const signIns = await rpc(stack, "computer/signIns", { botId: testBotId }, cookies);
-    expect(signIns, "the site the person signed in to is on the Bot's list").toMatchObject({
-      kept: true,
-      sites: [{ site: "notes.example.com", how: "person", waiting: false }],
-    });
+    if (held.placement === "gateway")
+      expect(signIns, "the site the person signed in to is on the Bot's list").toMatchObject({
+        kept: true,
+        sites: [{ site: "notes.example.com", how: "person", waiting: false }],
+      });
+    else {
+      expect(signIns).toEqual({ kept: false, sites: [] });
+      unreached(
+        info,
+        "takeover-sign-in-listed",
+        "this host runs the test Bot's computer in a sandbox, whose browser keeps no sign-ins; test_sign_ins.py holds the list",
+      );
+    }
     const settled = await rpc(stack, "company/decision", { id }, cookies);
     expect(settled).toMatchObject({
       kind: "takeover",

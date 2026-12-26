@@ -43,7 +43,7 @@ test("the owner limits the use of a Bot as a multiple of its ordinary day and re
   const open = async (each: typeof page) => {
     await each.goto("/company/budget");
     await each.locator(`[id="budget-bot-${fixtures.bora}"] [data-action="edit-budget"]`).click();
-    await each.locator('form[data-budget-editor] input[value="use"]').check({ force: true });
+    await each.locator('[data-budget-choice] input[value="use"]').check({ force: true });
     await expect(each.locator("form[data-use-limit]")).toBeVisible({ timeout: 60_000 });
   };
   await open(page);
