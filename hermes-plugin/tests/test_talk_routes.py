@@ -59,8 +59,8 @@ class TalkRoutesTest(unittest.TestCase):
                     call("c2", "terminal", command="ls"),
                 ),
             },
-            {"role": "tool", "content": json.dumps({"ok": True, "reply": "Yes."}), "tool_call_id": "c1",
-             "tool_name": "ask_teammate"},
+            {"role": "tool", "content": json.dumps({"ok": True, "result": {"teammate": "bora", "reply": "Yes."}}),
+             "tool_call_id": "c1", "tool_name": "ask_teammate"},
             {"role": "tool", "content": "a.txt", "tool_call_id": "c2", "tool_name": "terminal"},
             {
                 "role": "assistant",

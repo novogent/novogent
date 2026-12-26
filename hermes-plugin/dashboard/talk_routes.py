@@ -84,7 +84,8 @@ def _ended(tool: str, args: dict, result, later) -> dict:
         return {"state": "open"}
     answer = _object(result.content)
     if tool == "ask_teammate":
-        if reply := _text(answer.get("reply")):
+        given = answer.get("result")
+        if reply := _text(given.get("reply") if isinstance(given, dict) else None):
             return {"state": "answered", "reply": reply}
         if answer.get("ok") is True:
             return {"state": "elsewhere"}

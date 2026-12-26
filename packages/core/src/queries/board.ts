@@ -54,8 +54,8 @@ export function useNamedBots(machines: ReadonlyMap<string, { botName: string }>)
 }
 
 /**
- * Reads the board, every open card and what the blocked cards wait for again whenever the server
- * says a card changed.
+ * Reads the board, every open card with what its Bots asked each other, and what the blocked cards
+ * wait for again whenever the server says a card changed.
  */
 export function useBoardLive(): void {
   const { client, orpc } = useApi();
@@ -65,6 +65,7 @@ export function useBoardLive(): void {
     void queryClient.invalidateQueries({ queryKey: orpc.hub.board.key() });
     void queryClient.invalidateQueries({ queryKey: orpc.workPlans.key() });
     void queryClient.invalidateQueries({ queryKey: orpc.cardChoices.key() });
+    void queryClient.invalidateQueries({ queryKey: orpc.actions.betweenBots.key() });
   }, [orpc, queryClient]);
   useBoardTicks({ client, onChange });
 }

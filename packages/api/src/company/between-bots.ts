@@ -130,7 +130,8 @@ async function talksOfCard(source: Reader, id: string, now: number): Promise<Bet
   const card = await cardFor(source, id).catch((error: unknown) => {
     throw error instanceof CardGone ? new ORPCError("NOT_FOUND") : error;
   });
-  await refreshWorkUsage(source, card.botId ?? undefined);
+  // A run can start and end within the usual age of a reading, and nothing asks again after its end.
+  await refreshWorkUsage(source, card.botId ?? undefined, { fresh: 1000 });
   const places = [...(await cardSessions(source, id))].flatMap(([botId, sessions]) =>
     access.sees(botId)
       ? sessions
