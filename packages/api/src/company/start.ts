@@ -304,7 +304,8 @@ export function startCompany(
           await lookAtTrash().catch((error: unknown) => {
             options.log(`company: what was deleted was not looked at (${String(error)})`);
           });
-          await lookAtTopics().catch((error: unknown) => {
+          // It wakes one Bot after another, so nothing below waits for it.
+          void lookAtTopics().catch((error: unknown) => {
             options.log(`company: quiet topics were not looked at (${String(error)})`);
           });
           await waiting.look().catch((error: unknown) => {
