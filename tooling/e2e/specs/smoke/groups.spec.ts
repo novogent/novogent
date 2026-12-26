@@ -437,7 +437,10 @@ test("a routine posts its result into the group, and only the Bot it mentions an
     await expect(page.locator('[data-routine-group="in"]')).toContainText(RENAMED, {
       timeout: 60_000,
     });
+    // Loading another page would take the request back before Hermes has it.
+    const started = page.waitForResponse("**/rpc/routines/runNow");
     await page.locator('[data-action="run"]').click();
+    expect((await started).ok()).toBe(true);
 
     await openGroup(page);
     const card = log(page).locator("article", { hasText: `Smoke numbers ${tag}` });

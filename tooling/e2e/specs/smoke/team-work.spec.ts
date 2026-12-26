@@ -112,7 +112,8 @@ test("a paused team stops its Bots alone until the owner lets it work again", as
   await openLead(page);
   await page.locator('[data-action="pause-team"]').click();
   await expect(page.locator('[data-action="resume-team"]')).toBeVisible({ timeout: 60_000 });
-  expect(await stops(stack, cookies)).toEqual(["teamPause", "teamPause", null]);
+  // The button changes as it is pressed, before the server has stopped the Bots.
+  await expect.poll(() => stops(stack, cookies)).toEqual(["teamPause", "teamPause", null]);
   await capture("team-paused", openLead);
 
   // A routine of a Bot outside the team still runs.
@@ -144,5 +145,5 @@ test("a paused team stops its Bots alone until the owner lets it work again", as
 
   await page.locator('[data-action="resume-team"]').click();
   await expect(page.locator('[data-action="pause-team"]')).toBeVisible({ timeout: 60_000 });
-  expect(await stops(stack, cookies)).toEqual([null, null, null]);
+  await expect.poll(() => stops(stack, cookies)).toEqual([null, null, null]);
 });

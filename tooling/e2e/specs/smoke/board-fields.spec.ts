@@ -215,8 +215,10 @@ test("a task is made with its priority, date, waits and files, and its page chan
   });
 
   // The page changes what the form set.
-  // `check` looks for the new state in the same moment, before the page shows what it saves.
-  await priority(page, "low").click({ force: true });
+  // The words are what a finger meets; the radio itself is a hidden pixel something may cover.
+  await page
+    .locator("#card-plan label", { has: page.locator('input[type="radio"][value="low"]') })
+    .click();
   await expect(priority(page, "low")).toBeChecked();
   await page.locator('#card-links-waitsOn [data-action="remove-wait"]').click();
   await expect(page.locator(`#card-links-waitsOn li[data-link="${first}"]`)).toHaveCount(0);
