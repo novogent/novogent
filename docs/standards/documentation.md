@@ -21,7 +21,7 @@ This document owns the maintenance contract for ordinary Novogent documentation.
 1. Give the file a stable, descriptive kebab-case `.md` name and one H1. Use `README.md` for a directory's index.
 2. State what the document explains or catalogs. Use one principal mode: product explanations, technical references, or a maintenance procedure.
 3. Link the semantic owner beside a factual claim. For symbols, use the defining file or declared export. For a live request path, link its composition and handler.
-4. Use current terminology from the glossary. Write English, except documents the maintainer writes in another language, which keep their language. Describe the present system without migration stories or a second history of completed tasks.
+4. Use current terminology from the glossary. Write English, except documents the maintainer writes in another language, which keep their language, and the translations of the root README in `docs/readme/`. A change to `README.md` updates every translation in the same change, and `tooling/scripts/tests/readme.test.mjs` refuses one whose parts differ. Describe the present system without migration stories or a second history of completed tasks.
 5. Link related explanations and procedures at the point where the reader needs them. Keep the main catalog and directory index sufficient to reach every maintained document.
 
 Ordinary pages use headings and prose without mandatory YAML metadata. ADR records, skills and work records retain their own required metadata. A date-only update does not establish renewed source review.

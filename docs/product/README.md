@@ -52,4 +52,4 @@ The [glossary](../glossary.md) gives the adopted English terms and links their i
 
 ## Status
 
-The [feature status](../../README.md#feature-status) table in the repository README marks each capability and platform as done, in progress or planned, with what is not verified yet. The [workspace reference](../reference/workspace.md) lists what exists in the repository today.
+[Features](features.md) describes what the product does, area by area. The [feature status](feature-status.md) table marks each capability and platform as done, in progress or planned, with what is not verified yet. The [workspace reference](../reference/workspace.md) lists what exists in the repository today.

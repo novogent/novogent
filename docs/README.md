@@ -10,6 +10,7 @@ This catalog is the shared entry point for people and agents. [AGENTS.md](../AGE
 | [System map](../.agents/skills/novogent/references/architecture/system-map.md) | System structure, with a link to each area's own architecture reference.     |
 | [Architecture decisions](../.agents/README.md#architecture-decisions)          | Decision catalog, with the area that owns each record.                       |
 | [Standards](standards/README.md)                                               | Documentation maintenance and links to engineering rule owners.              |
+| [readme/](readme/)                                                             | Translations of the repository [README](../README.md).                       |
 | [Reference](reference/README.md)                                               | Workspace, commands, configuration, the development Hermes and verification. |
 | [work/](work/README.md)                                                        | Plan/task contracts, lifecycle, commands and recovery.                       |
 | [glossary.md](glossary.md)                                                     | Shared terminology.                                                          |
