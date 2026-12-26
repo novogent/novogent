@@ -161,8 +161,32 @@ export function isCompanyLook(value: unknown): value is CompanyLook {
 }
 
 /** How a company's page names a company: the name its own page reported, else its host. */
-export function companyLabel(company: Company, name: string | null | undefined): string {
+function companyLabel(company: Company, name: string | null | undefined): string {
   return name ?? hostOf(company.server);
+}
+
+/**
+ * How the switcher names each company. A page picks its name and hears the others', so the host
+ * stands beside every name that two of them share.
+ */
+export function companyLabels(
+  companies: readonly Company[],
+  nameOf: (company: Company) => string | null | undefined,
+): string[] {
+  const labels = companies.map((company) => companyLabel(company, nameOf(company)));
+  const read = labels.map((label) =>
+    label
+      .normalize("NFKC")
+      .replace(/[\p{Default_Ignorable_Code_Point}\p{Cc}]/gu, "")
+      .replace(/\s+/gu, " ")
+      .trim()
+      .toLowerCase(),
+  );
+  return companies.map((company, index) =>
+    read.indexOf(read[index] ?? "") === read.lastIndexOf(read[index] ?? "")
+      ? (labels[index] ?? "")
+      : shellLabel(company, nameOf(company), true),
+  );
 }
 
 // Characters that hide or reorder what stands beside them.

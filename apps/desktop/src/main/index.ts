@@ -92,7 +92,7 @@ import {
 } from "./attention.ts";
 import { CaptureGrants, capturesOf } from "./capture.ts";
 import {
-  companyLabel,
+  companyLabels,
   followLocal,
   insideFolder,
   frontCompany,
@@ -2208,6 +2208,8 @@ function listen(): void {
     const host =
       own !== null ? hostOf(own) : slot.setup.mode === "add" && front ? labelOf(front) : null;
     const local = localInstall();
+    const others = companies().filter(({ id }) => id !== slot.id);
+    const names = companyLabels(others, ({ id }) => looks.get(id)?.name);
     return {
       language: strings.language,
       mode: slot.setup.mode,
@@ -2220,18 +2222,16 @@ function listen(): void {
       localHere:
         local !== null &&
         (companyOf(slot.id)?.local === true || (own !== null && own === localAddress(local))),
-      workspaces: companies()
-        .filter(({ id }) => id !== slot.id)
-        .map((company) => {
-          const look = looks.get(company.id);
-          return {
-            id: company.id,
-            name: companyLabel(company, look?.name),
-            hue: look?.hue ?? null,
-            colour: look?.colour ?? null,
-            logo: look?.logo ?? null,
-          };
-        }),
+      workspaces: others.map((company, index) => {
+        const look = looks.get(company.id);
+        return {
+          id: company.id,
+          name: names[index] ?? "",
+          hue: look?.hue ?? null,
+          colour: look?.colour ?? null,
+          logo: look?.logo ?? null,
+        };
+      }),
       strings: strings.setupStrings(),
     };
   });
@@ -2543,11 +2543,13 @@ function showAttention(): void {
  * page's switcher; a page each company shows on its own server only.
  */
 function tellCompanies(to?: Slot): void {
-  const list = companies().map((company) => {
+  const all = companies();
+  const labels = companyLabels(all, ({ id }) => looks.get(id)?.name);
+  const list = all.map((company, index) => {
     const look = looks.get(company.id);
     return {
       id: company.id,
-      label: companyLabel(company, look?.name),
+      label: labels[index] ?? "",
       hue: look?.hue ?? null,
       colour: look?.colour ?? null,
       logo: look?.logo ?? null,
