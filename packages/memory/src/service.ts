@@ -588,20 +588,29 @@ export class MemoryService {
       throw new MemoryRefusal("A person's memory is theirs alone; no Bot reads or writes it.");
   }
 
+  /** What a Bot's name for a memory means where it is, and whether the Bot reads that memory. */
+  private async target(profile: string, session: CallSession, name: string) {
+    this.refuseGuest(session);
+    const place = await this.placeIn(profile, session);
+    const ref = this.named(profile, session, place, name);
+    const key = ref && memoryKey(ref);
+    const reads = this.readable(profile, session, place).some(
+      (each) => memoryKey(each.ref) === key,
+    );
+    return { place, ref, reads };
+  }
+
   /**
    * The memory a Bot named to write in: own, team, group, company or the key of one of its teams;
    * the memory Bot writes any memory. Refuses one the Bot may not write, naming those it may.
    */
   async writeTarget(profile: string, session: CallSession, name: string): Promise<MemoryRef> {
-    this.refuseGuest(session);
-    const place = await this.placeIn(profile, session);
-    const ref = this.named(profile, session, place, name);
-    const mine = this.readable(profile, session, place).map((each) => memoryKey(each.ref));
+    const { place, ref, reads } = await this.target(profile, session, name);
     if (ref && this.keeps(profile, session)) {
       this.refusePersonal(ref);
       return ref;
     }
-    if (ref && mine.includes(memoryKey(ref))) {
+    if (ref && reads) {
       this.refuseSpreading(session, ref);
       return ref;
     }
@@ -627,12 +636,8 @@ export class MemoryService {
    * is the person's own act.
    */
   async shareTarget(profile: string, session: CallSession, name: string): Promise<SharedRef> {
-    this.refuseGuest(session);
-    const place = await this.placeIn(profile, session);
-    const ref = this.named(profile, session, place, name);
-    const mine = this.readable(profile, session, place).map((each) => memoryKey(each.ref));
-    if (ref && (ref.kind === "company" || ref.kind === "team") && mine.includes(memoryKey(ref)))
-      return ref;
+    const { place, ref, reads } = await this.target(profile, session, name);
+    if (ref && (ref.kind === "company" || ref.kind === "team") && reads) return ref;
     const teams = place.teams.map((team) => memoryKey({ kind: "team", lead: team.lead }));
     throw new MemoryRefusal(
       `A sentence is shared with company or with a team of yours. Yours: ${["company", ...teams].join(", ")}.`,

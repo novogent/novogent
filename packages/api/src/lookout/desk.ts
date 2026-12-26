@@ -9,6 +9,7 @@ import { LOOKOUT_STATES, lookoutNote } from "@novogent/db/schema/lookout";
 
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 
+import { chatKey, readerKey, TurnDesk } from "../live/turn-desk";
 import type { ChatEvent } from "../schemas/chat";
 import type { LookoutAnswer, LookoutDepth, LookoutNote, LookoutTag } from "../schemas/lookout";
 import { askBeside } from "./ask";
@@ -42,7 +43,6 @@ const SHOWING: State[] = ["open", "explained"];
 const UNUSED = new Set<State>(["ignored", "replaced", "dismissed"]);
 
 const newId = () => randomBytes(12).toString("base64url");
-const chatKey = (botId: string, topic: string | null) => (topic ? `${botId}/${topic}` : botId);
 const topicIs = (topic: string | null) =>
   topic === null ? isNull(lookoutNote.topic) : eq(lookoutNote.topic, topic);
 
@@ -55,11 +55,6 @@ export interface LookoutSources {
   /** Asks a chat's own agent a side question; null when it gave no answer. */
   ask(botId: string, topic: string | null, text: string): Promise<string | null>;
   now?: () => number;
-}
-
-/** The parts of a chat's live view the lookout reads. */
-export interface LookoutLive {
-  observe(observer: (event: ChatEvent) => void): () => void;
 }
 
 interface Turn {
@@ -81,25 +76,17 @@ const toNote = (row: Row): LookoutNote => ({
   at: row.at.getTime(),
 });
 
-export class LookoutDesk {
-  private readonly followed = new Set<string>();
+export class LookoutDesk extends TurnDesk<LookoutNote | null> {
   /** Chats with a check running now. */
   private readonly checking = new Set<string>();
   private readonly checkedAt = new Map<string, number>();
-  private readonly listeners = new Map<string, Set<(note: LookoutNote | null) => void>>();
 
-  constructor(private readonly sources: LookoutSources) {}
+  constructor(private readonly sources: LookoutSources) {
+    super();
+  }
 
   private now(): number {
     return this.sources.now?.() ?? Date.now();
-  }
-
-  /** Follows a chat's turns for the server's lifetime; a chat followed already is left as it is. */
-  follow(botId: string, topic: string | null, live: LookoutLive): void {
-    const key = chatKey(botId, topic);
-    if (this.followed.has(key)) return;
-    this.followed.add(key);
-    live.observe(this.observeTurn(botId, topic));
   }
 
   observeTurn(botId: string, topic: string | null) {
@@ -123,22 +110,11 @@ export class LookoutDesk {
     userId: string,
     listener: (note: LookoutNote | null) => void,
   ): () => void {
-    const key = `${chatKey(botId, topic)}\n${userId}`;
-    let set = this.listeners.get(key);
-    if (!set) {
-      set = new Set();
-      this.listeners.set(key, set);
-    }
-    set.add(listener);
-    return () => {
-      set.delete(listener);
-      if (set.size === 0) this.listeners.delete(key);
-    };
+    return this.listen(readerKey(botId, topic, userId), listener);
   }
 
   private publish(botId: string, topic: string | null, userId: string, note: LookoutNote | null) {
-    for (const listener of this.listeners.get(`${chatKey(botId, topic)}\n${userId}`) ?? [])
-      listener(note);
+    this.tell(readerKey(botId, topic, userId), note);
   }
 
   /** The note that shows the person beside a chat now, if any. */

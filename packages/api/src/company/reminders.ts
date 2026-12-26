@@ -12,11 +12,10 @@ import { conversationPlace } from "../schemas/conversation";
 import { REMINDERS_MAX, type Reminder, type setReminderSchema } from "../schemas/reminders";
 import { requirePutOffTime } from "./put-off";
 import { takesPart } from "./shared";
+import { TimedDesk } from "./timed-desk";
 
 /** How long a done reminder can still be brought back. */
 const DONE_KEPT_MS = 7 * 86_400_000;
-/** The longest one timer waits; a later moment is timed again from there. */
-const MAX_TIMER_MS = 6 * 3_600_000;
 
 type Row = typeof reminder.$inferSelect;
 
@@ -52,34 +51,7 @@ export async function stillOpen(db: Database, access: Access, chat: string): Pro
  * The messages people asked to be reminded of. Each is one person's own: at its time it stands under
  * their For you and a note reaches their devices, and no Bot starts or hears of it.
  */
-export class ReminderDesk {
-  private readonly listeners = new Set<(userId: string) => void>();
-  private timer: ReturnType<typeof setTimeout> | null = null;
-  private stopped = true;
-
-  constructor(
-    private readonly db: Database,
-    private readonly now: () => number = Date.now,
-  ) {}
-
-  /** Calls `listener` with the person whose reminders changed or came due. */
-  subscribe(listener: (userId: string) => void): () => void {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
-  }
-
-  /** Times the next one; a reminder that came due while the server was away is told now. */
-  async start(): Promise<void> {
-    this.stopped = false;
-    await this.schedule();
-  }
-
-  stop(): void {
-    this.stopped = true;
-    if (this.timer) clearTimeout(this.timer);
-    this.timer = null;
-  }
-
+export class ReminderDesk extends TimedDesk {
   /** The person's open reminders, the next first, of the conversations they may still open. */
   async list(access: Access): Promise<Reminder[]> {
     if (!access.person) return [];
@@ -136,12 +108,8 @@ export class ReminderDesk {
     return toReminder(row);
   }
 
-  /** Lets go of old done ones, tells those that are due and times the next. */
-  private async schedule(): Promise<void> {
-    if (this.stopped) return;
-    if (this.timer) clearTimeout(this.timer);
-    this.timer = null;
-    const now = new Date(this.now());
+  /** Lets go of old done ones, tells those that are due. */
+  protected async settle(now: Date): Promise<number | null> {
     await this.db
       .delete(reminder)
       .where(
@@ -163,13 +131,7 @@ export class ReminderDesk {
       .where(and(isNull(reminder.doneAt), isNull(reminder.toldAt)))
       .orderBy(asc(reminder.remindAt))
       .limit(1);
-    if (!next || this.stopped) return;
-    if (this.timer) clearTimeout(this.timer);
-    this.timer = setTimeout(
-      () => void this.schedule(),
-      Math.min(Math.max(0, next.at.getTime() - this.now()), MAX_TIMER_MS),
-    );
-    this.timer.unref?.();
+    return next?.at.getTime() ?? null;
   }
 
   private async tell({ id, userId, chat, rowId, text, remindAt }: Row): Promise<void> {
@@ -187,10 +149,6 @@ export class ReminderDesk {
       eventId: `reminder:${id}:${remindAt.getTime()}`,
       fact: { kind: "reminder", botId: "", botName: "", forUser: userId, id, chat, rowId, text },
     });
-  }
-
-  private changed(userId: string): void {
-    for (const listener of this.listeners) listener(userId);
   }
 }
 

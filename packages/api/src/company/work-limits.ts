@@ -124,7 +124,6 @@ export interface LimitSources {
 }
 
 export class WorkLimitDesk extends CompanyDesk {
-  private tail: Promise<unknown> = Promise.resolve();
   private readonly moved = new Set<() => void>();
 
   constructor(private readonly sources: LimitSources) {
@@ -133,12 +132,6 @@ export class WorkLimitDesk extends CompanyDesk {
 
   private get db() {
     return this.sources.db;
-  }
-
-  private exclusive<T>(run: () => Promise<T>): Promise<T> {
-    const work = this.tail.then(run, run);
-    this.tail = work.catch(() => undefined);
-    return work;
   }
 
   /** Called when a limit is reached or has room again, or a start was refused. */

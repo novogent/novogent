@@ -365,16 +365,6 @@ export class BudgetDesk extends CompanyDesk {
       workEnded: boolean | null;
     }
   >();
-  private tail = Promise.resolve();
-
-  private exclusive<T>(run: () => Promise<T>) {
-    const work = this.tail.then(run);
-    this.tail = work.then(
-      () => undefined,
-      () => undefined,
-    );
-    return work;
-  }
   /** The company-wide pause as last seen, so a change tells open screens once. */
   private pauseSeen: string | undefined;
 

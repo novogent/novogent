@@ -3,14 +3,10 @@ import { z } from "zod";
 import { botIdSchema, profileNameSchema } from "./bots";
 import {
   budgetLimitSchema,
-  goalKindSchema,
-  goalNumberSchema,
-  goalRhythmSchema,
+  goalAimSchema,
   goalTitleSchema,
-  goalUnitSchema,
   memberKeepsSchema,
   operatingPolicySchema,
-  sourceFileSchema,
   warnPercentSchema,
 } from "./company";
 
@@ -37,16 +33,7 @@ export const settingsFileSchema = z.strictObject({
   policy: operatingPolicySchema,
   goals: z
     .array(
-      z.object({
-        title: goalTitleSchema,
-        target: goalNumberSchema,
-        unit: goalUnitSchema,
-        sourceFile: sourceFileSchema.nullable(),
-        // Absent in a file from before a goal said which way is better.
-        kind: goalKindSchema.nullable().default(null),
-        targetTo: goalNumberSchema.nullable().default(null),
-        dueDay: z.iso.date().nullable().default(null),
-        rhythm: goalRhythmSchema.default("week"),
+      goalAimSchema.extend({
         projects: z.array(goalTitleSchema).max(200),
       }),
     )

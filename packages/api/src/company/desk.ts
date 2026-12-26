@@ -6,6 +6,7 @@ import { entryMoment, recordChange, type Actor, type Tx } from "@novogent/db/aud
  */
 export abstract class CompanyDesk {
   private readonly listeners = new Set<() => void>();
+  private tail: Promise<unknown> = Promise.resolve();
 
   protected constructor(private readonly clock?: () => number) {}
 
@@ -21,6 +22,13 @@ export abstract class CompanyDesk {
 
   protected changed(): void {
     for (const listener of this.listeners) listener();
+  }
+
+  /** Runs one piece of the desk's work at a time, in order; one that failed holds up none after it. */
+  protected exclusive<T>(run: () => Promise<T>): Promise<T> {
+    const work = this.tail.then(run);
+    this.tail = work.catch(() => undefined);
+    return work;
   }
 }
 

@@ -24,8 +24,6 @@ const placeOf = ({ kind, workId, session }: Pick<Row, "kind" | "workId" | "sessi
   kind ? `${kind}:${workId}` : (session ?? "");
 
 export class RepeatDesk extends CompanyDesk {
-  private tail: Promise<unknown> = Promise.resolve();
-
   constructor(
     private readonly db: Database,
     now?: () => number,
@@ -39,13 +37,11 @@ export class RepeatDesk extends CompanyDesk {
    */
   note(botId: string, actions: readonly Action[]): Promise<(number | null)[]> {
     if (!actions.some(({ repeat }) => repeat)) return Promise.resolve(actions.map(() => null));
-    const work = this.tail.then(async () => {
+    return this.exclusive(async () => {
       const first: (number | null)[] = [];
       for (const action of actions) first.push(await this.keep(botId, action));
       return first;
     });
-    this.tail = work.catch(() => undefined);
-    return work;
   }
 
   private async keep(botId: string, action: Action): Promise<number | null> {

@@ -96,27 +96,28 @@ export const siteNameSchema = z
   .max(253)
   .regex(/^[a-z0-9_-]+(\.[a-z0-9_-]+)*$/);
 
+/** One website the Bot's browser is signed in to. */
+export const computerSignInSchema = z.object({
+  site: z.string(),
+  /** `login`: the Bot filled in a saved login. `person`: somebody signed in on its computer. */
+  how: z.enum(["login", "person"]),
+  at: z.number(),
+  /** A sign-out waits for the browser to start. */
+  waiting: z.boolean(),
+  /** The other addresses that share this sign-in and end with it, as far as they are known. */
+  also: z.array(z.string()),
+});
+export type ComputerSignIn = z.infer<typeof computerSignInSchema>;
+
 /**
  * The websites the Bot's browser is signed in to, the newest first. `kept` is false when the browser
  * forgets its sign-ins between two sessions, so there is no list to show.
  */
 export const computerSignInsSchema = z.object({
   kept: z.boolean(),
-  sites: z.array(
-    z.object({
-      site: z.string(),
-      /** `login`: the Bot filled in a saved login. `person`: somebody signed in on its computer. */
-      how: z.enum(["login", "person"]),
-      at: z.number(),
-      /** A sign-out waits for the browser to start. */
-      waiting: z.boolean(),
-      /** The other addresses that share this sign-in and end with it, as far as they are known. */
-      also: z.array(z.string()),
-    }),
-  ),
+  sites: z.array(computerSignInSchema),
 });
 export type ComputerSignIns = z.infer<typeof computerSignInsSchema>;
-export type ComputerSignIn = ComputerSignIns["sites"][number];
 
 export const computerSignOutSchema = z.object({
   /** `waiting`: done when the browser starts next. `unknown`: the site was not on the list. */

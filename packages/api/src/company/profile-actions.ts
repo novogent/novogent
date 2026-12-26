@@ -114,6 +114,14 @@ export async function beginProfile(
       throw error;
     });
 }
+/** The steps that carry nothing, neither asked nor answered. */
+const bareSteps = [
+  z.strictObject({ op: z.literal("model") }),
+  z.strictObject({ op: z.literal("finish") }),
+  z.strictObject({ op: z.literal("park") }),
+  z.strictObject({ op: z.literal("unpark") }),
+  z.strictObject({ op: z.literal("delete") }),
+] as const;
 export const profileAction = z.discriminatedUnion("op", [
   newProfile,
   z.strictObject({ op: z.literal("shareSkills") }),
@@ -141,11 +149,7 @@ export const profileAction = z.discriminatedUnion("op", [
     duplicateOf: hostTarget.optional(),
   }),
   z.strictObject({ op: z.literal("look"), draft: editDraft.strict(), chat: z.boolean() }),
-  z.strictObject({ op: z.literal("model") }),
-  z.strictObject({ op: z.literal("finish") }),
-  z.strictObject({ op: z.literal("park") }),
-  z.strictObject({ op: z.literal("unpark") }),
-  z.strictObject({ op: z.literal("delete") }),
+  ...bareSteps,
 ]);
 export type ProfileAction = z.infer<typeof profileAction>;
 export const profileResult = z.discriminatedUnion("op", [
@@ -165,11 +169,7 @@ export const profileResult = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("memory") }),
   z.strictObject({ op: z.literal("join"), on: z.boolean() }),
   z.strictObject({ op: z.literal("look"), look: botLookSchema }),
-  z.strictObject({ op: z.literal("model") }),
-  z.strictObject({ op: z.literal("finish") }),
-  z.strictObject({ op: z.literal("park") }),
-  z.strictObject({ op: z.literal("unpark") }),
-  z.strictObject({ op: z.literal("delete") }),
+  ...bareSteps,
 ]);
 export type ProfileResult = z.output<typeof profileResult>;
 

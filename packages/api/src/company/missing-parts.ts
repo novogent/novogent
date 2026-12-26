@@ -3,6 +3,7 @@ import { replyWithout } from "@novogent/db/schema/reply-without";
 import type { mcp } from "@novogent/hermes";
 import { and, eq, inArray } from "drizzle-orm";
 
+import { chatKey, TurnDesk } from "../live/turn-desk";
 import { memorySilence } from "../memory/silence";
 import type { ChatEvent, HistoryItem } from "../schemas/chat";
 import { missingPartSchema, type MissingPart } from "../schemas/missing-parts";
@@ -37,28 +38,14 @@ export interface MissingPartsSources {
   memoryMissed(botId: string, since: number): boolean | null;
 }
 
-const chatKey = (botId: string, topic: string | null) => JSON.stringify([botId, topic]);
-
-export class MissingPartsDesk {
-  private readonly followed = new Set<string>();
+export class MissingPartsDesk extends TurnDesk<ReplyWithout> {
   /** The parts each chat was told of and that have not answered since, so each is told once. */
   private readonly told = new Map<string, Set<string>>();
   /** Replies looked at: every open stream of a chat tells of the same end. */
   private readonly looked = new Map<string, number>();
-  private readonly listeners = new Map<string, Set<(reply: ReplyWithout) => void>>();
 
-  constructor(private readonly sources: MissingPartsSources) {}
-
-  /** Follows a chat's turns for the server's lifetime; a chat followed already is left as it is. */
-  follow(
-    botId: string,
-    topic: string | null,
-    live: { observe(observer: (event: ChatEvent) => void): () => void },
-  ): void {
-    const key = chatKey(botId, topic);
-    if (this.followed.has(key)) return;
-    this.followed.add(key);
-    live.observe(this.observeTurn(botId, topic));
+  constructor(private readonly sources: MissingPartsSources) {
+    super();
   }
 
   observeTurn(botId: string, topic: string | null) {
@@ -75,13 +62,7 @@ export class MissingPartsDesk {
 
   /** Hears of each reply in a chat that was written without a part. */
   subscribe(botId: string, topic: string | null, listener: (reply: ReplyWithout) => void) {
-    const key = chatKey(botId, topic);
-    const set = this.listeners.get(key) ?? new Set();
-    this.listeners.set(key, set.add(listener));
-    return () => {
-      set.delete(listener);
-      if (set.size === 0 && this.listeners.get(key) === set) this.listeners.delete(key);
-    };
+    return this.listen(chatKey(botId, topic), listener);
   }
 
   /** Keeps what the reply at `rowId` was written without, each part once until it answers again. */
@@ -114,7 +95,7 @@ export class MissingPartsDesk {
       .insert(replyWithout)
       .values({ botId, topic, rowId, parts })
       .onConflictDoNothing();
-    for (const listener of this.listeners.get(key) ?? []) listener({ rowId, parts });
+    this.tell(key, { rowId, parts });
   }
 }
 

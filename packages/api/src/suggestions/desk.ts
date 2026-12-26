@@ -5,6 +5,7 @@ import { user } from "@novogent/db/schema/auth";
 import { and, eq } from "drizzle-orm";
 
 import type { CompanySource } from "../company/installations";
+import { chatKey, readerKey, TurnDesk } from "../live/turn-desk";
 import { askBeside } from "../lookout/ask";
 import type { ChatEvent } from "../schemas/chat";
 import { readSuggestion, suggestPrompt } from "./prompt";
@@ -33,25 +34,11 @@ interface Chat {
   shown: { userId: string; text: string } | null;
 }
 
-const chatKey = (botId: string, topic: string | null) => JSON.stringify([botId, topic]);
-
-export class SuggestionDesk {
-  private readonly followed = new Set<string>();
+export class SuggestionDesk extends TurnDesk<string> {
   private readonly chats = new Map<string, Chat>();
-  private readonly listeners = new Map<string, Set<Suggested>>();
 
-  constructor(private readonly sources: SuggestionSources) {}
-
-  /** Follows a chat's turns for the server's lifetime; a chat followed already is left as it is. */
-  follow(
-    botId: string,
-    topic: string | null,
-    live: { observe(observer: (event: ChatEvent) => void): () => void },
-  ): void {
-    const key = chatKey(botId, topic);
-    if (this.followed.has(key)) return;
-    this.followed.add(key);
-    live.observe(this.observeTurn(botId, topic));
+  constructor(private readonly sources: SuggestionSources) {
+    super();
   }
 
   observeTurn(botId: string, topic: string | null) {
@@ -88,13 +75,7 @@ export class SuggestionDesk {
 
   /** Hears the message suggested to a person in a chat; only a chat somebody has open is asked. */
   subscribe(botId: string, topic: string | null, userId: string, listener: Suggested): () => void {
-    const key = `${chatKey(botId, topic)}\n${userId}`;
-    const set = this.listeners.get(key) ?? new Set();
-    this.listeners.set(key, set.add(listener));
-    return () => {
-      set.delete(listener);
-      if (set.size === 0 && this.listeners.get(key) === set) this.listeners.delete(key);
-    };
+    return this.listen(readerKey(botId, topic, userId), listener);
   }
 
   /** What stands in the person's box now, for a chat opened again. */
@@ -105,9 +86,9 @@ export class SuggestionDesk {
 
   async afterReply(botId: string, topic: string | null, userId: string, rowId: number) {
     const chat = this.chat(botId, topic);
-    const key = `${chatKey(botId, topic)}\n${userId}`;
+    const key = readerKey(botId, topic, userId);
     if (chat.askedFor === rowId || chat.working.size > 0 || chat.asks.size > 0) return;
-    if (!this.listeners.has(key)) return;
+    if (!this.heard(key)) return;
     chat.askedFor = rowId;
     const { startedAt } = chat;
     const person = await this.sources.person(userId);
@@ -116,7 +97,7 @@ export class SuggestionDesk {
     const text = answer ? readSuggestion(answer) : null;
     if (!text || chat.startedAt !== startedAt) return;
     chat.shown = { userId, text };
-    for (const listener of this.listeners.get(key) ?? []) listener(text);
+    this.tell(key, text);
   }
 
   private chat(botId: string, topic: string | null): Chat {

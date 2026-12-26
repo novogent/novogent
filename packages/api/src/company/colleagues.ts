@@ -33,11 +33,10 @@ import {
 } from "../schemas/colleagues";
 import type { NoteFact } from "../schemas/notifications";
 import type { Participant } from "../schemas/participant";
+import { TimedDesk } from "./timed-desk";
 
 /** How long a request is kept after its time. */
 const KEPT_MS = 90 * 86_400_000;
-/** The longest one timer waits; a later moment is timed again from there. */
-const MAX_TIMER_MS = 6 * 3_600_000;
 
 type Request = typeof colleagueRequest.$inferSelect;
 type Answer = typeof colleagueAnswer.$inferSelect;
@@ -56,34 +55,7 @@ const pending = inArray(colleagueAnswer.state, ["waiting", "accepted"]);
  * of their own do it with their own accounts, and what they send is all the author ever reads
  * (ADR-029).
  */
-export class ColleagueDesk {
-  private readonly listeners = new Set<(userId: string) => void>();
-  private timer: ReturnType<typeof setTimeout> | null = null;
-  private stopped = true;
-
-  constructor(
-    private readonly db: Database,
-    private readonly now: () => number = Date.now,
-  ) {}
-
-  /** Calls `listener` with each person whose requests or answers changed. */
-  subscribe(listener: (userId: string) => void): () => void {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
-  }
-
-  /** Times the next reminder or end; one that passed while the server was away is told now. */
-  async start(): Promise<void> {
-    this.stopped = false;
-    await this.schedule();
-  }
-
-  stop(): void {
-    this.stopped = true;
-    if (this.timer) clearTimeout(this.timer);
-    this.timer = null;
-  }
-
+export class ColleagueDesk extends TimedDesk {
   /** Everybody with an open account besides the person. */
   people(userId: string): Promise<Participant[]> {
     return this.db
@@ -309,12 +281,8 @@ export class ColleagueDesk {
     });
   }
 
-  /** Lets go of old requests, reminds and ends those whose moment came, and times the next. */
-  private async schedule(): Promise<void> {
-    if (this.stopped) return;
-    if (this.timer) clearTimeout(this.timer);
-    this.timer = null;
-    const now = new Date(this.now());
+  /** Lets go of old requests, reminds and ends those whose moment came. */
+  protected async settle(now: Date): Promise<number | null> {
     const { db } = this;
     await db
       .delete(colleagueRequest)
@@ -354,13 +322,7 @@ export class ColleagueDesk {
         .limit(1),
     ]);
     const next = [reminder?.at, end?.at].flatMap((at) => (at ? [at.getTime()] : []));
-    if (next.length === 0 || this.stopped) return;
-    if (this.timer) clearTimeout(this.timer);
-    this.timer = setTimeout(
-      () => void this.schedule(),
-      Math.min(Math.max(0, Math.min(...next) - this.now()), MAX_TIMER_MS),
-    );
-    this.timer.unref?.();
+    return next.length > 0 ? Math.min(...next) : null;
   }
 
   private async remind({ id, authorId, title }: Request): Promise<void> {
@@ -398,10 +360,6 @@ export class ColleagueDesk {
       return;
     }
     await notifier.hear({ kind: "note", eventId: `colleagues:${event}:${fact.forUser}`, fact });
-  }
-
-  private changed(...people: string[]): void {
-    for (const userId of new Set(people)) for (const listener of this.listeners) listener(userId);
   }
 }
 

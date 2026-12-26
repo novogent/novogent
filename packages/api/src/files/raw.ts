@@ -2,6 +2,7 @@ import { folder, HermesApiError, type HermesHub } from "@novogent/hermes";
 
 import type { Access } from "../access/access";
 import { folderPathSchema } from "../schemas/files";
+import { folderClosed, folderFailed, plain } from "./folder-reply";
 
 /** Where the server serves the working folder's files, for a reader, a player or a download. */
 export const FOLDER_FILE_ROUTE = "/files/raw";
@@ -47,9 +48,6 @@ const extension = (path: string) => {
   return dot > 0 ? name.slice(dot) : "";
 };
 
-const plain = (status: number, text: string) =>
-  new Response(text, { status, headers: { "content-type": "text/plain; charset=utf-8" } });
-
 /**
  * Serves a file of the working folder to whoever browses it, as `files.*` does: `?path=` inside the folder,
  * Range passed on to Hermes (so a player seeks and a large file streams).
@@ -58,8 +56,8 @@ export async function serveFolderFile(
   request: Request,
   deps: { access: Access | null; hermes: () => Promise<HermesHub> },
 ): Promise<Response> {
-  if (!deps.access?.person) return plain(401, "Sign in first.");
-  if (!deps.access.allows("files")) return plain(404, "Not found.");
+  const closed = folderClosed(deps.access);
+  if (closed) return closed;
   const url = new URL(request.url);
   const path = folderPathSchema.min(1).safeParse(url.searchParams.get("path"));
   if (!path.success) return plain(400, "Not a file of the working folder.");
@@ -69,12 +67,9 @@ export async function serveFolderFile(
     const hub = await deps.hermes();
     upstream = await folder.open(hub.api, path.data, request.headers.get("range"), request.signal);
   } catch (error) {
-    if (error instanceof folder.FolderUnavailable) return plain(503, "There is no working folder.");
-    if (error instanceof folder.FolderRefused)
-      return error.reason === "missing" ? plain(404, "Not found.") : plain(403, "Not allowed.");
     if (error instanceof HermesApiError && error.status === 416)
       return plain(416, "That part of the file does not exist.");
-    throw error;
+    return folderFailed(error);
   }
 
   const name = path.data.slice(path.data.lastIndexOf("/") + 1);

@@ -213,10 +213,10 @@ export const goalHandSchema = z.object({
 });
 
 /**
- * A goal's values as the change log records them; an archived goal is hidden, not deleted. Entries
- * from before a goal said which way is better lack those fields.
+ * What a goal aims at, as the change log and a settings file keep it. What was written before a goal
+ * said which way is better lacks those fields.
  */
-export const goalValuesSchema = z.object({
+export const goalAimSchema = z.object({
   title: goalTitleSchema,
   target: goalNumberSchema,
   unit: goalUnitSchema,
@@ -226,6 +226,10 @@ export const goalValuesSchema = z.object({
   targetTo: goalNumberSchema.nullable().default(null),
   dueDay: z.iso.date().nullable().default(null),
   rhythm: goalRhythmSchema.default("week"),
+});
+
+/** A goal's values as the change log records them; an archived goal is hidden, not deleted. */
+export const goalValuesSchema = goalAimSchema.extend({
   hand: goalHandSchema.nullable().default(null),
   archived: z.boolean(),
 });

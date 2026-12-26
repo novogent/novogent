@@ -176,7 +176,6 @@ const oftenThanHourly = ({ schedule, nextRunAt, lastRun }: Routine) =>
     : nextRunAt !== null && lastRun !== null && nextRunAt - lastRun.at < 60 * MINUTE_MS;
 
 export class RepairDesk extends CompanyDesk {
-  private tail: Promise<unknown> = Promise.resolve();
   private next = 0;
   private connectionsRead = 0;
   private endsRead = 0;
@@ -197,12 +196,6 @@ export class RepairDesk extends CompanyDesk {
 
   private get db() {
     return this.sources.db;
-  }
-
-  private exclusive<T>(run: () => Promise<T>): Promise<T> {
-    const work = this.tail.then(run, run);
-    this.tail = work.catch(() => undefined);
-    return work;
   }
 
   /** One failing piece never keeps the others from being looked at. */
