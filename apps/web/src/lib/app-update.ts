@@ -1,3 +1,4 @@
+import { holdsUnsaved } from "@novogent/core/queries";
 import type { AnyRouter } from "@tanstack/react-router";
 import { registerSW } from "virtual:pwa-register";
 
@@ -103,9 +104,9 @@ export async function loadAgain(): Promise<void> {
  * into view; once a new worker has put the server's page in place, this page loads it at once if the
  * person has not touched it since it started or came back after ten minutes away, and otherwise at
  * their next move to another page, so the load does not land in the middle of what they are doing.
- * The composer keeps its draft across it. A page that meets a code file the update removed, before
- * it loads again, loads the new version at once (`vite:preloadError`; the router's error page covers
- * a load Vite does not wrap).
+ * The composer keeps its draft across it, and the load waits while a page holds unsaved text. A page
+ * that meets a code file the update removed, before it loads again, loads the new version at once
+ * (`vite:preloadError`; the router's error page covers a load Vite does not wrap).
  */
 export function startAppUpdates(router: AnyRouter): void {
   if (started) return;
@@ -136,7 +137,7 @@ export function startAppUpdates(router: AnyRouter): void {
   let check = () => {};
   const loadNewPage = async () => {
     pending = await keepsNewPage();
-    if (pending && !touched) loadNewCode();
+    if (pending && !touched && !holdsUnsaved()) loadNewCode();
   };
 
   onNewPage(() => void loadNewPage());
@@ -162,10 +163,12 @@ export function startAppUpdates(router: AnyRouter): void {
     }
     if (hiddenAt !== null && Date.now() - hiddenAt >= LONG_AWAY_MS) touched = false;
     hiddenAt = null;
-    if (pending && !touched) loadNewCode();
+    if (pending && !touched && !holdsUnsaved()) loadNewCode();
     else if (Date.now() - checkedAt >= CHECK_AGAIN_MS) check();
   });
   router.subscribe("onBeforeNavigate", (event) => {
-    if (pending && event.pathChanged) window.location.assign(event.toLocation.publicHref);
+    // Text a person left unsaved lives in this page; the load waits until it is saved or dropped.
+    if (pending && event.pathChanged && !holdsUnsaved())
+      window.location.assign(event.toLocation.publicHref);
   });
 }

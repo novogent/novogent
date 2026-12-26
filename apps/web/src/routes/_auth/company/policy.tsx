@@ -642,7 +642,9 @@ function PolicyForm({
                 </span>
                 {changed ? (
                   <>
-                    <Button onClick={form.discard}>{t("company.policy.discard")}</Button>
+                    <Button data-action="discard-policy" onClick={form.discard}>
+                      {t("company.policy.discard")}
+                    </Button>
                     {saveButton}
                   </>
                 ) : (

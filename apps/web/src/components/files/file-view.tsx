@@ -16,6 +16,7 @@ import {
   useFileEntry,
   useFileTime,
   useFolderLabel,
+  useEditing,
   useTextEdit,
 } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
@@ -146,7 +147,7 @@ function TextEditor({ path, onDone }: { path: string; onDone: () => void }) {
         >
           {edit.saving ? t("files.view.saving") : t("files.view.save")}
         </Button>
-        <Button data-action="cancel-edit" onClick={onDone}>
+        <Button data-action="cancel-edit" onClick={edit.cancel}>
           {t("files.view.cancelEdit")}
         </Button>
         {edit.changed ? (
@@ -687,7 +688,7 @@ function SiblingLink({ entry, dir }: { entry: FolderEntry | undefined; dir: "pre
 export function FileView({ path }: { path: string }) {
   const { t } = useTranslation();
   const [showHistory, setShowHistory] = useState(false);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useEditing(path);
   const { previous, next } = useFileEntry(path);
   const parent = parentOf(path);
   const name = nameOf(path);

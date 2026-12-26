@@ -1,9 +1,10 @@
 import { useTranslation } from "@novogent/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 import { errorCode } from "../voice/problems.ts";
 import { useApi } from "./api.ts";
+import { useUnsaved } from "./unsaved.ts";
 
 const encoder = new TextEncoder();
 
@@ -28,7 +29,7 @@ export function useGroupNotes(groupId: string, live: string | undefined) {
   }, [live, refetch]);
 
   /** What the person typed, on the version they began with; null while they only read. */
-  const [draft, setDraft] = useState<{ text: string; version: string } | null>(null);
+  const [draft, setDraft] = useUnsaved<{ text: string; version: string }>(`group-notes/${groupId}`);
   const notes = read.data;
 
   const undo = useMutation({

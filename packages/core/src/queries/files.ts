@@ -11,6 +11,7 @@ import type { UploadItem } from "../files/uploads.ts";
 import { dateFormat, dayKey, daysApart, startOfToday, wallClock } from "../index.ts";
 import { errorCode } from "../voice/problems.ts";
 import { useApi } from "./api.ts";
+import { useUnsaved } from "./unsaved.ts";
 import { NAMELESS_BOT, useSayBot } from "./bot-name.ts";
 import { useFileNow } from "./file-versions.ts";
 
@@ -535,6 +536,14 @@ export function useFileEntry(path: string) {
   };
 }
 
+const textPlace = (path: string) => `file/${path}`;
+
+/** Whether a file's editor is open; one left with unsaved text is open again on the way back. */
+export function useEditing(path: string): [boolean, (editing: boolean) => void] {
+  const [draft] = useUnsaved(textPlace(path));
+  return useState(draft !== null);
+}
+
 /**
  * A text file being edited. A save replaces the file without asking and offers Undo, which writes
  * the old text back; a file changed since it opened is refused (`changed`) rather than overwritten.
@@ -551,7 +560,7 @@ export function useTextEdit(path: string, onDone: () => void) {
   });
   // What the person typed, on the version they began with: the file may be read again meanwhile, and
   // a save must still be checked against that one. Null shows the file as read.
-  const [draft, setDraft] = useState<{ text: string; version: string } | null>(null);
+  const [draft, setDraft] = useUnsaved<{ text: string; version: string }>(textPlace(path));
   // The version whose offer the person put away to go on with their own text.
   const [kept, setKept] = useState<string | null>(null);
   const look = useFileNow({ kind: "folder", path }).data;
@@ -573,6 +582,7 @@ export function useTextEdit(path: string, onDone: () => void) {
     onSuccess: ({ version: saved }) => {
       const before = file.data?.text ?? "";
       refresh();
+      setDraft(null);
       onDone();
       tell({
         tone: "success",
@@ -612,6 +622,11 @@ export function useTextEdit(path: string, onDone: () => void) {
     newer: draft !== null && read !== undefined && draft.version !== read && kept !== read,
     gone: look?.state === "gone",
     keepMine: () => setKept(read ?? null),
+    /** Ends the edit without its text. */
+    cancel: () => {
+      setDraft(null);
+      onDone();
+    },
     reload: () => {
       save.reset();
       setDraft(null);

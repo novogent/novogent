@@ -14,6 +14,7 @@ import { useState } from "react";
 
 import { centsFrom, dollarsText, normalized, policyChanged } from "../index.ts";
 import { useApi } from "./api.ts";
+import { useUnsaved } from "./unsaved.ts";
 import { useRecentChanges, type useUndoLogged } from "./cards-changes.ts";
 import { useNumbers } from "./settings-numbers.ts";
 
@@ -113,8 +114,14 @@ export function usePolicyForm({
   const { t, i18n } = useTranslation();
   const { client, orpc, tell } = useApi();
   const queryClient = useQueryClient();
-  const [draft, setDraft] = useState<OperatingPolicy>(view.policy);
-  const [spend, setSpend] = useState(dollarsText(view.policy.spendLimitCents));
+  // A change goes over the version it was made on, so it is kept for that version alone.
+  const [typed, setTyped] = useUnsaved<{ policy: OperatingPolicy; spend: string }>(
+    `policy/${view.updatedAt ?? "defaults"}`,
+  );
+  const { policy: draft, spend } = typed ?? {
+    policy: view.policy,
+    spend: dollarsText(view.policy.spendLimitCents),
+  };
   const [tooLong, setTooLong] = useState<{ chars: number; max: number } | null>(null);
   const cents = centsFrom(spend);
   const next = cents === null ? draft : { ...draft, spendLimitCents: cents };
@@ -131,6 +138,7 @@ export function usePolicyForm({
     mutationFn: () =>
       client.company.setPolicy({ policy: normalized(next), updatedAt: view.updatedAt }),
     onSuccess: (result) => {
+      setTyped(null);
       onSaved({ at: result.view.updatedAt, words: savedWords(result.applied) });
       queryClient.setQueryData(orpc.company.policy.queryKey(), result.view);
       void queryClient.invalidateQueries({ queryKey: orpc.company.audit.key() });
@@ -165,14 +173,14 @@ export function usePolicyForm({
     draft,
     change: (policy: OperatingPolicy) => {
       setTooLong(null);
-      setDraft(policy);
+      setTyped({ policy, spend });
     },
     spend: {
       text: spend,
       invalid: cents === null,
       set: (text: string) => {
         setTooLong(null);
-        setSpend(text);
+        setTyped({ policy: draft, spend: text });
       },
     },
     /** The limit per decision as it stands, in dollars. */
@@ -185,8 +193,7 @@ export function usePolicyForm({
     saving: save.isPending,
     discard: () => {
       setTooLong(null);
-      setDraft(view.policy);
-      setSpend(dollarsText(view.policy.spendLimitCents));
+      setTyped(null);
     },
     undo: {
       possible: latest?.undoable === true,

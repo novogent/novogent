@@ -3,7 +3,7 @@ import { APP_ORIGIN } from "@novogent/api/schemas/live-socket";
 import { NOVOGENT_VERSION } from "@novogent/api/version";
 import { cookieAfter, cookieHeader } from "@novogent/core/cookies";
 import type { Pairing } from "@novogent/core/pairing-link";
-import { AuthRefusal, errorCodeOf, type GivenCode } from "@novogent/core/queries";
+import { AuthRefusal, errorCodeOf, forgetUnsaved, type GivenCode } from "@novogent/core/queries";
 import { fetch } from "expo/fetch";
 import * as WebBrowser from "expo-web-browser";
 import { Platform } from "react-native";
@@ -257,5 +257,6 @@ export async function pair(
 export async function signOut({ id, origin }: Workspace): Promise<void> {
   const cookie = await sessionOf(id);
   if (cookie) await ask(origin, "/sign-out", cookie, {}).catch(() => undefined);
+  forgetUnsaved();
   await forgetSession(id);
 }

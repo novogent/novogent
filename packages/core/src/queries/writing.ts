@@ -10,6 +10,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { useApi } from "./api.ts";
+import { useUnsaved } from "./unsaved.ts";
 
 /** How often the page looks while a reading runs. */
 const READING_MS = 3_000;
@@ -44,6 +45,7 @@ export function useWritingPage() {
       state.data?.learning?.state === "reading" ? READING_MS : false,
     meta: { ownErrorState: true },
   });
+  const [typed, setTyped] = useUnsaved<string>("writing-style");
   const refresh = () => queryClient.invalidateQueries({ queryKey: orpc.style.page.key() });
   const shared = {
     onError: () => tell({ tone: "error" as const, text: t("readyJobs.style.failed") }),
@@ -54,7 +56,12 @@ export function useWritingPage() {
   };
   const save = useMutation({
     mutationFn: (lines: string) => client.style.save({ lines }),
-    onSuccess: () => tell({ text: t("readyJobs.style.saved") }),
+    onSuccess: async (_saved, lines) => {
+      tell({ text: t("readyJobs.style.saved") });
+      await refresh();
+      // Words typed while it saved are not saved yet.
+      setTyped((now) => (now === lines ? null : now));
+    },
     ...shared,
   });
   const learn = useMutation({
@@ -90,6 +97,9 @@ export function useWritingPage() {
     failed: page.isError,
     retry: () => void page.refetch(),
     lines: page.data?.lines ?? "",
+    /** The person's own words as they stand in the field, and typing there. */
+    typed: typed ?? page.data?.lines ?? "",
+    type: setTyped,
     learning,
     /** Whether the person said yes to a reading before, so there is something to forget. */
     begun:

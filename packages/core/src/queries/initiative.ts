@@ -2,9 +2,9 @@ import type { Advice } from "@novogent/api/schemas/company";
 import type { Initiative, InitiativeChange } from "@novogent/api/schemas/initiative";
 import { useTranslation } from "@novogent/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
 
 import { useApi } from "./api.ts";
+import { useUnsaved } from "./unsaved.ts";
 
 const ADVICE: readonly Advice[] = ["asked", "matters", "always"];
 /** The choice of having no setting of its own. */
@@ -13,8 +13,8 @@ const INHERIT = "inherit";
 const EXAMPLES = ["raise", "leaveOut", "often", "tone"] as const;
 
 /** One of the two texts while a person edits it: what it was when they began, and what they wrote. */
-function useDraft(saved: string | null) {
-  const [draft, setDraft] = useState<string | null>(null);
+function useDraft(place: string, saved: string | null) {
+  const [draft, setDraft] = useUnsaved<string>(place);
   const kept = saved ?? "";
   return {
     value: draft ?? kept,
@@ -34,8 +34,8 @@ export function useInitiative(botId: string) {
   const queryClient = useQueryClient();
   const options = orpc.company.initiative.queryOptions({ input: { botId } });
   const read = useQuery({ ...options, meta: { ownErrorState: true } });
-  const wishes = useDraft(read.data?.wishes ?? null);
-  const learned = useDraft(read.data?.learned ?? null);
+  const wishes = useDraft(`wishes/${botId}`, read.data?.wishes ?? null);
+  const learned = useDraft(`learned/${botId}`, read.data?.learned ?? null);
   const failed = () => tell({ tone: "error", text: t("botPage.initiative.failed") });
   const set = useMutation({
     mutationFn: (change: InitiativeChange) => client.company.setInitiative({ botId, ...change }),

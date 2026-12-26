@@ -6,6 +6,7 @@ import {
   useFileEntry,
   useFileTime,
   useFolderLabel,
+  useEditing,
   useTextEdit,
 } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
@@ -68,7 +69,7 @@ function TextEditor({ path, onDone }: { path: string; onDone: () => void }) {
         >
           {edit.saving ? t("files.view.saving") : t("files.view.save")}
         </Button>
-        <Button testID="editor-cancel" onPress={onDone}>
+        <Button testID="editor-cancel" onPress={edit.cancel}>
           {t("files.view.cancelEdit")}
         </Button>
         {edit.changed ? (
@@ -193,7 +194,7 @@ function FileFacts({ entry }: { entry: FolderEntry }) {
 export function FileView({ path }: { path: string }) {
   const { t } = useTranslation();
   const [showHistory, setShowHistory] = useState(false);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useEditing(path);
   const { previous, next } = useFileEntry(path);
   const name = nameOf(path);
   // The next file replaces this one, so Back still leads to where the first file was opened.

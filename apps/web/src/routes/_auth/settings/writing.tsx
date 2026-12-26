@@ -26,8 +26,7 @@ function WritingScreen() {
         <LoadError message={t("readyJobs.style.loadError")} onRetry={page.retry} />
       ) : (
         <>
-          {/* Keyed, so the field starts from words saved elsewhere. */}
-          <OwnWords key={page.lines} page={page} />
+          <OwnWords page={page} />
           <SentMailLearning page={page} />
         </>
       )}

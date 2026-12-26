@@ -1,3 +1,4 @@
+import { forgetUnsaved } from "@novogent/core/queries";
 import { queryOptions } from "@tanstack/react-query";
 
 import { authClient } from "./auth-client";
@@ -15,9 +16,10 @@ let lastAnswer: typeof authClient.$Infer.Session | null = null;
 /** The session of the server's last answer, or null when it named none or the person signed out. */
 export const lastSession = () => lastAnswer;
 
-/** Drops the last answer: the person signed out here. */
+/** Drops the last answer and whatever they typed and did not save: the person signed out here. */
 export function forgetSession(): void {
   lastAnswer = null;
+  forgetUnsaved();
 }
 
 /** This browser's session as the server reports it, or null once the server says there is none. */
