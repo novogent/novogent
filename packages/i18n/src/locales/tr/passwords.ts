@@ -92,7 +92,7 @@ export const passwords: Catalog["passwords"] = {
     },
     waiting: "Henüz çıkış yapılmadı. Bot bir sonraki sayfayı açmadan önce yapılır.",
     signOut: "Çıkış yap",
-    signOutOf: "{{site}} oturumundan çık",
+    signOutOf: "Çıkış yap: {{site}}",
     ask: "Çıkış geri alınamaz. Bot’un bu siteyi kullanmak için yeniden oturum açması gerekir.",
     along: "Şunların oturumu da kapanır: {{sites}}.",
     alongMore_one: "Şunların oturumu da kapanır: {{sites}} ve {{count}} adres daha.",
