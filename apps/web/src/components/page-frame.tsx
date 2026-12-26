@@ -25,6 +25,7 @@ const PAGE_SANDBOX =
   "allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals";
 /** A page drawn only to be measured opens nothing and asks nothing. */
 const UNSEEN_SANDBOX = "allow-scripts";
+const PAGE_ALLOW = "fullscreen *; clipboard-write";
 /**
  * What keeps a page to what it holds: nothing loads, connects or submits outside it. It stands
  * before the page's own first tag, so no script of the page runs without it.
@@ -33,6 +34,24 @@ const OFFLINE =
   `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'unsafe-inline' ` +
   `'unsafe-eval' 'wasm-unsafe-eval' data: blob:; connect-src data: blob:; frame-src 'none'; ` +
   `object-src 'none'; form-action 'none'; base-uri 'none'">`;
+
+const attribute = (value: string) => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+
+/**
+ * The page in a frame of its own inside a small one of Novogent's, which hands messages between the
+ * two. A page may lead its own frame to any address, with its data in it, and only the policy of
+ * the document around it can refuse that.
+ */
+const carried = (
+  page: string,
+  { title, sandbox, scheme }: Record<"title" | "sandbox" | "scheme", string>,
+) =>
+  `${OFFLINE}<meta name="color-scheme" content="${scheme}"><style>html,body{margin:0;height:100%;overflow:hidden;` +
+  `background:transparent}iframe{display:block;width:100%;height:100%;border:0}</style><script>` +
+  `addEventListener("message",function(e){var f=document.querySelector("iframe").contentWindow;` +
+  `if(e.source===f)parent.postMessage(e.data,"*");else if(e.source===parent)f.postMessage(e.data,"*");});</script>` +
+  `<iframe aria-label="${attribute(title)}" sandbox="${sandbox}" allow="${PAGE_ALLOW}" ` +
+  `srcdoc="${attribute(OFFLINE + page)}"></iframe>`;
 
 /**
  * A page a Bot wrote, drawn live in a closed frame that never gets this app's origin (ADR-025), and
@@ -143,28 +162,27 @@ export function PageFrame({
     return () => window.removeEventListener("message", onMessage);
   }, [token, page, onSend, onHeight, onFindings, link, hear]);
 
-  const srcDoc = useMemo(
-    () =>
-      (offline ? OFFLINE : "") +
-      pageDocument({
-        page,
-        css,
-        theme,
-        surface,
-        host: { token, maxLength: PREVIEW_PROMPT_MAX, checks },
-        locale,
-        data,
-      }),
-    [page, css, theme, surface, token, checks, locale, data, offline],
-  );
+  const sandbox = unseen ? UNSEEN_SANDBOX : PAGE_SANDBOX;
+  const srcDoc = useMemo(() => {
+    const drawn = pageDocument({
+      page,
+      css,
+      theme,
+      surface,
+      host: { token, maxLength: PREVIEW_PROMPT_MAX, checks },
+      locale,
+      data,
+    });
+    return offline ? carried(drawn, { title, sandbox, scheme: theme.scheme }) : drawn;
+  }, [page, css, theme, surface, token, checks, locale, data, offline, title, sandbox]);
   return (
     <iframe
       ref={frame}
       {...marker}
       title={title}
-      sandbox={unseen ? UNSEEN_SANDBOX : PAGE_SANDBOX}
+      sandbox={sandbox}
       // `*`, because Safari's engine never matches a sandboxed frame against the default `src`.
-      allow={unseen ? undefined : "fullscreen *; clipboard-write"}
+      allow={unseen ? undefined : PAGE_ALLOW}
       tabIndex={unseen ? -1 : undefined}
       srcDoc={srcDoc}
       style={style}
