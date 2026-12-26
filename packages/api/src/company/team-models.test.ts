@@ -74,6 +74,19 @@ test("a team's model reaches only its Bots without a choice of their own, and un
   assert.deepEqual(names(), ["base", "base", "chosen", "base"]);
 });
 
+test("an undo back to what the Bots last settled on still reaches them", async () => {
+  const { desk, names } = fakeBots();
+  await desk.follow(ADA, false);
+  await desk.settle();
+  await desk.setTeam(owner, TEAM, model("team"), false);
+  assert.deepEqual(names(), ["base", "team", "chosen", "base"]);
+  const [entry] = (await listAudit(store.db, { limit: 1 })).entries;
+  assert.ok(entry);
+  await undoChange(store.db, owner, entry.id);
+  await desk.settle();
+  assert.deepEqual(names(), ["base", "base", "chosen", "base"]);
+});
+
 test("a warning or a model no Bot can use changes nothing", async () => {
   const { desk, names } = fakeBots();
   const asked = await desk.setTeam(owner, TEAM, model("costly"), false);

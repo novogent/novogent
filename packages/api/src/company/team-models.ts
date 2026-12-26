@@ -211,6 +211,8 @@ export class TeamModels {
       if (next) planned.set(teamRow(team), next);
       else planned.delete(teamRow(team));
       const kept: string[] = [];
+      // The Bots leave what they last settled on, so an undo back to it still has work to do.
+      this.settled = null;
       let moved = 0;
       for (const { id, current } of followers) {
         const { pick } = this.follows(planned, lines, botRow(id), workspace);
