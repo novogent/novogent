@@ -36,7 +36,8 @@ for (const width of [390, 1280])
     // A trial press fails where the sheet covers the notice or leaves it inert.
     await failed(page).click({ trial: true, timeout: 5_000 });
     await expect(sheet(page).locator("[data-toast-layer]")).toHaveCount(1);
-    await expect(sheet(page).locator('[name="saved-name"]')).toBeVisible();
+    // A notice stays while the pointer is on it, and on a phone's width it covers the row's menu.
+    await sheet(page).locator('[name="saved-name"]').hover();
     await page.unroute(/\/rpc\/saved\/change/);
 
     await page.keyboard.press("Escape");
