@@ -28,7 +28,9 @@ interface Call {
 }
 const call: Call = {
   id: ID,
-  botId: fixtures.ada,
+  get botId() {
+    return fixtures.ada;
+  },
   title: "",
   state: "starting",
   reason: null,
@@ -101,17 +103,17 @@ async function mock(page: Page, begun: Partial<Call> | null = null) {
   return { becomes: (next: Partial<Call>) => (meeting = { ...call, ...meeting, ...next }) };
 }
 
-const list = `/bots/${fixtures.ada}/meetings`;
+const list = () => `/bots/${fixtures.ada}/meetings`;
 
 test("a person sends a Bot to one call and takes it out again", async ({ page, capture }) => {
   const server = await mock(page);
   await page.goto(`/bots/${fixtures.ada}/about`);
   await page.locator("#bot-meetings").click({ timeout: 60_000 });
-  await expect(page).toHaveURL(new RegExp(`${list}$`));
+  await expect(page).toHaveURL(new RegExp(`${list()}$`));
   await expect(page.locator("#meeting-facts li")).toHaveCount(5);
   await capture("start", async (each) => {
     await mock(each);
-    await each.goto(list);
+    await each.goto(list());
     await expect(each.locator("#meeting-facts")).toBeVisible({ timeout: 60_000 });
   });
 
@@ -148,14 +150,14 @@ test("an ended call has its notes, and a press puts a task on the board", async 
     endedAt: startedAt + 10 * 60_000,
   };
   await mock(page, ended);
-  await page.goto(list);
+  await page.goto(list());
   await page.locator("#meetings-list a").click({ timeout: 60_000 });
-  await expect(page).toHaveURL(new RegExp(`${list}/${ID}$`));
+  await expect(page).toHaveURL(new RegExp(`${list()}/${ID}$`));
   await expect(page.locator("#meeting-notes")).toBeVisible();
   await expect(page.locator("#meeting-words details li")).toBeHidden();
   await capture("notes", async (each) => {
     await mock(each, ended);
-    await each.goto(`${list}/${ID}`);
+    await each.goto(`${list()}/${ID}`);
     await expect(each.locator("#meeting-notes")).toBeVisible({ timeout: 60_000 });
   });
 

@@ -61,7 +61,7 @@ async function mock(page: Page, more: { gone?: boolean } = {}): Promise<{ say: (
   return { say: () => now.push(message("3", "them", "Thank you")) };
 }
 
-const list = `/bots/${fixtures.ada}/conversations`;
+const list = () => `/bots/${fixtures.ada}/conversations`;
 
 test("a Bot's page has no row for conversations elsewhere while there are none", async ({
   page,
@@ -79,12 +79,12 @@ test("a conversation in a messaging app is listed, found and read without a mess
   const talk = await mock(page);
   await page.goto(`/bots/${fixtures.ada}/about`);
   await page.locator("#bot-conversations").click({ timeout: 60_000 });
-  await expect(page).toHaveURL(new RegExp(`${list}$`));
+  await expect(page).toHaveURL(new RegExp(`${list()}$`));
   await expect(page.locator("#conversations li")).toHaveCount(1);
   await expect(page.locator("[data-closed]")).toBeVisible();
   await capture("conversations", async (each) => {
     await mock(each);
-    await each.goto(list);
+    await each.goto(list());
     await expect(each.locator("#conversations li")).toHaveCount(1, { timeout: 60_000 });
   });
 
@@ -93,7 +93,7 @@ test("a conversation in a messaging app is listed, found and read without a mess
   await expect(found.locator("mark")).toHaveText("open");
   await found.focus();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(new RegExp(`${list}/wa_1$`));
+  await expect(page).toHaveURL(new RegExp(`${list()}/wa_1$`));
 
   const theirs = page.locator('#conversation [data-from="them"]');
   await expect(theirs).toHaveCount(1);
@@ -103,7 +103,7 @@ test("a conversation in a messaging app is listed, found and read without a mess
   await expect(page.locator("#conversation-where a")).toHaveAttribute("href", peer.link);
   await capture("conversation", async (each) => {
     await mock(each);
-    await each.goto(`${list}/wa_1`);
+    await each.goto(`${list()}/wa_1`);
     await expect(each.locator("#conversation [data-from]")).toHaveCount(2, { timeout: 60_000 });
   });
 
@@ -115,7 +115,7 @@ test("a conversation in a messaging app is listed, found and read without a mess
 
 test("a conversation Hermes deleted says it is no longer stored", async ({ page }) => {
   await mock(page, { gone: true });
-  await page.goto(`${list}/wa_1`);
+  await page.goto(`${list()}/wa_1`);
   await expect(page.locator("#conversation-gone")).toBeVisible({ timeout: 60_000 });
   await expect(page.locator("#conversation-where")).toHaveCount(0);
 });
