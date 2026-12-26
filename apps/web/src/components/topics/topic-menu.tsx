@@ -28,13 +28,10 @@ export function TopicMenuItems({
   botId,
   topic,
   onRename,
-  onLeave,
 }: {
   botId: string;
   topic: Topic;
   onRename: () => void;
-  /** Called as the topic is archived, deleted or left, for a surface that has to make way. */
-  onLeave?: () => void;
 }) {
   const { t } = useTranslation();
   const actions = useTopicActions(botId);
@@ -75,10 +72,7 @@ export function TopicMenuItems({
     <MenuItem
       data-action="mark-unread"
       icon={<MessageSquareDot aria-hidden />}
-      onClick={() => {
-        onLeave?.();
-        markUnread(topicView(botId, topic.id));
-      }}
+      onClick={() => markUnread(topicView(botId, topic.id))}
     >
       {t("roster.markUnread")}
     </MenuItem>
@@ -114,20 +108,14 @@ export function TopicMenuItems({
       <MenuItem
         data-action="archive-topic"
         icon={<Archive aria-hidden />}
-        onClick={() => {
-          onLeave?.();
-          void actions.archive(topic, true);
-        }}
+        onClick={() => void actions.archive(topic, true)}
       >
         {t("topics.archive")}
       </MenuItem>
       <MenuItem
         data-action="delete-topic"
         icon={<Trash2 aria-hidden />}
-        onClick={() => {
-          onLeave?.();
-          void actions.remove(topic);
-        }}
+        onClick={() => void actions.remove(topic)}
       >
         {t("topics.delete.action")}
       </MenuItem>

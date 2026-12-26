@@ -118,7 +118,6 @@ export function SavedSheet({
                   onPick(message.text);
                   onClose();
                 }}
-                onLeave={onClose}
               />
             ))}
           </ul>
@@ -134,7 +133,6 @@ function SavedRow({
   saves,
   onEdit,
   onPick,
-  onLeave,
 }: {
   message: SavedMessage;
   /** The person's own in their order, which a move changes. */
@@ -142,7 +140,6 @@ function SavedRow({
   saves: ReturnType<typeof useSaveMessages>;
   onEdit: () => void;
   onPick: () => void;
-  onLeave: () => void;
 }) {
   const { t } = useTranslation();
   const nameOf = useBotNames();
@@ -220,14 +217,10 @@ function SavedRow({
             {mine ? (
               <>
                 <MenuSeparator />
-                {/* The sheet covers the toast that offers Undo, so deleting leaves it. */}
                 <MenuItem
                   data-action="remove-saved"
                   icon={<Trash2 aria-hidden />}
-                  onClick={() => {
-                    saves.remove(message);
-                    onLeave();
-                  }}
+                  onClick={() => saves.remove(message)}
                 >
                   {t("chat.saved.remove")}
                 </MenuItem>

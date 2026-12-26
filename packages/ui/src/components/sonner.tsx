@@ -1,5 +1,6 @@
 "use client";
 
+import { useToastLayer } from "@novogent/ui/hooks/use-toast-layer";
 import { cn } from "@novogent/ui/lib/utils";
 import {
   CircleCheckIcon,
@@ -9,6 +10,7 @@ import {
   TriangleAlertIcon,
 } from "lucide-react";
 import { useTheme } from "next-themes";
+import { createPortal } from "react-dom";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
 // Sonner's own sheet sits outside the layers and draws a faint shadow where the app has its ring.
@@ -17,8 +19,9 @@ const RING =
 
 const Toaster = ({ ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme();
+  const layer = useToastLayer();
 
-  return (
+  return createPortal(
     <Sonner
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
@@ -47,7 +50,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
         },
       }}
       {...props}
-    />
+    />,
+    layer,
   );
 };
 

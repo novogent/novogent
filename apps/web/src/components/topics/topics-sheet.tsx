@@ -237,13 +237,7 @@ function TopicRow({
               <Ellipsis aria-hidden className="size-4.5" strokeWidth={2} />
             </MenuTrigger>
             <MenuContent align="end">
-              {/* The sheet covers the toast that offers Undo, so archiving leaves it. */}
-              <TopicMenuItems
-                botId={botId}
-                topic={topic}
-                onRename={() => setRenaming(true)}
-                onLeave={onClose}
-              />
+              <TopicMenuItems botId={botId} topic={topic} onRename={() => setRenaming(true)} />
             </MenuContent>
           </Menu>
         </>
