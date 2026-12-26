@@ -387,7 +387,6 @@ export const memory: Catalog["memory"] = {
     keyHidden: "Gizli. Honcho’ya vermek için kopyala.",
     copy: "{{what}} kopyala",
     copied: "Kopyalandı",
-    copyFailed: "Kopyalanamadı. Yeniden dene.",
   },
   linked: {
     title: "Diğer bilgisayarlar",

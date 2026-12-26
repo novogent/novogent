@@ -55,9 +55,12 @@ const COPIED_MS = 1600;
 
 /**
  * Copies text with the app's own `write`, which says whether it worked and keeps its identity;
- * `copied` is true for a moment after it did.
+ * `copied` is true for a moment after it did, and a notice says it when it did not, in `failed` or
+ * in words for any text.
  */
-export function useCopied(write: (text: string) => Promise<boolean>) {
+export function useCopied(write: (text: string) => Promise<boolean>, failed?: string) {
+  const { t } = useTranslation();
+  const { tell } = useApi();
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
@@ -68,13 +71,16 @@ export function useCopied(write: (text: string) => Promise<boolean>) {
   );
   const copy = useCallback(
     async (text: string) => {
-      if (!(await write(text))) return false;
+      if (!(await write(text).catch(() => false))) {
+        tell({ tone: "error", text: failed ?? t("common.copyFailed") });
+        return false;
+      }
       setCopied(true);
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => setCopied(false), COPIED_MS);
       return true;
     },
-    [write],
+    [write, failed, tell, t],
   );
   return { copied, copy };
 }

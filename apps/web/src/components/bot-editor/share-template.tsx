@@ -9,6 +9,7 @@ import { useId } from "react";
 import { toast } from "sonner";
 
 import { Sheet } from "@/components/bot-page/sheet";
+import { useCopy } from "@/components/chat/use-copy";
 import { ListGroup, Row } from "@/components/settings/list";
 import { ListSkeleton, LoadError } from "@/components/states";
 import { SERVER_URL } from "@/lib/server-url";
@@ -173,13 +174,9 @@ function SharePicker({ bot, sources }: { bot: Bot; sources: TemplateSources }) {
 function CreatedLink({ link }: { link: string }) {
   const { t } = useTranslation();
   const id = useId();
+  const { copy: put } = useCopy(t("botEditor.share.copyFailed"));
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(link);
-      toast.success(t("botEditor.share.copied"));
-    } catch {
-      toast.error(t("botEditor.share.copyFailed"));
-    }
+    if (await put(link)) toast.success(t("botEditor.share.copied"));
   };
   return (
     <div className="space-y-2">

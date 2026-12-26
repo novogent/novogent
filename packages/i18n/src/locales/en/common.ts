@@ -1,5 +1,6 @@
 export const common = {
   retry: "Try again",
+  copyFailed: "Couldn’t copy. Select it and copy it yourself.",
   loadFailed: "Part of this page didn’t load.",
   refreshFailed: "Couldn’t refresh. What you see may be out of date.",
   ownerOnly: "Only an owner can open this. Ask one if you need it.",

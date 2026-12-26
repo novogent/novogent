@@ -1,5 +1,5 @@
 import type { MemoryModel } from "@novogent/api/schemas/memory";
-import { useApi, useMemoryModel, useMemoryModelNames } from "@novogent/core/queries";
+import { useMemoryModel, useMemoryModelNames } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { IconButton } from "@novogent/ui-native/components/button";
 import { ListGroup, Row, Tile } from "@novogent/ui-native/components/list";
@@ -129,7 +129,6 @@ function CopyRow({
   value: string;
 }) {
   const { t } = useTranslation();
-  const { tell } = useApi();
   const { copied, copy } = useCopy();
   return (
     <View>
@@ -143,11 +142,7 @@ function CopyRow({
             testID={`${id}-copy`}
             icon={copied ? Check : Copy}
             label={copied ? t("memory.models.copied") : t("memory.models.copy", { what: title })}
-            onPress={() => {
-              void copy(value).then((ok) => {
-                if (!ok) tell({ tone: "error", text: t("memory.models.copyFailed") });
-              });
-            }}
+            onPress={() => void copy(value)}
           />
         }
       />

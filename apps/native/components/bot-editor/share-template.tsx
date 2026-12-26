@@ -173,14 +173,9 @@ function SharePicker({ bot, sources }: { bot: Bot; sources: TemplateSources }) {
 function CreatedLink({ link }: { link: string }) {
   const { t } = useTranslation();
   const { tell } = useApi();
-  const { copy } = useCopy();
+  const { copy } = useCopy(t("botEditor.share.copyFailed"));
   const put = async () => {
-    const copied = await copy(link).catch(() => false);
-    tell(
-      copied
-        ? { tone: "success", text: t("botEditor.share.copied") }
-        : { tone: "error", text: t("botEditor.share.copyFailed") },
-    );
+    if (await copy(link)) tell({ tone: "success", text: t("botEditor.share.copied") });
   };
   return (
     <View className="gap-2">

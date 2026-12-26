@@ -49,9 +49,12 @@ export function NeverRules({ canEdit, wide }: { canEdit: boolean; wide: boolean 
         {t("company.policy.never.about")}
       </p>
       {never.list.isError ? (
-        <p role="alert" className="mt-2.5 text-footnote text-danger">
-          {t("company.policy.never.unread")}
-        </p>
+        <div role="alert" className="mt-2.5 me-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <p className="text-footnote text-danger">{t("company.policy.never.unread")}</p>
+          <Button size="sm" data-action="retry-never" onClick={() => void never.list.refetch()}>
+            {t("common.retry")}
+          </Button>
+        </div>
       ) : null}
       {rules.length > 0 ? (
         <ul className="mt-1.5">

@@ -393,7 +393,6 @@ export const memory = {
     keyHidden: "Hidden. Copy it to give it to Honcho.",
     copy: "Copy {{what}}",
     copied: "Copied",
-    copyFailed: "Couldn’t copy. Try again.",
   },
   /** Workspace, Memory: read-only memories linked from other computers. */
   linked: {

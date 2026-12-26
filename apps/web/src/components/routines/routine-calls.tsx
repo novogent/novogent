@@ -16,9 +16,12 @@ export function RoutineCalls({ botId, routineId }: { botId: string; routineId: s
   const list = useRoutineCalls({ botId, routineId });
   if (list.failed)
     return (
-      <p role="alert" className="text-footnote text-ink-2">
-        {t("routines.calls.failed")}
-      </p>
+      <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <p className="text-footnote text-ink-2">{t("routines.calls.failed")}</p>
+        <Button size="sm" data-action="retry-calls" onClick={list.reread}>
+          {t("common.retry")}
+        </Button>
+      </div>
     );
   if (!list.calls) return null;
   return (

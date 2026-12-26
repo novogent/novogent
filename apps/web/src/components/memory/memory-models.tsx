@@ -4,7 +4,6 @@ import { useTranslation } from "@novogent/i18n";
 import { IconButton } from "@novogent/ui/components/button";
 import { Check, Copy, KeyRound, Link2, Search, Sparkles } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { toast } from "sonner";
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { useCopy } from "@/components/chat/use-copy";
@@ -155,11 +154,7 @@ function CopyRow({
         <IconButton
           label={copied ? t("memory.models.copied") : t("memory.models.copy", { what: title })}
           size="md"
-          onClick={() => {
-            void copy(value).then((ok) => {
-              if (!ok) toast.error(t("memory.models.copyFailed"));
-            });
-          }}
+          onClick={() => void copy(value)}
         >
           {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
         </IconButton>

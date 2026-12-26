@@ -130,7 +130,7 @@ import { PinsProvider, useChatPins } from "./pins";
 import { PreviewProvider } from "./preview-card";
 import { BotGone, CantOpen, ChatSkeleton, EmptyChat, Starters } from "./states";
 import { Thread } from "./thread";
-import { copyText } from "./use-copy";
+import { useCopy } from "./use-copy";
 import { useFollowEnd } from "./use-follow-end";
 import { useQuotes } from "./quotes";
 import { useShowRow } from "./use-show-row";
@@ -325,6 +325,7 @@ export function ChatScreen({
   const { text: draft, setText: setDraft, quotes, setQuotes } = kept;
 
   const [finding, setFinding] = useState(false);
+  const { copy } = useCopy();
   const [modelOpen, setModelOpen] = useState(false);
   const [modelQuery, setModelQuery] = useState("");
   // What waits for the model the sheet was opened for.
@@ -853,7 +854,7 @@ export function ChatScreen({
             onPins={() => openPanel("pins")}
             pinCount={pins.pins.length}
             onCopy={() => {
-              void copyText(transcript().text).then((ok) => ok && toast(t("chat.menu.copied")));
+              void copy(transcript().text).then((ok) => ok && toast(t("chat.menu.copied")));
             }}
             onExport={() => setExporting(true)}
             onShare={

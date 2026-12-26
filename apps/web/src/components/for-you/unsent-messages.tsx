@@ -6,7 +6,7 @@ import { Button } from "@novogent/ui/components/button";
 import { SendHorizontal } from "lucide-react";
 import { toast } from "sonner";
 
-import { copyText } from "@/components/chat/use-copy";
+import { useCopy } from "@/components/chat/use-copy";
 
 import { ShowInChat, usePlaceName } from "./reminders";
 
@@ -31,6 +31,7 @@ function UnsentMessage({ message }: { message: LaterMessage }) {
   const { moment } = useRoutineWords();
   const why = useLaterWhy();
   const later = useLater();
+  const { copy } = useCopy();
   const { id, chat, text, files, sendAt, problem } = message;
   const name = usePlaceName(chat);
   return (
@@ -63,7 +64,7 @@ function UnsentMessage({ message }: { message: LaterMessage }) {
           <Button
             data-action="unsent-copy"
             onClick={() =>
-              void copyText(text).then((copied) => copied && toast(t("chat.later.copied")))
+              void copy(text).then((copied) => copied && toast(t("chat.later.copied")))
             }
           >
             {t("chat.later.copy")}
