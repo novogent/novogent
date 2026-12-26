@@ -70,6 +70,7 @@ const PAGES = {
 const THING_PAGES = [
   [/^\/board\/[^/?#\s]+$/, "board-card"],
   [/^\/files\/view\?path=[^&#\s]+$/, "file"],
+  [/^\/files\/handed\/[^/?#\s]+$/, "file-handed"],
   [/^\/company\/decisions\/[^/?#\s]+$/, "company-decision"],
   [/^\/company\/reports\/[^/?#\s]+$/, "company-report"],
   [/^\/company\/reports\/scorecard\/\d{4}-\d{2}-\d{2}$/, "company-scorecard"],
@@ -83,8 +84,10 @@ const BOT_PAGES = {
   actions: "bot-actions",
   computer: "bot-computer",
   connections: "bot-connections",
+  conversations: "bot-conversations",
   following: "bot-following",
   mail: "bot-mail",
+  meetings: "bot-meetings",
   memory: "bot-memory",
   messaging: "bot-messaging",
   passwords: "bot-passwords",
@@ -93,12 +96,19 @@ const BOT_PAGES = {
   settings: "bot-settings",
 } as const;
 
+/** The pages of one thing of a Bot, by the page that lists them. */
+const BOT_THING_PAGES = {
+  conversations: "bot-conversation",
+  meetings: "bot-meeting",
+  routines: "bot-routine",
+} as const;
+
 export type AppPageKind =
   | (typeof PAGES)[keyof typeof PAGES]
   | (typeof THING_PAGES)[number][1]
   | (typeof BOT_PAGES)[keyof typeof BOT_PAGES]
   | "company-memory-team"
-  | "bot-routine"
+  | (typeof BOT_THING_PAGES)[keyof typeof BOT_THING_PAGES]
   | "app"
   | "group";
 
@@ -135,7 +145,10 @@ export function appPage(href: string): AppPage | null {
   const botId = bot?.[1];
   const sub = bot?.[2] ?? "";
   if (!botId || !COMPANY_BOT_ID.test(botId)) return null;
-  if (bot?.[3]) return sub === "routines" ? { path, kind: "bot-routine", botId } : null;
+  if (bot?.[3])
+    return Object.hasOwn(BOT_THING_PAGES, sub)
+      ? { path, kind: BOT_THING_PAGES[sub as keyof typeof BOT_THING_PAGES], botId }
+      : null;
   if (!Object.hasOwn(BOT_PAGES, sub)) return null;
   return { path, kind: BOT_PAGES[sub as keyof typeof BOT_PAGES], botId };
 }

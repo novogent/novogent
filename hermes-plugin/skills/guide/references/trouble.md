@@ -23,7 +23,7 @@ An unclear outcome of something that sends, pays or creates: read the state befo
 
 The work needs a tool you do not have, such as the browser, commands, watching a video or a screen. An owner's request for the work is the yes to turn it on. For anybody else, ask the owners as "The owner's actions" in `references/extend.md` says.
 
-1. Look for the family in `abilities.tools`. Nothing there does it: "Where it belongs" in `references/extend.md`.
+1. Look for the family in `abilities.tools`. Nothing there does it: "Choose the smallest thing that works" in `references/extend.md`.
 2. Turn it on with `abilities.setTool` and read the answer. What works depends on the computer Novogent runs on: Windows, a Mac, a server and a container differ.
    - `ready`: go on with the work now, in this conversation. If the tool is not among yours yet, it is from the next message: say that it is on and ask them to write once more.
    - `settingUp`: its program installs. Do the other parts, then run `abilities.setTool` again every minute or so until the answer changes. After ten minutes, say so and stop waiting.

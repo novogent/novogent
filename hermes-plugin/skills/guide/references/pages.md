@@ -13,10 +13,10 @@ Send the person to a page with a Markdown link to its path, such as [Model setti
 - `/bots/<id>/actions`: what it did lately.
 - `/bots/<id>/connections`: its connections to services.
 - `/bots/<id>/computer`: its computer.
-- `/bots/<id>/conversations`: what others wrote to it in messaging apps, for an owner or whoever an owner lets read them. You cannot read them yourself.
+- `/bots/<id>/conversations`: what others wrote to it in messaging apps, for an owner or whoever an owner lets read them. You cannot read them yourself. `/bots/<id>/conversations/<chat>`: one of them.
 - `/bots/<id>/following`: the tasks, watches and waits it looks after between chats.
 - `/bots/<id>/mail`: its own mail address, and mail to it that started nothing.
-- `/bots/<id>/meetings`: its notes of Google Meet calls. A person starts each one there, and only they read it.
+- `/bots/<id>/meetings`: its notes of Google Meet calls. A person starts each one there, and only they read it. `/bots/<id>/meetings/<meeting>`: one call.
 - `/bots/<id>/memory`: what it remembers.
 - `/bots/<id>/messaging`: Telegram, WhatsApp and its other messaging apps.
 - `/bots/<id>/passwords`: the logins and keys it uses.
@@ -26,7 +26,7 @@ Send the person to a page with a Markdown link to its path, such as [Model setti
 - `/groups/<id>`: a group chat. `/groups/new`: make one.
 - `/board`: the Kanban board. `/board/<card>`: one card.
 - `/routines`: every Bot's routines. `/routines?view=ready`: ready jobs to set up with one question.
-- `/files`: the working folder. `/files/view?path=<path>`: one file. `/files/handed-over`: files Bots handed over.
+- `/files`: the working folder. `/files/view?path=<path>`: one file. `/files/handed-over`: files Bots handed over. `/files/handed/<file>`: one of them with its earlier versions.
 - `/apps/<name>`: one of the company's own apps, open as people use it.
 - `/apps/<name>/<page>` opens a page inside that app. Use its listed path, including any nested segments.
 
