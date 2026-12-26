@@ -12,7 +12,7 @@ import { AppState } from "react-native";
 import { Scanner } from "@/components/scanner";
 import { SignIn } from "@/components/sign-in";
 import { StartPage } from "@/components/start-page";
-import { doorOf } from "@/lib/address";
+import { doorOf, workspaceBehind } from "@/lib/address";
 import { invitationIn, invitationOf, keepInvitation } from "@/lib/invitation";
 import { findServer, type Read, readFit } from "@/lib/server";
 import { SessionProvider } from "@/lib/session";
@@ -70,7 +70,8 @@ function Choose() {
     setProblem(undefined);
     const found = await findServer(parsed.candidates);
     if (found.ok) {
-      const workspace = openWorkspace(found.origin);
+      const known = await workspaceBehind(found.origin);
+      const workspace = openWorkspace(found.origin, undefined, known);
       keepInvitation(workspace.id, invitationIn(text));
       return;
     }

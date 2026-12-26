@@ -36,6 +36,8 @@ export const phone: Catalog["phone"] = {
     unreachable:
       "{{host}} yanıt vermedi. Telefonunun internete bağlı olduğunu ve bu adrese ulaşabildiğini kontrol et.",
     used: "Bu kodun süresi doldu ya da kod zaten kullanıldı. Yeni bir kod gösterip onu tara.",
+    other:
+      "Bu kod {{host}} adresindeki başka bir hesap için. Bu telefonda hesap değiştirmek istiyorsan önce oradan çıkış yap.",
     failed: "Giriş yapılamadı. Tekrar dene.",
   },
   lock: {

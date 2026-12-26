@@ -150,8 +150,9 @@ export function phonePairing(
           ctx.json({ addresses, end: endKey(ctx.context.secret, ctx.context.session.session.id) }),
       ),
       /**
-       * Shows a phone that this server knows its sign-in, before it sends it to a home address, or
-       * that the sign-in is over.
+       * Shows a phone that this server knows its sign-in, before it sends it to another of its
+       * addresses, or that the sign-in is over. A certificate already proves who is asked at an https
+       * one, so the answer there says only that the address is this server's.
        */
       provePhoneAddress: createAuthEndpoint(
         "/phone/prove",
@@ -166,11 +167,12 @@ export function phonePairing(
         async (ctx) => {
           const { session: id, nonce, origin } = ctx.body;
           const headers = ctx.headers ?? new Headers();
+          const own = origin.startsWith("https:") && addresses.includes(origin);
           const direct =
             // An address the owner did not name is this server's own when the caller reached it there.
             (addresses.includes(origin) || origin === `http://${headers.get(ends.reached)}`) &&
             askedDirectly(headers, headers.get(ends.caller) ?? "", origin);
-          if (!direct)
+          if (!own && !direct)
             throw APIError.from("FORBIDDEN", {
               code: "ADDRESS_NOT_PROVEN",
               message: "This server does not prove itself here.",

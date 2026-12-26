@@ -99,10 +99,17 @@ export function useWorkspaces(): {
   };
 }
 
-/** Opens the workspace at `origin`, and adds it when this phone does not know any of its addresses. */
-export function openWorkspace(origin: string, addresses: readonly string[] = [origin]): Workspace {
+/**
+ * Opens the workspace at `origin`: `known`, or a new one on this phone. One that only lists the
+ * address is `known` after it proved to be there (`workspaceBehind`), for any server can name an
+ * address that is not its own.
+ */
+export function openWorkspace(
+  origin: string,
+  addresses: readonly string[] = [origin],
+  known: Workspace | undefined = now().all.find((each) => each.origin === origin),
+): Workspace {
   const { all } = now();
-  const known = all.find((each) => each.addresses.some((address) => addresses.includes(address)));
   const workspace: Workspace = {
     ...known,
     id: known?.id ?? Date.now().toString(36),
@@ -112,7 +119,7 @@ export function openWorkspace(origin: string, addresses: readonly string[] = [or
   visit += 1;
   keep({
     open: workspace.id,
-    all: known ? all.map((each) => (each === known ? workspace : each)) : [...all, workspace],
+    all: known ? all.map((each) => (each.id === known.id ? workspace : each)) : [...all, workspace],
   });
   return workspace;
 }
@@ -132,7 +139,10 @@ export const knownWorkspace = (id: string): Workspace | undefined =>
 /** The workspace that answers at an address, if this phone knows it, and the id of the open one. */
 export function workspaceAt(origin: string): { workspace?: Workspace; open: string | null } {
   const { open, all } = now();
-  return { workspace: all.find((each) => each.addresses.includes(origin)), open };
+  const workspace =
+    all.find((each) => each.origin === origin) ??
+    all.find((each) => each.addresses.includes(origin));
+  return { workspace, open };
 }
 
 /** Changes what is kept of a workspace, and only then says so. */

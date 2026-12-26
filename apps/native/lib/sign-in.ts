@@ -9,7 +9,7 @@ import * as WebBrowser from "expo-web-browser";
 import { Platform } from "react-native";
 import { z } from "zod";
 
-import { findServer } from "@/lib/server";
+import { workspaceBehind } from "@/lib/address";
 import {
   forgetSession,
   keepServer,
@@ -224,17 +224,28 @@ export async function signInWithBrowser(
   }
 }
 
-export type PairingProblem = "unreachable" | "used" | "failed";
+export type PairingProblem = "unreachable" | "used" | "other" | "failed";
 
-/** Signs in with a pairing code at the first of its addresses where Novogent answers. */
-export async function pair({ addresses, code }: Pairing): Promise<PairingProblem | null> {
-  const found = await findServer(addresses);
-  if (!found.ok) return "unreachable";
+/** Signs in with a pairing code at `origin`, the one of its addresses the person was shown. */
+export async function pair(
+  { addresses, code }: Pairing,
+  origin: string,
+): Promise<PairingProblem | null> {
   try {
-    const { ok, body, cookie } = await ask(found.origin, "/phone/pair", "", { code });
+    const { ok, body, cookie } = await ask(origin, "/phone/pair", "", { code });
     if (!ok) return body?.code === "PAIRING_CODE_INVALID" ? "used" : "failed";
+    const known = await workspaceBehind(origin);
+    const person = known?.person;
+    if (person) {
+      // Anybody in the workspace can send a code of their own, which would put them in this place.
+      const found = signedInSchema.safeParse((await ask(origin, "/get-session", cookie)).body);
+      if (!found.success || found.data.user.id !== person.id) {
+        await ask(origin, "/sign-out", cookie, {}).catch(() => undefined);
+        return found.success ? "other" : "failed";
+      }
+    }
     // Opened only now: a code that does not work leaves the phone as it was.
-    const workspace = openWorkspace(found.origin, addresses);
+    const workspace = openWorkspace(origin, addresses, known);
     await startSession(workspace.id, cookie);
     return null;
   } catch {

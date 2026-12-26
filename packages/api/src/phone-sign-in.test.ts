@@ -108,7 +108,10 @@ test("codes cannot be tried without limit", async () => {
 
 test("a home address proves itself only to a phone that asks it directly", async () => {
   const home = "http://192.168.1.5:5731";
-  const live = createSignIn({ ...env, TRUSTED_ORIGINS: home }, store.db);
+  const live = createSignIn(
+    { ...env, TRUSTED_ORIGINS: `${home},https://novogent.example.test` },
+    store.db,
+  );
   const owner = await ownerBrowser(auth);
   const [signedIn] = await store.db.select().from(session);
   assert.ok(signedIn);
@@ -134,6 +137,23 @@ test("a home address proves itself only to a phone that asks it directly", async
   });
   assert.equal((await ask("203.0.113.9")).status, 403, "passed on through an open port");
   assert.equal((await ask("192.168.1.40", { "cf-connecting-ip": "203.0.113.9" })).status, 403);
+
+  // An outside address is proven to anybody, and only as this server's own.
+  const outside = (origin: string) =>
+    live.handler(
+      new Request(`${origin}/api/auth/phone/prove`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "expo-origin": "novogent://" },
+        body: JSON.stringify({ session: signedIn.id, nonce, origin }),
+      }),
+      "203.0.113.9",
+    );
+  assert.deepEqual(await (await outside("https://novogent.example.test")).json(), {
+    proof: createHmac("sha256", signedIn.token)
+      .update(addressProofText("https://novogent.example.test", nonce))
+      .digest("hex"),
+  });
+  assert.equal((await outside("https://elsewhere.example.test")).status, 403);
 
   // The phone keeps the key while it is signed in, and believes the end by it later.
   const { end } = z.object({ end: z.string() }).parse((await owner.call("/phone/addresses")).json);

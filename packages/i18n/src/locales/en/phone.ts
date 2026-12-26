@@ -35,6 +35,8 @@ export const phone = {
       "The app may not use the camera. Allow it in your phone’s settings, or enter the address.",
     unreachable: "{{host}} did not answer. Check that your phone is online and can reach it.",
     used: "This code has expired or was already used. Show a new one and scan it.",
+    other:
+      "This code is for another account at {{host}}. To change accounts on this phone, sign out there first.",
     failed: "The sign-in didn’t work. Try again.",
   },
   lock: {

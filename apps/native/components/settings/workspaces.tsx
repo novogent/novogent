@@ -8,6 +8,7 @@ import { PanelsTopLeft, Plus, RefreshCw, TriangleAlert } from "lucide-react-nati
 import { View } from "react-native";
 
 import { go } from "@/lib/go";
+import { workspaceBehind } from "@/lib/address";
 import { findServer } from "@/lib/server";
 import { openWorkspace } from "@/lib/workspaces";
 
@@ -27,7 +28,7 @@ async function show(address: string): Promise<boolean> {
   }
   const found = await findServer([origin]);
   if (!found.ok) throw new Error("the workspace did not answer");
-  openWorkspace(found.origin);
+  openWorkspace(found.origin, undefined, await workspaceBehind(found.origin));
   return true;
 }
 
