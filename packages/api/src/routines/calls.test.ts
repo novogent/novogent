@@ -60,3 +60,26 @@ test("each call hears how many runs its hour had, those on their way included", 
     [0, 1, 1, 2, 3],
   );
 });
+
+test("unsigned calls under way take no place of a signed one, and the hour's limit still holds", async (t) => {
+  const { db, close } = createTestDatabase();
+  t.after(close);
+  const LIMIT = 2;
+  const call = (signed: boolean) =>
+    countedCall(
+      db,
+      routine,
+      false,
+      async (recent) => {
+        if (recent >= LIMIT) return fate("limited");
+        await new Promise((done) => setTimeout(done, 5));
+        return signed ? fate("started") : fate("refused", { event: null, reason: "signature" });
+      },
+      (answer) => answer,
+    );
+  const answers = await Promise.all([false, false, false, true, true, true].map(call));
+  assert.deepEqual(
+    answers.map(({ outcome }) => outcome),
+    ["refused", "refused", "refused", "started", "started", "limited"],
+  );
+});

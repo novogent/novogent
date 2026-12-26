@@ -223,6 +223,14 @@ async function deliver(
   if (!address || !hub.isCurrent(bot)) return { code: 503, status: "unavailable", fate: lost };
   const call = callOf(action.body);
   const event = eventOf(action.headers, call);
+  if (
+    hook.on &&
+    !(await routineHooks.mayBeSigned(hub, bot.profile, action.routineId, {
+      headers: action.headers,
+      body: Buffer.from(action.body, "base64"),
+    }))
+  )
+    return { code: 404, status: "rejected", fate: nothing("refused", "signature") };
   // Hermes limits calls a minute, not runs an hour. A service that tries again later gets through.
   if (hook.on && action.recent >= hook.perHour)
     return { code: 429, status: "rejected", fate: nothing("limited", null) };

@@ -16,7 +16,9 @@ import {
   openListener,
   readListener,
   removeHook,
+  mayBeSigned,
   sampleCall,
+  SIGNERS,
   saveHook,
   setHookOn,
 } from "./routine-hooks";
@@ -91,6 +93,18 @@ test("a trial call is signed with the route's own secret and names its event whe
     mac(`${plain.headers["x-webhook-timestamp"]}.${plain.body}`),
   );
   await assert.rejects(sampleCall(hub, "ada", "job2", "github", "push", {}), HookRefused);
+
+  const signed = ({ headers, body }: typeof push, text = body) =>
+    mayBeSigned(hub, "ada", "job1", { headers, body: Buffer.from(text) });
+  for (const signer of SIGNERS)
+    assert.equal(await signed(await sampleCall(hub, "ada", "job1", signer, "push", {})), true);
+  const id = { "webhook-id": "m1", "webhook-timestamp": "1" };
+  const proof = createHmac("sha256", "made").update("m1.1.{}").digest("base64");
+  const standard = { headers: { ...id, "webhook-signature": `v1,old v1,${proof}` }, body: "{}" };
+  assert.equal(await signed(standard), true);
+  assert.equal(await signed(standard, "{ }"), false);
+  assert.equal(await signed(push, `${push.body} `), false);
+  assert.equal(await signed({ headers: {}, body: "{}" }), false);
 });
 
 test("a webhook turned off or removed while another is saved stays so", async (t) => {

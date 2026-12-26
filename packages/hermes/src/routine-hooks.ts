@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { createHmac, randomUUID } from "node:crypto";
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { once } from "node:events";
 import { readFile, rename, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
@@ -530,6 +530,52 @@ export async function sampleCall(
     linear: () => ({ "linear-signature": mac(body) }),
   };
   return { headers: { "content-type": "application/json", ...signed[signer]() }, body };
+}
+
+const sameText = (given: string | undefined, expected: string) => {
+  const [a, b] = [Buffer.from(given ?? ""), Buffer.from(expected)];
+  return a.length === b.length && timingSafeEqual(a, b);
+};
+
+/**
+ * Whether a call may be from the sender: false only for one signed in none of the ways Hermes
+ * accepts. Hermes still decides, but a stranger's calls stop here and take no place of real ones.
+ */
+export async function mayBeSigned(
+  hub: HermesHub,
+  profile: string,
+  jobId: string,
+  { headers, body }: { headers: Record<string, string>; body: Buffer },
+): Promise<boolean> {
+  let secret: string;
+  try {
+    const store = await readFile(storePath(hub), "utf8");
+    secret = storedHook(hookName(profile, jobId), store, profile, jobId).hook.secret;
+  } catch {
+    return true;
+  }
+  const mac = (key: string | Buffer, before = "") =>
+    createHmac("sha256", key).update(before).update(body);
+  const byId = (family: "svix" | "webhook") => {
+    const key = secret.startsWith("whsec_") ? Buffer.from(secret.slice(6), "base64") : secret;
+    const before = `${headers[`${family}-id`]}.${headers[`${family}-timestamp`]}.`;
+    const expected = `v1,${mac(key, before).digest("base64")}`;
+    return (headers[`${family}-signature`] ?? "")
+      .split(/\s+/)
+      .some((given) => sameText(given, expected));
+  };
+  const plain = mac(secret).digest("hex");
+  return (
+    sameText(headers["x-gitlab-token"], secret) ||
+    sameText(headers["x-hub-signature-256"], `sha256=${plain}`) ||
+    sameText(headers["linear-signature"], plain) ||
+    sameText(
+      headers["x-webhook-signature-v2"],
+      mac(secret, `${headers["x-webhook-timestamp"]}.`).digest("hex"),
+    ) ||
+    byId("svix") ||
+    byId("webhook")
+  );
 }
 
 export async function setHookOn(

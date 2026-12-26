@@ -24,11 +24,15 @@ const startedLately = (now: number) =>
   and(eq(routineCall.outcome, "started"), gt(routineCall.at, new Date(now - HOUR_MS)));
 
 /** Calls on their way to Hermes, by routine: they count before anybody knows what they start. */
-const underWay = new WeakMap<Database, Map<string, number>>();
+const underWay = new WeakMap<Database, Map<string, Set<Promise<unknown>>>>();
+/** Calls of one routine that may wait for those before them. */
+const WAITING_MAX = 200;
 
 /**
  * Runs `deliver` with the runs this routine's calls started within the last hour, and keeps what
- * became of the call. `fate` finds that in the answer; null keeps nothing.
+ * became of the call. `fate` finds that in the answer; null keeps nothing. A call that is over the
+ * limit by those under way alone waits for them, because those may start nothing: a stranger's
+ * unsigned calls would otherwise use up the hour of the real ones.
  */
 export async function countedCall<T>(
   db: Database,
@@ -38,24 +42,36 @@ export async function countedCall<T>(
   fate: (answer: T) => CallFate | null,
 ): Promise<T> {
   const key = `${routine.botId}/${routine.routineId}`;
-  const flying = underWay.get(db) ?? new Map<string, number>();
+  const flying = underWay.get(db) ?? new Map<string, Set<Promise<unknown>>>();
   underWay.set(db, flying);
-  const before = flying.get(key) ?? 0;
-  flying.set(key, before + 1);
-  try {
+  const calls = flying.get(key) ?? new Set();
+  flying.set(key, calls);
+  const before = [...calls];
+  const started = async () => {
     const [row] = await db
       .select({ n: count() })
       .from(routineCall)
       .where(and(of(routine), startedLately(Date.now())));
-    const answer = await deliver((row?.n ?? 0) + before);
+    return row?.n ?? 0;
+  };
+  const run = async () => {
+    let answer = await deliver((await started()) + before.length);
+    if (fate(answer)?.outcome === "limited" && before.length > 0 && before.length < WAITING_MAX) {
+      await Promise.allSettled(before);
+      answer = await deliver(await started());
+    }
     const found = fate(answer);
     // The call was answered already; a list that misses it must not have the service send it again.
     if (found) await recordCall(db, routine, trial, found).catch(() => undefined);
     return answer;
+  };
+  const call = run();
+  calls.add(call);
+  try {
+    return await call;
   } finally {
-    const left = (flying.get(key) ?? 1) - 1;
-    if (left > 0) flying.set(key, left);
-    else flying.delete(key);
+    calls.delete(call);
+    if (calls.size === 0) flying.delete(key);
   }
 }
 
