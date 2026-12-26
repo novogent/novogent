@@ -135,6 +135,12 @@ history:
     from: ready
     to: ready
     reason: null
+  - at: 2026-12-26T09:24:32.019Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: ready
+    to: ready
+    reason: null
 ---
 
 # Prove the phone app against the whole product
@@ -175,9 +181,12 @@ Specs changed or added since then, on simulated phones, each passed on the syste
 - iPhone and Android: `duty`, `follows`, `member`, `menu`, `published`, `shelf`.
 - Android only: `groups`, `topics`, `outcome`, `offers`, `reading`, `moving`. On the iPhone `outcome`, `offers`, `reading` and `moving` failed on faults of the specs, which 6eaf85a2 corrects.
 
-Open for the next run: `outcome`, `offers`, `reading`, `moving`, `groups` and `topics` on the iPhone; `network` on Android, for the words of a chat first opened offline (93436fe6). `groups` and `topics` passed on Android before a3987e06 was committed, with the same change in the tree.
+2026-12-26, each passed on the system named:
 
-Also open: `signin` on both systems, and the workspace's files after a close from another device.
+- iPhone, a build of 42f4f54d: `calendar`, `groups`, `offers`, `outcome`, `reading`, `signin`, `topics`, and `moving` after a repair of its stand-in (dbc8e2bd).
+- Android, a build of the tree after be56f3b7: `calendar`, `network`, `signin`.
+
+Open: `signin` on the iPhone with 09cce0cf, which changes where a sign-in is sent, and the workspace's files after a close from another device.
 
 By hand on the iPhone simulator, 2026-12-25, a build of d910de96 with no server running: an update keeps the sign-in; the next save moves the chat list from the documents to the cache folder; signing out removes the list, the pages last opened and iOS's store of answers, which had held a chat's history; the app deleted and installed again opens its first screen. That the server's `no-store` keeps new answers off the disk was seen with Apple's network cache on the Mac, not in the app.
 

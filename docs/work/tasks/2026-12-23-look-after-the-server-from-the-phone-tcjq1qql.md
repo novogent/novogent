@@ -32,6 +32,12 @@ history:
     from: ready
     to: ready
     reason: null
+  - at: 2026-12-26T09:24:31.774Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: ready
+    to: ready
+    reason: null
 ---
 
 # Look after the server from the phone
@@ -47,7 +53,7 @@ Build server health, Hermes and Novogent updates, connected machines, backups, l
 ## Acceptance criteria
 
 - [ ] Health, updates and backups show the server's real state and start the same actions as the web.
-- [ ] An update that restarts the server ends with the app connected again and the result shown.
+- [x] An update that restarts the server ends with the app connected again and the result shown.
 - [ ] A step that cannot run on a phone names the place where it can.
 - [ ] Changing the outside address does not leave the phone without a way back.
 - [ ] Only an owner can open these pages.
@@ -62,7 +68,9 @@ Native specs on both systems against the isolated stack, including a server rest
 
 Proven: `server`: its state, logs, backups, access, memory, local models and moving are read. `updates` and `versions` cover the phone app's own code.
 
-Not run yet: An update, a restart, a restore and a changed outside address; none was run.
+2026-12-26: `moving` passed on the iPhone simulator, as it had on Android: an update started on the phone restarts the real test server, and the page then shows the version it installed. The update itself is played, because a test server is no installation. When the address in use goes away, the phone keeps its sign-in at the other one.
+
+Not run yet: A restore and a changed outside address.
 
 ## Notes
 
