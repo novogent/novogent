@@ -443,27 +443,26 @@ export function BudgetEditor({
       </div>
     );
 
-  const choice = (
-    <Segmented<"money" | "use">
-      legend={t("company.budget.limits.measure")}
-      value={measure}
-      onChange={setMeasure}
-      className="mt-4"
-      options={(["money", "use"] as const).map((value) => ({
-        value,
-        label: t(`company.budget.limits.${value}`),
-        name: t(`company.budget.limits.${value}`),
-      }))}
-    />
+  // One frame around both editors, so the choice between them keeps its place and the focus.
+  const framed = (editor: ReactNode) => (
+    <div data-budget-choice="" className="flex flex-1 flex-col">
+      {head}
+      <Segmented<"money" | "use">
+        legend={t("company.budget.limits.measure")}
+        value={measure}
+        onChange={setMeasure}
+        className="mt-4"
+        options={(["money", "use"] as const).map((value) => ({
+          value,
+          label: t(`company.budget.limits.${value}`),
+          name: t(`company.budget.limits.${value}`),
+        }))}
+      />
+      {editor}
+    </div>
   );
   if (measure === "use")
-    return (
-      <div className="flex flex-1 flex-col">
-        {head}
-        {choice}
-        <UseLimitEditor state={state} scope={scope} onDone={onDone} />
-      </div>
-    );
+    return framed(<UseLimitEditor state={state} scope={scope} onDone={onDone} />);
 
   const well =
     "relative flex h-11 min-w-0 flex-1 items-center rounded-lg bg-fill-1 focus-within:outline-2 focus-within:outline-focus-ring";
@@ -476,10 +475,8 @@ export function BudgetEditor({
     );
   const disc = "compact:size-11";
 
-  return (
+  return framed(
     <form onSubmit={onSave} data-budget-editor="" className="flex flex-1 flex-col" noValidate>
-      {head}
-      {choice}
       {stopped}
       <label htmlFor={amountId} className="mt-4 text-caption text-ink-3 compact:text-footnote">
         {t("company.budget.sheet.amount")}
@@ -624,7 +621,7 @@ export function BudgetEditor({
           ) : null}
         </div>
       )}
-    </form>
+    </form>,
   );
 }
 

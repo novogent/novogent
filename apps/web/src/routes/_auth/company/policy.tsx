@@ -69,6 +69,7 @@ const note = "text-footnote text-pretty text-ink-2 compact:text-subhead";
 function PolicyScreen() {
   const { t } = useTranslation();
   const { view, canEdit, saved, onSaved } = usePolicy();
+  const shown = useShownGroup();
 
   if (view.isPending || view.isError)
     return (
@@ -89,35 +90,21 @@ function PolicyScreen() {
       </Page>
     );
   return (
-    // A saved change from elsewhere starts the form again from what is saved.
+    // Every saved change starts the form again from what is saved; the part on screen stays.
     <PolicyForm
       key={view.data.updatedAt ?? "defaults"}
       view={view.data}
       canEdit={canEdit}
       saved={saved}
       onSaved={onSaved}
+      shown={shown}
     />
   );
 }
 
-function PolicyForm({
-  view,
-  canEdit,
-  saved,
-  onSaved,
-}: {
-  view: PolicyView;
-  canEdit: boolean;
-  /** How the save made on this page reached the Bots, while it is the saved version. */
-  saved: string | null;
-  onSaved: (saved: PolicySaved | null) => void;
-}) {
-  const { t } = useTranslation();
-  const wide = useWide();
-  const words = useRosterWords();
-  const [topic, setTopic] = useState("");
+/** The part of the policy on screen, which a setting the search opens changes once per visit. */
+function useShownGroup() {
   const [group, setGroup] = useState<Group>("levels");
-  // A setting the search opens is in one group; its visit shows that group once.
   const visit = useLocation({ select: ({ hash, state }) => `${hash} ${state.__TSR_key ?? ""}` });
   const [shownVisit, setShownVisit] = useState<string | null>(null);
   if (visit !== shownVisit) {
@@ -125,6 +112,27 @@ function PolicyForm({
     const asked = SETTING_GROUPS[visit.split(" ")[0] ?? ""];
     if (asked) setGroup(asked);
   }
+  return { group, setGroup };
+}
+
+function PolicyForm({
+  view,
+  canEdit,
+  saved,
+  onSaved,
+  shown: { group, setGroup },
+}: {
+  view: PolicyView;
+  canEdit: boolean;
+  /** How the save made on this page reached the Bots, while it is the saved version. */
+  saved: string | null;
+  onSaved: (saved: PolicySaved | null) => void;
+  shown: ReturnType<typeof useShownGroup>;
+}) {
+  const { t } = useTranslation();
+  const wide = useWide();
+  const words = useRosterWords();
+  const [topic, setTopic] = useState("");
   const [editing, setEditing] = useState<Level | "spend" | null>(null);
   const topicField = useId();
   const spendField = useId();

@@ -847,7 +847,10 @@ function Answer({ view, bot }: { view: DecisionView; bot: string }) {
 function AnswerHint({ view, bot }: { view: DecisionView; bot: string }) {
   const words = useDecisionWords();
   return (
-    <p className="mx-1.5 text-caption text-pretty text-ink-2 compact:text-footnote">
+    <p
+      className="mx-1.5 text-caption text-pretty text-ink-2 compact:text-footnote"
+      data-note={view.deadline === null ? undefined : "deadline"}
+    >
       {words.hint(view, bot)}
     </p>
   );
