@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> **Novogent теперь называется Helpovi.** Разработка, выпуски и сообщения о проблемах продолжаются в [helpovi/helpovi](https://github.com/helpovi/helpovi). Этот репозиторий — архив. Если у вас Novogent 0.1.0, [перенесите установку](https://github.com/helpovi/helpovi/blob/main/deploy/README.md#move-from-novogent-010): сама она не обновится.
+
 <div align="center">
 
 <img src="../media/bots.webp" alt="Двенадцать ботов агентства из примера, у каждого своя форма и цвет." width="760">
@@ -8,11 +11,11 @@
 
 У каждого бота есть роль, бюджет и руководитель. Они передают работу друг другу, записывают свои действия и приносят вам решения, которые принимаете только вы.
 
-[Сайт](https://novogent.ai/ru) · [Скачать](https://novogent.ai/ru/download) · [Все функции](https://novogent.ai/ru/features) · [Руководство по установке](../../deploy/README.md) · [Состояние функций](../product/feature-status.md) · [Сообщить о проблеме](https://github.com/novogent/novogent/issues/new/choose)
+[Сайт](https://helpovi.ai/ru) · [Скачать](https://helpovi.ai/ru/download) · [Все функции](https://helpovi.ai/ru/features) · [Руководство по установке](../../deploy/README.md) · [Состояние функций](../product/feature-status.md) · [Сообщить о проблеме](https://github.com/helpovi/helpovi/issues/new/choose)
 
 [![Latest release](https://img.shields.io/github/v/release/novogent/novogent?label=release&color=d8f24d&labelColor=111114)](https://github.com/novogent/novogent/releases/latest)
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial-d8f24d?labelColor=111114)](../../LICENSE.md)
-[![Runs on macOS, Windows and Linux](https://img.shields.io/badge/runs%20on-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-d8f24d?labelColor=111114)](https://novogent.ai/ru/download)
+[![Runs on macOS, Windows and Linux](https://img.shields.io/badge/runs%20on-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-d8f24d?labelColor=111114)](https://helpovi.ai/ru/download)
 
 [English](../../README.md) · [Türkçe](README.tr.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · **Русский** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [العربية](README.ar.md)
 
@@ -42,7 +45,7 @@ https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 - **Живые страницы.** Небольшая страница, которую бот пишет и показывает в чате. Нажмите что-нибудь на ней, и бот получит запрос.
 - **Боты, которые звонят.** Разрешите выбранным ботам звонить в открытое приложение, когда вы об этом просили, когда они ждут или когда дело важное.
 
-[Чат и голос](https://novogent.ai/ru/chat)
+[Чат и голос](https://helpovi.ai/ru/chat)
 
 <table>
   <tr>
@@ -70,7 +73,7 @@ https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 - **Редактируемая память.** Читайте, что помнит бот, исправляйте, велите забыть и отменяйте эти изменения.
 - **Свой компьютер.** Наблюдайте, как бот работает за своим рабочим столом, берите мышь на себя и возвращайте. На Linux или в контейнере.
 
-[Боты](https://novogent.ai/ru/bots)
+[Боты](https://helpovi.ai/ru/bots)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../screenshots/bots-dark.webp">
@@ -86,7 +89,7 @@ https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 - **Проверка другим ботом.** Укажите, когда задача считается выполненной, и другой бот проверит её до трёх раз.
 - **Задачи от начала до конца.** Боты берут задачи, комментируют их и сообщают, что им мешает.
 
-[Совместная работа](https://novogent.ai/ru/teamwork)
+[Совместная работа](https://helpovi.ai/ru/teamwork)
 
 <table>
   <tr>
@@ -114,7 +117,7 @@ https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 - **Журнал решений.** Боты записывают свои решения и приносят те, что вы оставили за собой. Ищите, отвечайте или отменяйте их.
 - **Сообщения, которые ждут.** Прежде чем сообщение уйдёт из компании, видно, кто его получит и в чём бот не уверен. Отправьте, измените или отмените.
 
-[Управление компанией](https://novogent.ai/ru/company)
+[Управление компанией](https://helpovi.ai/ru/company)
 
 <table>
   <tr>
@@ -142,7 +145,7 @@ https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 - **Стоит проверить.** Сценарии, которые ничего не находят или постоянно дают сбой, перечислены с расходами. Бот может их исправить.
 - **Сообщи мне, когда.** Попросите бота дождаться страницы, задачи или ответа. Тогда он продолжит или сообщит, что ничего не произошло.
 
-[Сценарии](https://novogent.ai/ru/routines)
+[Сценарии](https://helpovi.ai/ru/routines)
 
 <table>
   <tr>
@@ -170,7 +173,7 @@ https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 - **Приостановить всё.** Один переключатель останавливает всю работу, другой только одну команду.
 - **Только тарифы.** Не подпускайте ботов ни к одному сервису с оплатой за каждый вызов.
 
-[Бюджеты и использование](https://novogent.ai/ru/budgets)
+[Бюджеты и использование](https://helpovi.ai/ru/budgets)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../screenshots/company-dark.webp">
@@ -186,7 +189,7 @@ https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 - **Комментарий в нужном месте.** Отметьте слова, ячейки, страницу или момент в видео и отправьте боту все комментарии сразу.
 - **Куда дотягивается приложение.** Приложение читает только те данные Novogent и внешние сайты, на которые вы согласились.
 
-[Приложения и файлы](https://novogent.ai/ru/apps-and-files)
+[Приложения и файлы](https://helpovi.ai/ru/apps-and-files)
 
 <table>
   <tr>
@@ -214,7 +217,7 @@ https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 - **Запасные модели.** Когда сервис даёт сбой или упирается в лимит, отвечает следующий, и это указано в ответе.
 - **Хранилище на вашем сервере.** Данные для входа, карты, адреса и ключи, которыми боты пользуются без показа значения в чате.
 
-[Модели и подключения](https://novogent.ai/ru/connections)
+[Модели и подключения](https://helpovi.ai/ru/connections)
 
 ### Вы решаете, кто что может
 
@@ -225,7 +228,7 @@ https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 - **История изменений.** Кто изменил какую настройку и кнопка, отменяющая последнее изменение.
 - **На вашем компьютере.** Записи, чаты и файлы остаются на компьютере или сервере, где всё установлено.
 
-[Безопасность и контроль](https://novogent.ai/ru/security)
+[Безопасность и контроль](https://helpovi.ai/ru/security)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../screenshots/rules-dark.webp">
@@ -241,7 +244,7 @@ https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 - **Доступ откуда угодно.** Локальная сеть, Cloudflare Tunnel, Tailscale или свой домен, меняется в приложении.
 - **49 языков.** Английский и турецкий вычитаны, 47 языков в бета-версии. Арабский, иврит, персидский и урду пишутся справа налево.
 
-[Приложения для всех устройств](https://novogent.ai/ru/platforms)
+[Приложения для всех устройств](https://helpovi.ai/ru/platforms)
 
 <table>
   <tr>
@@ -264,11 +267,11 @@ https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 
 Приложение для компьютера устанавливает Novogent шаг за шагом, без терминала.
 
-- [Mac с чипом Apple](https://novogent.ai/download/mac): M1 или новее
-- [Mac с Intel](https://novogent.ai/download/mac-intel): Ранняя сборка
-- [Windows](https://novogent.ai/download/windows): Ранняя сборка, на настоящем ПК нами ещё не проверена
-- [Linux](https://novogent.ai/download/linux): AppImage
-- [Debian и Ubuntu](https://novogent.ai/download/linux-deb): Пакет .deb
+- [Mac с чипом Apple](https://helpovi.ai/download/mac): M1 или новее
+- [Mac с Intel](https://helpovi.ai/download/mac-intel): Ранняя сборка
+- [Windows](https://helpovi.ai/download/windows): Ранняя сборка, на настоящем ПК нами ещё не проверена
+- [Linux](https://helpovi.ai/download/linux): AppImage
+- [Debian и Ubuntu](https://helpovi.ai/download/linux-deb): Пакет .deb
 
 ### Что будет дальше
 
@@ -296,7 +299,7 @@ docker compose up -d --build
 <details>
 <summary><b>Сколько это стоит?</b></summary>
 
-Novogent бесплатен для личного использования, учёбы, исследований и некоммерческих организаций. Для работы бизнеса нужна [коммерческая лицензия](https://novogent.ai/ru/commercial-license). Модели ИИ для ботов вы берёте у выбранного сервиса, и он выставляет счёт, или запускаете на своём компьютере.
+Novogent бесплатен для личного использования, учёбы, исследований и некоммерческих организаций. Для работы бизнеса нужна [коммерческая лицензия](https://helpovi.ai/ru/commercial-license). Модели ИИ для ботов вы берёте у выбранного сервиса, и он выставляет счёт, или запускаете на своём компьютере.
 
 </details>
 
@@ -331,14 +334,14 @@ Novogent бесплатен для личного использования, у
 <details>
 <summary><b>Какие модели ИИ можно использовать?</b></summary>
 
-Сервисы вроде OpenAI, Anthropic и Gemini через вход или ключ либо модели на вашем компьютере. У каждого бота может быть своя модель и запасная. Подробнее о [моделях и подключениях](https://novogent.ai/ru/connections).
+Сервисы вроде OpenAI, Anthropic и Gemini через вход или ключ либо модели на вашем компьютере. У каждого бота может быть своя модель и запасная. Подробнее о [моделях и подключениях](https://helpovi.ai/ru/connections).
 
 </details>
 
 <details>
 <summary><b>Может ли пользоваться вся команда?</b></summary>
 
-Да. Вы приглашаете людей по ссылке и для каждого бота выбираете, кто может с ним говорить, давать ему задачи или управлять им. Подробнее о [безопасности и контроле](https://novogent.ai/ru/security).
+Да. Вы приглашаете людей по ссылке и для каждого бота выбираете, кто может с ним говорить, давать ему задачи или управлять им. Подробнее о [безопасности и контроле](https://helpovi.ai/ru/security).
 
 </details>
 
@@ -351,6 +354,6 @@ Novogent бесплатен для личного использования, у
 - **Бесплатно, без запроса.** Личные проекты, хобби, учёба, исследования, школы, благотворительные организации, государственные учреждения и знакомство с продуктом.
 - **Нужна коммерческая лицензия.** Вести или обслуживать бизнес с помощью Novogent, продавать его, размещать для клиентов или встраивать в собственный продукт.
 
-Бесплатно продукт доступен по лицензии [PolyForm Noncommercial License 1.0.0](../../LICENSE.md). Решающую силу имеет её текст, эта страница лишь кратко излагает его. [Коммерческая лицензия](https://novogent.ai/ru/commercial-license)
+Бесплатно продукт доступен по лицензии [PolyForm Noncommercial License 1.0.0](../../LICENSE.md). Решающую силу имеет её текст, эта страница лишь кратко излагает его. [Коммерческая лицензия](https://helpovi.ai/ru/commercial-license)
 
 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md)

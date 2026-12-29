@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> **Novogent 现已更名为 Helpovi。** 开发、版本发布和问题反馈都在 [helpovi/helpovi](https://github.com/helpovi/helpovi) 继续。本仓库为存档。如果你在使用 Novogent 0.1.0，请[迁移你的安装](https://github.com/helpovi/helpovi/blob/main/deploy/README.md#move-from-novogent-010)，因为它不会自动更新。
+
 <div align="center">
 
 <img src="../media/bots.webp" alt="示例公司的十二个 Bot，各有自己的形状和颜色。" width="760">
@@ -8,11 +11,11 @@
 
 每个 Bot 都有职责、预算和上级。它们互相交接工作，记录所做的事，并把该由你决定的事交给你。
 
-[网站](https://novogent.ai/zh) · [下载](https://novogent.ai/zh/download) · [全部功能](https://novogent.ai/zh/features) · [安装指南](../../deploy/README.md) · [各功能状态](../product/feature-status.md) · [报告问题](https://github.com/novogent/novogent/issues/new/choose)
+[网站](https://helpovi.ai/zh) · [下载](https://helpovi.ai/zh/download) · [全部功能](https://helpovi.ai/zh/features) · [安装指南](../../deploy/README.md) · [各功能状态](../product/feature-status.md) · [报告问题](https://github.com/helpovi/helpovi/issues/new/choose)
 
 [![Latest release](https://img.shields.io/github/v/release/novogent/novogent?label=release&color=d8f24d&labelColor=111114)](https://github.com/novogent/novogent/releases/latest)
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial-d8f24d?labelColor=111114)](../../LICENSE.md)
-[![Runs on macOS, Windows and Linux](https://img.shields.io/badge/runs%20on-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-d8f24d?labelColor=111114)](https://novogent.ai/zh/download)
+[![Runs on macOS, Windows and Linux](https://img.shields.io/badge/runs%20on-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-d8f24d?labelColor=111114)](https://helpovi.ai/zh/download)
 
 [English](../../README.md) · [Türkçe](README.tr.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md) · **简体中文** · [日本語](README.ja.md) · [한국어](README.ko.md) · [العربية](README.ar.md)
 
@@ -42,7 +45,7 @@ https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 - **实时页面。** Bot 编写并在聊天中显示的小页面。在页面上点按，Bot 就会收到请求。
 - **Bot 主动来电。** 可以允许指定的 Bot 在你要求时、它等你处理时或有重要事情时，向打开着的应用发起通话。
 
-[聊天和语音](https://novogent.ai/zh/chat)
+[聊天和语音](https://helpovi.ai/zh/chat)
 
 <table>
   <tr>
@@ -70,7 +73,7 @@ https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 - **可编辑的记忆。** 查看 Bot 记住了什么，更正内容或让它忘记，操作可以撤销。
 - **专属电脑。** 观看 Bot 在它的桌面上工作，可以接管鼠标，再交还给它。适用于 Linux 或容器环境。
 
-[Bot](https://novogent.ai/zh/bots)
+[Bot](https://helpovi.ai/zh/bots)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../screenshots/bots-dark.webp">
@@ -86,7 +89,7 @@ Bot 在群聊中讨论，按同一份计划推进，从共享看板领取任务�
 - **由另一个 Bot 检查。** 写明任务完成的标准，由另一个 Bot 检查，最多三次。
 - **任务从开始到完成。** Bot 领取任务、发表评论，并说明受什么阻碍。
 
-[协作](https://novogent.ai/zh/teamwork)
+[协作](https://helpovi.ai/zh/teamwork)
 
 <table>
   <tr>
@@ -114,7 +117,7 @@ Bot 在群聊中讨论，按同一份计划推进，从共享看板领取任务�
 - **决策记录。** Bot 记录自己做出的决定，并把你保留决定权的事项交给你。可以搜索、回答或撤销。
 - **待发消息。** 消息发出公司之前，查看收件人是谁、Bot 对哪些内容没有把握。可以发送、修改或取消。
 
-[经营公司](https://novogent.ai/zh/company)
+[经营公司](https://helpovi.ai/zh/company)
 
 <table>
   <tr>
@@ -142,7 +145,7 @@ Bot 在群聊中讨论，按同一份计划推进，从共享看板领取任务�
 - **值得检查的任务。** 一直没有发现或反复失败的定时任务会连同费用一起列出，可让 Bot 修复。
 - **到时告诉我。** 让 Bot 等待某个网页、任务或回复。条件满足后它会接着做，否则会告知什么都没发生。
 
-[定时任务](https://novogent.ai/zh/routines)
+[定时任务](https://helpovi.ai/zh/routines)
 
 <table>
   <tr>
@@ -170,7 +173,7 @@ Bot 在群聊中讨论，按同一份计划推进，从共享看板领取任务�
 - **全部暂停。** 一个开关停止全部工作，另一个开关停止单个团队。
 - **仅用订阅。** 禁止 Bot 使用任何按调用次数计费的服务。
 
-[预算和用量](https://novogent.ai/zh/budgets)
+[预算和用量](https://helpovi.ai/zh/budgets)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../screenshots/company-dark.webp">
@@ -186,7 +189,7 @@ Bot 为团队构建小工具，交付带历史记录的文件。可在具体位�
 - **在具体位置评论。** 标记文字、单元格、页面或视频中的某一时刻，然后将所有评论一次发给 Bot。
 - **应用的访问范围。** 应用只能读取你同意开放的 Novogent 数据和外部网站。
 
-[应用和文件](https://novogent.ai/zh/apps-and-files)
+[应用和文件](https://helpovi.ai/zh/apps-and-files)
 
 <table>
   <tr>
@@ -214,7 +217,7 @@ Bot 为团队构建小工具，交付带历史记录的文件。可在具体位�
 - **备用模型。** 某个服务出错或达到上限时，由下一个模型回答，回复中会注明。
 - **服务器上的密码库。** Bot 使用登录信息、银行卡、地址和密钥时，具体内容不会进入聊天。
 
-[模型和连接](https://novogent.ai/zh/connections)
+[模型和连接](https://helpovi.ai/zh/connections)
 
 ### 谁能做什么，由你决定
 
@@ -225,7 +228,7 @@ Bot 为团队构建小工具，交付带历史记录的文件。可在具体位�
 - **变更记录。** 记录谁改了哪项设置，并可一键撤销最近的更改。
 - **保存在自己的设备上。** 记录、聊天和文件都保存在安装 Novogent 的电脑或服务器上。
 
-[安全和控制](https://novogent.ai/zh/security)
+[安全和控制](https://helpovi.ai/zh/security)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../screenshots/rules-dark.webp">
@@ -241,7 +244,7 @@ Bot 为团队构建小工具，交付带历史记录的文件。可在具体位�
 - **随处访问。** 局域网、Cloudflare Tunnel、Tailscale 或自有域名，可在应用中切换。
 - **49 种语言。** 英语和土耳其语已经过校对，其余 47 种为测试版。阿拉伯语、希伯来语、波斯语和乌尔都语从右向左显示。
 
-[支持各类设备](https://novogent.ai/zh/platforms)
+[支持各类设备](https://helpovi.ai/zh/platforms)
 
 <table>
   <tr>
@@ -264,11 +267,11 @@ Bot 为团队构建小工具，交付带历史记录的文件。可在具体位�
 
 桌面应用会一步步把 Novogent 安装到你的电脑上，无需使用终端。
 
-- [Apple 芯片 Mac](https://novogent.ai/download/mac): M1 或更新
-- [Intel 芯片 Mac](https://novogent.ai/download/mac-intel): 早期版本
-- [Windows](https://novogent.ai/download/windows): 早期版本，我们尚未在实体 PC 上试过
-- [Linux](https://novogent.ai/download/linux): AppImage
-- [Debian 和 Ubuntu](https://novogent.ai/download/linux-deb): .deb 安装包
+- [Apple 芯片 Mac](https://helpovi.ai/download/mac): M1 或更新
+- [Intel 芯片 Mac](https://helpovi.ai/download/mac-intel): 早期版本
+- [Windows](https://helpovi.ai/download/windows): 早期版本，我们尚未在实体 PC 上试过
+- [Linux](https://helpovi.ai/download/linux): AppImage
+- [Debian 和 Ubuntu](https://helpovi.ai/download/linux-deb): .deb 安装包
 
 ### 接下来会发生什么
 
@@ -296,7 +299,7 @@ docker compose up -d --build
 <details>
 <summary><b>费用是多少？</b></summary>
 
-个人使用、学习、研究和非营利组织可免费使用 Novogent。用它经营业务需要[商业许可证](https://novogent.ai/zh/commercial-license)。Bot 使用的 AI 模型来自你选择的服务，由该服务向你收费，也可以在你自己的电脑上运行。
+个人使用、学习、研究和非营利组织可免费使用 Novogent。用它经营业务需要[商业许可证](https://helpovi.ai/zh/commercial-license)。Bot 使用的 AI 模型来自你选择的服务，由该服务向你收费，也可以在你自己的电脑上运行。
 
 </details>
 
@@ -331,14 +334,14 @@ docker compose up -d --build
 <details>
 <summary><b>可以使用哪些 AI 模型？</b></summary>
 
-可通过登录或密钥使用 OpenAI、Anthropic、Gemini 等服务，也可以使用在自己电脑上运行的模型。每个 Bot 可以有自己的模型和备用模型。详见[模型和连接](https://novogent.ai/zh/connections)。
+可通过登录或密钥使用 OpenAI、Anthropic、Gemini 等服务，也可以使用在自己电脑上运行的模型。每个 Bot 可以有自己的模型和备用模型。详见[模型和连接](https://helpovi.ai/zh/connections)。
 
 </details>
 
 <details>
 <summary><b>整个团队都能用吗？</b></summary>
 
-可以。通过链接邀请成员，并按 Bot 设置谁可以和它对话、布置工作或管理它。详见[安全和控制](https://novogent.ai/zh/security)。
+可以。通过链接邀请成员，并按 Bot 设置谁可以和它对话、布置工作或管理它。详见[安全和控制](https://helpovi.ai/zh/security)。
 
 </details>
 
@@ -351,6 +354,6 @@ docker compose up -d --build
 - **免费，无需申请。** 个人项目、业余爱好、学习、研究、学校、慈善机构、公共机构以及自行试用。
 - **需要商业许可证。** 用 Novogent 经营或服务业务、销售它、为客户托管它，或把它嵌入自己的产品。
 
-免费许可证为 [PolyForm Noncommercial License 1.0.0](../../LICENSE.md)。以许可证原文为准，本页仅为概述。 [商业许可证](https://novogent.ai/zh/commercial-license)
+免费许可证为 [PolyForm Noncommercial License 1.0.0](../../LICENSE.md)。以许可证原文为准，本页仅为概述。 [商业许可证](https://helpovi.ai/zh/commercial-license)
 
 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md)

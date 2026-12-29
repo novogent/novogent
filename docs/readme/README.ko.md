@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> **Novogent의 새 이름은 Helpovi예요.** 개발, 릴리스, 문제 신고는 [helpovi/helpovi](https://github.com/helpovi/helpovi) 에서 이어져요. 이 저장소는 보관용이에요. Novogent 0.1.0은 저절로 업데이트되지 않으니, 쓰고 있다면 [설치를 옮겨 주세요](https://github.com/helpovi/helpovi/blob/main/deploy/README.md#move-from-novogent-010).
+
 <div align="center">
 
 <img src="../media/bots.webp" alt="예시 에이전시의 봇 12개. 모양과 색이 저마다 달라요." width="760">
@@ -8,11 +11,11 @@
 
 모든 봇에는 역할, 예산, 관리자가 있어요. 일을 서로 넘기고, 한 일을 기록하고, 직접 내릴 결정만 가져와요.
 
-[웹사이트](https://novogent.ai/ko) · [다운로드](https://novogent.ai/ko/download) · [모든 기능](https://novogent.ai/ko/features) · [설치 안내](../../deploy/README.md) · [기능별 현황](../product/feature-status.md) · [문제 신고](https://github.com/novogent/novogent/issues/new/choose)
+[웹사이트](https://helpovi.ai/ko) · [다운로드](https://helpovi.ai/ko/download) · [모든 기능](https://helpovi.ai/ko/features) · [설치 안내](../../deploy/README.md) · [기능별 현황](../product/feature-status.md) · [문제 신고](https://github.com/helpovi/helpovi/issues/new/choose)
 
 [![Latest release](https://img.shields.io/github/v/release/novogent/novogent?label=release&color=d8f24d&labelColor=111114)](https://github.com/novogent/novogent/releases/latest)
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial-d8f24d?labelColor=111114)](../../LICENSE.md)
-[![Runs on macOS, Windows and Linux](https://img.shields.io/badge/runs%20on-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-d8f24d?labelColor=111114)](https://novogent.ai/ko/download)
+[![Runs on macOS, Windows and Linux](https://img.shields.io/badge/runs%20on-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-d8f24d?labelColor=111114)](https://helpovi.ai/ko/download)
 
 [English](../../README.md) · [Türkçe](README.tr.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · **한국어** · [العربية](README.ar.md)
 
@@ -42,7 +45,7 @@ https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 - **실시간 페이지.** 봇이 작은 페이지를 만들어 채팅에 보여 줘요. 그 안에서 무언가를 누르면 봇이 요청을 받아요.
 - **전화하는 봇.** 요청했을 때, 확인을 기다릴 때, 중요한 일이 있을 때 고른 봇이 열려 있는 앱으로 전화할 수 있게 하세요.
 
-[채팅과 음성](https://novogent.ai/ko/chat)
+[채팅과 음성](https://helpovi.ai/ko/chat)
 
 <table>
   <tr>
@@ -70,7 +73,7 @@ https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 - **고칠 수 있는 메모리.** 봇이 기억하는 내용을 읽고, 바로잡고, 기억에서 지우고, 다시 되돌리세요.
 - **봇의 컴퓨터.** 봇이 데스크톱에서 일하는 모습을 보고, 마우스를 직접 조작하고, 다시 돌려주세요. Linux 또는 컨테이너에서 돼요.
 
-[봇](https://novogent.ai/ko/bots)
+[봇](https://helpovi.ai/ko/bots)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../screenshots/bots-dark.webp">
@@ -86,7 +89,7 @@ https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 - **다른 봇의 검토.** 작업의 완료 기준을 적으면 다른 봇이 최대 세 번까지 검토해요.
 - **시작부터 완료까지의 작업.** 봇이 작업을 맡고, 댓글을 달고, 무엇에 막혔는지 알려요.
 
-[함께 일하기](https://novogent.ai/ko/teamwork)
+[함께 일하기](https://helpovi.ai/ko/teamwork)
 
 <table>
   <tr>
@@ -114,7 +117,7 @@ https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 - **결정 기록.** 봇은 자기 결정을 기록하고, 내가 맡기로 한 결정은 가져와요. 검색하고 답하고 되돌리세요.
 - **대기 중인 메시지.** 메시지가 회사 밖으로 나가기 전에 받는 사람과 봇이 확신하지 못하는 점을 확인하세요. 보내거나 고치거나 취소하세요.
 
-[회사 운영하기](https://novogent.ai/ko/company)
+[회사 운영하기](https://helpovi.ai/ko/company)
 
 <table>
   <tr>
@@ -142,7 +145,7 @@ https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 - **살펴볼 루틴.** 아무것도 찾지 못하거나 계속 실패하는 루틴은 비용과 함께 목록에 올라요. 봇이 고칠 수 있어요.
 - **생기면 알려 줘.** 봇에게 페이지, 작업, 답변을 기다려 달라고 하세요. 조건이 되면 이어서 하고, 아무 일도 없었으면 알려 줘요.
 
-[루틴](https://novogent.ai/ko/routines)
+[루틴](https://helpovi.ai/ko/routines)
 
 <table>
   <tr>
@@ -170,7 +173,7 @@ https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 - **전체 일시 중지.** 스위치 하나로 모든 일을, 다른 스위치로 팀 하나를 멈춰요.
 - **요금제만 사용.** 호출마다 과금하는 서비스는 봇이 쓰지 못하게 하세요.
 
-[예산과 사용량](https://novogent.ai/ko/budgets)
+[예산과 사용량](https://helpovi.ai/ko/budgets)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../screenshots/company-dark.webp">
@@ -186,7 +189,7 @@ https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 - **정확한 위치에 댓글.** 단어, 셀, 페이지, 동영상의 한 순간을 표시한 뒤 모든 댓글을 한 번에 봇에게 보내세요.
 - **앱의 접근 범위.** 앱은 내가 동의한 Novogent 데이터와 외부 사이트만 읽어요.
 
-[앱과 파일](https://novogent.ai/ko/apps-and-files)
+[앱과 파일](https://helpovi.ai/ko/apps-and-files)
 
 <table>
   <tr>
@@ -214,7 +217,7 @@ https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 - **예비 모델.** 서비스가 실패하거나 한도에 도달하면 다음 모델이 답하고, 답장에 그 사실이 표시돼요.
 - **내 서버의 보관함.** 로그인 정보, 결제 카드, 주소, 키를 봇이 쓰되 값은 채팅에 남지 않아요.
 
-[모델과 연결](https://novogent.ai/ko/connections)
+[모델과 연결](https://helpovi.ai/ko/connections)
 
 ### 누가 무엇을 할지 직접 정하세요
 
@@ -225,7 +228,7 @@ https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 - **변경 기록.** 누가 어떤 설정을 바꿨는지 보여 주고, 버튼으로 최근 변경을 되돌려요.
 - **내 컴퓨터에 보관.** 기록, 채팅, 파일은 Novogent를 설치한 컴퓨터나 서버에 남아요.
 
-[보안과 통제](https://novogent.ai/ko/security)
+[보안과 통제](https://helpovi.ai/ko/security)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../screenshots/rules-dark.webp">
@@ -241,7 +244,7 @@ https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 - **어디서나 접속.** 로컬 네트워크, Cloudflare Tunnel, Tailscale, 내 도메인 중에서 앱에서 바꿔요.
 - **49개 언어.** 영어와 터키어는 교정을 마쳤고 47개는 베타예요. 아랍어, 히브리어, 페르시아어, 우르두어는 오른쪽에서 왼쪽으로 표시돼요.
 
-[모든 기기를 위한 앱](https://novogent.ai/ko/platforms)
+[모든 기기를 위한 앱](https://helpovi.ai/ko/platforms)
 
 <table>
   <tr>
@@ -264,11 +267,11 @@ https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 
 데스크톱 앱이 터미널 없이 단계별로 Novogent를 내 컴퓨터에 설치해요.
 
-- [Apple 실리콘 Mac](https://novogent.ai/download/mac): M1 이상
-- [Intel Mac](https://novogent.ai/download/mac-intel): 초기 빌드
-- [Windows](https://novogent.ai/download/windows): 초기 빌드이며, 실제 PC에서는 아직 저희가 시험하지 않았어요
-- [Linux](https://novogent.ai/download/linux): AppImage
-- [Debian 및 Ubuntu](https://novogent.ai/download/linux-deb): .deb 패키지
+- [Apple 실리콘 Mac](https://helpovi.ai/download/mac): M1 이상
+- [Intel Mac](https://helpovi.ai/download/mac-intel): 초기 빌드
+- [Windows](https://helpovi.ai/download/windows): 초기 빌드이며, 실제 PC에서는 아직 저희가 시험하지 않았어요
+- [Linux](https://helpovi.ai/download/linux): AppImage
+- [Debian 및 Ubuntu](https://helpovi.ai/download/linux-deb): .deb 패키지
 
 ### 다음에 일어나는 일
 
@@ -296,7 +299,7 @@ docker compose up -d --build
 <details>
 <summary><b>비용은 얼마예요?</b></summary>
 
-Novogent는 개인 용도, 공부, 연구, 비영리 단체에는 무료예요. 사업에 쓰려면 [상업용 라이선스](https://novogent.ai/ko/commercial-license)가 필요해요. 봇이 쓰는 AI 모델은 직접 고른 서비스에서 오고 그 서비스가 요금을 청구하며, 내 컴퓨터에서 실행할 수도 있어요.
+Novogent는 개인 용도, 공부, 연구, 비영리 단체에는 무료예요. 사업에 쓰려면 [상업용 라이선스](https://helpovi.ai/ko/commercial-license)가 필요해요. 봇이 쓰는 AI 모델은 직접 고른 서비스에서 오고 그 서비스가 요금을 청구하며, 내 컴퓨터에서 실행할 수도 있어요.
 
 </details>
 
@@ -331,14 +334,14 @@ Novogent는 개인 용도, 공부, 연구, 비영리 단체에는 무료예요. 
 <details>
 <summary><b>어떤 AI 모델을 쓸 수 있나요?</b></summary>
 
-OpenAI, Anthropic, Gemini 같은 서비스를 로그인이나 키로 쓰거나, 내 컴퓨터에서 실행하는 모델을 쓸 수 있어요. 봇마다 모델과 예비 모델을 따로 둘 수 있어요. 자세한 내용은 [모델과 연결](https://novogent.ai/ko/connections)에서 확인하세요.
+OpenAI, Anthropic, Gemini 같은 서비스를 로그인이나 키로 쓰거나, 내 컴퓨터에서 실행하는 모델을 쓸 수 있어요. 봇마다 모델과 예비 모델을 따로 둘 수 있어요. 자세한 내용은 [모델과 연결](https://helpovi.ai/ko/connections)에서 확인하세요.
 
 </details>
 
 <details>
 <summary><b>팀 전체가 쓸 수 있나요?</b></summary>
 
-네. 링크로 사람을 초대하고, 봇마다 누가 대화하고 일을 맡기고 관리할지 고르세요. 자세한 내용은 [보안과 통제](https://novogent.ai/ko/security)에서 확인하세요.
+네. 링크로 사람을 초대하고, 봇마다 누가 대화하고 일을 맡기고 관리할지 고르세요. 자세한 내용은 [보안과 통제](https://helpovi.ai/ko/security)에서 확인하세요.
 
 </details>
 
@@ -351,6 +354,6 @@ OpenAI, Anthropic, Gemini 같은 서비스를 로그인이나 키로 쓰거나, 
 - **신청 없이 무료.** 개인 프로젝트, 취미, 공부, 연구, 학교, 자선 단체, 공공 기관, 직접 써 보기.
 - **상업용 라이선스 필요.** Novogent로 사업을 운영하거나 서비스하기, 판매하기, 고객을 위해 호스팅하기, 자사 제품에 넣기.
 
-무료 라이선스는 [PolyForm Noncommercial License 1.0.0](../../LICENSE.md)이에요. 효력은 라이선스 본문에 있고, 이 페이지는 요약일 뿐이에요. [상업용 라이선스](https://novogent.ai/ko/commercial-license)
+무료 라이선스는 [PolyForm Noncommercial License 1.0.0](../../LICENSE.md)이에요. 효력은 라이선스 본문에 있고, 이 페이지는 요약일 뿐이에요. [상업용 라이선스](https://helpovi.ai/ko/commercial-license)
 
 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md)

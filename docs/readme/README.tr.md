@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> **Novogent artık Helpovi.** Geliştirme, sürümler ve sorun bildirimleri [helpovi/helpovi](https://github.com/helpovi/helpovi) adresinde sürüyor. Bu depo arşivdir. Novogent 0.1.0 kullanıyorsanız [kurulumunuzu taşıyın](https://github.com/helpovi/helpovi/blob/main/deploy/README.md#move-from-novogent-010), çünkü kendiliğinden güncellenmez.
+
 <div align="center">
 
 <img src="../media/bots.webp" alt="Örnek ajansın on iki Botu, her birinin kendi biçimi ve rengi var." width="760">
@@ -8,11 +11,11 @@
 
 Her Botun bir görevi, bütçesi ve yöneticisi var. İşi birbirlerine devreder, yaptıklarını kaydeder ve size ait kararları size getirirler.
 
-[Web sitesi](https://novogent.ai/tr) · [İndir](https://novogent.ai/tr/indir) · [Bütün özellikler](https://novogent.ai/tr/ozellikler) · [Kurulum rehberi](../../deploy/README.md) · [Özelliklerin durumu](../product/feature-status.md) · [Sorun bildirin](https://github.com/novogent/novogent/issues/new/choose)
+[Web sitesi](https://helpovi.ai/tr) · [İndir](https://helpovi.ai/tr/indir) · [Bütün özellikler](https://helpovi.ai/tr/ozellikler) · [Kurulum rehberi](../../deploy/README.md) · [Özelliklerin durumu](../product/feature-status.md) · [Sorun bildirin](https://github.com/helpovi/helpovi/issues/new/choose)
 
 [![Latest release](https://img.shields.io/github/v/release/novogent/novogent?label=release&color=d8f24d&labelColor=111114)](https://github.com/novogent/novogent/releases/latest)
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial-d8f24d?labelColor=111114)](../../LICENSE.md)
-[![Runs on macOS, Windows and Linux](https://img.shields.io/badge/runs%20on-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-d8f24d?labelColor=111114)](https://novogent.ai/tr/indir)
+[![Runs on macOS, Windows and Linux](https://img.shields.io/badge/runs%20on-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-d8f24d?labelColor=111114)](https://helpovi.ai/tr/indir)
 
 [English](../../README.md) · **Türkçe** · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [العربية](README.ar.md)
 
@@ -42,7 +45,7 @@ Yazın ya da arayın, dosya verin, işi adım adım izleyin. Bot emin olmadığ�
 - **Canlı sayfalar.** Botun yazıp sohbette gösterdiği küçük bir sayfa. İçinde bir şeye bastığınızda istek Bota gider.
 - **Sizi arayan Botlar.** Seçtiğiniz Botlar siz istediğinizde, sizi beklediklerinde ya da önemli bir şey olduğunda açık uygulamanızı çaldırsın.
 
-[Sohbet ve ses](https://novogent.ai/tr/sohbet)
+[Sohbet ve ses](https://helpovi.ai/tr/sohbet)
 
 <table>
   <tr>
@@ -70,7 +73,7 @@ Neye ihtiyacınız olduğunu bir cümleyle anlatın. Botun bir yüzü, görevi v
 - **Düzenlenebilen hafıza.** Botun hatırladıklarını okuyun, düzeltin, unutturun ve bunu geri alın.
 - **Kendi bilgisayarı.** Botu masaüstünde çalışırken izleyin, fareyi alın, geri verin. Linux'ta ya da konteynerde çalışır.
 
-[Botlar](https://novogent.ai/tr/botlar)
+[Botlar](https://helpovi.ai/tr/botlar)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../screenshots/bots-dark.webp">
@@ -86,7 +89,7 @@ Botlar gruplarda konuşur, tek plana uyar ve ortak panodan görev alır. Hangi i
 - **Başka bir Botun kontrolü.** Görevin ne zaman bitmiş sayılacağını yazın, başka bir Bot üç kereye kadar kontrol etsin.
 - **Baştan sona görevler.** Botlar görev alır, yorum yazar ve neyin engel olduğunu söyler.
 
-[Birlikte çalışma](https://novogent.ai/tr/birlikte-calisma)
+[Birlikte çalışma](https://helpovi.ai/tr/birlikte-calisma)
 
 <table>
   <tr>
@@ -114,7 +117,7 @@ Bir insan gerektirenler gerekçe ve seçenekleriyle size gelir. Hedefleri, karar
 - **Karar kaydı.** Botlar kendi kararlarını yazar, size ayırdıklarınızı getirir. Arayın, cevaplayın ya da geri çevirin.
 - **Bekleyen mesajlar.** Mesaj şirketten çıkmadan kime gideceğini ve Botun neden emin olmadığını görün. Gönderin, değiştirin ya da iptal edin.
 
-[Şirketi yönetme](https://novogent.ai/tr/sirket-yonetimi)
+[Şirketi yönetme](https://helpovi.ai/tr/sirket-yonetimi)
 
 <table>
   <tr>
@@ -142,7 +145,7 @@ Rutini bir takvim, e-posta, etkinlik ya da değişen bir web sayfası başlatabi
 - **Bakmaya değer.** Bir şey bulmayan ya da sürekli hata veren rutinler maliyetiyle listelenir. Bot düzeltebilir.
 - **Olunca haber ver.** Bottan bir sayfayı, görevi ya da cevabı beklemesini isteyin. Olunca devam eder, olmazsa söyler.
 
-[Rutinler](https://novogent.ai/tr/rutinler)
+[Rutinler](https://helpovi.ai/tr/rutinler)
 
 <table>
   <tr>
@@ -170,7 +173,7 @@ Rutini bir takvim, e-posta, etkinlik ya da değişen bir web sayfası başlatabi
 - **Her şeyi duraklatma.** Bir düğme bütün işi, bir diğeri tek bir ekibi durdurur.
 - **Yalnız abonelikler.** Botları çağrı başına ücret alan bütün hizmetlerden uzak tutun.
 
-[Bütçe ve kullanım](https://novogent.ai/tr/butce)
+[Bütçe ve kullanım](https://helpovi.ai/tr/butce)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../screenshots/company-dark.webp">
@@ -186,7 +189,7 @@ Botlar ekibiniz için küçük araçlar yapar, geçmişi olan dosyalar teslim ed
 - **Tam yerine yorum.** Sözcükleri, hücreleri, sayfayı ya da videonun bir anını işaretleyin, bütün yorumları Bota birden gönderin.
 - **Uygulama nereye ulaşır.** Uygulama yalnız onayladığınız Novogent verilerini ve dış siteleri okur.
 
-[Uygulamalar ve dosyalar](https://novogent.ai/tr/uygulamalar-ve-dosyalar)
+[Uygulamalar ve dosyalar](https://helpovi.ai/tr/uygulamalar-ve-dosyalar)
 
 <table>
   <tr>
@@ -214,7 +217,7 @@ Her Bot için hangi modelin cevaplayacağını ve sınırda hangisinin devralaca
 - **Yedek modeller.** Hizmet hata verir ya da sınıra gelirse sıradaki cevaplar ve cevap bunu söyler.
 - **Sunucunuzda bir kasa.** Botların kullandığı girişler, kartlar, adresler ve anahtarlar. Değerleri sohbete girmez.
 
-[Modeller ve bağlantılar](https://novogent.ai/tr/baglantilar)
+[Modeller ve bağlantılar](https://helpovi.ai/tr/baglantilar)
 
 ### Kimin ne yapacağına siz karar verirsiniz
 
@@ -225,7 +228,7 @@ Her kişi için haklar, Botların asla yapamayacakları için kurallar ve bir ş
 - **Değişiklik kaydı.** Hangi ayarı kimin değiştirdiği ve son değişikliği geri alan bir düğme.
 - **Sizin makinenizde.** Kayıtlar, sohbetler ve dosyalar kurduğunuz bilgisayarda ya da sunucuda kalır.
 
-[Güvenlik ve kontrol](https://novogent.ai/tr/guvenlik)
+[Güvenlik ve kontrol](https://helpovi.ai/tr/guvenlik)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../screenshots/rules-dark.webp">
@@ -241,7 +244,7 @@ Masanızda, telefonunuzda ya da başka bir programın üstündeki küçük pence
 - **Her yerden ulaşma.** Yerel ağ, Cloudflare Tunnel, Tailscale ya da kendi alan adınız. Uygulamadan değiştirilir.
 - **49 dil.** Türkçe ve İngilizce gözden geçirildi, 47 dil beta. Arapça, İbranice, Farsça ve Urduca sağdan sola yazılır.
 
-[Her cihazda](https://novogent.ai/tr/platformlar)
+[Her cihazda](https://helpovi.ai/tr/platformlar)
 
 <table>
   <tr>
@@ -264,11 +267,11 @@ Masanızda, telefonunuzda ya da başka bir programın üstündeki küçük pence
 
 Masaüstü uygulaması Novogent'i bilgisayarınıza adım adım kurar, terminal gerekmez.
 
-- [Apple çipli Mac](https://novogent.ai/download/mac): M1 ve sonrası
-- [Intel işlemcili Mac](https://novogent.ai/download/mac-intel): Erken sürüm
-- [Windows](https://novogent.ai/download/windows): Erken sürüm, gerçek bir bilgisayarda henüz denemedik
-- [Linux](https://novogent.ai/download/linux): AppImage
-- [Debian ve Ubuntu](https://novogent.ai/download/linux-deb): .deb paketi
+- [Apple çipli Mac](https://helpovi.ai/download/mac): M1 ve sonrası
+- [Intel işlemcili Mac](https://helpovi.ai/download/mac-intel): Erken sürüm
+- [Windows](https://helpovi.ai/download/windows): Erken sürüm, gerçek bir bilgisayarda henüz denemedik
+- [Linux](https://helpovi.ai/download/linux): AppImage
+- [Debian ve Ubuntu](https://helpovi.ai/download/linux-deb): .deb paketi
 
 ### Sonrası
 
@@ -296,7 +299,7 @@ Web uygulaması kullanıma hazır, telefonda da çalışıyor. Masaüstü uygula
 <details>
 <summary><b>Ne kadar?</b></summary>
 
-Novogent kişisel kullanım, eğitim, araştırma ve kâr amacı gütmeyen kurumlar için ücretsiz. Onunla bir işletme yürütmek için [ticari lisans](https://novogent.ai/tr/ticari-lisans) gerekir. Botların kullandığı yapay zekâ modelleri seçtiğiniz hizmetten gelir ve ücretini o hizmet alır, ya da modeller kendi bilgisayarınızda çalışır.
+Novogent kişisel kullanım, eğitim, araştırma ve kâr amacı gütmeyen kurumlar için ücretsiz. Onunla bir işletme yürütmek için [ticari lisans](https://helpovi.ai/tr/ticari-lisans) gerekir. Botların kullandığı yapay zekâ modelleri seçtiğiniz hizmetten gelir ve ücretini o hizmet alır, ya da modeller kendi bilgisayarınızda çalışır.
 
 </details>
 
@@ -331,14 +334,14 @@ Botları çalıştıran açık kaynaklı motor. Novogent onun üstündeki çalı
 <details>
 <summary><b>Hangi yapay zekâ modellerini kullanabilirim?</b></summary>
 
-Girişle ya da anahtarla OpenAI, Anthropic ve Gemini gibi hizmetleri veya kendi bilgisayarınızda çalışan modelleri. Her Botun kendi modeli ve yedeği olabilir. Ayrıntılar [modeller ve bağlantılar](https://novogent.ai/tr/baglantilar) sayfasında.
+Girişle ya da anahtarla OpenAI, Anthropic ve Gemini gibi hizmetleri veya kendi bilgisayarınızda çalışan modelleri. Her Botun kendi modeli ve yedeği olabilir. Ayrıntılar [modeller ve bağlantılar](https://helpovi.ai/tr/baglantilar) sayfasında.
 
 </details>
 
 <details>
 <summary><b>Bütün ekibim kullanabilir mi?</b></summary>
 
-Evet. Kişileri bağlantıyla davet edersiniz, her Bot için kimin konuşacağını, iş vereceğini ya da yöneteceğini seçersiniz. Ayrıntılar [güvenlik ve kontrol](https://novogent.ai/tr/guvenlik) sayfasında.
+Evet. Kişileri bağlantıyla davet edersiniz, her Bot için kimin konuşacağını, iş vereceğini ya da yöneteceğini seçersiniz. Ayrıntılar [güvenlik ve kontrol](https://helpovi.ai/tr/guvenlik) sayfasında.
 
 </details>
 
@@ -351,6 +354,6 @@ Evet. Kişileri bağlantıyla davet edersiniz, her Bot için kimin konuşacağı
 - **Ücretsiz, sormadan.** Kişisel projeler, hobi, ders, araştırma, okullar, dernekler, kamu kurumları ve kendiniz için denemek.
 - **Ticari lisans gerekir.** Novogent ile işletme yürütmek ya da ona hizmet vermek, onu satmak, müşteriler için barındırmak veya kendi ürününüze koymak.
 
-Ücretsiz lisans, [PolyForm Noncommercial License 1.0.0](../../LICENSE.md). Bu sayfa yalnızca özettir, geçerli olan lisans metnidir. [Ticari lisans](https://novogent.ai/tr/ticari-lisans)
+Ücretsiz lisans, [PolyForm Noncommercial License 1.0.0](../../LICENSE.md). Bu sayfa yalnızca özettir, geçerli olan lisans metnidir. [Ticari lisans](https://helpovi.ai/tr/ticari-lisans)
 
 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md)

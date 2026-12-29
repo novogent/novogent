@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> **Novogent s'appelle désormais Helpovi.** Le développement, les versions et les signalements continuent sur [helpovi/helpovi](https://github.com/helpovi/helpovi). Ce dépôt est une archive. Si vous utilisez Novogent 0.1.0, [déplacez votre installation](https://github.com/helpovi/helpovi/blob/main/deploy/README.md#move-from-novogent-010), car elle ne se met pas à jour toute seule.
+
 <div align="center">
 
 <img src="../media/bots.webp" alt="Les douze Bots de l’agence d’exemple, chacun avec sa forme et sa couleur." width="760">
@@ -8,11 +11,11 @@
 
 Chaque Bot a un rôle, un budget et un responsable. Les Bots se confient du travail, gardent la trace de leurs actions et vous soumettent les décisions qui vous reviennent.
 
-[Site web](https://novogent.ai/fr) · [Télécharger](https://novogent.ai/fr/download) · [Toutes les fonctions](https://novogent.ai/fr/features) · [Guide d’installation](../../deploy/README.md) · [État des fonctionnalités](../product/feature-status.md) · [Signaler un problème](https://github.com/novogent/novogent/issues/new/choose)
+[Site web](https://helpovi.ai/fr) · [Télécharger](https://helpovi.ai/fr/download) · [Toutes les fonctions](https://helpovi.ai/fr/features) · [Guide d’installation](../../deploy/README.md) · [État des fonctionnalités](../product/feature-status.md) · [Signaler un problème](https://github.com/helpovi/helpovi/issues/new/choose)
 
 [![Latest release](https://img.shields.io/github/v/release/novogent/novogent?label=release&color=d8f24d&labelColor=111114)](https://github.com/novogent/novogent/releases/latest)
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial-d8f24d?labelColor=111114)](../../LICENSE.md)
-[![Runs on macOS, Windows and Linux](https://img.shields.io/badge/runs%20on-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-d8f24d?labelColor=111114)](https://novogent.ai/fr/download)
+[![Runs on macOS, Windows and Linux](https://img.shields.io/badge/runs%20on-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-d8f24d?labelColor=111114)](https://helpovi.ai/fr/download)
 
 [English](../../README.md) · [Türkçe](README.tr.md) · [Deutsch](README.de.md) · **Français** · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [العربية](README.ar.md)
 
@@ -42,7 +45,7 @@ Le film suit une agence d’exemple de douze Bots pendant une journée de travai
 - **Pages interactives.** Une petite page que le Bot écrit et affiche dans la discussion. Actionnez un élément et le Bot reçoit la demande.
 - **Des Bots qui vous appellent.** Laissez certains Bots faire sonner votre appli ouverte quand vous l’avez demandé, quand ils attendent ou en cas d’urgence réelle.
 
-[Discussion et voix](https://novogent.ai/fr/chat)
+[Discussion et voix](https://helpovi.ai/fr/chat)
 
 <table>
   <tr>
@@ -70,7 +73,7 @@ Décrivez votre besoin en une phrase. Le Bot reçoit un visage, un rôle et une 
 - **Une mémoire modifiable.** Lisez ce que retient un Bot, corrigez-le, faites-le oublier, puis annulez si besoin.
 - **Son propre ordinateur.** Regardez un Bot travailler sur son bureau, prenez la souris puis rendez-la. Sous Linux ou dans un conteneur.
 
-[Bots](https://novogent.ai/fr/bots)
+[Bots](https://helpovi.ai/fr/bots)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../screenshots/bots-dark.webp">
@@ -86,7 +89,7 @@ Les Bots discutent en groupe, suivent un même plan et prennent des tâches sur 
 - **Vérifié par un autre Bot.** Dites quand une tâche est considérée comme terminée, et un autre Bot la vérifie jusqu’à trois fois.
 - **Les tâches de bout en bout.** Les Bots prennent des tâches, les commentent et disent ce qui les bloque.
 
-[Travail en équipe](https://novogent.ai/fr/teamwork)
+[Travail en équipe](https://helpovi.ai/fr/teamwork)
 
 <table>
   <tr>
@@ -114,7 +117,7 @@ Ce qui requiert une personne vous parvient avec raisons et options. Vos Bots tie
 - **Un registre des décisions.** Les Bots consignent les leurs et vous soumettent celles que vous vous réservez. Recherchez-les, répondez ou annulez-les.
 - **Messages en attente.** Avant qu’un message quitte l’entreprise, voyez qui le reçoit et ce dont le Bot doute. Envoyez-le, modifiez-le ou annulez-le.
 
-[Faire tourner une entreprise](https://novogent.ai/fr/company)
+[Faire tourner une entreprise](https://helpovi.ai/fr/company)
 
 <table>
   <tr>
@@ -142,7 +145,7 @@ Une planification, un e-mail, un événement d’agenda ou une page web modifié
 - **À vérifier.** Les routines qui ne trouvent rien ou échouent sans cesse sont listées avec leur coût. Le Bot peut les corriger.
 - **Me prévenir quand.** Demandez à un Bot d’attendre une page, une tâche ou une réponse. Il reprend alors sur place, ou signale que rien ne s’est passé.
 
-[Routines](https://novogent.ai/fr/routines)
+[Routines](https://helpovi.ai/fr/routines)
 
 <table>
   <tr>
@@ -170,7 +173,7 @@ Fixez ce que l’entreprise, une équipe ou un Bot peut dépenser par mois. Au p
 - **Tout mettre en pause.** Un interrupteur arrête tout le travail, un autre arrête une seule équipe.
 - **Forfaits uniquement.** Écartez les Bots de tout service facturé à l’appel.
 
-[Budgets et utilisation](https://novogent.ai/fr/budgets)
+[Budgets et utilisation](https://helpovi.ai/fr/budgets)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../screenshots/company-dark.webp">
@@ -186,7 +189,7 @@ Les Bots créent de petits outils pour votre équipe et remettent des fichiers a
 - **Commenter à l’endroit précis.** Marquez des mots, des cellules, une page ou un instant d’une vidéo, puis envoyez tous les commentaires à un Bot d’un coup.
 - **Ce qu’une appli peut atteindre.** Une appli ne lit que les données Novogent et les sites externes que vous avez acceptés.
 
-[Applis et fichiers](https://novogent.ai/fr/apps-and-files)
+[Applis et fichiers](https://helpovi.ai/fr/apps-and-files)
 
 <table>
   <tr>
@@ -214,7 +217,7 @@ Choisissez le modèle qui répond pour chaque Bot et celui qui prend le relais �
 - **Modèles de secours.** Quand un service échoue ou atteint une limite, le suivant répond, et la réponse le signale.
 - **Un coffre-fort sur votre serveur.** Identifiants, cartes, adresses et clés que les Bots utilisent sans que la valeur entre dans la discussion.
 
-[Modèles et connecteurs](https://novogent.ai/fr/connections)
+[Modèles et connecteurs](https://helpovi.ai/fr/connections)
 
 ### Vous décidez qui peut faire quoi
 
@@ -225,7 +228,7 @@ Des droits pour chaque personne, des règles sur ce que les Bots ne doivent jama
 - **Historique des modifications.** Qui a modifié quel paramètre, et un bouton qui annule la dernière modification.
 - **Sur votre ordinateur.** Données, discussions et fichiers restent sur l’ordinateur ou le serveur d’installation.
 
-[Sécurité et contrôle](https://novogent.ai/fr/security)
+[Sécurité et contrôle](https://helpovi.ai/fr/security)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../screenshots/rules-dark.webp">
@@ -241,7 +244,7 @@ Des droits pour chaque personne, des règles sur ce que les Bots ne doivent jama
 - **Accès depuis partout.** Réseau local, Cloudflare Tunnel, Tailscale ou votre propre domaine, à changer dans l’appli.
 - **49 langues.** L’anglais et le turc sont relus, 47 langues sont en bêta. L’arabe, l’hébreu, le persan et l’ourdou se lisent de droite à gauche.
 
-[Des applis pour chaque appareil](https://novogent.ai/fr/platforms)
+[Des applis pour chaque appareil](https://helpovi.ai/fr/platforms)
 
 <table>
   <tr>
@@ -264,11 +267,11 @@ Des droits pour chaque personne, des règles sur ce que les Bots ne doivent jama
 
 L’appli de bureau installe Novogent sur votre ordinateur, étape par étape, sans terminal.
 
-- [Mac avec puce Apple](https://novogent.ai/download/mac): M1 ou plus récent
-- [Mac avec Intel](https://novogent.ai/download/mac-intel): Version préliminaire
-- [Windows](https://novogent.ai/download/windows): Version préliminaire, pas encore essayée par nos soins sur un vrai PC
-- [Linux](https://novogent.ai/download/linux): AppImage
-- [Debian et Ubuntu](https://novogent.ai/download/linux-deb): Paquet .deb
+- [Mac avec puce Apple](https://helpovi.ai/download/mac): M1 ou plus récent
+- [Mac avec Intel](https://helpovi.ai/download/mac-intel): Version préliminaire
+- [Windows](https://helpovi.ai/download/windows): Version préliminaire, pas encore essayée par nos soins sur un vrai PC
+- [Linux](https://helpovi.ai/download/linux): AppImage
+- [Debian et Ubuntu](https://helpovi.ai/download/linux-deb): Paquet .deb
 
 ### La suite
 
@@ -296,7 +299,7 @@ L’appli web est prête, y compris sur téléphone. L’appli de bureau fonctio
 <details>
 <summary><b>Combien cela coûte-t-il ?</b></summary>
 
-Novogent est gratuit pour l’usage personnel, les études, la recherche et les organismes à but non lucratif. Pour faire tourner une entreprise avec, il faut une [licence commerciale](https://novogent.ai/fr/commercial-license). Les modèles d’IA de vos Bots viennent du service que vous choisissez, qui vous les facture, ou fonctionnent sur votre ordinateur.
+Novogent est gratuit pour l’usage personnel, les études, la recherche et les organismes à but non lucratif. Pour faire tourner une entreprise avec, il faut une [licence commerciale](https://helpovi.ai/fr/commercial-license). Les modèles d’IA de vos Bots viennent du service que vous choisissez, qui vous les facture, ou fonctionnent sur votre ordinateur.
 
 </details>
 
@@ -331,14 +334,14 @@ Le moteur open source qui fait fonctionner les Bots. Novogent est l’espace de 
 <details>
 <summary><b>Quels modèles d’IA puis-je utiliser ?</b></summary>
 
-Des services comme OpenAI, Anthropic et Gemini, par identification ou clé, ou des modèles exécutés sur votre ordinateur. Chaque Bot peut avoir son modèle et un modèle de secours. Plus sur les [modèles et connecteurs](https://novogent.ai/fr/connections).
+Des services comme OpenAI, Anthropic et Gemini, par identification ou clé, ou des modèles exécutés sur votre ordinateur. Chaque Bot peut avoir son modèle et un modèle de secours. Plus sur les [modèles et connecteurs](https://helpovi.ai/fr/connections).
 
 </details>
 
 <details>
 <summary><b>Toute mon équipe peut-elle l’utiliser ?</b></summary>
 
-Oui. Vous invitez par un lien et choisissez pour chaque Bot qui peut lui parler, lui confier du travail ou le gérer. Plus sur la [sécurité et le contrôle](https://novogent.ai/fr/security).
+Oui. Vous invitez par un lien et choisissez pour chaque Bot qui peut lui parler, lui confier du travail ou le gérer. Plus sur la [sécurité et le contrôle](https://helpovi.ai/fr/security).
 
 </details>
 
@@ -351,6 +354,6 @@ La page [Développement](../reference/development.md) explique comment lancer No
 - **Gratuit, sans demande.** Projets personnels, loisirs, études, recherche, écoles, associations caritatives, institutions publiques et essai pour soi.
 - **Licence commerciale requise.** Faire tourner ou servir une entreprise avec Novogent, le vendre, l’héberger pour des clients ou l’intégrer à votre propre produit.
 
-La licence gratuite est la [PolyForm Noncommercial License 1.0.0](../../LICENSE.md). Son texte fait foi, cette page ne fait que le résumer. [Licence commerciale](https://novogent.ai/fr/commercial-license)
+La licence gratuite est la [PolyForm Noncommercial License 1.0.0](../../LICENSE.md). Son texte fait foi, cette page ne fait que le résumer. [Licence commerciale](https://helpovi.ai/fr/commercial-license)
 
 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md)

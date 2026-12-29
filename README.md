@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> **Novogent is now Helpovi.** Development, releases and issues continue at [helpovi/helpovi](https://github.com/helpovi/helpovi). This repository is an archive. If you run Novogent 0.1.0, [move your installation](https://github.com/helpovi/helpovi/blob/main/deploy/README.md#move-from-novogent-010), because it does not update by itself.
+
 <div align="center">
 
 <img src="docs/media/bots.webp" alt="The twelve Bots of the sample agency, each with its own shape and color." width="760">
@@ -8,11 +11,11 @@
 
 Every Bot has a role, a budget and a manager. They hand work to each other, keep a record of what they do and bring you the decisions that are yours.
 
-[Website](https://novogent.ai) · [Download](https://novogent.ai/download) · [All features](https://novogent.ai/features) · [Installation guide](deploy/README.md) · [Status of each feature](docs/product/feature-status.md) · [Report a problem](https://github.com/novogent/novogent/issues/new/choose)
+[Website](https://helpovi.ai) · [Download](https://helpovi.ai/download) · [All features](https://helpovi.ai/features) · [Installation guide](deploy/README.md) · [Status of each feature](docs/product/feature-status.md) · [Report a problem](https://github.com/helpovi/helpovi/issues/new/choose)
 
 [![Latest release](https://img.shields.io/github/v/release/novogent/novogent?label=release&color=d8f24d&labelColor=111114)](https://github.com/novogent/novogent/releases/latest)
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial-d8f24d?labelColor=111114)](LICENSE.md)
-[![Runs on macOS, Windows and Linux](https://img.shields.io/badge/runs%20on-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-d8f24d?labelColor=111114)](https://novogent.ai/download)
+[![Runs on macOS, Windows and Linux](https://img.shields.io/badge/runs%20on-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-d8f24d?labelColor=111114)](https://helpovi.ai/download)
 
 **English** · [Türkçe](docs/readme/README.tr.md) · [Deutsch](docs/readme/README.de.md) · [Français](docs/readme/README.fr.md) · [Español](docs/readme/README.es.md) · [Português (Brasil)](docs/readme/README.pt-BR.md) · [Русский](docs/readme/README.ru.md) · [简体中文](docs/readme/README.zh-CN.md) · [日本語](docs/readme/README.ja.md) · [한국어](docs/readme/README.ko.md) · [العربية](docs/readme/README.ar.md)
 
@@ -40,7 +43,7 @@ Write or call, hand over files and follow the work step by step. A Bot asks when
 - **Live pages.** A small page the Bot writes and shows in the chat. Press something in it and the Bot gets the request.
 - **Bots that call you.** Let chosen Bots ring your open app when you asked for it, when they wait or when something matters.
 
-[Chat and voice](https://novogent.ai/chat)
+[Chat and voice](https://helpovi.ai/chat)
 
 <table>
   <tr>
@@ -68,7 +71,7 @@ Describe what you need in a sentence. The Bot gets a face, a role and a memory y
 - **Memory you can edit.** Read what a Bot remembers, correct it, make it forget and undo that.
 - **A computer of its own.** Watch a Bot work on its desktop, take over the mouse and give it back. On Linux or in a container.
 
-[Bots](https://novogent.ai/bots)
+[Bots](https://helpovi.ai/bots)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/bots-dark.webp">
@@ -84,7 +87,7 @@ Bots talk in groups, follow one plan and take tasks from a shared board. You see
 - **Checked by another Bot.** Say when a task counts as done, and another Bot checks it up to three times.
 - **Tasks from start to done.** Bots take tasks, comment on them and say what blocks them.
 
-[Working together](https://novogent.ai/teamwork)
+[Working together](https://helpovi.ai/teamwork)
 
 <table>
   <tr>
@@ -112,7 +115,7 @@ What needs a person comes to you with reasons and options. Your Bots keep goals,
 - **A record of decisions.** Bots write down theirs and bring you the ones you kept. Search, answer or reverse them.
 - **Messages that wait.** Before a message leaves the company, see who gets it and what the Bot is unsure of. Send, change or cancel it.
 
-[Running a company](https://novogent.ai/company)
+[Running a company](https://helpovi.ai/company)
 
 <table>
   <tr>
@@ -140,7 +143,7 @@ A schedule, an email, a calendar event or a changed web page can start a routine
 - **Worth a look.** Routines that find nothing or keep failing are listed with their cost. The Bot can fix them.
 - **Tell me when.** Ask a Bot to wait for a page, a task or an answer. It goes on there, or says that nothing happened.
 
-[Routines](https://novogent.ai/routines)
+[Routines](https://helpovi.ai/routines)
 
 <table>
   <tr>
@@ -168,7 +171,7 @@ Set what the company, a team or one Bot may spend in a month. At the limit it st
 - **Pause everything.** One switch stops all work, another stops a single team.
 - **Only plans.** Keep Bots off every service that bills by the call.
 
-[Budgets and usage](https://novogent.ai/budgets)
+[Budgets and usage](https://helpovi.ai/budgets)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/company-dark.webp">
@@ -184,7 +187,7 @@ Bots build small tools for your team and hand over files with a history. Comment
 - **Comment on the exact spot.** Mark words, cells, a page or a moment in a video, then send all comments to a Bot at once.
 - **What an app may reach.** An app reads only the Novogent data and outside sites you agreed to.
 
-[Apps and files](https://novogent.ai/apps-and-files)
+[Apps and files](https://helpovi.ai/apps-and-files)
 
 <table>
   <tr>
@@ -212,7 +215,7 @@ Choose which model answers for each Bot and which one steps in at a limit. Keys 
 - **Backup models.** When a service fails or hits a limit, the next one answers, and the reply says so.
 - **A vault on your server.** Logins, cards, addresses and keys that Bots use without the value entering the chat.
 
-[Models and connections](https://novogent.ai/connections)
+[Models and connections](https://helpovi.ai/connections)
 
 ### You decide who may do what
 
@@ -223,7 +226,7 @@ Rights for each person, rules for what Bots must never do, and a way back when s
 - **Change log.** Who changed which setting, and a button that takes the latest change back.
 - **On your machine.** Records, chats and files stay on the computer or server you install it on.
 
-[Security and control](https://novogent.ai/security)
+[Security and control](https://helpovi.ai/security)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/rules-dark.webp">
@@ -239,7 +242,7 @@ At your desk, on your phone or in a small window over another program. You choos
 - **Reach it from anywhere.** Local network, Cloudflare Tunnel, Tailscale or your own domain, changed in the app.
 - **49 languages.** English and Turkish are proofread, 47 are in beta. Arabic, Hebrew, Persian and Urdu run right to left.
 
-[Apps for every device](https://novogent.ai/platforms)
+[Apps for every device](https://helpovi.ai/platforms)
 
 <table>
   <tr>
@@ -262,11 +265,11 @@ At your desk, on your phone or in a small window over another program. You choos
 
 The desktop app installs Novogent on your computer, step by step, without a terminal.
 
-- [Mac with Apple silicon](https://novogent.ai/download/mac): M1 or newer
-- [Mac with Intel](https://novogent.ai/download/mac-intel): Early build
-- [Windows](https://novogent.ai/download/windows): Early build, not yet tried by us on a real PC
-- [Linux](https://novogent.ai/download/linux): AppImage
-- [Debian and Ubuntu](https://novogent.ai/download/linux-deb): .deb package
+- [Mac with Apple silicon](https://helpovi.ai/download/mac): M1 or newer
+- [Mac with Intel](https://helpovi.ai/download/mac-intel): Early build
+- [Windows](https://helpovi.ai/download/windows): Early build, not yet tried by us on a real PC
+- [Linux](https://helpovi.ai/download/linux): AppImage
+- [Debian and Ubuntu](https://helpovi.ai/download/linux-deb): .deb package
 
 ### What happens next
 
@@ -294,7 +297,7 @@ The web app is ready to use, on a phone too. The desktop app works on Linux and 
 <details>
 <summary><b>What does it cost?</b></summary>
 
-Novogent is free for personal use, study, research and nonprofits. Running a business with it needs a [commercial license](https://novogent.ai/commercial-license). The AI models your Bots use come from the service you choose, and that service bills you, or they run on your own computer.
+Novogent is free for personal use, study, research and nonprofits. Running a business with it needs a [commercial license](https://helpovi.ai/commercial-license). The AI models your Bots use come from the service you choose, and that service bills you, or they run on your own computer.
 
 </details>
 
@@ -329,14 +332,14 @@ The open source engine that runs the Bots. Novogent is the workspace on top: the
 <details>
 <summary><b>Which AI models can I use?</b></summary>
 
-Services such as OpenAI, Anthropic and Gemini, with a sign-in or a key, or models that run on your own computer. Each Bot can have its own model and a backup. More on [models and connections](https://novogent.ai/connections).
+Services such as OpenAI, Anthropic and Gemini, with a sign-in or a key, or models that run on your own computer. Each Bot can have its own model and a backup. More on [models and connections](https://helpovi.ai/connections).
 
 </details>
 
 <details>
 <summary><b>Can my whole team use it?</b></summary>
 
-Yes. You invite people with a link, and choose for each Bot who may talk to it, give it work or manage it. More on [security and control](https://novogent.ai/security).
+Yes. You invite people with a link, and choose for each Bot who may talk to it, give it work or manage it. More on [security and control](https://helpovi.ai/security).
 
 </details>
 
@@ -349,6 +352,6 @@ Yes. You invite people with a link, and choose for each Bot who may talk to it, 
 - **Free, without asking.** Personal projects, hobby, study, research, schools, charities, public institutions and trying it out for yourself.
 - **Needs a commercial license.** Running or serving a business with Novogent, selling it, hosting it for customers or putting it inside your own product.
 
-The free license is the [PolyForm Noncommercial License 1.0.0](LICENSE.md). Its text decides, and this page only sums it up. [Commercial license](https://novogent.ai/commercial-license)
+The free license is the [PolyForm Noncommercial License 1.0.0](LICENSE.md). Its text decides, and this page only sums it up. [Commercial license](https://helpovi.ai/commercial-license)
 
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)

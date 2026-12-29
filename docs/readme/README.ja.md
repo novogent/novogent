@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> **NovogentはHelpoviになりました。** 開発、リリース、問題の報告は [helpovi/helpovi](https://github.com/helpovi/helpovi) で続けています。このリポジトリはアーカイブです。Novogent 0.1.0は自動では更新されないため、お使いの場合は[インストールを移行してください](https://github.com/helpovi/helpovi/blob/main/deploy/README.md#move-from-novogent-010)。
+
 <div align="center">
 
 <img src="../media/bots.webp" alt="架空の代理店の12体のボット。それぞれ形と色が違います。" width="760">
@@ -8,11 +11,11 @@
 
 どのボットにも役割と予算と上司があります。仕事を互いに引き継ぎ、行ったことを記録し、人が決めるべきことを届けます。
 
-[ウェブサイト](https://novogent.ai/ja) · [ダウンロード](https://novogent.ai/ja/download) · [すべての機能](https://novogent.ai/ja/features) · [インストールガイド](../../deploy/README.md) · [各機能の状況](../product/feature-status.md) · [不具合を報告](https://github.com/novogent/novogent/issues/new/choose)
+[ウェブサイト](https://helpovi.ai/ja) · [ダウンロード](https://helpovi.ai/ja/download) · [すべての機能](https://helpovi.ai/ja/features) · [インストールガイド](../../deploy/README.md) · [各機能の状況](../product/feature-status.md) · [不具合を報告](https://github.com/helpovi/helpovi/issues/new/choose)
 
 [![Latest release](https://img.shields.io/github/v/release/novogent/novogent?label=release&color=d8f24d&labelColor=111114)](https://github.com/novogent/novogent/releases/latest)
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial-d8f24d?labelColor=111114)](../../LICENSE.md)
-[![Runs on macOS, Windows and Linux](https://img.shields.io/badge/runs%20on-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-d8f24d?labelColor=111114)](https://novogent.ai/ja/download)
+[![Runs on macOS, Windows and Linux](https://img.shields.io/badge/runs%20on-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-d8f24d?labelColor=111114)](https://helpovi.ai/ja/download)
 
 [English](../../README.md) · [Türkçe](README.tr.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md) · **日本語** · [한국어](README.ko.md) · [العربية](README.ar.md)
 
@@ -42,7 +45,7 @@ https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 - **操作できるページ。** ボットが小さなページを書いてチャットに表示します。中のボタンなどを押すと、依頼がボットに届きます。
 - **ボットからの着信。** 頼んだとき、対応を待っているとき、重要なことがあるときに、選んだボットが開いているアプリを呼び出せます。
 
-[チャットと音声](https://novogent.ai/ja/chat)
+[チャットと音声](https://helpovi.ai/ja/chat)
 
 <table>
   <tr>
@@ -70,7 +73,7 @@ https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 - **編集できるメモリ。** ボットの記憶を読み、訂正し、忘れさせることができます。元に戻すこともできます。
 - **専用のコンピューター。** ボットがデスクトップで作業する様子を見て、マウス操作を代わり、また返せます。Linuxまたはコンテナで利用できます。
 
-[ボット](https://novogent.ai/ja/bots)
+[ボット](https://helpovi.ai/ja/bots)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../screenshots/bots-dark.webp">
@@ -86,7 +89,7 @@ https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 - **別のボットが確認。** タスクの完了条件を書くと、別のボットが最大3回まで確認します。
 - **開始から完了までのタスク。** ボットはタスクを受け持ち、コメントし、何が妨げになっているかを伝えます。
 
-[協働](https://novogent.ai/ja/teamwork)
+[協働](https://helpovi.ai/ja/teamwork)
 
 <table>
   <tr>
@@ -114,7 +117,7 @@ https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 - **決定の記録。** ボットは自分の決定を記録し、人に残した事項は持ってきます。検索、回答、取り消しができます。
 - **送信前のメッセージ。** 社外に送る前に、宛先とボットが確信を持てない点を確認できます。送信、修正、取り消しを選べます。
 
-[会社を運営する](https://novogent.ai/ja/company)
+[会社を運営する](https://helpovi.ai/ja/company)
 
 <table>
   <tr>
@@ -142,7 +145,7 @@ https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 - **見直す価値のあるもの。** 何も見つからない、または失敗が続くルーティンは費用とともに一覧表示され、ボットが修正できます。
 - **そのときは知らせて。** ページ、タスク、回答を待つようボットに頼めます。条件が満たされれば続きを進め、何も起きなければそう伝えます。
 
-[ルーティン](https://novogent.ai/ja/routines)
+[ルーティン](https://helpovi.ai/ja/routines)
 
 <table>
   <tr>
@@ -170,7 +173,7 @@ https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 - **すべて一時停止。** 1つのスイッチで全作業を停止し、別のスイッチで1チームだけを停止します。
 - **定額プランのみ。** 呼び出しごとに課金されるサービスをボットに使わせません。
 
-[予算と使用量](https://novogent.ai/ja/budgets)
+[予算と使用量](https://helpovi.ai/ja/budgets)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../screenshots/company-dark.webp">
@@ -186,7 +189,7 @@ https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 - **該当箇所にコメント。** 単語、セル、ページ、動画の場面に印を付け、すべてのコメントをまとめてボットに送れます。
 - **アプリがアクセスできる範囲。** アプリが読めるのは、同意したNovogentのデータと外部サイトだけです。
 
-[アプリとファイル](https://novogent.ai/ja/apps-and-files)
+[アプリとファイル](https://helpovi.ai/ja/apps-and-files)
 
 <table>
   <tr>
@@ -214,7 +217,7 @@ https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 - **予備のモデル。** サービスが失敗したり上限に達したりすると次のモデルが回答し、返信にその旨が示されます。
 - **自分のサーバー上の保管庫。** ログイン情報、支払い用カード、住所、キーは、値をチャットに出さずにボットが使います。
 
-[モデルと連携](https://novogent.ai/ja/connections)
+[モデルと連携](https://helpovi.ai/ja/connections)
 
 ### 誰が何をできるかは自分で決める
 
@@ -225,7 +228,7 @@ https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 - **変更履歴。** 誰がどの設定を変えたかを記録し、直近の変更はボタンで元に戻せます。
 - **自分のマシンに保存。** 記録、チャット、ファイルは、インストールしたコンピューターやサーバーに残ります。
 
-[セキュリティと管理](https://novogent.ai/ja/security)
+[セキュリティと管理](https://helpovi.ai/ja/security)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../screenshots/rules-dark.webp">
@@ -241,7 +244,7 @@ https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 - **どこからでもアクセス。** ローカルネットワーク、Cloudflare Tunnel、Tailscale、独自ドメインから選び、アプリで変更できます。
 - **49の言語。** 英語とトルコ語は校正済みで、ほかの47言語はベータ版です。アラビア語、ヘブライ語、ペルシア語、ウルドゥー語は右から左に表示します。
 
-[あらゆるデバイス向けアプリ](https://novogent.ai/ja/platforms)
+[あらゆるデバイス向けアプリ](https://helpovi.ai/ja/platforms)
 
 <table>
   <tr>
@@ -264,11 +267,11 @@ https://github.com/user-attachments/assets/b0744bd8-2973-4b7d-b519-e0b407f15676
 
 デスクトップアプリが、ターミナルを使わずに順を追ってNovogentをコンピューターにインストールします。
 
-- [Appleシリコン搭載Mac](https://novogent.ai/download/mac): M1以降
-- [Intel搭載Mac](https://novogent.ai/download/mac-intel): 初期ビルド
-- [Windows](https://novogent.ai/download/windows): 初期ビルド。実機のPCではまだ当方で未検証です
-- [Linux](https://novogent.ai/download/linux): AppImage
-- [DebianとUbuntu](https://novogent.ai/download/linux-deb): .debパッケージ
+- [Appleシリコン搭載Mac](https://helpovi.ai/download/mac): M1以降
+- [Intel搭載Mac](https://helpovi.ai/download/mac-intel): 初期ビルド
+- [Windows](https://helpovi.ai/download/windows): 初期ビルド。実機のPCではまだ当方で未検証です
+- [Linux](https://helpovi.ai/download/linux): AppImage
+- [DebianとUbuntu](https://helpovi.ai/download/linux-deb): .debパッケージ
 
 ### このあとの流れ
 
@@ -296,7 +299,7 @@ Web版はすぐに使え、スマートフォンでも動きます。デスク�
 <details>
 <summary><b>費用はいくらですか？</b></summary>
 
-個人利用、学習、研究、非営利団体には無料です。事業で使う場合は[商用ライセンス](https://novogent.ai/ja/commercial-license)が必要です。ボットが使うAIモデルは選んだサービスが提供し、料金はそのサービスから請求されます。自分のコンピューターで動かすこともできます。
+個人利用、学習、研究、非営利団体には無料です。事業で使う場合は[商用ライセンス](https://helpovi.ai/ja/commercial-license)が必要です。ボットが使うAIモデルは選んだサービスが提供し、料金はそのサービスから請求されます。自分のコンピューターで動かすこともできます。
 
 </details>
 
@@ -331,14 +334,14 @@ Web版はすぐに使え、スマートフォンでも動きます。デスク�
 <details>
 <summary><b>どのAIモデルを使えますか？</b></summary>
 
-OpenAI、Anthropic、Geminiなどのサービスをログインまたはキーで使うか、自分のコンピューターで動くモデルを使えます。ボットごとに別のモデルと予備を設定できます。詳しくは[モデルと連携](https://novogent.ai/ja/connections)をご覧ください。
+OpenAI、Anthropic、Geminiなどのサービスをログインまたはキーで使うか、自分のコンピューターで動くモデルを使えます。ボットごとに別のモデルと予備を設定できます。詳しくは[モデルと連携](https://helpovi.ai/ja/connections)をご覧ください。
 
 </details>
 
 <details>
 <summary><b>チーム全員で使えますか？</b></summary>
 
-はい。リンクでメンバーを招待し、ボットごとに、誰が話し、仕事を依頼し、管理できるかを選びます。詳しくは[セキュリティと管理](https://novogent.ai/ja/security)をご覧ください。
+はい。リンクでメンバーを招待し、ボットごとに、誰が話し、仕事を依頼し、管理できるかを選びます。詳しくは[セキュリティと管理](https://helpovi.ai/ja/security)をご覧ください。
 
 </details>
 
@@ -351,6 +354,6 @@ OpenAI、Anthropic、Geminiなどのサービスをログインまたはキー�
 - **申請なしで無料。** 個人のプロジェクト、趣味、学習、研究、学校、慈善団体、公的機関、ご自身での試用。
 - **商用ライセンスが必要。** Novogentを使った事業の運営やサービス提供、販売、顧客向けのホスティング、自社製品への組み込み。
 
-無料ライセンスは[PolyForm Noncommercial License 1.0.0](../../LICENSE.md)です。効力を持つのはライセンス本文で、このページは要約にすぎません。 [商用ライセンス](https://novogent.ai/ja/commercial-license)
+無料ライセンスは[PolyForm Noncommercial License 1.0.0](../../LICENSE.md)です。効力を持つのはライセンス本文で、このページは要約にすぎません。 [商用ライセンス](https://helpovi.ai/ja/commercial-license)
 
 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md)
